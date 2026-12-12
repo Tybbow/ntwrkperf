@@ -190,7 +190,12 @@ func (c Config) Send(ctx context.Context, m Message) error {
 		}
 	}
 	if c.User != "" {
-		if err := cl.Auth(smtp.PlainAuth("", c.User, c.Password, c.Host)); err != nil {
+		_, offered := cl.Extension("AUTH")
+		auth, err := pickAuth(offered, c.User, c.Password, c.Host)
+		if err != nil {
+			return err
+		}
+		if err := cl.Auth(auth); err != nil {
 			return fmt.Errorf("authentification SMTP : %w", err)
 		}
 	}
@@ -260,4 +265,57 @@ func domainOf(addr string) string {
 		return addr[i+1:]
 	}
 	return "localhost"
+}
+
+// pickAuth choisit le mécanisme d'authentification parmi ceux que le serveur annonce (ligne « AUTH » de sa réponse
+// EHLO) : PLAIN de préférence, sinon LOGIN. Les serveurs Exchange (OVH pro1.mail.ovh.net, Microsoft 365) ne proposent
+// souvent que LOGIN, et refusent PLAIN avec « 504 5.7.4 Unrecognized authentication type ».
+func pickAuth(offered, user, password, host string) (smtp.Auth, error) {
+	mechs := strings.Fields(strings.ToUpper(offered))
+	has := func(m string) bool {
+		for _, x := range mechs {
+			if x == m {
+				return true
+			}
+		}
+		return false
+	}
+	switch {
+	case has("PLAIN"):
+		return smtp.PlainAuth("", user, password, host), nil
+	case has("LOGIN"):
+		return &loginAuth{user: user, password: password, host: host}, nil
+	case len(mechs) == 0:
+		return nil, errors.New("authentification SMTP : le serveur n'en propose aucune (essayez sans identifiant, ou un autre port)")
+	default:
+		return nil, fmt.Errorf("authentification SMTP : le serveur ne propose ni PLAIN ni LOGIN (il propose %s)", strings.Join(mechs, ", "))
+	}
+}
+
+// loginAuth : le mécanisme AUTH LOGIN (identifiant puis mot de passe, chacun en réponse à une question du serveur).
+// Comme PLAIN, il n'envoie le mot de passe que sur une connexion chiffrée.
+type loginAuth struct{ user, password, host string }
+
+func (a *loginAuth) Start(server *smtp.ServerInfo) (string, []byte, error) {
+	if !server.TLS && server.Name != "localhost" && server.Name != "127.0.0.1" && server.Name != "::1" {
+		return "", nil, errors.New("connexion non chiffrée : mot de passe non envoyé")
+	}
+	if server.Name != a.host {
+		return "", nil, errors.New("nom du serveur SMTP inattendu")
+	}
+	return "LOGIN", nil, nil
+}
+
+func (a *loginAuth) Next(fromServer []byte, more bool) ([]byte, error) {
+	if !more {
+		return nil, nil
+	}
+	switch q := strings.ToLower(strings.TrimSpace(string(fromServer))); {
+	case strings.HasPrefix(q, "user"):
+		return []byte(a.user), nil
+	case strings.HasPrefix(q, "pass"):
+		return []byte(a.password), nil
+	default:
+		return nil, fmt.Errorf("question inattendue du serveur SMTP : %q", string(fromServer))
+	}
 }

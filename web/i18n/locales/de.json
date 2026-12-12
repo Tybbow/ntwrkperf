@@ -1756,7 +1756,7 @@
     "mail": {
       "0": {
         "term": "Konfiguration",
-        "text": "Der Versandserver wird hier eingestellt: Server, Port, Benutzername, Passwort, Absender. Das Passwort ist in der Datenbank mit SECRETS_KEY verschlüsselt und wird danach nie angezeigt. Ein leeres Feld beim Bearbeiten behält es bei."
+        "text": "Der Versandserver wird hier eingestellt: Server, Port, Benutzername, Passwort, Absender. Das Passwort ist in der Datenbank mit SECRETS_KEY verschlüsselt und wird danach nie angezeigt. Ein leeres Feld beim Bearbeiten behält es bei. Bei OVH nutzt ein MX-Plan-Postfach oder eines aus einem Hosting ssl0.ovh.net, Port 465. Ein Email-Pro-Postfach nutzt pro1.mail.ovh.net, Port 587 (die Servernummer steht im OVH-Kundenbereich)."
       },
       "1": {
         "term": "Einstellungen löschen",

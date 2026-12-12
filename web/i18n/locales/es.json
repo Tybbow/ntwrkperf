@@ -1756,7 +1756,7 @@
     "mail": {
       "0": {
         "term": "Configuración",
-        "text": "El servidor de envío se ajusta aquí: servidor, puerto, identificador, contraseña, remitente. La contraseña se cifra en la base de datos con SECRETS_KEY y no se vuelve a mostrar. Un campo vacío al modificar la conserva."
+        "text": "El servidor de envío se ajusta aquí: servidor, puerto, identificador, contraseña, remitente. La contraseña se cifra en la base de datos con SECRETS_KEY y no se vuelve a mostrar. Un campo vacío al modificar la conserva. En OVH, un buzón MX Plan o incluido en un alojamiento usa ssl0.ovh.net, puerto 465. Un buzón Email Pro usa pro1.mail.ovh.net, puerto 587 (el número del servidor está en el área de cliente de OVH)."
       },
       "1": {
         "term": "Borrar los ajustes",

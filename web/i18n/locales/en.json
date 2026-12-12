@@ -1756,7 +1756,7 @@
     "mail": {
       "0": {
         "term": "Configuration",
-        "text": "The sending server is set here: server, port, login, password, sender. The password is encrypted in the database with SECRETS_KEY and is never shown afterwards. An empty field when editing keeps it."
+        "text": "The sending server is set here: server, port, login, password, sender. The password is encrypted in the database with SECRETS_KEY and is never shown afterwards. An empty field when editing keeps it. At OVH, an MX Plan mailbox or one included with web hosting uses ssl0.ovh.net, port 465. An Email Pro mailbox uses pro1.mail.ovh.net, port 587 (the server number is in the OVH customer area)."
       },
       "1": {
         "term": "Clear settings",

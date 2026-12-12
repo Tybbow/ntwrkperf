@@ -1756,7 +1756,7 @@
     "mail": {
       "0": {
         "term": "Configuração",
-        "text": "O servidor de envio define-se aqui: servidor, porta, identificador, palavra-passe, remetente. A palavra-passe é cifrada na base de dados com SECRETS_KEY e nunca mais é apresentada. Um campo vazio ao alterar mantém-na."
+        "text": "O servidor de envio define-se aqui: servidor, porta, identificador, palavra-passe, remetente. A palavra-passe é cifrada na base de dados com SECRETS_KEY e nunca mais é apresentada. Um campo vazio ao alterar mantém-na. Na OVH, uma caixa MX Plan ou incluída num alojamento usa ssl0.ovh.net, porta 465. Uma caixa Email Pro usa pro1.mail.ovh.net, porta 587 (o número do servidor está na área de cliente da OVH)."
       },
       "1": {
         "term": "Apagar as definições",

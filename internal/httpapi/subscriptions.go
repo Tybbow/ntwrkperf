@@ -81,6 +81,8 @@ func (s *Server) send(ctx context.Context, cfg mail.Config, m mail.Message, test
 		}
 		return errors.New("le mail n'a pas pu partir, réessayez plus tard")
 	}
+	// Accepté par le serveur d'envoi : la suite (remise, filtre anti-spam du destinataire) ne dépend plus de nous.
+	slog.Info("mail accepté par le serveur d'envoi", "à", m.To, "serveur", cfg.Host, "port", cfg.Port, "test", test)
 	return nil
 }
 

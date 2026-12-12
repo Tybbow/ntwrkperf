@@ -1756,7 +1756,7 @@
     "mail": {
       "0": {
         "term": "Configuration",
-        "text": "Le serveur d'envoi se règle ici : serveur, port, identifiant, mot de passe, expéditeur. Le mot de passe est chiffré dans la base avec SECRETS_KEY et n'est jamais affiché ensuite. Un champ vide à la modification le conserve."
+        "text": "Le serveur d'envoi se règle ici : serveur, port, identifiant, mot de passe, expéditeur. Le mot de passe est chiffré dans la base avec SECRETS_KEY et n'est jamais affiché ensuite. Un champ vide à la modification le conserve. Chez OVH, une boîte MX Plan ou incluse dans un hébergement passe par ssl0.ovh.net, port 465. Une boîte Email Pro passe par pro1.mail.ovh.net, port 587 (le numéro du serveur est dans l'espace client OVH)."
       },
       "1": {
         "term": "Effacer les réglages",

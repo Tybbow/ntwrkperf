@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.4 (12 décembre 2026)
+
+- Mails : l'authentification SMTP suit ce que le serveur annonce, PLAIN de préférence, sinon LOGIN. Les serveurs Exchange (OVH Email Pro `pro1.mail.ovh.net`, Microsoft 365) ne proposent que LOGIN et refusaient PLAIN avec « 504 5.7.4 Unrecognized authentication type ». LOGIN n'envoie le mot de passe que sur une connexion chiffrée. Un serveur qui ne propose ni l'un ni l'autre est nommé dans le message d'erreur, avec ce qu'il propose.
+- Mails : chaque mail accepté par le serveur d'envoi (mail de test, confirmation d'abonnement, invitation…) est noté dans les journaux, au niveau Info, avec le destinataire et le serveur. Un mail de test réussi laissait jusqu'ici aucune trace.
+- Aide de la page Envoi des mails et ADMIN.md : les serveurs OVH (`ssl0.ovh.net` port 465 pour MX Plan, `pro1.mail.ovh.net` port 587 pour Email Pro).
+
 ## 2.0.3 (12 décembre 2026)
 
 - Paramètres > Données > Base de données : les trois colonnes des tables (nom, taille, lignes) ont des largeurs fixes et s'alignent à droite, et le nombre de partitions n'est plus affiché.

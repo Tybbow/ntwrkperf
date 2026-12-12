@@ -2,6 +2,7 @@ package mail
 
 import (
 	"context"
+	"net/smtp"
 	"strings"
 	"testing"
 	"time"
@@ -128,5 +129,54 @@ func TestFromEnvAndLegacy(t *testing.T) {
 	t.Setenv("SMTP_PORT", "abc")
 	if _, ok, err := Legacy(); ok || err == nil {
 		t.Fatalf("port invalide : %v %v", ok, err)
+	}
+}
+
+// Le mécanisme suit ce que le serveur annonce : PLAIN de préférence, sinon LOGIN (serveurs Exchange).
+func TestPickAuth(t *testing.T) {
+	for offered, want := range map[string]string{
+		"LOGIN PLAIN":       "PLAIN",
+		"PLAIN":             "PLAIN",
+		"GSSAPI NTLM LOGIN": "LOGIN",
+		"login":             "LOGIN",
+	} {
+		a, err := pickAuth(offered, "u@exemple.com", "pw", "smtp.exemple.com")
+		if err != nil {
+			t.Fatalf("%q : %v", offered, err)
+		}
+		mech, _, err := a.Start(&smtp.ServerInfo{Name: "smtp.exemple.com", TLS: true, Auth: strings.Fields(offered)})
+		if err != nil || mech != want {
+			t.Errorf("%q : %s %v, attendu %s", offered, mech, err, want)
+		}
+	}
+	if _, err := pickAuth("GSSAPI NTLM", "u", "pw", "h"); err == nil || !strings.Contains(err.Error(), "GSSAPI, NTLM") {
+		t.Errorf("sans PLAIN ni LOGIN : %v", err)
+	}
+	if _, err := pickAuth("", "u", "pw", "h"); err == nil {
+		t.Error("sans AUTH annoncé : une erreur est attendue")
+	}
+}
+
+func TestLoginAuth(t *testing.T) {
+	a := &loginAuth{user: "alertes@exemple.com", password: "mot-de-passe-fictif", host: "smtp.exemple.com"}
+	if _, _, err := a.Start(&smtp.ServerInfo{Name: "smtp.exemple.com", TLS: false}); err == nil {
+		t.Fatal("LOGIN sur une connexion non chiffrée : le mot de passe ne doit pas partir")
+	}
+	if _, _, err := a.Start(&smtp.ServerInfo{Name: "autre.exemple.com", TLS: true}); err == nil {
+		t.Fatal("nom de serveur inattendu accepté")
+	}
+	if mech, ir, err := a.Start(&smtp.ServerInfo{Name: "smtp.exemple.com", TLS: true}); err != nil || mech != "LOGIN" || ir != nil {
+		t.Fatalf("Start : %s %v %v", mech, ir, err)
+	}
+	for q, want := range map[string]string{"Username:": "alertes@exemple.com", "Password:": "mot-de-passe-fictif", "username": "alertes@exemple.com"} {
+		if got, err := a.Next([]byte(q), true); err != nil || string(got) != want {
+			t.Errorf("%q : %q %v", q, got, err)
+		}
+	}
+	if _, err := a.Next([]byte("Autre chose"), true); err == nil {
+		t.Error("question inconnue acceptée")
+	}
+	if got, err := a.Next(nil, false); got != nil || err != nil {
+		t.Errorf("fin : %q %v", got, err)
 	}
 }
