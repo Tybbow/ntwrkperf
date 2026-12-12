@@ -1,71 +1,69 @@
 <script setup lang="ts">
 // Pied de page. Mode interne : une ligne, discrète. Mode public : le pied de page complet, avec la présentation du
 // site, les vues du tableau de bord, les ressources et les pages légales que la loi demande à un site public.
+const { t } = useI18n()
 const { isPublic, home } = useSite()
 const year = new Date().getFullYear()
 const VUES = [
-  { vue: 'liste', label: 'Liste' }, { vue: 'grille', label: 'Grille' },
-  { vue: 'ruche', label: 'Ruche' }, { vue: 'favicons', label: 'Favicons' },
+  { vue: 'liste', label: 'footer.viewList' }, { vue: 'grille', label: 'footer.viewGrid' },
+  { vue: 'ruche', label: 'footer.viewHoneycomb' }, { vue: 'favicons', label: 'footer.viewFavicons' },
 ]
 </script>
 
 <template>
-  <footer v-if="isPublic" class="full" aria-label="Pied de page">
+  <footer v-if="isPublic" class="full" :aria-label="t('footer.label')">
     <div class="wrap">
       <div class="cols">
         <div class="about">
-          <NuxtLink to="/" class="brand" aria-label="ntwrkperf, accueil">
+          <NuxtLinkLocale to="/" class="brand" :aria-label="t('nav.homeLabel')">
             <PhaseMark />
             <span>ntwrkperf</span>
-          </NuxtLink>
-          <p class="desc">
-            Surveillance HTTP, phase par phase : DNS, connexion, TLS, attente du serveur et téléchargement. Identifiez
-            précisément l'origine des ralentissements et des erreurs de connexion.
-          </p>
+          </NuxtLinkLocale>
+          <p class="desc">{{ t('footer.desc') }}</p>
           <a :href="`mailto:${LEGAL.email}`" class="mail">{{ LEGAL.email }}</a>
         </div>
 
         <nav aria-labelledby="foot-explorer">
-          <h2 id="foot-explorer" class="col-title">Explorer</h2>
+          <h2 id="foot-explorer" class="col-title">{{ t('footer.explore') }}</h2>
           <ul>
-            <li v-for="v in VUES" :key="v.vue"><NuxtLink :to="{ path: home, query: { vue: v.vue } }">{{ v.label }}</NuxtLink></li>
+            <li v-for="v in VUES" :key="v.vue"><NuxtLinkLocale :to="{ path: home, query: { vue: v.vue } }">{{ t(v.label) }}</NuxtLinkLocale></li>
           </ul>
         </nav>
 
         <nav aria-labelledby="foot-ressources">
-          <h2 id="foot-ressources" class="col-title">Ressources</h2>
+          <h2 id="foot-ressources" class="col-title">{{ t('footer.resources') }}</h2>
           <ul>
-            <li><NuxtLink to="/incidents">Incidents</NuxtLink></li>
-            <li><NuxtLink to="/rapport">Rapport</NuxtLink></li>
-            <li><NuxtLink to="/documentation">Documentation</NuxtLink></li>
-            <li><NuxtLink to="/abonnement">Alertes par mail</NuxtLink></li>
-            <li><NuxtLink to="/a-propos">À propos</NuxtLink></li>
-            <li><a :href="LEGAL.repo" target="_blank" rel="noopener">Code source</a></li>
+            <li><NuxtLinkLocale to="/incidents">{{ t('nav.incidents') }}</NuxtLinkLocale></li>
+            <li><NuxtLinkLocale to="/rapport">{{ t('nav.report') }}</NuxtLinkLocale></li>
+            <li><NuxtLinkLocale to="/documentation">{{ t('nav.documentation') }}</NuxtLinkLocale></li>
+            <li><NuxtLinkLocale to="/abonnement">{{ t('footer.emailAlerts') }}</NuxtLinkLocale></li>
+            <li><NuxtLinkLocale to="/a-propos">{{ t('footer.about') }}</NuxtLinkLocale></li>
+            <li><a :href="LEGAL.repo" target="_blank" rel="noopener">{{ t('footer.source') }}</a></li>
           </ul>
         </nav>
 
         <nav aria-labelledby="foot-legal">
-          <h2 id="foot-legal" class="col-title">Légal</h2>
+          <h2 id="foot-legal" class="col-title">{{ t('footer.legal') }}</h2>
           <ul>
-            <li><NuxtLink to="/mentions-legales">Mentions légales</NuxtLink></li>
-            <li><NuxtLink to="/confidentialite">Confidentialité</NuxtLink></li>
-            <li><NuxtLink to="/cgu">CGU</NuxtLink></li>
-            <li><a :href="`mailto:${LEGAL.email}`">Contact</a></li>
+            <li><NuxtLinkLocale to="/mentions-legales">{{ t('footer.legalNotice') }}</NuxtLinkLocale></li>
+            <li><NuxtLinkLocale to="/confidentialite">{{ t('footer.privacy') }}</NuxtLinkLocale></li>
+            <li><NuxtLinkLocale to="/cgu">{{ t('footer.terms') }}</NuxtLinkLocale></li>
+            <li><a :href="`mailto:${LEGAL.email}`">{{ t('footer.contact') }}</a></li>
           </ul>
         </nav>
       </div>
 
       <div class="bottom">
-        <p>© {{ year }} ntwrkperf. Tous droits réservés sur le contenu du site - code source sous licence AGPL 3.0.</p>
-        <p>Fait avec <span class="heart">♥</span> par <a href="https://www.tybbow.com" target="_blank" rel="noopener">Tybbow</a></p>
+        <p>{{ t('footer.copyright', { year }) }}</p>
+        <p>{{ t('footer.madeWith') }} <span class="heart">♥</span> {{ t('footer.by') }} <a href="https://www.tybbow.com" target="_blank" rel="noopener">Tybbow</a></p>
       </div>
     </div>
   </footer>
 
   <footer v-else class="simple">
-    Fait avec <span class="heart">♥</span> par
+    {{ t('footer.madeWith') }} <span class="heart">♥</span> {{ t('footer.by') }}
     <a href="https://www.tybbow.com" target="_blank" rel="noopener">Tybbow</a>
-    · <NuxtLink to="/a-propos">À propos</NuxtLink>
+    · <NuxtLinkLocale to="/a-propos">{{ t('footer.about') }}</NuxtLinkLocale>
   </footer>
 </template>
 

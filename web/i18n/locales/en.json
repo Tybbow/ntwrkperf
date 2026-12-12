@@ -1,0 +1,2282 @@
+{
+  "abo": {
+    "cancelled": "Request cancelled: this address will receive nothing.",
+    "confirm": "Confirm",
+    "confirmAll": "Do you confirm that {email} should receive an email for every outage of all monitored domains?",
+    "confirmSome": "Do you confirm that {email} should receive an email for every outage of: {list}?",
+    "confirmed": "Confirmed: alerts start now.",
+    "gone": "This link is no longer valid: this address is not subscribed to any alert.",
+    "goneHelp": "To receive alerts again, subscribe from a domain page.",
+    "groupItem": "Group {name}",
+    "groupWord": "group {name}",
+    "notMe": "That's not me",
+    "receivesAll": "{email} receives the outages of all monitored domains.",
+    "receivesDomains": "{email} receives the outages of these domains:",
+    "receivesMixed": "{email} receives the outages of these domains and groups:",
+    "seoTitle": "Email alerts · ntwrkperf",
+    "stop": "Stop",
+    "stopAll": "Stop all alerts",
+    "stoppedAll": "Done: this address will no longer receive any alert.",
+    "stoppedDomain": "You will no longer receive the alerts for {name}.",
+    "stoppedGroup": "You will no longer receive the alerts for the group {name}.",
+    "title": "Email alerts"
+  },
+  "about": {
+    "contactP": "For a question, a measurement that looks wrong or a suggestion, open a ticket on {repo}. The person in charge of a site monitored here who wants it to no longer be monitored can ask in the same way.",
+    "contactTitle": "Contact",
+    "dataP": "The site uses no tracker, no advertising and no third-party service: fonts and scripts are served by the site itself. An email address subscribed to alerts is only used to send them. It receives nothing until it has been confirmed, and every email contains a link to unsubscribe.",
+    "dataTitle": "Your data",
+    "howP1": "Requests leave from the server that hosts this site, at the frequency chosen for each URL, from one minute to one hour. They present themselves as a browser (Chrome, HTTP/2) and open a new connection each time: DNS, connection and TLS are measured as for a first-time visitor. The measurements are therefore those of a single point of the network, not a worldwide average.",
+    "howP2": "Each request is kept for 40 days. An outage is only declared after several failures in a row, and each incident keeps its cause: the step where the request stopped, or the code received. The details of the calculations are in the {link}.",
+    "howTitle": "How the measurements are made",
+    "lead": "ntwrkperf monitors the availability and response time of websites and APIs. Each request is split into five phases (DNS, connection, TLS, server wait and download) to say where a site loses its time, and at which step it gets stuck when it no longer responds.",
+    "repoLink": "the project’s GitHub repository",
+    "seoDescription": "How ntwrkperf measures the availability and response time of sites, what it does with the data, and how to ask a question or report an error.",
+    "seoTitle": "About ntwrkperf: measurements, data and contact",
+    "title": "About",
+    "whoP": "ntwrkperf is free software, under the AGPL 3.0 licence, developed by {author}. Its source code is public: anyone can install it on their own server, for example as a company’s internal tool. A modified version, distributed or offered online, must publish its code under the same licence.",
+    "whoTitle": "Who makes ntwrkperf"
+  },
+  "adm": {
+    "brand": "Administration",
+    "channels": {
+      "add": "Add a connector",
+      "allDomains": "All domains",
+      "allShort": "all domains",
+      "assignGroup": "Assignment group (optional)",
+      "assignGroupHelp": "The group identifier (sys_id).",
+      "cancel": "Cancel",
+      "chatId": "Conversation identifier",
+      "chatIdHelp": "A number (negative for a group) or {'@'}channelname.",
+      "domains": "Followed domains",
+      "domainsTitle": "Domains (outages of each URL)",
+      "edit": "Edit",
+      "empty": "No connector. Alerts are only sent by email.",
+      "enabled": "Active",
+      "groupsTitle": "Groups (outages and slowdowns of the whole group)",
+      "impact": "Impact (1 to 3)",
+      "intro": "Outage and recovery alerts are also sent to a messaging service: one message per affected domain, with the cause and the link to the URL page. The address and tokens are encrypted in the database and are never shown again.",
+      "issueType": "Ticket type",
+      "issueTypeHelp": "Bug by default.",
+      "keep": "Leave empty to keep the current value",
+      "kind": "Type",
+      "kinds": {
+        "discord": "Discord",
+        "jira": "Jira (one ticket per incident)",
+        "ntfy": "ntfy",
+        "servicenow": "ServiceNow (one ticket per incident)",
+        "slack": "Slack",
+        "teams": "Microsoft Teams",
+        "telegram": "Telegram",
+        "webhook": "Webhook (JSON)"
+      },
+      "lastSent": "Last delivery",
+      "levelHelp": "1: high, 3: low. 2 by default.",
+      "name": "Name",
+      "namePlaceholder": "Infra team",
+      "never": "no delivery",
+      "noKey": "SECRETS_KEY is not set in the .env file: connectors cannot be saved. Add it (openssl rand -base64 32), then restart the API and the checker.",
+      "password": "Password",
+      "paused": "disabled",
+      "pickDomains": "Choose at least one domain or group.",
+      "priorityJira": "Priority (optional)",
+      "priorityJiraHelp": "The name of a priority that exists in the project (High, Critical…).",
+      "project": "Project key",
+      "projectHelp": "For example OPS: the project where tickets are created.",
+      "remove": "Delete",
+      "removeConfirm": "Delete",
+      "removed": "Connector deleted.",
+      "resolveState": "“Resolved” state (optional)",
+      "resolveStateHelp": "The code of the resolved state in your instance. 6 by default.",
+      "save": "Save",
+      "saved": "Connector saved.",
+      "saving": "Saving…",
+      "secret": "Signing key (optional)",
+      "secretHelp": "If set, every delivery carries the X-Ntwrkperf-Signature header: sha256= followed by the HMAC-SHA256 of the body. The recipient can thus check that the message really comes from here.",
+      "someDomains": "Some domains",
+      "table": "Table",
+      "tableHelp": "incident by default.",
+      "test": "Test",
+      "testFail": "The message was not sent: ",
+      "testOk": "Test message sent. Check that it has arrived.",
+      "testing": "Sending…",
+      "ticketsHelp": "Certificate and domain name alerts do not create a ticket. Fields left empty when editing keep their value. “Test” checks access without creating a ticket.",
+      "tokenJira": "Token",
+      "tokenJiraHelp": "Cloud: an Atlassian API token, with the account email below. Data Center: a personal token, without email.",
+      "tokenNtfy": "Access token (optional)",
+      "tokenNtfyHelp": "For a protected topic.",
+      "tokenTelegram": "Bot token",
+      "tokenTelegramHelp": "Given by {'@'}BotFather when the bot is created. Add the bot to the conversation before testing.",
+      "transition": "Closing transition (optional)",
+      "transitionHelp": "The number of the transition that closes a ticket (visible in the Jira workflow). Empty: the ticket only receives a comment.",
+      "urgency": "Urgency (1 to 3)",
+      "url": {
+        "discord": "Webhook address",
+        "jira": "Jira address",
+        "ntfy": "Topic address",
+        "servicenow": "Instance address",
+        "slack": "Incoming webhook address",
+        "teams": "Flow address (Workflows)",
+        "webhook": "Webhook address"
+      },
+      "urlHelp": {
+        "discord": "Channel > Edit > Integrations > Webhooks.",
+        "jira": "Jira Cloud (https://company.atlassian.net) or Data Center. A ticket is opened for each URL or group incident, then commented when it is resolved.",
+        "ntfy": "The server and the topic, for example https://ntfy.sh/my-topic or the address of your ntfy server.",
+        "servicenow": "The instance address. A ticket is opened for each URL or group incident, then resolved when the incident ends.",
+        "slack": "An incoming webhook (Mattermost and Rocket.Chat accept the same format).",
+        "teams": "The “Workflows” (Power Automate) flow that posts in the channel: “When a webhook request is received”.",
+        "webhook": "Receives a JSON POST. An internal address works."
+      },
+      "urlPlaceholder": {
+        "discord": "https://discord.com/api/webhooks/…",
+        "jira": "https://company.atlassian.net",
+        "ntfy": "https://ntfy.sh/my-topic",
+        "servicenow": "https://company.service-now.com",
+        "slack": "https://hooks.slack.com/services/…",
+        "teams": "https://…logic.azure.com/…",
+        "webhook": "https://example.com/alerts"
+      },
+      "user": "User",
+      "userHelpJira": "Leave empty for a Data Center personal token.",
+      "userHelpServicenow": "A service account that can create and edit the tickets of the table.",
+      "userJira": "Account email (Cloud)"
+    },
+    "common": {
+      "error": "The data could not be loaded. Try again in a moment.",
+      "loading": "Loading…",
+      "retry": "Try again"
+    },
+    "credentials": {
+      "add": "Add credentials",
+      "cancel": "Cancel",
+      "edit": "Edit",
+      "empty": "No credentials.",
+      "headerName": "Header name",
+      "headerPlaceholder": "X-Api-Key",
+      "intro": "Reusable authentications: create them here, then pick one in each URL’s form. The values are encrypted in the database and are never shown again. Changing a value here updates every URL that uses it.",
+      "kind": "Type",
+      "kindShort": {
+        "basic": "Basic",
+        "bearer": "Bearer",
+        "header": "Header"
+      },
+      "kinds": {
+        "basic": "Basic (user and password)",
+        "bearer": "Bearer (token)",
+        "header": "Custom header"
+      },
+      "name": "Name",
+      "namePlaceholder": "Internal API prod",
+      "noKey": "SECRETS_KEY is not set in the .env file: credentials cannot be saved. Add it (openssl rand -base64 32), then restart the API and the checker.",
+      "remove": "Delete",
+      "removeConfirm": "Delete",
+      "save": "Save",
+      "saving": "Saving…",
+      "secretBasic": "Password",
+      "secretBearer": "Token",
+      "secretHeader": "Value",
+      "secretKeep": "Leave empty to keep the current value",
+      "title": "Credentials",
+      "username": "User"
+    },
+    "dashboard": {
+      "addUrl": "Add a URL",
+      "alerts": "Email alerts",
+      "approx": "about",
+      "attention": "To watch",
+      "change": "Change in the settings",
+      "checks24h": "Requests over 24 h",
+      "checksStored": "Requests stored",
+      "confirmed": "confirmed",
+      "data": "Data",
+      "dbSize": "Database size",
+      "domains": "Domains",
+      "incidents": "Incidents",
+      "lastCheck": "Last request",
+      "lastCheckLate": "Is the checker running? No recent request.",
+      "lastCheckNone": "none in 24 h",
+      "mailOff": "not configured",
+      "mailOn": "configured",
+      "mailSending": "Email sending",
+      "manageUrls": "Manage URLs",
+      "mode": {
+        "internal": "Internal site: the home page is the list of domains.",
+        "public": "Public site: the home page is the presentation."
+      },
+      "open": "Open",
+      "openDown": "outages",
+      "openSlow": "slowdowns",
+      "opened24h": "Opened in 24 h",
+      "pending": "pending",
+      "seeIncidents": "View incidents",
+      "states": "Domains by status",
+      "subscribers": "Subscribers",
+      "surveillance": "Monitoring",
+      "title": "Dashboard",
+      "urls": "URLs",
+      "urlsActive": "active",
+      "urlsPaused": "paused"
+    },
+    "fn": {
+      "alertsBoth": "alerts: outage and slowness",
+      "alertsDown": "alert: outage",
+      "alertsSaved": "Alerts of the group “{n}” saved.",
+      "alertsSlow": "alert: slowness",
+      "alertsTitle": "Alerts of the group “{n}”",
+      "channelDomains": "{n} domain | {n} domains",
+      "channelGroups": "{n} group | {n} groups",
+      "channelRemoveAsk": "Delete the connector “{n}”?",
+      "credRemoveAsk": "Delete the credentials “{n}”?",
+      "credUsed": "unused | 1 URL | {n} URLs",
+      "domainsSaved": "Group “{name}” saved: {members}.",
+      "domainsUrls": "{domains} · {urls}",
+      "groupCreated": "Group “{n}” created.",
+      "groupOpen": "Choose the group {name}",
+      "groupRemoveAsk": "Delete the group “{n}”? The domains are not deleted.",
+      "groupRemoved": "Group “{n}” deleted.",
+      "inGroup": "In the group “{n}”",
+      "mailAddresses": "{n} address | {n} addresses",
+      "mailTestDone": "Test email sent to {to}. If it does not arrive, check the spam folder.",
+      "members": "no domain | 1 domain | {n} domains",
+      "pickerCount": "No group chosen out of {total} | 1 group chosen out of {total} | {n} groups chosen out of {total}",
+      "pickerRemove": "Remove the group {n}",
+      "renameLabel": "New name of the group {n}",
+      "renamed": "Group “{from}” renamed “{to}”.",
+      "rule": "a domain is {w} when {urls}, the group when {domains}",
+      "selected": "{n} selected",
+      "shownOf": "{shown} of {all}",
+      "subscribersCount": "no subscriber | 1 subscriber | {n} subscribers",
+      "subscribersPending": ", {pending} awaiting confirmation",
+      "urlsActive": "{n} active URL | {n} active URLs",
+      "urlsAlertsAllDown": "Alert on outages of all the URLs shown ({n})",
+      "urlsAlertsAllHint": "Tick or untick the {n} URLs shown",
+      "urlsAlertsAllSlow": "Alert on slowness of all the URLs shown ({n})",
+      "urlsAlertsNote": "The Outage and Slowness boxes decide the alerts of each URL. Those at the top apply to the {n} URLs shown (search and filter included).",
+      "urlsAlertsOneDown": "Alert on outages of {name}",
+      "urlsAlertsOneSlow": "Alert on slowness of {name}",
+      "urlsFlags": "outage alert ticked on {down}, slowness alert on {slow}",
+      "urlsFlagsNone": "no active URL",
+      "urlsFlagsNoneOf": "none",
+      "urlsFlagsOn": "{k} URLs out of {n}"
+    },
+    "form": {
+      "add": "Add",
+      "adding": "Adding…",
+      "alerts": "Alerts",
+      "back": "Monitored URLs",
+      "body": "Request body",
+      "bodyHelp": "The Content-Type is added according to the format, unless you enter one in the headers.",
+      "bodyNone": "None",
+      "bodyType": "Format",
+      "bodyTypes": {
+        "form": "Form (x-www-form-urlencoded)",
+        "json": "JSON",
+        "text": "Plain text"
+      },
+      "browserHeaders": "Send a browser’s headers",
+      "browserHeadersHelp": "User-Agent, Accept, Sec-Fetch-…: many sites refuse requests that do not have them. A header entered below replaces the browser one with the same name. “Host” changes the Host header only.",
+      "cancel": "Cancel",
+      "code": "Code",
+      "connection": "Connection",
+      "credential": "Credentials",
+      "credentialHelp": "Authentication saved in Settings > Credentials.",
+      "credentialNone": "None",
+      "dnsServer": "DNS server",
+      "editIntro": "The address, method and expected code cannot be changed: to change them, delete the URL and add it again. Everything else is set here. “Poll now” measures the URL right away.",
+      "editTitle": "Edit the URL",
+      "expected": "Expected response",
+      "frequency": "Frequency (seconds)",
+      "frequencyHelp": "5 at minimum. 60 = one request per minute.",
+      "groups": "Groups",
+      "groupsHelp": "This URL’s domain joins the ticked groups (it may already belong to some). Groups are managed in the Groups tab.",
+      "headerAdd": "Add a header",
+      "headerName": "Name",
+      "headerRemove": "Remove this header",
+      "headerValue": "Value",
+      "headers": "Headers sent",
+      "home": "Home page of the domain",
+      "homeHelp": "The site’s availability is that of this page. A domain has only one: to choose another, untick this one first.",
+      "insecureTls": "Ignore certificate errors",
+      "insecureTlsHelp": "For an internal server with a self-signed certificate. The certificate is no longer verified: reserve this for trusted networks.",
+      "ip": "IP address",
+      "ipAuto": "Automatic",
+      "ipVersion": "IP version",
+      "jsonChecks": "JSON conditions",
+      "jsonChecksHelp": "One condition per line: $.status == \"ok\" · $.db.latency < 200 · $.items[0].up == true · $.version (exists). Operators: == != < <= > >=.",
+      "maintenance": "Maintenance",
+      "maintenanceHelp": "A word that appears in the page when the site is under maintenance. If the response contains it (case does not matter), the URL is under maintenance: no incident and no alert, whatever the code received. The page received is kept so you can see it afterwards. Empty: no maintenance.",
+      "maintenancePlaceholder": "Under maintenance",
+      "measure": "Measurement",
+      "method": "Method",
+      "name": "Name (optional)",
+      "nameEdit": "Name",
+      "namePlaceholder": "Default: the URL (and the forced IP)",
+      "newIntro": "The domain is created automatically. The first check takes place within seconds.",
+      "newTitle": "Add a URL",
+      "noTitle": "No title in the page",
+      "notText": "Text absent from the response",
+      "notTextHelp": "The request fails if this text appears (maintenance page, “error”…).",
+      "pageTitle": "Page title",
+      "pollDone": "Measurement saved",
+      "pollHelp": "Measures the URL right away and adds it to the history, like a normal request. At most once every 10 seconds.",
+      "pollNow": "Poll now",
+      "polling": "Measuring…",
+      "protocol": "Protocol",
+      "redirects": "Follow redirects",
+      "regex": "Regular expression",
+      "regexHelp": "Must match somewhere in the response.",
+      "request": "Request",
+      "respHeaders": "Expected response headers",
+      "respHeadersHelp": "One per line: “Cache-Control” (present) or “Content-Type: json” (contains this value).",
+      "result": "Result",
+      "resultHeaderName": "Header",
+      "resultHeaderValue": "Value",
+      "resultHeaders": "Response headers",
+      "save": "Save",
+      "saved": "Changes saved.",
+      "saving": "Saving…",
+      "size": "Size",
+      "status": "Accepted HTTP codes",
+      "statusHelp": "A list: 200,204 · a class: 2xx · a range: 200-299. Empty: any 2xx and 3xx.",
+      "statusPlaceholder": "2xx or 3xx",
+      "targetIp": "IP to contact",
+      "targetIpHelp": "Like curl --resolve: the connection goes to this address, but the URL keeps its name for the Host header and the certificate (SNI). Used to test a specific server behind a load balancer.",
+      "targetIpPlaceholder": "Normal DNS resolution",
+      "test": "Test without saving",
+      "testResult": "Test result",
+      "testing": "Testing…",
+      "text": "Text present in the response",
+      "textPlaceholder": "None",
+      "timeout": "Maximum delay (s)",
+      "total": "Total",
+      "traceAll": "Keep the page of every request",
+      "traceAllHelp": "A failed request always keeps its page. Tick to also keep those of successful requests, for the time set in Settings > Data > Saved pages. Everyone who can see the site can read these pages, including in public mode: do not tick for a URL whose response contains private data.",
+      "traceAllPublic": "Unavailable while the site is in public mode.",
+      "url": "URL to monitor",
+      "urlFixed": "Address",
+      "urlHost": "The site name is missing after http(s)://.",
+      "urlHttp": "The address must start with http:// or https://.",
+      "urlIncomplete": "Incomplete address: write it in full, for example https://example.com/page."
+    },
+    "groupAlerts": {
+      "channels": "Connectors",
+      "domainsAll": "all its domains are",
+      "domainsAny": "one of its domains is",
+      "double": "The group and its URLs each send their own alert: an outage of the whole group gives two alerts.",
+      "down": "Outage",
+      "edit": "Edit",
+      "everyone": "Recipients of all alerts",
+      "everyoneHelp": "These connectors and subscribers receive the alerts of all groups and of all URLs.",
+      "groupAlerts": "Group alerts",
+      "incidentDown": "outage in progress",
+      "incidentSlow": "slowness in progress",
+      "intro": "How alerts are defined for each group, and who receives them. Settings are made in the Groups tab.",
+      "noGroups": "No group yet: create some in the Groups tab.",
+      "none": "none",
+      "off": "alert off",
+      "paused": "disabled",
+      "slow": "Slowness",
+      "subscribers": "Email subscribers",
+      "ungrouped": "No group",
+      "ungroupedNone": "none: these domains only alert through their URLs",
+      "urls": "Alerts of the URLs themselves",
+      "urlsAll": "all its URLs are",
+      "urlsAny": "one of its URLs is",
+      "words": {
+        "down": "down",
+        "slow": "slow"
+      }
+    },
+    "groupPicker": {
+      "all": "Check all",
+      "chosen": "Chosen groups",
+      "list": "Groups",
+      "noMatch": "No group matches.",
+      "none": "Uncheck all",
+      "search": "Search a group"
+    },
+    "groups": {
+      "add": "Add to the group",
+      "alertDown": "Alert when the group is down",
+      "alertSlow": "Alert when the group is slow",
+      "alertsHelp": "A URL that is down also counts as slow. These rules are also used for the group’s status shown in the list, even without an alert. Who receives: the connectors that follow this group, the group’s subscribers and those of all domains.",
+      "alertsIntro": "Receive one alert when the whole group is affected, rather than one per URL. To receive only the group’s alert, untick the Outage and Slowness alerts of its URLs (Monitored URLs page).",
+      "alertsLeave": "Alert changes are not saved. Discard them?",
+      "alertsUnsaved": "Unsaved alerts",
+      "allAlerts": "See the alerts of all groups and who receives them",
+      "cancel": "Cancel",
+      "cancelChanges": "Cancel the changes",
+      "close": "Close",
+      "configureAlerts": "Alerts",
+      "create": "Create the group",
+      "creating": "Creating…",
+      "deselectAll": "Deselect all",
+      "domainAll": "all its URLs are",
+      "domainAny": "one of its URLs is",
+      "domains": "Domains",
+      "domainsHint": "Those not in the group",
+      "empty": "No group. Create the first one below.",
+      "emptyDomains": "All domains are in the group.",
+      "emptyGroup": "No domain in this group.",
+      "groupAll": "all its domains are",
+      "groupAny": "one of its domains is",
+      "intro": "Gather domains in a group, for example “Production” or “Customers”. The list of domains can then be filtered by group. A domain can be in several groups.",
+      "leave": "Group changes are not saved. Leaving this page will lose them.",
+      "listTitle": "All groups",
+      "moveHelp": "Click domains to select them, then an arrow. Then save the group’s domains.",
+      "name": "Group name",
+      "namePlaceholder": "Production",
+      "noDomains": "No monitored domain for now.",
+      "noMatch": "No domain matches.",
+      "pick": "Choose or create a group to pour domains into.",
+      "remove": "Delete",
+      "removeConfirm": "Delete the group",
+      "rename": "Rename",
+      "renameSave": "Save",
+      "ruleDomainDown": "A domain is down when",
+      "ruleDomainSlow": "A domain is slow when",
+      "ruleGroupDown": "The group is down when",
+      "ruleGroupSlow": "The group is slow when",
+      "saveAlerts": "Save the alerts",
+      "saveDomains": "Save the domains",
+      "saving": "Saving…",
+      "search": "Search a domain",
+      "selectAll": "Select all",
+      "take": "Remove from the group",
+      "title": "Groups",
+      "unsaved": "Unsaved changes",
+      "unsavedShort": "unsaved"
+    },
+    "login": {
+      "busy": "Logging in…",
+      "expired": "Your session has expired. Log in again.",
+      "intro": "Area reserved for the administration of the site.",
+      "limited": "Too many attempts. Wait before trying again.",
+      "password": "Password",
+      "submit": "Log in",
+      "title": "Log in",
+      "unavailable": "The service is temporarily unavailable. Try again in a moment.",
+      "wrong": "Wrong password."
+    },
+    "logs": {
+      "anonymize": "Anonymise",
+      "anonymizeNote": "domains, URLs, IP addresses, DNS servers and email addresses replaced by markers",
+      "download": "Download the logs",
+      "file": "File",
+      "filesCount": "Files",
+      "filesTitle": "Files",
+      "folder": "Folder",
+      "freeSpace": "Free space",
+      "intro": "Log level, files and rotation, minimum free space, and an anonymised archive to attach to a support request.",
+      "levelTitle": "Level",
+      "levels": {
+        "debug": "Detailed debug",
+        "debugNote": "every measurement and every call: a lot of lines",
+        "error": "Errors",
+        "errorNote": "only what does not work",
+        "info": "Info",
+        "infoNote": "default: startups, settings, incidents, alerts",
+        "none": "None",
+        "noneNote": "nothing is written",
+        "warn": "Warnings",
+        "warnNote": "and what deserves attention"
+      },
+      "low": "Free space is below the minimum: the files no longer receive anything.",
+      "maxFiles": "Files kept",
+      "maxSize": "File size",
+      "minFree": "Minimum free space",
+      "minFreeUnit": "Free space unit",
+      "modified": "Modified",
+      "noFolder": "none (LOG_DIR is not set: lines only go to the containers’ output)",
+      "preview": "Preview",
+      "previewEmpty": "No line yet.",
+      "previewLabel": "Last lines of the log",
+      "previewing": "Reading…",
+      "rawWarning": "Without anonymisation, the archive contains the domain names, URLs and IP addresses of your installation.",
+      "reset": "Original values restored.",
+      "rotationTitle": "Rotation and space",
+      "single": "A single file",
+      "singleNote": "ntwrkperf.log, all services together",
+      "size": "Size",
+      "split": "One file per service",
+      "splitNote": "api.log, worker.log, web.log, bdd.log",
+      "state": "Status",
+      "supportHelp": "A zip of all the log files, to attach to a request for help.",
+      "supportTitle": "Archive for support"
+    },
+    "mail": {
+      "allDomains": "all domains",
+      "backToEnv": "Back to .env",
+      "cancel": "Cancel",
+      "cols": {
+        "address": "Address",
+        "domains": "Followed domains and groups",
+        "since": "Since",
+        "state": "Status"
+      },
+      "confirmed": "confirmed",
+      "envNote": "No setting saved here: the SMTP_* variables of the .env file apply. Saving this form replaces them.",
+      "form": "Sending server",
+      "groupWord": "group",
+      "host": "SMTP server",
+      "hostNote": "The name only (ssl0.ovh.net), without the port. Empty: no email is sent.",
+      "intro": "An email goes out when a URL goes down (after the number of consecutive failures set on each URL), then when it is restored. Slowdowns send nothing. URLs of the same domain that go down together make a single email. If a large share of the domains go down at once, the email flags a probable problem on the monitoring side.",
+      "login": "Login",
+      "loginNote": "Usually the full address of the mailbox. Empty: sending without authentication (internal relay).",
+      "noKey": "SECRETS_KEY is not set in the .env file: the password cannot be saved here.",
+      "none": "No subscriber yet.",
+      "off": "not configured",
+      "on": "configured",
+      "origin": "Origin",
+      "password": "Password",
+      "passwordKept": "Saved (encrypted). Leave empty to keep it.",
+      "passwordNote": "Encrypted in the database with SECRETS_KEY, never shown afterwards.",
+      "pending": "awaiting confirmation",
+      "pickGroup": "Group",
+      "pickGroupNone": "Choose a group",
+      "port": "Port",
+      "portNote": "465: SSL from the connection. 587: STARTTLS.",
+      "publicUrl": "Interface address",
+      "publicUrlNote": "For the links in emails (confirmation, unsubscribe, outage details). Without it, subscription is not offered.",
+      "remove": "Remove…",
+      "removeConfirm": "Remove",
+      "sender": "Sender",
+      "senderNote": "notification{'@'}example.com or “ntwrkperf <notification{'@'}example.com>”. Empty: the login.",
+      "sending": "Sending",
+      "subscribeAll": "Subscribe an address to all domains",
+      "subscribeGroup": "Subscribe an address to a group",
+      "subscribers": "Subscribers",
+      "subscribersIntro": "Anyone can subscribe to a domain’s outages from that domain’s page. An address receives nothing until it has confirmed, and every email contains a link to stop the alerts.",
+      "test": "Send a test email",
+      "testNote": "The test uses the values in the form, even if unsaved.",
+      "testSend": "Send",
+      "testSending": "Sending…",
+      "timezone": "Time zone",
+      "timezoneNote": "Times written in emails. Europe/Paris by default.",
+      "title": "Email alerts",
+      "unreadable": "The saved settings are unreadable: the password was encrypted with another SECRETS_KEY. Enter it again and save."
+    },
+    "nav": {
+      "dashboard": "Dashboard",
+      "groups": "Groups",
+      "logout": "Log out",
+      "mail": "Email alerts",
+      "menu": "Administration area",
+      "settings": "Settings",
+      "site": "View the site",
+      "urls": "Monitored URLs"
+    },
+    "proxy": {
+      "active": "the one on this page",
+      "current": "In effect",
+      "detailed": "Detailed",
+      "detailedNote": "the connection to the proxy and its response, in two phases",
+      "displayTitle": "Display of proxy times",
+      "enable": "Use this proxy",
+      "envOnly": "none",
+      "envOnlyNote": "or the one from the environment (HTTP_PROXY, HTTPS_PROXY)",
+      "intro": "Send measurements through a proxy: address, credentials, excluded hosts, and what the proxy times show.",
+      "keep": "leave empty to keep it",
+      "noKey": "SECRETS_KEY is not set: a proxy password cannot be encrypted. Set it in the .env file.",
+      "noProxy": "Excluded hosts",
+      "none": "None",
+      "noneNote": "everything is in the Connection phase, as without a proxy",
+      "one": "Proxy",
+      "oneNote": "a single Proxy phase (connection and response together)",
+      "password": "Password",
+      "reset": "Settings removed: the environment applies again.",
+      "resetButton": "Back to the environment",
+      "settings": "Settings",
+      "state": "Proxy",
+      "test": "Test the proxy",
+      "testFailed": "Proxy: test failed",
+      "testOk": "Proxy reachable",
+      "testing": "Testing…",
+      "url": "Address",
+      "user": "User"
+    },
+    "settings": {
+      "current": "Current setting",
+      "intro": "What visitors see on the home page, and the authentication credentials of the URLs.",
+      "modeInternal": "Internal",
+      "modeInternalHelp": "The home page is the list of domains, with no presentation page. This is the setting for a tool used inside a company.",
+      "modePublic": "Public",
+      "modePublicHelp": "The home page is the site’s presentation page, to make itself known on the internet. The list of domains is then at the address /domaines.",
+      "save": "Save",
+      "saved": "Setting saved.",
+      "saving": "Saving…",
+      "searchEngines": "In internal mode, the site asks search engines not to index it.",
+      "site": "Home page",
+      "siteIntro": "Choose what visitors see at the base address of the site.",
+      "title": "Settings"
+    },
+    "urls": {
+      "add": "Add a URL",
+      "alerts": {
+        "down": "Outage",
+        "slow": "Slowness"
+      },
+      "cancel": "Cancel",
+      "cols": {
+        "actions": "Actions",
+        "every": "Frequency",
+        "last": "Last request",
+        "name": "URL",
+        "state": "Status"
+      },
+      "edit": "Edit",
+      "empty": "No monitored URL. Add the first one: its domain appears as soon as the first check has run.",
+      "emptyFilter": "No URL matches.",
+      "filters": {
+        "all": "All",
+        "degraded": "Slow",
+        "down": "Down",
+        "paused": "Paused"
+      },
+      "home": "home page",
+      "intro": "Add, edit, pause or delete URLs. The domain is created with its first URL and deleted with the last one.",
+      "noReply": "no request yet",
+      "nounMany": "URLs",
+      "nounOne": "URL",
+      "pause": "Pause",
+      "paused": "paused",
+      "remove": "Delete",
+      "removeAsk": "Delete this URL and all its history (requests, incidents)? The domain disappears with its last URL. This action is permanent.",
+      "removeConfirm": "Delete permanently",
+      "removing": "Deleting…",
+      "resume": "Resume",
+      "search": "Search a URL or a domain",
+      "title": "Monitored URLs"
+    }
+  },
+  "adx": {
+    "abonnes": {
+      "subscribeAddress": "Subscribe an address"
+    },
+    "acces": {
+      "cookie": "Session cookie",
+      "cookieVal": "signed, HttpOnly, SameSite=Strict",
+      "intro": "How the administration area is protected.",
+      "logout": "Log out",
+      "logoutNote": "Changing the password or the API key also closes all sessions.",
+      "password": "Password",
+      "passwordVal": "· set, at least 12 characters",
+      "protection": "Protection",
+      "secretAddress": "Secret address",
+      "secretAddressVal": "· set, hidden here",
+      "session": "Session",
+      "sessionLength": "Session length",
+      "sessionLengthVal": "8 hours",
+      "title": "Administration access",
+      "wrong": "Wrong passwords",
+      "wrongVal": "5 per address and per quarter of an hour, 30 for the whole site"
+    },
+    "admin": "Administration",
+    "adresse": {
+      "allowed": "Allowed (public mode)",
+      "check": "Check",
+      "engines": "Search engines",
+      "forbidden": "Forbidden (internal mode)",
+      "https": "Public address over HTTPS.",
+      "indexing": "Indexing",
+      "intro": "The address at which the site can be reached, and what search engines see of it.",
+      "local": "Local address: replace it with the public address before going online.",
+      "noHttps": "Without HTTPS: the administration password would travel in clear text.",
+      "notDefined": "not set",
+      "notSet": "Not set: the links in emails and in the sitemap are incomplete.",
+      "onlyPublic": "Published only in public mode",
+      "publicAddress": "Public address",
+      "title": "Address and search engine optimisation"
+    },
+    "alertFields": {
+      "alertDown": "Alert on outages",
+      "alertSlow": "Also alert on slowness",
+      "checksInARow": "checks in a row",
+      "incidentAfter": "Incident after",
+      "limitsHint": "Time thresholds, in ms. Leave empty to not monitor a phase.",
+      "none": "none",
+      "slowNote": "Beyond the thresholds below. Without a Total threshold, a request clearly slower than usual for this URL also counts (its usual time is calculated automatically over 7 days, after 24 h of measurements)."
+    },
+    "alertes": {
+      "badDays": "The red threshold must be smaller than the orange threshold.",
+      "certNote": "For URLs whose outage alerts are on. One alert at the orange threshold, one at the red threshold, then nothing until renewal.",
+      "certWarnLabel": "Warn when a certificate is nearing its end",
+      "certificates": "Certificates",
+      "checkerNet": "Checker network",
+      "daysLeft": "days left",
+      "domainNote": "The end date is read every day from the registry’s public directory (RDAP): only the domain name is sent. For domains where a URL has its outage alerts on. Some extensions do not publish this date.",
+      "domainWarnLabel": "Warn when a domain name is nearing its end",
+      "domains": "Domain names",
+      "emails": "Email addresses",
+      "emailsNote": "Warned when the checker, which takes the measurements, stops or when its network is interrupted for more than 2 minutes, then when it resumes. 5 addresses at most, separated by commas. Connectors that follow all domains are warned too. Email sending is set in Email sending.",
+      "emailsPlaceholder": "operations{'@'}example.com",
+      "example": "A URL that usually responds in 200 ms, with spikes at 300 ms, is slow beyond {limit} ms.",
+      "expiryAlert": "Expiry alert",
+      "guard": "Safeguard",
+      "guardLabel": "Do not count outages when it is the checker’s network that is down",
+      "guardNote": "When a measurement fails, the checker verifies that it still reaches the Internet. If not, the measurement is ignored: no incident, no alert, a gap in the chart. It only applies if these addresses have already answered once: without Internet access, your outages are still counted.",
+      "intro": "What triggers an alert besides outages. The Outage and Slowness boxes of each URL are set in the URL list.",
+      "minGap": "Minimum gap",
+      "orange": "Orange",
+      "orangeDefault30": "Default 30.",
+      "orangeNote30": "Default 30. Also the colour of the date in the interface.",
+      "pickUrls": "Choose the URLs",
+      "red": "Red (urgent)",
+      "redNote": "Default 7. Must be smaller than the orange threshold.",
+      "sensitivity": "Sensitivity",
+      "sensitivityNote": "Usual deviations above the median before calling it slowness. The larger it is, the fewer alerts. 3 by default.",
+      "slowness": "Slowness",
+      "system": "System alerts",
+      "testAddr": "Test addresses",
+      "testAddrNote": "Host:port separated by commas, 5 at most (for example your network’s gateway). Empty: 1.1.1.1, 8.8.8.8 and 9.9.9.9 on port 443. A TCP connection only, at startup then when a measurement fails.",
+      "title": "Alerts",
+      "usualNote": "Calculated automatically, every hour, for each URL that alerts on slowness: median and spread of its last 7 days. No alert before 24 h of measurements. A Total threshold set on the URL replaces it.",
+      "usualTime": "Usual time"
+    },
+    "base": {
+      "checks24": "Measurements over 24 h",
+      "checksStored": "Measurements stored",
+      "content": "Content",
+      "daily": "One-day rollups",
+      "dailyNote": "0: no limit (default). Otherwise, at least the duration of the one-hour rollups.",
+      "days": "days",
+      "dbSize": "Database size",
+      "domains": "Domains",
+      "estimate": "(estimate)",
+      "grainDaily": "one row per URL and per day",
+      "grainHourly": "one row per URL and per hour",
+      "grainRaw": "one row per request",
+      "hourly": "One-hour rollups",
+      "hourlyNote": "0: none. Default {n} days (6 months). At least the duration of the raw measurements.",
+      "incidents": "Incidents",
+      "incidents24": "· {n} over 24 h",
+      "incidentsKept": "Kept",
+      "incidentsOpen": "{open} open",
+      "intro": "What PostgreSQL contains, and how long the measurements are kept.",
+      "original": "Original values",
+      "partitions": "{n} partitions (one per day)",
+      "raw": "Raw measurements",
+      "rawNote": "Default {n} days. At least 2.",
+      "retention": "Retention",
+      "rows": "{n} rows",
+      "since": "{grain}. Since {date}.",
+      "tables": "Tables",
+      "tiersTitle": "What each tier takes up",
+      "title": "Database",
+      "urlsDetail": "({active} active, {paused} paused)"
+    },
+    "cles": {
+      "apiKey": "API key",
+      "apiKeyNote": "Required: the API does not start without it.",
+      "apiKeySet": "API_KEY set",
+      "encryption": "Credential encryption",
+      "intro": "The installation’s two keys. Their value is never shown.",
+      "mail": "Email",
+      "secretsMissing": "SECRETS_KEY missing",
+      "secretsNote": "Without it, credentials cannot be created and the URLs that depend on them do not send their request. Add it to the .env (at least 16 characters), then docker compose up -d api checker.",
+      "secretsValid": "SECRETS_KEY valid",
+      "smtpOff": "SMTP not configured",
+      "smtpOn": "SMTP configured",
+      "state": "Status",
+      "title": "Keys and encryption"
+    },
+    "connectors": {
+      "title": "Alert connectors"
+    },
+    "cred": {
+      "added": "Credentials added.",
+      "modified": "Credentials updated.",
+      "removed": "Credentials deleted."
+    },
+    "cur": "In effect",
+    "dash": {
+      "confirmed": "{n} confirmed",
+      "nDown": "{n} outage | {n} outages",
+      "nSlow": "{n} slowdown | {n} slowdowns"
+    },
+    "defaults": {
+      "browserHeaders": "Browser headers",
+      "enabled": "On",
+      "intro": "What the Add a URL form suggests. URLs already created do not change.",
+      "sent": "Sent",
+      "tabAlerts": "Alerts",
+      "tabRequest": "Request",
+      "title": "Default values of URLs"
+    },
+    "dns": {
+      "address": "Address",
+      "backEnv": "Back to .env",
+      "customIp": "IP address",
+      "customNote": "a specific DNS server",
+      "envServer": "DNS_SERVER from .env",
+      "intro": "The DNS server queried by measurements, the “Test” button and the icon search.",
+      "machine": "Machine DNS",
+      "machineNote": "internal names included",
+      "main": "Main",
+      "mainServer": "Main server",
+      "none": "None",
+      "notDefined": "not set",
+      "origin": "Origin",
+      "spare": "Backup {n}",
+      "spareOnly": "· only if the main one does not respond",
+      "spareServers": "Backup servers"
+    },
+    "form": {
+      "alertsOff": "alerts off",
+      "alertsSummary": "{what}, after {n} request in a row | {what}, after {n} requests in a row",
+      "connDefault": "normal DNS resolution, certificate verified",
+      "connInsecure": "certificate not verified",
+      "connIp": "IP {ip}",
+      "connIpv": "IPv{v} only",
+      "expChecks": "response checks",
+      "expMaintenance": "maintenance if “{w}”",
+      "expRedirects": "redirects followed",
+      "iconFound": "Found on the site. Replace it with the address of another image, or empty the field to run the search again.",
+      "iconManual": "Address entered by hand. Empty the field to go back to the automatic search on the site.",
+      "iconNone": "No icon found on the site. Enter the address of an image (PNG, ICO, SVG…). Left empty, the site’s favicon is searched again.",
+      "phUrl": "https://example.com/page",
+      "responseCap": "Response",
+      "verdictMaint": "Under maintenance: the response ({code}) contains “{word}”.",
+      "verdictOk": "Response {code} in {ms}."
+    },
+    "icon": {
+      "hint": "Address of an image (PNG, ICO, SVG…) shown in the Favicons view. Left empty, the site’s favicon is searched for on saving.",
+      "label": "Domain icon (optional)",
+      "none": "No icon found on this site.",
+      "placeholder": "Address of an image, or “Fetch favicon”",
+      "searchFailed": "The search failed.",
+      "searching": "Searching for the icon",
+      "verified": "Icon verified: it will be saved with the URL.",
+      "verifyBtn": "Verify the icon",
+      "verifyFailed": "The verification failed."
+    },
+    "langue": {
+      "intro": "The language offered by default: to visitors whose browser announces none that is supported, to subscribers with no language chosen, and for system alerts."
+    },
+    "mail": {
+      "phFrom": "ntwrkperf <notification{'@'}example.com>",
+      "phTest": "first.last{'@'}company.com",
+      "phUrl": "https://monitoring.example.com",
+      "phUser": "notification{'@'}example.com",
+      "recipient": "Recipient",
+      "state": "Status"
+    },
+    "pages": {
+      "count": "Saved pages",
+      "diskSize": "Size on disk",
+      "failed": "Failed requests",
+      "failedNote": "30 days: the page of an outage stays viewable with it.",
+      "failedValue": "As long as their measurement",
+      "hours": "hours",
+      "intro": "The page the server answered, kept so you can see an error or a maintenance afterwards.",
+      "ok": "Successful requests",
+      "okNote": "Default {def} hours. At most {max} hours (30 days).",
+      "retention": "Retention",
+      "space": "Space used",
+      "title": "Saved pages"
+    },
+    "proxy": {
+      "phNo": "intranet.company.com, 10.0.0.0/8",
+      "phUrl": "http://proxy.company.com:3128",
+      "times": " (connection {c}, response {r})"
+    },
+    "urls": {
+      "added": "URL added",
+      "filterState": "Filter by status",
+      "homeTitle": "Home page of the domain: its availability is the site’s",
+      "pollDone": "{done}: response {code} in {ms}.",
+      "seePage": "View this URL’s page",
+      "stuckAt": "Stuck at the {phase} step"
+    },
+    "version": {
+      "active": "Active",
+      "checkerTitle": "Measurement checker",
+      "engine": "Engine (Go)",
+      "fastest": "Fastest frequency",
+      "install": "Installation",
+      "intro": "What is installed, and whether measurements keep arriving.",
+      "lastBeat": "Last heartbeat",
+      "lastMeasure": "Last measurement",
+      "networkDown": "Active, but its network is interrupted: failed measurements are ignored.",
+      "networkDownRow": "Network interrupted",
+      "noMeasure": "No measurement over the last 24 h.",
+      "noNews": "No new measurement: check the checker service (docker compose logs checker).",
+      "noUrl": "No active URL: nothing to measure.",
+      "releaseNotes": "Release notes",
+      "started": "Started {ago}.",
+      "state": "Status",
+      "stopped": "No longer responding: check the checker service (docker compose logs checker).",
+      "title": "Version and status",
+      "version": "Version"
+    }
+  },
+  "banner": {
+    "network": "The measuring service has lost its network: failed measurements are ignored until it comes back.",
+    "seeStatus": "View status",
+    "stopped": "Measuring has stopped: the service that takes the measurements no longer responds. The figures shown are out of date."
+  },
+  "bell": {
+    "empty": "No notifications yet.",
+    "groupDown": "Group outage: {name}",
+    "groupLabel": "group {name}",
+    "groupSlow": "Group slowness: {name}",
+    "label": "Notifications",
+    "labelUnread": "Notifications, {n} unread | Notifications, {n} unread",
+    "markAll": "Mark all as read",
+    "markRead": "Mark as read",
+    "markReadLabel": "Mark as read: {label}",
+    "open": "ongoing",
+    "resolved": "resolved",
+    "seeAll": "See all notifications",
+    "titleDown": "Outage: {name}",
+    "titleSlow": "Slowness: {name}"
+  },
+  "chart": {
+    "barsKey": "Bars, by time slice:",
+    "failed": "Failed",
+    "legend": "Chart legend",
+    "maxHint": "Slowest request in each interval",
+    "minHint": "Fastest request in each interval",
+    "nFailed": "{n} failed",
+    "nSlow": "{n} slow",
+    "noProblems": "No failed or slow request over the period.",
+    "noRequestCode": "No request with this code",
+    "p95Hint": "95% of requests have a total time below this value",
+    "slow": "Slow",
+    "threshold": "Threshold {value}",
+    "trim": "Trimmed mean",
+    "trimHint": "Average total time without the slowest 5% of requests",
+    "zoom": "Vertical zoom, from the bottom of the chart",
+    "zoomHint": "Drag down to zoom in on the bottom of the chart (double-click: show everything)"
+  },
+  "code": {
+    "copied": "Copied",
+    "copy": "Copy",
+    "download": "Download"
+  },
+  "dns": {
+    "docker": "Docker resolver"
+  },
+  "dom": {
+    "allGroups": "All groups",
+    "colDomain": "Domain",
+    "colDomains": "Domains",
+    "colDomainsDown": "Domains down",
+    "colDomainsSlow": "Slow domains",
+    "colDown": "Down",
+    "colGroup": "Group",
+    "colHistory": "History ({range})",
+    "colOnline": "Online",
+    "colP95": "p95 (24 h)",
+    "colSlow": "Slow",
+    "colUptime": "Avail. (24 h)",
+    "colUptimeRange": "Avail. ({range})",
+    "display": "Display",
+    "emptyText": "Monitored URLs are added from the administration area: their domain will appear here as soon as the first check has run.",
+    "emptyTitle": "No domain yet.",
+    "fGroup": "in the group “{group}”",
+    "fNoGroup": "among those without a group",
+    "fSearch": "“{search}”",
+    "filterGroup": "Filter by group",
+    "hintHome": "Home page. Average of the URLs: {pct}",
+    "hintUrls": "No home page monitored: average of the URLs",
+    "historyCap": "History ({range})",
+    "howto": {
+      "docs": "Measurements, thresholds and incidents are explained in the {link}.",
+      "docsLink": "documentation",
+      "favicons": {
+        "p1": "Each tile is the icon of a site. The outline is green when all its URLs are online, red if at least one is down, yellow if at least one is slow. A paused domain is greyed out. Domains in trouble are at the top left.",
+        "p2": "Hover over an icon to see the domain name, its figures and history. Clicking opens the detail of its URLs, phase by phase.",
+        "title": "Understanding the favicon wall"
+      },
+      "grid": {
+        "p1": "Each card is a domain. Its dot gives the status of its worst URL. Next come the availability, the p95 and the number of URLs that are down or slow. The bar at the bottom shows the history of the period, slice by slice: red for an outage, yellow for slowness.",
+        "p2": "{scale} Clicking a card opens the detail of the domain’s URLs.",
+        "title": "Understanding the domain grid"
+      },
+      "group": {
+        "p1": "Each entry is a group of domains, for example “Production” or “Customers”. Its status follows its rules: a domain is affected when one (OR) or all (AND) of its URLs are, and the group when one (OR) or all (AND) of its domains are. With AND, a group can therefore stay online while a domain is down: the counts always show it.",
+        "p2": "Availability and history add up the requests of all the domains in the group over the chosen period. “No group” gathers the domains that are in no group. Clicking opens the list of the group’s domains.",
+        "title": "Understanding the group display"
+      },
+      "honeycomb": {
+        "p1": "Each cell is a domain, with its first two letters and its 24-hour availability. Domains in trouble are at the top left. The inside is green as long as the site responds. The outline is red if at least one URL is down, yellow if at least one URL is slow (an outage wins over slowness), grey without data or when paused.",
+        "p2": "Hover over a cell to see its figures and history. Clicking opens the detail of its URLs, phase by phase.",
+        "title": "Understanding the honeycomb"
+      },
+      "list": {
+        "p1": "Each row is a domain, with all its monitored URLs. The dot gives the status of its worst URL: online, slow (a time threshold exceeded), down or no data. “Online” counts the URLs that respond. “History” shows, slice by slice, the outage periods (red) and slow periods (yellow).",
+        "p2": "{scale} Clicking a domain opens the detail of its URLs, phase by phase: DNS, connection, TLS, server wait and download.",
+        "title": "Understanding the domain list"
+      },
+      "scale": "Availability covers 24 hours and follows the site home page. The p95 is the time under which 95% of requests got their response."
+    },
+    "incident": "Incident",
+    "incidentDown": "Outage",
+    "incidentSlow": "Slowness",
+    "nDomains": "{n} domain | {n} domains",
+    "nUrls": "{n} URL | {n} URLs",
+    "noGroup": "No group",
+    "noGroupMatch": "No group matches.",
+    "noGroupMatchSearch": "No group matches “{search}”.",
+    "noMatch": "No domain matches {filters}.",
+    "noMatchAny": "No domain matches.",
+    "openDown": "outage in progress",
+    "openSlow": "slowness in progress",
+    "searchDomain": "Search a domain",
+    "searchGroup": "Search a group",
+    "seoDescription": "Monitoring by domain: status, 24-hour availability and response time of every monitored site, updated continuously.",
+    "seoTitle": "Monitoring by domain: live status · ntwrkperf",
+    "sub": {
+      "incidents": "{n} open incident. | {n} open incidents.",
+      "nodata": "{n} without recent data.",
+      "paused": "{n} paused.",
+      "uptime": "24-hour availability: {pct}.",
+      "urlsOnDomains": "{urls} across {domains}."
+    },
+    "tallyOnline": "{tally} online",
+    "titleDomain": "Monitoring by domain",
+    "titleGroup": "Monitoring by group"
+  },
+  "dp": {
+    "chartTitle": "p95 latency by URL ({range})",
+    "colChecked": "Checked",
+    "colCode": "Code",
+    "colSize": "Size",
+    "colTotal": "Total",
+    "colUptime": "Avail.",
+    "crumbs": "Breadcrumb",
+    "everyHour": "every hour",
+    "everyHours": "every {n} h",
+    "everyMinute": "every minute",
+    "everyMinutes": "every {n} min",
+    "everySeconds": "every {n} s",
+    "seoDescription": "Monitoring for {name}: {urls}, response time by phase and incidents.{up}",
+    "seoTitle": "{name}: availability and status · ntwrkperf",
+    "seoUp": " 24-hour availability: {pct}.",
+    "stuck": "Stuck here: {error}",
+    "sub": {
+      "cert": "Certificate valid for {n} day. | Certificate valid for {n} days.",
+      "name": "Domain name valid for {n} day. | Domain name valid for {n} days.",
+      "nameExpired": "Domain name expired.",
+      "uptimeAvg": "Site availability over 24 h: {pct} (no home page defined, average of the URLs)",
+      "uptimeHome": "Site availability over 24 h: {pct} (home page)",
+      "urlsAvg": "Average URL availability over 24 h: {pct}",
+      "urlsUp": "{urls}, {up} online."
+    },
+    "subscribeLabel": "Receive this domain’s outages by email",
+    "sum": {
+      "cert": "Its TLS certificate expires in {n} day. | Its TLS certificate expires in {n} days.",
+      "factsJoin": ", and ",
+      "homeUp": "Over the last 24 hours, its home page was available {pct} of the time",
+      "incidentsNone": " No incident is open.",
+      "incidentsOpen": " {n} incident is open. | {n} incidents are open.",
+      "nameExp": "Its domain name is registered for {n} more day. | Its domain name is registered for {n} more days.",
+      "nowDown": "Right now, {n} URL is down: {names}. | Right now, {n} URLs are down: {names}.",
+      "nowNone": "No recent measurement yet.",
+      "nowOk": "Right now, all its active URLs respond normally.",
+      "nowSlow": "Right now, {n} URL is responding slowly: {names}. | Right now, {n} URLs are responding slowly: {names}.",
+      "p95": "95% of requests got their response in under {ms}",
+      "paused": " {n} URL is paused. | {n} URLs are paused.",
+      "phases": "Each request is split into five phases: DNS, TCP connection, TLS, server wait (TTFB) and download. The table above shows where each URL spends its time and, when a request fails, the step where it stopped.",
+      "urlsUp": "Over the last 24 hours, its URLs were available {pct} of the time on average",
+      "watched": "{name} is monitored through {urls} ({shown}), the most closely watched being checked {every}."
+    },
+    "summaryFoot": "Measurements and thresholds are explained in the {link}. To be warned by email of an outage, subscribe at the top of this page.",
+    "summaryTitle": "Monitoring of {name}",
+    "title": "Monitoring for {name}",
+    "urls": "Monitored URLs"
+  },
+  "err": {
+    "bodyForbidden": "forbidden text present in the response",
+    "bodyMissing": "expected text not found in the response: {text}",
+    "bodyRead": "reading the response body: {reason}",
+    "headerMissing": "expected header missing: {name}",
+    "headerValue": "header {name}: value differs from the expected one",
+    "jsonInvalid": "the response is not valid JSON",
+    "jsonTruncated": "JSON response truncated (max_body_bytes too small): JSON conditions cannot be checked",
+    "proxy403": "proxy: the proxy forbids this destination (403): its filtering rules refuse it",
+    "proxy407": "proxy: the proxy rejects the credentials (407): check the user and password",
+    "proxyAnswered": "proxy: the proxy answered {code}",
+    "proxyGateway": "proxy: the proxy could not reach the destination ({code})",
+    "redirects": "too many redirects",
+    "regex": "regular expression has no match in the response",
+    "slowOver": "Over the threshold: {phases}",
+    "slowOverTotal": "Over the threshold: {phases} (the total is also slower than usual: {now} instead of {usual})",
+    "slowUsual": "Slower than usual: {now} instead of {usual} on average",
+    "status": "status {code}",
+    "statusExpected": "status {code} (expected {expected})"
+  },
+  "error": {
+    "heading": "Something went wrong",
+    "notFoundHeading": "Page not found",
+    "notFoundText": "This address does not match any page.",
+    "notFoundTitle": "Page not found · ntwrkperf",
+    "retry": "Try again in a moment.",
+    "title": "Error · ntwrkperf"
+  },
+  "fail": {
+    "failure": "Failure",
+    "noResponse": "No response",
+    "noResult": "No result",
+    "notFound": "Response 404: page not found",
+    "refused": "Response {code}: the server refuses access, often a bot filter. DNS, connection and TLS succeeded",
+    "response": "Response {code}",
+    "serverError": "Response {code}: server error. DNS, connection and TLS succeeded",
+    "stalled": "{error}, stuck at the {phase} step"
+  },
+  "footer": {
+    "about": "About",
+    "by": "by",
+    "contact": "Contact",
+    "copyright": "© {year} ntwrkperf. All rights reserved on the site content - source code under the AGPL 3.0 licence.",
+    "desc": "HTTP monitoring, phase by phase: DNS, connection, TLS, server wait and download. Pinpoint the origin of slowdowns and connection errors.",
+    "emailAlerts": "Email alerts",
+    "explore": "Explore",
+    "label": "Footer",
+    "legal": "Legal",
+    "legalNotice": "Legal notice",
+    "madeWith": "Made with",
+    "privacy": "Privacy",
+    "resources": "Resources",
+    "source": "Source code",
+    "terms": "Terms of use",
+    "viewFavicons": "Favicons",
+    "viewGrid": "Grid",
+    "viewHoneycomb": "Honeycomb",
+    "viewList": "List"
+  },
+  "header": {
+    "displayBy": "Display by",
+    "groups": "Groups",
+    "period": "Period shown"
+  },
+  "health": {
+    "availability": "Availability",
+    "incidents": "Incidents",
+    "none": "No open incidents",
+    "open": "{n} open incident | {n} open incidents",
+    "title": "Overall status"
+  },
+  "help": {
+    "abonnes": {
+      "0": {
+        "term": "Subscription",
+        "text": "A visitor subscribes to the outages of one or several domains, or of all. They receive a confirmation email: without a click on the link, they are not alerted."
+      },
+      "1": {
+        "term": "Pending",
+        "text": "The address has not confirmed yet. It receives no alert."
+      },
+      "2": {
+        "term": "Subscribe an address",
+        "text": "To the alerts of all domains. The confirmation email goes out right away."
+      },
+      "3": {
+        "term": "Remove",
+        "text": "Deletes the subscription without warning the person. They can subscribe again."
+      }
+    },
+    "acces": {
+      "0": {
+        "term": "Secret address",
+        "text": "ADMIN_PATH: any other address answers 404. It appears on no public page and not in robots.txt."
+      },
+      "1": {
+        "term": "Password",
+        "text": "ADMIN_PASSWORD, at least 12 characters. Changing the password or the API key closes all sessions."
+      },
+      "2": {
+        "term": "Session",
+        "text": "A signed cookie, HttpOnly, SameSite=Strict, limited to the administration area, valid for 8 hours."
+      },
+      "3": {
+        "term": "Attempts",
+        "text": "Five wrong passwords per address and per quarter of an hour, thirty for the whole site, then blocking."
+      }
+    },
+    "adresse": {
+      "0": {
+        "term": "PUBLIC_URL",
+        "text": "Public address of the site (https://monitoring.example.com). Used for sharing tags, the canonical address, the sitemap and the links in emails."
+      },
+      "1": {
+        "term": "Where to change it",
+        "text": "In the .env file, then docker compose up -d web (and api checker for emails)."
+      },
+      "2": {
+        "term": "robots.txt and sitemap.xml",
+        "text": "In public mode, engines can index the site and the sitemap lists each domain’s page. In internal mode, everything is forbidden."
+      },
+      "3": {
+        "term": "HTTPS",
+        "text": "The administration must never travel in clear text: put an HTTPS server in front of the interface (see the “Go online” step of INSTALL.md)."
+      }
+    },
+    "after": "The colours are stacked in the chart: the total height is the total time of the request. A request with no response shows the phases reached, the last one says where it got stuck.",
+    "alertes": {
+      "0": {
+        "term": "Outage and slowness",
+        "text": "Each URL has two boxes in the URL list: Outage (the URL no longer responds) and Slowness (it responds, but too slowly). The boxes at the top of the list set them for all the URLs shown. Alerts go out by email and to the connectors."
+      },
+      "1": {
+        "term": "What counts as slowness",
+        "text": "A time beyond the thresholds set on the URL (URL form, Alerts panel). Without a Total threshold, the URL is compared with its usual time: median and spread of the successful requests of the last 7 days, recalculated every hour. The alert only activates after 24 h of measurements."
+      },
+      "2": {
+        "term": "Sensitivity",
+        "text": "How many usual deviations above the median before calling it slowness. The larger it is, the fewer alerts. 3 suits most sites."
+      },
+      "3": {
+        "term": "Minimum gap",
+        "text": "A very regular URL (100 ms, almost always) does not become “slow” at 130 ms: this gap is needed in addition to the median."
+      },
+      "4": {
+        "term": "Certificates",
+        "text": "An alert is sent once when a URL’s certificate falls below the orange threshold, then once below the red threshold. A renewed certificate starts again from zero. The same thresholds colour the date in the interface."
+      },
+      "5": {
+        "term": "Domain names",
+        "text": "Each domain’s end date is read once a day from the registry’s public directory (RDAP, the successor of WHOIS): only the domain name is sent to that service. One alert at the orange threshold, one at the red threshold, then nothing until renewal. Some extensions do not publish the date: the domain is then simply without a date, with no error. A subdomain is brought back to its main domain."
+      },
+      "6": {
+        "term": "Network safeguard",
+        "text": "When a measurement fails, the checker verifies that it reaches the Internet (TCP connection to 1.1.1.1, 8.8.8.8 and 9.9.9.9, or your addresses). If it no longer does, it is its own connection that is down, not your sites: failed measurements are ignored, with no incident or alert, and the Version and status page says so. If the interruption lasts more than 2 minutes, the API warns you (email and connectors, see System alerts), then a second time when the network returns, with its duration. The safeguard only activates if these addresses have already answered: an installation with no Internet access loses none of its alerts. Put your gateway’s address if your sites are internal."
+      },
+      "7": {
+        "term": "System alerts",
+        "text": "The checker writes a heartbeat every 15 s. With no news for 3 minutes, the API warns by email (the addresses set here) and through the connectors that follow all domains, then again when it resumes. It also warns when its network has been interrupted for more than 2 minutes, then when it returns. During the stop, no measurement is made: no outage alert can go out."
+      },
+      "8": {
+        "term": "Maintenance",
+        "text": "A URL whose response contains its maintenance word (URL form, Expected response) has no incident and no alert, for outages as well as slowness."
+      }
+    },
+    "alertesGroupes": {
+      "0": {
+        "term": "What this page shows",
+        "text": "For each group: when it is down or slow (AND / OR rules), the alerts its URLs send on their own, and who receives them: the connectors that follow the group, its subscribers, and the recipients of all alerts. It is read-only: “Edit” opens the group’s settings window."
+      },
+      "1": {
+        "term": "Recipients of all alerts",
+        "text": "Connectors set to “all domains” and subscribers to “all domains” receive the alerts of all groups and of all URLs."
+      },
+      "2": {
+        "term": "Double alert",
+        "text": "When the group alerts and its URLs still have their own Outage or Slowness boxes ticked, an incident affecting the whole group gives two alerts: one for the group, one per URL. To receive only the group’s, untick the URLs’ boxes (Monitored URLs page)."
+      },
+      "3": {
+        "term": "No group",
+        "text": "Domains that are in no group only alert through their URLs’ boxes."
+      }
+    },
+    "base": {
+      "0": {
+        "term": "Measurements",
+        "text": "One row per request made. The total is an estimate (instant, even over millions of rows)."
+      },
+      "1": {
+        "term": "Size",
+        "text": "Size of the PostgreSQL database on disk, indexes included."
+      },
+      "2": {
+        "term": "Tables",
+        "text": "The space taken by each table, indexes included, from the largest to the smallest. The number of rows is a PostgreSQL estimate, exact for a small table. Raw measurements (checks) form a single row: their partitions are counted together."
+      },
+      "3": {
+        "term": "Three tiers",
+        "text": "Raw measurements (one row per request) are kept 40 days by default: enough to retrieve the whole previous month. After that, each hour and then each finished day is summarised in one row per URL (number of requests, averages per phase, minimum, maximum, p95), kept 6 months for hours, without limit for days."
+      },
+      "4": {
+        "term": "Durations",
+        "text": "They are counted from now. The hours kept must cover at least the raw measurements, and the days at least the hours. Hours at 0: no one-hour summary. Days at 0: kept without limit (one row per URL and per day, a few tens of KB per year and per URL)."
+      },
+      "5": {
+        "term": "What changes with age",
+        "text": "Beyond the raw measurements, a chart is read in one-hour and then one-day slices. The minimum, maximum and availability stay exact. The p95 of a wider slice is an average of p95s. There is no longer a median, a p99, a filter by HTTP code or a requests page."
+      },
+      "6": {
+        "term": "One table per day",
+        "text": "Raw measurements are stored by day (PostgreSQL partitions, checks_YYYYMMDD). Reading 24 h only touches 2 days of data, 30 days touch 31, and deleting measurements that are too old amounts to deleting whole days, without weighing the database down."
+      },
+      "7": {
+        "term": "Purge",
+        "text": "Every hour, finished slices are first summarised, then days older than the set duration are deleted. If the summary fails, nothing is deleted."
+      },
+      "8": {
+        "term": "Backup",
+        "text": "pg_dump from the db container (see “Back up” in INSTALL.md). Domains, URLs and settings fit in a few tens of KB."
+      }
+    },
+    "cles": {
+      "0": {
+        "term": "API key",
+        "text": "API_KEY: protects API writes and is used by scripts (X-API-Key header). It stays on the server side: the browser never sees it."
+      },
+      "1": {
+        "term": "SECRETS_KEY",
+        "text": "Encrypts credentials in the database (AES-256-GCM). At least 16 characters. Back it up: without it, existing credentials can no longer be read."
+      },
+      "2": {
+        "term": "Creating one",
+        "text": "openssl rand -hex 32, then in the .env and docker compose up -d api checker."
+      }
+    },
+    "close": "Close",
+    "connect": {
+      "slow": "network distance, firewall, overloaded server.",
+      "what": "Opening the TCP link with the server."
+    },
+    "connecteurs": {
+      "0": {
+        "term": "What it is for",
+        "text": "Sending outage and recovery alerts to a messaging service, in addition to emails. One message per run and per connector, grouping the URLs of the same domain."
+      },
+      "1": {
+        "term": "Webhook",
+        "text": "A JSON POST (source, status, title, text, link, alerts) to the address of your choice: a monitoring server, a script, an on-call tool. With a signing key, the X-Ntwrkperf-Signature header lets you verify the origin of the message."
+      },
+      "2": {
+        "term": "Slack, Discord, Teams",
+        "text": "The address of an incoming webhook (Slack, Discord) or of a “Workflows” flow (Teams). Anyone who knows this address can write in the channel: it is encrypted here and no longer shown."
+      },
+      "3": {
+        "term": "Telegram",
+        "text": "The bot token ({'@'}BotFather) and the conversation identifier. Add the bot to the conversation, then test."
+      },
+      "4": {
+        "term": "ntfy",
+        "text": "Notifications on phone or computer. Give the topic address. An outage arrives with a high priority."
+      },
+      "5": {
+        "term": "Domains",
+        "text": "A connector receives all domains, or only the ones you tick. It only receives outages that occurred after its creation."
+      },
+      "6": {
+        "term": "Test",
+        "text": "Sends a real test message with what is entered, without saving. On a saved connector, leaving a secret field empty uses the saved value."
+      },
+      "7": {
+        "term": "If sending fails",
+        "text": "The last result is shown in the list. Sending is retried (30 s, 1 min, 2 min… up to 15 min) for 24 hours, without ever sending the same message twice."
+      },
+      "8": {
+        "term": "Encryption key",
+        "text": "Without SECRETS_KEY in the .env, a connector cannot be saved. If the key changes, existing connectors become unreadable: they must be entered again."
+      }
+    },
+    "dns": {
+      "0": {
+        "term": "Who is concerned",
+        "text": "All measurements, the “Test” button and the icon search query the same DNS server. The change applies in under ten seconds, without a restart."
+      },
+      "1": {
+        "term": "Cloudflare, Google",
+        "text": "Public resolvers (1.1.1.1 and 8.8.8.8). They do not know internal names."
+      },
+      "2": {
+        "term": "Machine DNS",
+        "text": "The companies’ choice: only the machine’s DNS knows internal names (intranet.company.local…). In Docker, it is Docker’s resolver."
+      },
+      "3": {
+        "term": "IP address",
+        "text": "A specific DNS server (10.0.0.53, or 10.0.0.53:5353). An IPv6 address is accepted."
+      },
+      "4": {
+        "term": "Backup servers",
+        "text": "Up to two backup servers. They are only used if the main one does not respond (error, or nothing after 3 seconds): never when the main one says a name does not exist. The time lost with the main one is counted in the DNS phase, and each request notes the server that answered."
+      },
+      "5": {
+        "term": "Back to .env",
+        "text": "Removes the choice made here: the DNS_SERVER variable of the .env file applies again."
+      },
+      "slow": "slow or unreachable resolver, misconfigured record.",
+      "what": "The site name is converted into an IP address."
+    },
+    "download": {
+      "slow": "page too heavy, limited bandwidth.",
+      "what": "From the first to the last byte: receiving the response."
+    },
+    "i1": {
+      "term": "Minimum, Average, Maximum",
+      "text": "The chart is split into intervals. Average stacks the average phases of each interval. Minimum and Maximum draw the fastest and the slowest request of the interval."
+    },
+    "i2": {
+      "term": "p95 and trimmed mean",
+      "text": "p95 (dashed line): 95% of requests are faster than this value. Trimmed mean (dotted line): the average without the slowest 5% of requests, less sensitive to isolated spikes. They only appear over 24 h or more, for a URL checked at least once a minute."
+    },
+    "i3": {
+      "term": "Raw data",
+      "text": "One point per request, with no grouping or averaging, from 1 h to 30 d. Minimum, Average and Maximum exclude each other with them: choosing one of these three buttons leaves the raw data, and choosing the raw data unticks them. A request with no response (timeout…) shows the phases reached: you can see where it got stuck."
+    },
+    "i4": {
+      "term": "Filter by HTTP code",
+      "text": "All, or a class (2xx, 4xx, 5xx, No response), then a specific code. Only the requests that received these codes are counted, the others drop to zero. The buttons follow the codes actually received over the period."
+    },
+    "i5": {
+      "term": "Legend",
+      "text": "Hovering an entry highlights it. Clicking shows only the chosen entries, and the axis follows: when a phase is isolated, the axis starts from that phase. Clicking again removes the choice."
+    },
+    "i6": {
+      "term": "Threshold",
+      "text": "The amber “Threshold” line is the maximum total time set for this URL. A successful request above it counts as slow."
+    },
+    "i7": {
+      "term": "Vertical zoom",
+      "text": "The grey slider on the right lowers the top of the axis: moving it down zooms in on the normal values, and an isolated spike leaves the frame instead of squashing the rest. The tooltip keeps its value."
+    },
+    "i8": {
+      "term": "History bar",
+      "text": "Under the chart, one box per interval, aligned with the curve. Green: all is well. Amber: slow requests. Red: failed requests. Grey: no measurement (URL paused or checker stopped)."
+    },
+    "i9": {
+      "term": "Beyond the raw measurements",
+      "text": "Raw measurements are kept for 40 days by default. A longer period is read from summaries by hour and then by day: minimum, maximum and availability stay exact, the p95 is approximated, and there is no longer a median or a filter by code."
+    },
+    "identifiants": {
+      "0": {
+        "term": "What it is for",
+        "text": "A credential is created once here, then chosen in the form of each URL that needs it. The secret value is encrypted in the database and is never sent back: when editing, an empty field keeps it."
+      },
+      "1": {
+        "term": "Basic",
+        "text": "User name and password, sent in the Authorization header."
+      },
+      "2": {
+        "term": "Bearer",
+        "text": "An access token, sent in “Authorization: Bearer …”."
+      },
+      "3": {
+        "term": "Header",
+        "text": "A header of your choice (X-Api-Key…) whose value is the secret."
+      },
+      "4": {
+        "term": "Editing credentials",
+        "text": "The URLs that use it restart with the new value. A credential still in use cannot be deleted."
+      },
+      "5": {
+        "term": "Encryption key",
+        "text": "Without a valid SECRETS_KEY in the .env, requests that depend on a credential are not sent (see Keys and encryption)."
+      }
+    },
+    "ifSlow": "If it is slow:",
+    "journaux": {
+      "0": {
+        "term": "Levels",
+        "text": "None: nothing is written. Errors: what does not work. Warnings: what deserves attention (backup DNS used, checker network interrupted, administration login failure, low disk space). Info (default): startup and shutdown, settings changed, incidents, alerts sent, rollups and purges. Debug: in addition, every measurement and every API and web server call (many lines: reserve it for tracking down a problem)."
+      },
+      "1": {
+        "term": "Services",
+        "text": "api (the API), worker (the checker, which takes the measurements), web (the interface’s web server) and bdd (database events seen by our services: rollups, purges, partitions). PostgreSQL’s own logs are not set from here: they are in “docker compose logs db”."
+      },
+      "2": {
+        "term": "Files and rotation",
+        "text": "A single file (ntwrkperf.log) or one file per service. When a file reaches the set size, it becomes .log.1, the previous one .log.2, and so on; the oldest disappears. The number of files includes the current file. Every line also stays on the containers’ output (docker compose logs)."
+      },
+      "3": {
+        "term": "Free space",
+        "text": "Below the minimum, the oldest rotated files are deleted. If there is still not enough, the files receive nothing more (the containers keep writing to their output) until the space returns."
+      },
+      "4": {
+        "term": "Never in the logs",
+        "text": "Passwords, tokens, keys and cookies are never written, whatever the level: fields carrying that kind of name are masked."
+      },
+      "5": {
+        "term": "Archive for support",
+        "text": "A zip of all the files, to attach to a request for help. Anonymisation (on by default) replaces domains, URLs, IP addresses, DNS servers and email addresses with stable markers (domain-001, ip-002…): the same value has the same marker in all files, so you can follow what happens without revealing anything. It is done on a best-effort basis: read the preview before sending."
+      },
+      "6": {
+        "term": "Folder",
+        "text": "Files are written in the folder given by the LOG_DIR variable (docker-compose.yml: “logs” volume). Without LOG_DIR, there is only the containers’ output."
+      }
+    },
+    "langue": {
+      "0": {
+        "term": "Default language",
+        "text": "The site’s language for those who have not chosen one: a visitor whose browser announces none of the five supported languages arrives in this one, a subscriber with no language receives their emails in this one, and system alerts (checker stopped, network interrupted) go out in this one."
+      },
+      "1": {
+        "term": "Addresses",
+        "text": "Each language has its address: /fr/, /en/, /de/, /es/, /pt/. An address without a language (/, or an old link) leads to the language chosen by the visitor in the header, otherwise to that of their browser, otherwise to this one. The administration area keeps its secret address, without a language."
+      },
+      "2": {
+        "term": "Translations",
+        "text": "German, Spanish and Portuguese are written by a machine: have them proofread by a native speaker."
+      }
+    },
+    "mail": {
+      "0": {
+        "term": "Configuration",
+        "text": "The sending server is set here: server, port, login, password, sender. The password is encrypted in the database with SECRETS_KEY and is never shown afterwards. An empty field when editing keeps it."
+      },
+      "1": {
+        "term": ".env file",
+        "text": "As long as nothing is saved here, the SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD and SMTP_FROM variables apply. What is saved here replaces them; “Back to .env” removes it. The change applies within seconds, without a restart."
+      },
+      "2": {
+        "term": "Test email",
+        "text": "Sends a real email with the form’s values, even before saving them: this is how to check that alerts will go out. On failure, the reason given by the server is shown (credentials refused, port closed…)."
+      },
+      "3": {
+        "term": "Interface address",
+        "text": "Used for the links in emails (confirmation, unsubscribe, outage details). Without it, subscription is not offered to visitors."
+      },
+      "4": {
+        "term": "Time zone",
+        "text": "The one for the times written in emails (Europe/Paris by default)."
+      }
+    },
+    "mode": {
+      "0": {
+        "term": "Public",
+        "text": "The home page is a presentation page (search engine optimisation, availability, call to action). The list of domains moves to /domaines."
+      },
+      "1": {
+        "term": "Internal",
+        "text": "The home page is the list of domains. robots.txt forbids indexing: nothing is shown to search engines."
+      },
+      "2": {
+        "term": "Administration",
+        "text": "It stays the same in both modes: secret address and password."
+      }
+    },
+    "open": "How to read this chart",
+    "pages": {
+      "0": {
+        "term": "What it is for",
+        "text": "When a request fails (503, expected text missing, maintenance…), the page received is kept with the measurement: you see what the server really answered. It is compressed (gzip) and cut beyond one megabyte."
+      },
+      "1": {
+        "term": "Successful requests",
+        "text": "Their page is only kept for a URL whose “Keep the page of every request” box is ticked. It disappears after the time set here."
+      },
+      "2": {
+        "term": "Space",
+        "text": "A compressed page weighs a few KB. Keeping all the pages of many fast URLs fills the disk: keep a short duration and tick the box only for useful URLs."
+      },
+      "3": {
+        "term": "Who can see them",
+        "text": "Everyone who can see the site, in public mode as in internal mode (the “Page” button of the requests table): this is what makes it possible to show all the possibilities in a demonstration. For a URL whose response contains private data, do not tick “Keep the page of every request”, and know that a failed request always keeps its page. Cookie values are not kept."
+      }
+    },
+    "phasesLead": "Each request is split into five steps, in this order. This is what shows where time is lost.",
+    "phasesTitle": "The five phases of a request",
+    "proxy": {
+      "0": {
+        "term": "Who is concerned",
+        "text": "Measurements, the “Test” button, icon search, the domain name directory and connectors go out through the proxy. The change applies in under ten seconds, without a restart. Email sending (SMTP) does not go through an HTTP proxy."
+      },
+      "1": {
+        "term": "Address",
+        "text": "http://host:port or https://host:port. Credentials do not go in the address: they have their own fields. The password is encrypted in the database (SECRETS_KEY) and is never shown again; an empty field keeps it."
+      },
+      "2": {
+        "term": "Exclusions",
+        "text": "Hosts that do not go through the proxy: a host (wiki.company.com), a domain and its subdomains (company.com), an address, a network (10.0.0.0/8) or * for everything. Local addresses (localhost, 127.0.0.1) never go through it."
+      },
+      "3": {
+        "term": "No setting here",
+        "text": "The HTTP_PROXY, HTTPS_PROXY and NO_PROXY variables of the .env apply as before. “Back to the environment” removes the settings made here."
+      },
+      "4": {
+        "term": "What is measured",
+        "text": "Behind a proxy, the measured DNS is that of the proxy’s name (it is the one that resolves the site), the address recorded is the proxy’s and the connection is the TCP connection to the proxy. With HTTPS, the proxy then answers the CONNECT request: that time is the proxy’s response. With plain HTTP, there is no CONNECT."
+      },
+      "5": {
+        "term": "Display",
+        "text": "Both times are always recorded: changing the display loses nothing and also applies to past measurements. “Detailed” shows the connection to the proxy and its response as two phases, “Proxy” merges them into a single Proxy phase, “None” counts them in the Connection phase, as before."
+      },
+      "6": {
+        "term": "Checker network",
+        "text": "Behind a proxy, the “my network is down” safeguard tests the proxy itself rather than public addresses: an unreachable proxy is announced as an interruption of the checker’s network, and failed measurements are then ignored."
+      },
+      "7": {
+        "term": "Test",
+        "text": "Connects to the proxy, asks it for a tunnel and reads its answer: 200 (it accepts), 407 (credentials refused), 403 (destination forbidden by its rules). Nothing else is sent."
+      }
+    },
+    "tls": {
+      "slow": "misconfigured certificate or chain, old protocol.",
+      "what": "Negotiation of HTTPS encryption (absent with HTTP)."
+    },
+    "ttfb": {
+      "slow": "slow application, database, no cache.",
+      "what": "From sending the request to the first byte received: the time the server takes to respond."
+    },
+    "valeurs-par-defaut": {
+      "0": {
+        "term": "Scope",
+        "text": "These values prefill the Add a URL form and are used by API calls that omit a field. URLs already created never change."
+      },
+      "1": {
+        "term": "Frequency",
+        "text": "One request every N seconds (from 5 to 86,400). 60 = one per minute."
+      },
+      "2": {
+        "term": "Maximum delay",
+        "text": "Beyond it, the request is abandoned and counted as a failure (from 1 to 300 seconds)."
+      },
+      "3": {
+        "term": "Redirects",
+        "text": "Unticked: an unexpected redirect (login page…) is seen instead of being followed."
+      },
+      "4": {
+        "term": "Browser headers",
+        "text": "User-Agent, Accept…: many sites refuse requests that do not have them."
+      },
+      "5": {
+        "term": "Incident after N failures",
+        "text": "Number of consecutive failures before opening an incident and sending the alert."
+      },
+      "6": {
+        "term": "Time thresholds",
+        "text": "In milliseconds, per phase. A phase exceeding its threshold is flagged “slow”. Empty: phase not monitored."
+      }
+    },
+    "version": {
+      "0": {
+        "term": "Version",
+        "text": "The installed version number. What is new is in the repository’s CHANGELOG."
+      },
+      "1": {
+        "term": "Measurement checker",
+        "text": "The “checker” service makes the requests. It is considered active if the last measurement is less than three times the frequency of the fastest URL old."
+      },
+      "2": {
+        "term": "Updating",
+        "text": "git pull, then docker compose up -d --build. Data is in a volume and stays."
+      }
+    }
+  },
+  "hist": {
+    "checks": "{n} check | {n} checks",
+    "fails": "{n} failure | {n} failures",
+    "noCheck": "no check",
+    "overLimit": "{n} over the threshold",
+    "summary": "History: {down} periods with failures, {slow} slow periods out of {total}"
+  },
+  "inc": {
+    "allDomains": "All domains",
+    "colAffected": "Affected domains",
+    "colDetail": "Detail",
+    "colDuration": "Duration",
+    "colGroup": "Group",
+    "colStart": "Start",
+    "colState": "Status",
+    "colType": "Type",
+    "emptyAll": "No incident over {range}.",
+    "emptyAllDomain": "No incident over {range} for this domain.",
+    "emptyHelp": "An incident opens when a URL fails, or exceeds a time threshold, several times in a row (3 by default, adjustable per URL). It closes as soon as the URL responds normally again.",
+    "emptyOpen": "No ongoing incident over {range}.",
+    "emptyOpenDomain": "No ongoing incident over {range} for this domain.",
+    "fAll": "All",
+    "fOpen": "Ongoing",
+    "fResolved": "Resolved",
+    "filterDomain": "Filter by domain",
+    "filterLabel": "Filter incidents",
+    "groups": "Groups",
+    "pendingTitle": "{n} URL failing, no incident yet | {n} URLs failing, no incident yet",
+    "seoDescription": "Outages and slowdowns of the monitored sites, ongoing or resolved: duration, phase at fault and code received.",
+    "seoTitle": "Incidents: ongoing outages and slowdowns · ntwrkperf",
+    "stateOpen": "Ongoing",
+    "stateResolved": "Resolved",
+    "title": "Incidents"
+  },
+  "iss": {
+    "downSince": "Down for {duration}. 24 h avail.: {pct}",
+    "lastRequest": "Last request {ago}",
+    "loadFail": "Could not load.",
+    "loading": "Loading…",
+    "more": "+ {n} more: open the domain to see everything.",
+    "none": "No URL in this state any more.",
+    "threshold": "(threshold {limit})",
+    "titleDown": "URLs down",
+    "titleSlow": "Slow URLs",
+    "total": "Total {total}. p95 24 h: {p95}",
+    "totalTime": "Total time"
+  },
+  "landing": {
+    "nav": {
+      "admin": "Administration",
+      "alerts": "Alerts",
+      "faq": "FAQ",
+      "internal": "In-house",
+      "outages": "Outages",
+      "phases": "Measured by phase",
+      "views": "Views"
+    },
+    "sectionsLabel": "Page sections",
+    "skip": "Skip to content",
+    "viewDashboard": "Open the dashboard"
+  },
+  "lang": {
+    "colon": ":",
+    "label": "Language"
+  },
+  "legal": {
+    "frenchOnly": "This document is written in French, which is the authoritative language.",
+    "updated": "Last updated: {date}"
+  },
+  "legend": {
+    "available": "Site available",
+    "dim": "Faded: paused or no data",
+    "greenGroup": "Green outline: the group is fine",
+    "greenUrl": "Green outline: all URLs online",
+    "grey": "Grey: no data or paused",
+    "label": "Legend",
+    "redGroup": "Red outline: group down, according to its rules",
+    "redUrl": "Red outline: at least one URL down",
+    "yellowGroup": "Yellow outline: group slow, according to its rules",
+    "yellowUrl": "Yellow outline: at least one URL slow"
+  },
+  "live": {
+    "auto": "Auto update",
+    "paused": "Paused",
+    "updated": "Updated {ago}"
+  },
+  "load": {
+    "backToDomains": "Back to domains",
+    "failed": "The data could not be loaded.",
+    "loading": "Loading data…",
+    "notFound": "Page not found.",
+    "notFoundText": "The item does not exist or has been deleted.",
+    "unavailable": "The service is temporarily unavailable. Try again in a moment."
+  },
+  "menu": {
+    "donnees": {
+      "base": {
+        "label": "Database",
+        "summary": "Table sizes, retention of measurements"
+      },
+      "pages": {
+        "label": "Saved pages",
+        "summary": "Server responses, retention time"
+      },
+      "title": "Data"
+    },
+    "notifications": {
+      "abonnes": {
+        "label": "Subscribers",
+        "summary": "Addresses subscribed to alerts"
+      },
+      "alertes-groupes": {
+        "label": "Alerts by group",
+        "summary": "Rules of each group and who is alerted"
+      },
+      "alertes": {
+        "label": "Alerts",
+        "summary": "Slowness, certificates, domain names, checker network"
+      },
+      "connecteurs": {
+        "label": "Connectors",
+        "summary": "Webhook, Slack, Discord, Teams, Telegram, ntfy"
+      },
+      "mail": {
+        "label": "Email sending",
+        "summary": "SMTP server, test email"
+      },
+      "title": "Notifications"
+    },
+    "site": {
+      "adresse": {
+        "label": "Address and search engine optimisation",
+        "summary": "PUBLIC_URL, robots.txt, sitemap.xml"
+      },
+      "langue": {
+        "label": "Site language",
+        "summary": "French, English, German, Spanish, Portuguese"
+      },
+      "mode": {
+        "label": "Site mode",
+        "summary": "Public or internal"
+      },
+      "title": "Public site"
+    },
+    "surveillance": {
+      "dns": {
+        "label": "DNS resolution",
+        "summary": "DNS server queried by the requests"
+      },
+      "identifiants": {
+        "label": "Credentials",
+        "summary": "URL authentication (Basic, Bearer, header)"
+      },
+      "proxy": {
+        "label": "Proxy",
+        "summary": "Going out through a proxy, display of its times"
+      },
+      "title": "Monitoring",
+      "valeurs-par-defaut": {
+        "label": "Default values",
+        "summary": "What the Add a URL form suggests"
+      }
+    },
+    "systeme": {
+      "acces": {
+        "label": "Administration access",
+        "summary": "Session, password, attempts"
+      },
+      "cles": {
+        "label": "Keys and encryption",
+        "summary": "API key, SECRETS_KEY"
+      },
+      "journaux": {
+        "label": "Logs",
+        "summary": "Level, files, rotation, archive for support"
+      },
+      "title": "System and security",
+      "version": {
+        "label": "Version and status",
+        "summary": "Version, checker status and heartbeat"
+      }
+    }
+  },
+  "mon": {
+    "alerts": {
+      "and": " and ",
+      "down": "outages",
+      "off": "off",
+      "slow": "slowness",
+      "text": "{what}: incident after {n} check in a row | {what}: incident after {n} checks in a row"
+    },
+    "alertsRow": "Alerts",
+    "avg": "Average",
+    "baseline": "Usual time",
+    "baselineExtra": ", unless a Total threshold is set",
+    "baselineLearning": "learning (24 h of measurements and at least 30 requests are needed)",
+    "baselineText": "{p50} (7 days, {n} requests): slow beyond {after}{extra}",
+    "cert": "Certificate",
+    "certExpires": "expires on {date} ({n} d)",
+    "checkerDue": "The checker was due every {n} s: check that it is running.",
+    "codeAll": "All",
+    "codeAllHint": "All requests",
+    "codeCount": "{n} request | {n} requests",
+    "codeFilter": "Filter by HTTP code",
+    "codeNone": "No response",
+    "codePrecise": "Specific codes",
+    "colPage": "Page received",
+    "colResult": "Result",
+    "colTime": "Time",
+    "conf": "Configuration",
+    "crumbs": "Breadcrumb",
+    "dataShown": "Data shown",
+    "dnsServer": "DNS server",
+    "errCount": "Count",
+    "errError": "Error",
+    "errFirst": "First time",
+    "errLast": "Last time",
+    "errors": "Errors ({range})",
+    "exp": {
+      "1h": "Last 1 h, every request",
+      "24h": "Last 24 h, every request",
+      "30d": "30 days, by hour",
+      "365d": "12 months, by day",
+      "6h": "Last 6 h, every request",
+      "7d": "7 days, by hour",
+      "lastMonth": "Previous month, by day"
+    },
+    "expectedCode": "code {n}",
+    "expectedDefault": "code 2xx or 3xx",
+    "expectedResponse": "Expected response",
+    "expectedText": "Expected text",
+    "exportCsv": "Export as CSV",
+    "exportLabel": "Export",
+    "exporting": "Exporting…",
+    "iconFound": "Icon found on the site",
+    "iconManual": "Icon entered by hand",
+    "ipAddress": "IP address",
+    "ipChanged": "Different address from the previous request ({ip})",
+    "ipDns": "resolved by DNS",
+    "ipForced": "forced, no DNS",
+    "ipNoDns": "no DNS resolution",
+    "lastLine": "{ago}, code {code}, {size}.",
+    "lastRequest": "Last request",
+    "latency": "Latency by phase",
+    "loadMore": "Show earlier requests",
+    "m": {
+      "avgSize": "Average size",
+      "downtime": "Unavailability",
+      "downtimeHint": "Share of failed requests over {range}",
+      "failures": "Failures",
+      "maintenance": "Maintenance",
+      "maintenanceHint": "Share of requests where the site answered with the URL's maintenance word over {range}: neither available nor down",
+      "median": "Median",
+      "medianHint": "50% of successful requests are faster",
+      "p95Hint": "95% of successful requests are faster",
+      "p99Hint": "The slowest 1% exceed this value",
+      "trim": "Trimmed mean",
+      "trimHint": "Average without the slowest 5% of successful requests",
+      "uptime": "Availability",
+      "uptimeHint": "Share of requests available over {range}. Availability, unavailability and maintenance add up to 100%."
+    },
+    "maint": "Under maintenance: the response contains “{word}”. No incident, no alert.",
+    "maintDefault": "the maintenance word",
+    "maintenanceIf": "if the response contains “{word}”",
+    "maintenanceRow": "Maintenance",
+    "max": "Maximum",
+    "metricsLabel": "Indicators over {range}",
+    "min": "Minimum",
+    "next": {
+      "imminent": "next: imminent (first request)",
+      "in": "next in {t}",
+      "late": "next: {t} late, is the checker running?",
+      "paused": "next: none, the URL is paused",
+      "running": "next: in progress"
+    },
+    "noCode": "none",
+    "noErrors": "No error over the period.",
+    "noRequest": "No request yet. The first check arrives within {n} s at most.",
+    "none": "none",
+    "now": "now",
+    "pageBtn": "Page",
+    "pageLabel": "View the page received at {time}",
+    "pollEvery": "every {n} s",
+    "precision": "Precision",
+    "quoted": "“{text}”",
+    "raw": "Raw data",
+    "rawHint": "One request = one point, no averaging. Leaves Minimum, Average and Maximum",
+    "rawLoading": "Loading…",
+    "requests": "Requests",
+    "resultMaintenance": "Maintenance",
+    "resultOk": "OK",
+    "s": {
+      "down": "Down.",
+      "downSince": "Down for {dur}.",
+      "noResult": "No result for {dur}.",
+      "paused": "Monitoring paused.",
+      "slow": "Slow: {phases} over the threshold.",
+      "up": "Online.",
+      "upSince": "Online for {dur}.",
+      "waiting": "Waiting for the first check."
+    },
+    "sizeChange": "Change",
+    "sizeEnd": "End",
+    "sizeHint": "A sudden drop often signals an error page served with a 200 code.",
+    "sizeStart": "Start",
+    "sizeTitle": "Response size ({range})",
+    "thresholds": "Thresholds",
+    "timeout": "Timeout"
+  },
+  "nav": {
+    "documentation": "Documentation",
+    "domains": "Domains",
+    "homeLabel": "ntwrkperf, home",
+    "incidents": "Incidents",
+    "openBadge": " open",
+    "report": "Report",
+    "sections": "Sections"
+  },
+  "outage": {
+    "alertsOff": "Outage alerts are off for this URL: no incident, no email.",
+    "pending": "No incident yet: {streak} failure in a row out of {n}. The incident and the email go out at failure {n}. | No incident yet: {streak} failures in a row out of {n}. The incident and the email go out at failure {n}."
+  },
+  "pager": {
+    "label": "Pagination of {noun}",
+    "next": "Next page",
+    "nounDomains": "domain | domains",
+    "of": "{from}–{to} of {total} {noun}",
+    "page": "Page {n}",
+    "perPage": "per page",
+    "prev": "Previous page",
+    "show": "Show"
+  },
+  "phase": {
+    "connect": {
+      "hint": "TCP open (SYN / SYN-ACK)",
+      "label": "Connection"
+    },
+    "dns": {
+      "hint": "Domain name resolution",
+      "label": "DNS"
+    },
+    "download": {
+      "hint": "From the first to the last byte",
+      "label": "Download"
+    },
+    "proxy": {
+      "hint": "Proxy response to the CONNECT request (depending on the display chosen, also its TCP connection)",
+      "label": "Proxy"
+    },
+    "tls": {
+      "hint": "Encryption negotiation",
+      "label": "TLS"
+    },
+    "ttfb": {
+      "hint": "Time To First Byte: from sending the request to the first byte",
+      "label": "TTFB"
+    }
+  },
+  "pres": {
+    "adm": {
+      "dataD": "The size of each database table, the retention of measurements in three tiers and that of the saved pages.",
+      "dataT": "Data",
+      "monD": "The credentials of protected URLs (Basic, Bearer or header), encrypted in the database. The default values of a new URL. The main DNS server and two backup servers.",
+      "monT": "Monitoring",
+      "notD": "Outage, slowness, certificate and domain name alerts, email sending, connectors (webhook, Slack, Discord, Teams, Telegram, ntfy) and the list of subscribers.",
+      "notT": "Notifications",
+      "siteD": "The Public or Internal mode, the public address and search-engine optimisation.",
+      "siteT": "Public site",
+      "sysD": "Access to the administration, the presence of the keys (never their value), the version and the checker status.",
+      "sysT": "System and security"
+    },
+    "adminIntro": "Settings are made from a secret address, protected by a password, without touching files or restarting. The settings are organised by theme, with help next to each one.",
+    "adminShotAlt": "The administration settings: five blocks, Monitoring, Notifications, Public site, Data, System and security, with their pages",
+    "adminTitle": "An administration area to set everything up in one place",
+    "ago24": "24 h ago",
+    "alertsL1": "The address must be confirmed with a click before receiving anything.",
+    "alertsL2": "Every email contains the link to unsubscribe.",
+    "alertsL3": "Only outages send an email, not slowdowns.",
+    "alertsP": "Subscribe an address to a domain: an email goes out when one of its URLs goes down, another when it is restored. URLs of the same domain that go down together make a single email. If a large share of the sites go down at once, the email says so: the problem probably comes from the monitoring connection.",
+    "alertsTitle": "Warned when it goes down, and when it comes back",
+    "b": {
+      "adminD": "Secret address and password to add, edit or delete URLs. Everyone can view.",
+      "adminT": "A protected administration area",
+      "dataD": "Each request is recorded in your own PostgreSQL database. No external account, no tracker.",
+      "dataT": "Measurements that stay with you",
+      "mailD": "Emails go out through your own SMTP server.",
+      "mailT": "Email alerts",
+      "namesD": "With the system DNS, the tool also monitors addresses that exist only on your network.",
+      "namesT": "Your internal names",
+      "noPresD": "In Internal mode, the home page is directly the list of domains.",
+      "noPresT": "No presentation page",
+      "oneD": "Once the .env file is filled in, “docker compose up -d” starts the database, the collector, the API and the interface.",
+      "oneT": "One command"
+    },
+    "causeDown": "timeout, stuck at the DNS step",
+    "causeSlow": "TTFB 1.84 s, over the 500 ms threshold",
+    "closeText": "The dashboard is open: what you see there is being measured right now.",
+    "closeTitle": "See it working on real URLs.",
+    "dt": {
+      "alertsD": "A domain’s subscribers receive an email at the outage, then another when it recovers.",
+      "alertsT": "Alerts",
+      "causeD": "Each incident keeps its cause: the step where the request stopped, or the code received (503, 403, 404…).",
+      "causeT": "Cause",
+      "histD": "Average, minimum, maximum or each request one by one, from 1 h to 30 days. CSV export and JSON API.",
+      "histT": "History",
+      "outD": "An outage opens after a number of failures in a row that you set per URL (3 by default): a single failure wakes nobody. It closes at the first success.",
+      "outT": "Outages",
+      "slowD": "A threshold per phase spots a site that responds, but badly: a TTFB going from 150 ms to 2 s is an incident.",
+      "slowT": "Slowness",
+      "uptimeD": "The percentage of time online over 24 h, per domain. It follows the site’s home page. The average of its URLs comes second.",
+      "uptimeT": "Availability"
+    },
+    "exampleApi": "api.example.com",
+    "exampleDomain": "example.com",
+    "faq": {
+      "1": {
+        "a": "Uptime is the time during which a site responds: it is expressed as a percentage of availability (99.9%). Downtime is the time during which it does not respond. ntwrkperf calculates the availability of each domain over 24 h and opens an incident for each outage, with its duration and cause.",
+        "q": "What is the difference between uptime and downtime?"
+      },
+      "2": {
+        "a": "Time To First Byte: the time between sending the request and the arrival of the first byte of the response. It is the time the server takes to prepare its response. A high TTFB points to the application or its database rather than the network.",
+        "q": "What is TTFB?"
+      },
+      "3": {
+        "a": "After a number of failures in a row that you set for each URL (3 by default). A single failure triggers nothing. The incident closes at the first successful request.",
+        "q": "When is an outage declared?"
+      },
+      "4": {
+        "a": "Every 5 minutes by default, from 1 minute to 1 hour as you choose for each URL. Every request is recorded: the full history makes it possible to understand a slowdown after the fact.",
+        "q": "How often are the sites checked?"
+      },
+      "5": {
+        "a": "No. When a URL redirects, the phases of each step add up: the sum of the phases always equals the total time.",
+        "q": "Do redirects distort the measurements?"
+      },
+      "6": {
+        "a": "It is only used to send the alerts of the chosen domain. It receives nothing until you have clicked the confirmation link, and every email contains a link to unsubscribe.",
+        "q": "What happens to my email address if I subscribe to alerts?"
+      },
+      "7": {
+        "a": "Yes. ntwrkperf is free software (AGPL 3.0 licence) that starts with Docker Compose. It can serve as an in-house tool in a company, without a presentation page. Everything is explained in the documentation.",
+        "q": "Can I install it on my own server?"
+      }
+    },
+    "faqTitle": "Frequently asked questions",
+    "h1": "Is your site’s performance degrading? See at which step.",
+    "imageAlt": "An HTTP request split into five phases: DNS, connection, TLS, TTFB and download",
+    "inIntro": "ntwrkperf is also an in-house tool. You install it on your server, your teams monitor their sites and APIs, and the measurements stay in your database.",
+    "inTitle": "For companies and SMEs: a tool to host yourself",
+    "installComment": "# fill in API_KEY, ADMIN_PATH and ADMIN_PASSWORD",
+    "installLabel": "Installation commands",
+    "internalCta": "Company / SME: in-house tool",
+    "lead": "ntwrkperf monitors the availability of your sites and APIs. Each request is split into five phases: DNS, connection, TLS, TTFB (the server wait) and Download. When performance degrades or the site goes down, you know where to look.",
+    "live": "This instance monitors {urls} across {domains} and has recorded {checks} requests.",
+    "mailDown": "Subject: Down: example.com\n\nDown: example.com\n\n  Home page\n  https://example.com/\n  Down since 14:32 (3 failures in a row)\n  Cause: timeout, stuck at the DNS step\n  Measurements: DNS 10.0 s\n  Details: https://ntwrkperf.example/monitors/12",
+    "mailDownCap": "When it goes down (excerpt)",
+    "mailTag": "Excerpts of example emails",
+    "mailUp": "Subject: Restored: example.com\n\nRestored: example.com\n\n  Home page\n  https://example.com/\n  Back online at 14:51, after 19 min\n  of downtime (since 14:32)",
+    "mailUpCap": "When it comes back (excerpt)",
+    "metaDown": "3 failures in a row · 24-hour availability: 88.9%",
+    "metaSlow": "DNS, connection and TLS stay normal",
+    "nowShort": "now",
+    "outIntro": "Each domain has its 24-hour availability and its history. When a URL goes down or slows down, an incident opens: you read its duration, the phase at fault and the code received.",
+    "outTitle": "Uptime and downtime: know when it goes down, and why",
+    "outageWord": "Outage",
+    "phaseConnect": "Opening the TCP connection with the server.",
+    "phaseConnectSlow": "Network distance, firewall, overloaded server.",
+    "phaseDns": "The site name is converted into an IP address.",
+    "phaseDnsSlow": "Slow or unreachable resolver, misconfigured record.",
+    "phaseDownload": "The download: receiving the response.",
+    "phaseDownloadSlow": "Page too heavy, limited bandwidth.",
+    "phaseTls": "Negotiation of HTTPS encryption.",
+    "phaseTlsSlow": "Misconfigured certificate or chain, old protocol. The certificate expiry date is tracked separately.",
+    "phaseTtfb": "The server wait: it prepares its response, up to the first byte.",
+    "phaseTtfbSlow": "Slow application, database, no cache.",
+    "phasesP1": "A request’s total time does not say where it is lost. ntwrkperf splits it into five phases measured one after the other. Their sum always equals the total time, redirects included.",
+    "phasesP2": "When a request fails, the step where it stopped is marked “stuck here”: try the Stuck state in the example above.",
+    "phasesTitle": "Five phases: each one points to a suspect",
+    "readDocs": "Read the documentation",
+    "seoDescription": "Monitor the availability of your sites and APIs. ntwrkperf splits each request into DNS, connection, TLS, TTFB and download and shows where it gets stuck.",
+    "seoTitle": "ntwrkperf: website monitoring, uptime and downtime",
+    "slownessWord": "Slowness",
+    "sourceGithub": "Source code on GitHub",
+    "stripDown": "Example history over 24 h: a slowdown, then an outage of 8 slices",
+    "stripSlow": "Example history over 24 h: the last slices are slow",
+    "tagDown": "Outage example",
+    "tagSlow": "Slowness example",
+    "view": {
+      "favicons": {
+        "alt": "Icon wall: the favicon of each monitored site, outlined in red when it is down",
+        "text": "The favicon of each site, like a wall of screens: you spot the one that is down at a glance, without reading a single name."
+      },
+      "liste": {
+        "alt": "List of the monitored domains: status, 24-hour availability, p95 response time and history of each",
+        "text": "All the domains, sorted: whatever goes down or slows down comes first. Availability and p95 over 24 h, history by time slice, and the cause of each outage."
+      },
+      "ruche": {
+        "alt": "Honeycomb view: one cell per domain, with a red outline when one of its URLs is down",
+        "text": "One domain, one cell. The outline lights up as soon as one of its URLs goes down. The inside turns red only if all its URLs go down."
+      }
+    },
+    "viewDashboard": "Open the dashboard",
+    "viewsIntro": "List, honeycomb or icon wall (and a card grid in the application): choose the display that suits you, the period (1 h to 30 days) and the domain you are looking for. These are real screenshots of the application.",
+    "viewsLabel": "Application views",
+    "viewsTitle": "A view for every way of monitoring",
+    "whenLong": "When it is long:"
+  },
+  "range": {
+    "day": "d"
+  },
+  "ring": {
+    "allGood": "all good",
+    "none": "no URLs",
+    "other": "no data or paused",
+    "summary": "URL breakdown: {list}.",
+    "watch": "to watch"
+  },
+  "set": {
+    "all": "All settings",
+    "fromEnv": "set in .env",
+    "fromUi": "chosen here",
+    "help": "Help",
+    "intro": "Everything that can be set in ntwrkperf, by theme. Settings coming from the .env file are shown read-only: they change in the file, then docker compose up -d.",
+    "menu": "Settings menu",
+    "reset": "Restore the original values",
+    "save": "Save",
+    "saved": "Saved.",
+    "saving": "Saving…",
+    "title": "Settings"
+  },
+  "spark": {
+    "label": "Latency trend",
+    "none": "not enough data"
+  },
+  "statusName": {
+    "degraded": "Slow",
+    "down": "Down",
+    "nodata": "No data",
+    "paused": "Paused",
+    "up": "Online"
+  },
+  "statusWord": {
+    "down": "down",
+    "nodata": "no data",
+    "paused": "paused",
+    "slow": "slow",
+    "up": "online"
+  },
+  "sub": {
+    "already": "{email} already receives the alerts {what}.",
+    "button": "Subscribe",
+    "hintConfirm": "A confirmation link is sent first.",
+    "hintDomain": "An email for every outage of a URL, then when it recovers.",
+    "hintGroup": "An email when the group is down or slow, then when it recovers.",
+    "notConfigured": "Email alerts are not configured on this server.",
+    "pending": "A confirmation email has just been sent to {email}. Alerts will start after a click on its link.",
+    "pendingRecent": "A confirmation email was already sent to {email} less than 10 minutes ago. Remember to check your spam folder.",
+    "placeholder": "first.last{'@'}company.com",
+    "saved": "Request saved.",
+    "sending": "Sending…",
+    "subscribed": "Done: {email} will receive the alerts {what}. An email has just confirmed it.",
+    "thisDomain": "this domain",
+    "whatAll": "for all domains",
+    "whatDomain": "for {name}",
+    "whatGroup": "for the group “{name}”"
+  },
+  "subscription": {
+    "languageSaved": "Email language saved.",
+    "mailLanguage": "Language of the emails"
+  },
+  "tile": {
+    "label": "{name}: {status}, availability {uptime}, {down} down, {slow} slow"
+  },
+  "time": {
+    "agoD": "{n} d ago",
+    "agoH": "{n} h ago",
+    "agoMin": "{n} min ago",
+    "agoS": "{n} s ago",
+    "never": "never"
+  },
+  "tip": {
+    "cert": "Certificate",
+    "down": "Down",
+    "history": "History ({range})",
+    "noHome": "No home page defined: average of the URLs.",
+    "slow": "Slow",
+    "uptime": "Availability ({range})",
+    "urlsUp": "URLs online"
+  },
+  "toast": {
+    "close": "Close the notification"
+  },
+  "trace": {
+    "close": "Close",
+    "colHeader": "Header",
+    "colValue": "Value",
+    "display": "View",
+    "frameTitle": "Preview of the page received",
+    "gone": "This page is no longer kept or is not accessible.",
+    "headers": "Headers",
+    "notText": "Content that is not text: it is not displayed.",
+    "ok": "Normal",
+    "preview": "Preview",
+    "req": "https://example.com/",
+    "sampleTag": "Example measurement",
+    "sayOk": "Five phases, one total: 231 ms. Nothing lights up, all is well.",
+    "saySlow": "DNS, connection and TLS are normal: it is the server that takes 1.84 s to respond. The culprit is named.",
+    "sayStuck": "The site name was not resolved within 10 s: the request stops at DNS, and the incident says so.",
+    "slow": "Slow",
+    "stateLabel": "State of the example request",
+    "stuck": "Stuck",
+    "sub": "{time}, code {code}, {proto}, {size}",
+    "text": "Text",
+    "title": "Page received",
+    "truncated": "The page is longer: only the first megabyte is kept."
+  },
+  "unit": {
+    "byte": "B",
+    "d": "d",
+    "h": "h",
+    "kb": "KB",
+    "mb": "MB",
+    "min": "min",
+    "s": "s"
+  },
+  "wf": {
+    "over": "over",
+    "stuck": "stuck here",
+    "threshold": "threshold"
+  }
+}

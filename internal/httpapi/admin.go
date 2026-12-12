@@ -1,6 +1,11 @@
 package httpapi
 
-import "net/http"
+import (
+	"net/http"
+	"strings"
+
+	"monitoring/internal/i18n"
+)
 
 // Réglages du site et statistiques de l'espace d'administration. L'authentification de l'administrateur (mot de
 // passe, session) est faite par le serveur web ; ici, comme partout, seule la clé d'API ouvre ces routes.
@@ -23,21 +28,35 @@ func (s *Server) siteInfo(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, in)
 }
 
-// putSite : PUT /api/settings/site {presentation} : active ou désactive la page de présentation.
+// putSite : PUT /api/settings/site {presentation, language} : active ou désactive la page de présentation, et règle la
+// langue par défaut du site. Chaque champ est facultatif, mais il en faut au moins un.
 func (s *Server) putSite(w http.ResponseWriter, r *http.Request) {
 	var in struct {
-		Presentation *bool `json:"presentation"`
+		Presentation *bool   `json:"presentation"`
+		Language     *string `json:"language"`
 	}
 	if !decodeBody(w, r, &in) {
 		return
 	}
-	if in.Presentation == nil {
-		writeErr(w, http.StatusBadRequest, "presentation requis (true ou false)")
+	if in.Presentation == nil && in.Language == nil {
+		writeErr(w, http.StatusBadRequest, "presentation (true ou false) ou language requis")
 		return
 	}
-	if err := s.store.SetPresentation(r.Context(), *in.Presentation); err != nil {
-		dbErr(w, err)
+	if in.Language != nil && !i18n.Valid(*in.Language) {
+		writeErr(w, http.StatusBadRequest, "language : l'une de "+strings.Join(i18n.Langs(), ", "))
 		return
+	}
+	if in.Presentation != nil {
+		if err := s.store.SetPresentation(r.Context(), *in.Presentation); err != nil {
+			dbErr(w, err)
+			return
+		}
+	}
+	if in.Language != nil {
+		if err := s.store.SetLanguage(r.Context(), *in.Language); err != nil {
+			dbErr(w, err)
+			return
+		}
 	}
 	s.siteInfo(w, r)
 }

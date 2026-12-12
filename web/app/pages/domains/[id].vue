@@ -3,7 +3,9 @@ import type { DomainDetail, Monitor, Series } from '~/utils/types'
 import type { Phase } from '~/utils/phases'
 import type { Bars } from '~/components/MultiLineChart.vue'
 
+const { t } = useI18n()
 const route = useRoute()
+const localePath = useLocalePath()
 const { home } = useSite()
 // Identifiant : 10 chiffres ou lettres ; tout autre texte donne une page introuvable.
 const id = computed(() => String(route.params.id ?? '').match(/^[0-9A-Za-z]{10}$/)?.[0] ?? '0000000000')
@@ -17,12 +19,12 @@ const { data: series, refresh: r2 } = useApi<Series[]>(() => `/api/domains/${id.
 })
 useLive(r1, r2)
 useSeoPage({
-  title: () => (domain.value ? `${domain.value.name} : disponibilité et état · ntwrkperf` : 'ntwrkperf'),
+  title: () => (domain.value ? t('dp.seoTitle', { name: domain.value.name }) : 'ntwrkperf'),
   description: () => {
     const d = domain.value
     if (!d) return ''
-    const up = d.uptime_24h != null ? ` Disponibilité sur 24 h : ${fmtPct(d.uptime_24h)}.` : ''
-    return `Monitoring pour ${d.name} : ${plural(d.monitors, 'URL', 'URL')}, temps de réponse par phase et incidents.${up}`
+    const up = d.uptime_24h != null ? t('dp.seoUp', { pct: fmtPct(d.uptime_24h) }) : ''
+    return t('dp.seoDescription', { name: d.name, urls: t('dom.nUrls', { n: d.monitors }, d.monitors), up })
   },
   path: () => `/domains/${id.value}`,
 })
@@ -44,56 +46,55 @@ const certDays = computed(() => daysUntil(domain.value?.tls_expiry, now.value))
 const nameDays = computed(() => daysUntil(domain.value?.domain_expiry, now.value))
 // Une ligne par information.
 // Résumé rédigé à partir des mesures : un texte propre à chaque domaine, lisible par les moteurs de recherche.
-const every = (s: number) => (s === 60 ? 'chaque minute' : s === 3600 ? 'chaque heure' : s % 3600 === 0 ? `toutes les ${s / 3600} h` : s % 60 === 0 ? `toutes les ${s / 60} min` : `toutes les ${s} s`)
+const every = (s: number) => (s === 60 ? t('dp.everyMinute') : s === 3600 ? t('dp.everyHour') : s % 3600 === 0 ? t('dp.everyHours', { n: s / 3600 }) : s % 60 === 0 ? t('dp.everyMinutes', { n: s / 60 }) : t('dp.everySeconds', { n: s }))
 const summary = computed(() => {
   const d = domain.value
   if (!d || !d.urls.length) return []
   const names = d.urls.map(u => u.name)
   const shown = names.length > 6 ? `${names.slice(0, 6).join(', ')}…` : names.join(', ')
   const fastest = Math.min(...d.urls.map(u => u.interval_seconds))
-  const out = [`${d.name} est surveillé à travers ${plural(d.monitors, 'URL', 'URL')} (${shown}), la plus suivie étant vérifiée ${every(fastest)}.`]
+  const out = [t('dp.sum.watched', { name: d.name, urls: t('dom.nUrls', { n: d.monitors }, d.monitors), shown, every: every(fastest) })]
 
   const down = d.urls.filter(u => u.status === 'down'), slow = d.urls.filter(u => u.status === 'degraded')
   const paused = d.urls.filter(u => u.status === 'paused').length
   let state = down.length
-    ? `En ce moment, ${plural(down.length, 'URL est en panne', 'URL sont en panne')} : ${down.map(u => u.name).join(', ')}.`
+    ? t('dp.sum.nowDown', { n: down.length, names: down.map(u => u.name).join(', ') }, down.length)
     : slow.length
-      ? `En ce moment, ${plural(slow.length, 'URL répond lentement', 'URL répondent lentement')} : ${slow.map(u => u.name).join(', ')}.`
-      : d.counts.up ? 'En ce moment, toutes ses URL actives répondent normalement.' : 'Aucune mesure récente pour l\'instant.'
-  if (paused) state += ` ${plural(paused, 'URL est en pause', 'URL sont en pause')}.`
-  state += d.open_incidents ? ` ${plural(d.open_incidents, 'incident est ouvert', 'incidents sont ouverts')}.` : ' Aucun incident n\'est ouvert.'
+      ? t('dp.sum.nowSlow', { n: slow.length, names: slow.map(u => u.name).join(', ') }, slow.length)
+      : d.counts.up ? t('dp.sum.nowOk') : t('dp.sum.nowNone')
+  if (paused) state += ` ${t('dp.sum.paused', { n: paused }, paused).trim()}`
+  state += d.open_incidents ? ` ${t('dp.sum.incidentsOpen', { n: d.open_incidents }, d.open_incidents).trim()}` : ` ${t('dp.sum.incidentsNone').trim()}`
   out.push(state)
 
   const facts: string[] = []
   if (d.uptime_24h != null) {
     facts.push(d.uptime_source === 'home'
-      ? `Sur les dernières 24 heures, sa page d'accueil a été disponible ${fmtPct(d.uptime_24h)} du temps`
-      : `Sur les dernières 24 heures, ses URL ont été disponibles ${fmtPct(d.uptime_24h)} du temps en moyenne`)
+      ? t('dp.sum.homeUp', { pct: fmtPct(d.uptime_24h) })
+      : t('dp.sum.urlsUp', { pct: fmtPct(d.uptime_24h) }))
   }
-  if (d.p95_total_24h != null) facts.push(`95 % des requêtes ont reçu leur réponse en moins de ${fmtMs(d.p95_total_24h)}`)
-  let perf = facts.length ? `${facts.join(', et ')}.` : ''
-  if (certDays.value != null) perf += `${perf ? ' ' : ''}Son certificat TLS expire dans ${plural(certDays.value, 'jour', 'jours')}.`
-  if (nameDays.value != null && nameDays.value >= 0) perf += `${perf ? ' ' : ''}Son nom de domaine est enregistré encore ${plural(nameDays.value, 'jour', 'jours')}.`
+  if (d.p95_total_24h != null) facts.push(t('dp.sum.p95', { ms: fmtMs(d.p95_total_24h) }))
+  let perf = facts.length ? `${facts.join(t('dp.sum.factsJoin'))}.` : ''
+  if (certDays.value != null) perf += `${perf ? ' ' : ''}${t('dp.sum.cert', { n: certDays.value }, certDays.value)}`
+  if (nameDays.value != null && nameDays.value >= 0) perf += `${perf ? ' ' : ''}${t('dp.sum.nameExp', { n: nameDays.value }, nameDays.value)}`
   if (perf) out.push(perf)
 
-  out.push('Chaque requête est découpée en cinq phases : DNS, connexion TCP, TLS, attente du serveur (TTFB) et téléchargement. '
-    + 'Le tableau ci-dessus montre où chaque URL passe son temps et, quand une requête échoue, l\'étape où elle s\'est arrêtée.')
+  out.push(t('dp.sum.phases'))
   return out.map(fr)
 })
 
 const sublines = computed(() => {
   const d = domain.value
   if (!d) return []
-  const lines = [`${plural(d.monitors, 'URL', 'URL')}, ${d.counts.up} en ligne.`]
+  const lines = [t('dp.sub.urlsUp', { urls: t('dom.nUrls', { n: d.monitors }, d.monitors), up: d.counts.up })]
   if (d.uptime_24h != null) {
     lines.push(d.uptime_source === 'home'
-      ? `Disponibilité du site sur 24 h : ${fmtPct(d.uptime_24h)} (page d'accueil)`
-      : `Disponibilité du site sur 24 h : ${fmtPct(d.uptime_24h)} (aucune page d'accueil définie, moyenne des URL)`)
-    if (d.uptime_source === 'home' && d.uptime_urls_24h != null) lines.push(`Disponibilité moyenne des URL sur 24 h : ${fmtPct(d.uptime_urls_24h)}`)
+      ? t('dp.sub.uptimeHome', { pct: fmtPct(d.uptime_24h) })
+      : t('dp.sub.uptimeAvg', { pct: fmtPct(d.uptime_24h) }))
+    if (d.uptime_source === 'home' && d.uptime_urls_24h != null) lines.push(t('dp.sub.urlsAvg', { pct: fmtPct(d.uptime_urls_24h) }))
   }
-  if (certDays.value != null) lines.push(`Certificat valable ${certDays.value} j.`)
-  if (nameDays.value != null) lines.push(nameDays.value >= 0 ? `Nom de domaine valable ${nameDays.value} j.` : 'Nom de domaine expiré.')
-  if (d.open_incidents) lines.push(`${plural(d.open_incidents, 'incident ouvert', 'incidents ouverts')}.`)
+  if (certDays.value != null) lines.push(t('dp.sub.cert', { n: certDays.value }, certDays.value))
+  if (nameDays.value != null) lines.push(nameDays.value >= 0 ? t('dp.sub.name', { n: nameDays.value }, nameDays.value) : t('dp.sub.nameExpired'))
+  if (d.open_incidents) lines.push(t('dom.sub.incidents', { n: d.open_incidents }, d.open_incidents))
   return lines
 })
 
@@ -128,52 +129,52 @@ const bars = computed<Bars>(() => {
     <LoadError v-if="error" :error="error" />
     <LoadingSpinner v-else-if="!domain" />
     <template v-else>
-      <nav class="crumbs" aria-label="Fil d'Ariane">
-        <NuxtLink :to="{ path: home, query: route.query }">Domaines</NuxtLink>
+      <nav class="crumbs" :aria-label="t('dp.crumbs')">
+        <NuxtLinkLocale :to="{ path: home, query: route.query }">{{ t('nav.domains') }}</NuxtLinkLocale>
       </nav>
       <header class="hero">
         <StatusDot :status="domain.status" size="md" class="hero-dot" />
         <h1 class="headline title">
           <DomainIcon v-if="domain.icon_v" :d="domain" :size="34" />
-          <span>Monitoring pour {{ domain.name }}</span>
+          <span>{{ t('dp.title', { name: domain.name }) }}</span>
         </h1>
         <p class="muted sub"><span v-for="l in sublines" :key="l" class="line">{{ l }}</span></p>
-        <SubscribeForm :domain-id="domain.id" :domain-name="domain.name" label="Recevoir les pannes de ce domaine par mail" class="subscribe" />
+        <SubscribeForm :domain-id="domain.id" :domain-name="domain.name" :label="t('dp.subscribeLabel')" class="subscribe" />
       </header>
 
       <section class="block">
         <div class="block-head">
-          <h2 class="section-title">URL surveillées</h2>
+          <h2 class="section-title">{{ t('dp.urls') }}</h2>
         </div>
         <div class="table-scroll">
           <table class="grid-table urls">
             <thead>
               <tr>
                 <th>URL</th>
-                <th class="r">Code</th>
+                <th class="r">{{ t('dp.colCode') }}</th>
                 <th v-for="p in tablePhases" :key="p.key" class="r hide-sm" :class="`c-${p.key}`" :title="p.hint">{{ p.label }}</th>
-                <th class="r hide-sm c-total">Total</th>
-                <th class="r">p95 (24 h)</th>
-                <th class="r hide-md">Taille</th>
-                <th class="hide-md">Vérifiée</th>
-                <th class="r">Dispo.</th>
-                <th class="hist hide-sm">Historique ({{ rangeLabel }})</th>
+                <th class="r hide-sm c-total">{{ t('dp.colTotal') }}</th>
+                <th class="r">{{ t('dom.colP95') }}</th>
+                <th class="r hide-md">{{ t('dp.colSize') }}</th>
+                <th class="hide-md">{{ t('dp.colChecked') }}</th>
+                <th class="r">{{ t('dp.colUptime') }}</th>
+                <th class="hist hide-sm">{{ t('dom.colHistory', { range: rangeLabel }) }}</th>
               </tr>
             </thead>
             <tbody>
               <tr v-for="u in domain.urls" :key="u.id" class="clickable" :class="[`st-${u.status}`, { paused: u.status === 'paused' }]"
-                  @click="navigateTo(`/monitors/${u.id}?range=${range}`)">
+                  @click="navigateTo(localePath({ path: `/monitors/${u.id}`, query: { range } }))">
                 <td>
                   <div class="uname">
                     <StatusDot :status="u.status" />
-                    <NuxtLink :to="{ path: `/monitors/${u.id}`, query: route.query }" @click.stop>{{ u.name }}</NuxtLink>
+                    <NuxtLinkLocale :to="{ path: `/monitors/${u.id}`, query: route.query }" @click.stop>{{ u.name }}</NuxtLinkLocale>
                   </div>
                   <div class="path muted"><span class="method">{{ u.method }}</span> {{ pathOf(u.url) }}</div>
                   <div v-if="u.status === 'down'" class="cause">{{ failureCause(u.last_check) }}</div>
                 </td>
                 <td class="r num" :class="{ 'down-t': u.last_check && !u.last_check.success }">{{ u.last_check?.status_code || '—' }}</td>
                 <td v-for="p in tablePhases" :key="p.key" class="r num hide-sm" :class="{ 'deg-t': slow(u, p), 'down-t': stalled(u, p) }"
-                    :title="stalled(u, p) ? `Bloqué ici : ${u.last_check?.error}` : undefined">{{ phaseMs(u, p) }}</td>
+                    :title="stalled(u, p) ? t('dp.stuck', { error: errorText(u.last_check?.error) }) : undefined">{{ phaseMs(u, p) }}</td>
                 <td class="r num hide-sm" :class="{ 'down-t': u.last_check && !u.last_check.status_code }">{{ u.last_check?.total_ms ? fmtMs(u.last_check.total_ms) : '—' }}</td>
                 <td class="r num">{{ fmtMs(u.p95_total_24h) }}</td>
                 <td class="r num hide-md">{{ fmtBytes(u.last_check?.size_bytes) }}</td>
@@ -188,18 +189,17 @@ const bars = computed<Bars>(() => {
 
       <section v-if="domain.urls.length" class="block">
         <div class="block-head">
-          <h2 class="section-title">Latence p95 par URL ({{ rangeLabel }})</h2>
+          <h2 class="section-title">{{ t('dp.chartTitle', { range: rangeLabel }) }}</h2>
         </div>
         <MultiLineChart :lines="lines" :bars="bars" />
       </section>
 
       <section v-if="summary.length" class="block summary">
-        <h2 class="section-title">Surveillance de {{ domain.name }}</h2>
-        <p v-for="(t, i) in summary" :key="i">{{ t }}</p>
-        <p>
-          Les mesures et les seuils sont expliqués dans la <NuxtLink to="/documentation">documentation</NuxtLink>.
-          Pour être prévenu par mail d'une panne, abonnez-vous en haut de cette page.
-        </p>
+        <h2 class="section-title">{{ t('dp.summaryTitle', { name: domain.name }) }}</h2>
+        <p v-for="(line, i) in summary" :key="i">{{ line }}</p>
+        <i18n-t keypath="dp.summaryFoot" tag="p">
+          <template #link><NuxtLinkLocale to="/documentation">{{ t('dom.howto.docsLink') }}</NuxtLinkLocale></template>
+        </i18n-t>
       </section>
     </template>
   </div>

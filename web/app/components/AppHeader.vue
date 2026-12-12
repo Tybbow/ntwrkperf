@@ -3,6 +3,7 @@
 // (ici seulement sur petit écran, où la barre de gauche est masquée).
 import type { Group, Overview } from '~/utils/types'
 
+const { t } = useI18n()
 const { range, setRange } = useRange()
 const route = useRoute()
 const { home } = useSite()
@@ -11,42 +12,44 @@ const { data: o } = useApi<Overview>('/api/overview') // même donnée que la ba
 // Domaines ou groupes : le sélecteur est sur la liste, à côté de la période, et seulement quand des groupes existent.
 const { mode, setMode } = useDisplayMode()
 const { data: groups } = useApi<Group[]>('/api/groups')
-const onList = computed(() => route.path === '/' || route.path === '/domaines')
+const bare = useBarePath()
+const onList = computed(() => bare.value === '/' || bare.value === '/domaines')
 const showDisplay = computed(() => onList.value && (groups.value?.length ?? 0) > 0)
 
 const section = computed(() =>
-  route.path.startsWith('/incidents') ? 'incidents' : route.path.startsWith('/documentation') ? 'doc'
-    : route.path.startsWith('/rapport') ? 'rapport' : route.path.startsWith('/abonnement') ? 'abonnement' : 'domaines')
+  bare.value.startsWith('/incidents') ? 'incidents' : bare.value.startsWith('/documentation') ? 'doc'
+    : bare.value.startsWith('/rapport') ? 'rapport' : bare.value.startsWith('/abonnement') ? 'abonnement' : 'domaines')
 </script>
 
 <template>
   <header class="bar">
     <div class="inner">
-      <NuxtLink to="/" class="brand" aria-label="ntwrkperf, accueil">
+      <NuxtLinkLocale to="/" class="brand" :aria-label="t('nav.homeLabel')">
         <PhaseMark />
         <span>ntwrkperf</span>
-      </NuxtLink>
-      <nav class="nav" aria-label="Sections">
-        <NuxtLink :to="home" :class="{ on: section === 'domaines' }">Domaines</NuxtLink>
-        <NuxtLink to="/incidents" :class="{ on: section === 'incidents' }">
-          Incidents
-          <span v-if="o?.open_incidents" class="badge">{{ o.open_incidents }}<span class="visually-hidden"> en cours</span></span>
-        </NuxtLink>
-        <NuxtLink to="/rapport" :class="{ on: section === 'rapport' }">Rapport</NuxtLink>
-        <NuxtLink to="/documentation" :class="{ on: section === 'doc' }">Documentation</NuxtLink>
+      </NuxtLinkLocale>
+      <nav class="nav" :aria-label="t('nav.sections')">
+        <NuxtLinkLocale :to="home" :class="{ on: section === 'domaines' }">{{ t('nav.domains') }}</NuxtLinkLocale>
+        <NuxtLinkLocale to="/incidents" :class="{ on: section === 'incidents' }">
+          {{ t('nav.incidents') }}
+          <span v-if="o?.open_incidents" class="badge">{{ o.open_incidents }}<span class="visually-hidden">{{ t('nav.openBadge') }}</span></span>
+        </NuxtLinkLocale>
+        <NuxtLinkLocale to="/rapport" :class="{ on: section === 'rapport' }">{{ t('nav.report') }}</NuxtLinkLocale>
+        <NuxtLinkLocale to="/documentation" :class="{ on: section === 'doc' }">{{ t('nav.documentation') }}</NuxtLinkLocale>
       </nav>
       <div class="tools">
-        <div v-if="showDisplay" class="range" role="group" aria-label="Afficher par">
-          <button type="button" :aria-pressed="mode === 'domaines'" @click="setMode('domaines')">Domaines</button>
-          <button type="button" :aria-pressed="mode === 'groupes'" @click="setMode('groupes')">Groupes</button>
+        <div v-if="showDisplay" class="range" role="group" :aria-label="t('header.displayBy')">
+          <button type="button" :aria-pressed="mode === 'domaines'" @click="setMode('domaines')">{{ t('nav.domains') }}</button>
+          <button type="button" :aria-pressed="mode === 'groupes'" @click="setMode('groupes')">{{ t('header.groups') }}</button>
         </div>
-        <div v-if="section !== 'doc' && section !== 'rapport' && section !== 'abonnement'" class="range" role="group" aria-label="Période affichée">
+        <div v-if="section !== 'doc' && section !== 'rapport' && section !== 'abonnement'" class="range" role="group" :aria-label="t('header.period')">
           <button
             v-for="r in RANGES" :key="r.value" type="button"
             :aria-pressed="range === r.value" @click="setRange(r.value)"
           >{{ r.label }}</button>
         </div>
         <LiveStatus class="live-small" />
+        <LangSwitcher />
         <NotificationBell />
       </div>
     </div>

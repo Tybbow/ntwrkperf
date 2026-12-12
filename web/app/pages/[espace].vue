@@ -2,7 +2,7 @@
 // Espace d'administration : /<ADMIN_PATH>. Cette page garde toute l'administration : sans session ouverte, seul l'écran
 // de connexion s'affiche, et les pages enfants ne sont même pas montées. Ce que le serveur renvoie est vide de toute
 // donnée ; les chiffres arrivent ensuite par l'API d'administration, qui exige la session.
-definePageMeta({ layout: 'admin' })
+definePageMeta({ layout: 'admin', i18n: false }) // pas de préfixe de langue : l'adresse secrète reste telle quelle
 const route = useRoute()
 
 // Une autre adresse que ADMIN_PATH n'existe pas : 404, comme n'importe quelle page inconnue. (La valeur de ADMIN_PATH

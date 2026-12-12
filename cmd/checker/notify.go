@@ -5,11 +5,13 @@ import (
 	"fmt"
 	"log/slog"
 	"math"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
 
 	"monitoring/internal/db"
+	"monitoring/internal/i18n"
 	"monitoring/internal/mail"
 	"monitoring/internal/model"
 )
@@ -124,7 +126,9 @@ func notifyOnce(ctx context.Context, store *db.Store, cfg mail.Config) error {
 		if len(o) == 0 && len(r) == 0 && len(c) == 0 {
 			continue
 		}
-		msg := composeAlert(cfg, sub, o, r, c, last, mass, len(down), active)
+		sc := cfg
+		sc.Lang = i18n.Pick(sub.Language, cfg.Lang) // la langue choisie à l'abonnement, sinon celle du site
+		msg := composeAlert(sc, sub, o, r, c, last, mass, len(down), active)
 		if err := cfg.Send(ctx, msg); err != nil {
 			failed++
 			lastErr = err
@@ -189,22 +193,23 @@ func certsForSubscriber(sub model.Subscriber, certs []db.CertNotice) []db.CertNo
 // composeAlert écrit le mail d'un abonné : pannes, lenteurs, certificats, puis retours à la normale, regroupés par domaine.
 func composeAlert(cfg mail.Config, sub model.Subscriber, opens, resolves []db.Notice, certs []db.CertNotice,
 	last map[model.ID][]model.Check, mass bool, downDomains, active int) mail.Message {
+	lang := cfg.Lang
 	var b strings.Builder
 	b.WriteString(alertBody(cfg, opens, resolves, certs, last, mass, downDomains, active))
 	b.WriteString("-- \n")
 	if sub.AllDomains {
-		b.WriteString("Vous recevez ce mail car vous êtes abonné aux alertes de tous les domaines.\n")
+		b.WriteString(i18n.T(lang, "subscribed.all") + "\n")
 	} else {
 		names := make([]string, len(sub.Domains))
 		for i, d := range sub.Domains {
 			names[i] = d.Name
 		}
-		fmt.Fprintf(&b, "Vous recevez ce mail car vous êtes abonné aux alertes de : %s.\n", strings.Join(names, ", "))
+		b.WriteString(i18n.T(lang, "subscribed.some", strings.Join(names, ", ")) + "\n")
 	}
-	msg := mail.Message{To: sub.Email, Subject: alertSubject(opens, resolves, certs, mass, downDomains), Body: b.String()}
+	msg := mail.Message{To: sub.Email, Subject: alertSubject(lang, opens, resolves, certs, mass, downDomains), Body: b.String()}
 	if cfg.PublicURL != "" {
 		msg.Unsubscribe = cfg.Link("/abonnement?jeton=" + sub.Token)
-		fmt.Fprintf(&b, "Gérer ou arrêter ces alertes : %s\n", msg.Unsubscribe)
+		b.WriteString(i18n.T(lang, "manage", msg.Unsubscribe) + "\n")
 		msg.Body = b.String()
 	}
 	return msg
@@ -215,14 +220,15 @@ func composeAlert(cfg mail.Config, sub model.Subscriber, opens, resolves []db.No
 func alertBody(cfg mail.Config, opens, resolves []db.Notice, certs []db.CertNotice, last map[model.ID][]model.Check,
 	mass bool, downDomains, active int) string {
 	now := time.Now().In(cfg.Location)
+	lang := cfg.Lang
 	var b strings.Builder
 	if mass {
-		fmt.Fprintf(&b, "Panne générale probable : %d domaines sur %d sont tombés en panne en même temps.\n", downDomains, active)
-		b.WriteString("Une coupure aussi large vient en général du réseau de la surveillance (connexion, DNS…) plutôt que des sites eux-mêmes.\n\n")
+		b.WriteString(i18n.T(lang, "mass.head", downDomains, active) + "\n")
+		b.WriteString(i18n.T(lang, "mass.why") + "\n\n")
 	}
 	detail := func(id model.ID) {
 		if cfg.PublicURL != "" {
-			fmt.Fprintf(&b, "  Détail : %s\n", cfg.Link("/monitors/"+id.String()))
+			b.WriteString("  " + i18n.T(lang, "detail", cfg.Link("/monitors/"+id.String())) + "\n")
 		}
 	}
 	lastCheck := func(n db.Notice) *model.Check {
@@ -235,18 +241,18 @@ func alertBody(cfg mail.Config, opens, resolves []db.Notice, certs []db.CertNoti
 	downRes, slowRes := splitKind(resolves)
 
 	for _, g := range byDomain(downs) {
-		fmt.Fprintf(&b, "Panne : %s\n", g[0].Domain)
+		b.WriteString(i18n.T(lang, "head", i18n.T(lang, "label.down"), g[0].Domain) + "\n")
 		for _, n := range g {
 			fmt.Fprintf(&b, "\n  %s\n  %s\n", n.MonitorName, n.URL)
-			fmt.Fprintf(&b, "  En panne depuis %s (%s de suite)\n", clock(n.StartedAt, now, cfg.Location),
-				plural(max(1, n.FailureThreshold), "échec", "échecs"))
+			b.WriteString("  " + i18n.T(lang, "down.since", clock(lang, n.StartedAt, now, cfg.Location),
+				i18n.N(lang, "n.failures", max(1, n.FailureThreshold))) + "\n")
 			c := lastCheck(n)
-			if cause := causeOf(n, c); cause != "" {
-				fmt.Fprintf(&b, "  Cause : %s\n", cause)
+			if cause := causeOf(lang, n, c); cause != "" {
+				b.WriteString("  " + i18n.T(lang, "cause", cause) + "\n")
 			}
 			if c != nil {
-				if m := measures(*c); m != "" {
-					fmt.Fprintf(&b, "  Mesures : %s\n", m)
+				if m := measures(lang, *c); m != "" {
+					b.WriteString("  " + i18n.T(lang, "measures", m) + "\n")
 				}
 			}
 			detail(n.MonitorID)
@@ -254,17 +260,17 @@ func alertBody(cfg mail.Config, opens, resolves []db.Notice, certs []db.CertNoti
 		b.WriteString("\n")
 	}
 	for _, g := range byDomain(slows) {
-		fmt.Fprintf(&b, "Lenteur : %s\n", g[0].Domain)
+		b.WriteString(i18n.T(lang, "head", i18n.T(lang, "label.slow"), g[0].Domain) + "\n")
 		for _, n := range g {
 			fmt.Fprintf(&b, "\n  %s\n  %s\n", n.MonitorName, n.URL)
-			fmt.Fprintf(&b, "  Lent depuis %s (%s de suite)\n", clock(n.StartedAt, now, cfg.Location),
-				plural(max(1, n.FailureThreshold), "mesure", "mesures"))
+			b.WriteString("  " + i18n.T(lang, "slow.since", clock(lang, n.StartedAt, now, cfg.Location),
+				i18n.N(lang, "n.measures", max(1, n.FailureThreshold))) + "\n")
 			if n.LastError != "" {
-				fmt.Fprintf(&b, "  Cause : %s\n", n.LastError)
+				b.WriteString("  " + i18n.T(lang, "cause", slowCause(lang, n.LastError)) + "\n")
 			}
 			if c := lastCheck(n); c != nil {
-				if m := measures(*c); m != "" {
-					fmt.Fprintf(&b, "  Mesures : %s\n", m)
+				if m := measures(lang, *c); m != "" {
+					b.WriteString("  " + i18n.T(lang, "measures", m) + "\n")
 				}
 			}
 			detail(n.MonitorID)
@@ -273,36 +279,36 @@ func alertBody(cfg mail.Config, opens, resolves []db.Notice, certs []db.CertNoti
 	}
 	certsOnly, names := splitExpiry(certs)
 	for _, g := range certsByDomain(certsOnly) {
-		fmt.Fprintf(&b, "Certificat : %s\n", g[0].Domain)
+		b.WriteString(i18n.T(lang, "head", i18n.T(lang, "label.cert"), g[0].Domain) + "\n")
 		for _, c := range g {
 			fmt.Fprintf(&b, "\n  %s\n  %s\n", c.MonitorName, c.URL)
-			fmt.Fprintf(&b, "  %s\n", certLine(c, now))
+			fmt.Fprintf(&b, "  %s\n", certLine(lang, c, now))
 			detail(c.MonitorID)
 		}
 		b.WriteString("\n")
 	}
 	for _, c := range names {
-		fmt.Fprintf(&b, "Nom de domaine : %s\n  %s\n\n", c.Domain, certLine(c, now))
+		fmt.Fprintf(&b, "%s\n  %s\n\n", i18n.T(lang, "head", i18n.T(lang, "label.name"), c.Domain), certLine(lang, c, now))
 	}
 	for _, g := range byDomain(downRes) {
-		fmt.Fprintf(&b, "Rétabli : %s\n", g[0].Domain)
+		b.WriteString(i18n.T(lang, "head", i18n.T(lang, "label.restored"), g[0].Domain) + "\n")
 		for _, n := range g {
 			fmt.Fprintf(&b, "\n  %s\n  %s\n", n.MonitorName, n.URL)
 			if n.ResolvedAt != nil {
-				fmt.Fprintf(&b, "  De nouveau en ligne à %s, après %s de panne (depuis %s)\n", clock(*n.ResolvedAt, now, cfg.Location),
-					duration(n.ResolvedAt.Sub(n.StartedAt)), clock(n.StartedAt, now, cfg.Location))
+				b.WriteString("  " + i18n.T(lang, "restored.line", clock(lang, *n.ResolvedAt, now, cfg.Location),
+					duration(lang, n.ResolvedAt.Sub(n.StartedAt)), clock(lang, n.StartedAt, now, cfg.Location)) + "\n")
 			}
 			detail(n.MonitorID)
 		}
 		b.WriteString("\n")
 	}
 	for _, g := range byDomain(slowRes) {
-		fmt.Fprintf(&b, "Temps de réponse normal : %s\n", g[0].Domain)
+		b.WriteString(i18n.T(lang, "head", i18n.T(lang, "label.slowOk"), g[0].Domain) + "\n")
 		for _, n := range g {
 			fmt.Fprintf(&b, "\n  %s\n  %s\n", n.MonitorName, n.URL)
 			if n.ResolvedAt != nil {
-				fmt.Fprintf(&b, "  Revenu à la normale à %s, après %s de lenteur (depuis %s)\n", clock(*n.ResolvedAt, now, cfg.Location),
-					duration(n.ResolvedAt.Sub(n.StartedAt)), clock(n.StartedAt, now, cfg.Location))
+				b.WriteString("  " + i18n.T(lang, "slowOk.line", clock(lang, *n.ResolvedAt, now, cfg.Location),
+					duration(lang, n.ResolvedAt.Sub(n.StartedAt)), clock(lang, n.StartedAt, now, cfg.Location)) + "\n")
 			}
 			detail(n.MonitorID)
 		}
@@ -375,35 +381,46 @@ func certsByDomain(cs []db.CertNotice) [][]db.CertNotice {
 }
 
 // certLine : « Expire le 12/01/2027, dans 5 jours : urgent » (rouge) ou « : à renouveler » (orange).
-func certLine(c db.CertNotice, now time.Time) string {
+func certLine(lang string, c db.CertNotice, now time.Time) string {
 	days := int(math.Ceil(c.NotAfter.Sub(now).Hours() / 24))
-	left := plural(max(days, 0), "jour", "jours")
+	var left string
 	if days <= 0 {
-		left = "aujourd'hui ou déjà expiré"
+		left = i18n.T(lang, "cert.today")
 	} else {
-		left = "dans " + left
+		left = i18n.T(lang, "cert.in", i18n.N(lang, "n.days.in", days))
 	}
-	verdict := "à renouveler"
+	verdict := i18n.T(lang, "cert.renew")
 	if c.Level == "crit" {
-		verdict = "urgent"
+		verdict = i18n.T(lang, "cert.urgent")
 	}
-	return fmt.Sprintf("Expire le %s, %s : %s", c.NotAfter.In(now.Location()).Format("02/01/2006"), left, verdict)
+	return i18n.T(lang, "cert.line", dateOf(lang, c.NotAfter.In(now.Location())), left, verdict)
+}
+
+// dateOf : la date du jour d'un certificat, dans l'ordre de la langue (12/01/2027, 01/12/2027 en anglais, 12.01.2027 en allemand).
+func dateOf(lang string, t time.Time) string {
+	switch i18n.Normalize(lang) {
+	case "en":
+		return t.Format("2006-01-02")
+	case "de":
+		return t.Format("02.01.2006")
+	}
+	return t.Format("02/01/2006")
 }
 
 // causeOf : la dernière erreur de l'incident, et l'étape où la requête s'est arrêtée quand elle est restée sans réponse.
-func causeOf(n db.Notice, c *model.Check) string {
+func causeOf(lang string, n db.Notice, c *model.Check) string {
 	cause := n.LastError
 	if c != nil {
-		if p := stalled(*c); p != "" {
-			cause += ", bloqué à l'étape " + p
+		if p := stalled(lang, *c); p != "" {
+			cause += ", " + i18n.T(lang, "stalled", p)
 		}
 	}
 	return cause
 }
 
-func alertSubject(opens, resolves []db.Notice, certs []db.CertNotice, mass bool, downDomains int) string {
+func alertSubject(lang string, opens, resolves []db.Notice, certs []db.CertNotice, mass bool, downDomains int) string {
 	if mass {
-		return fmt.Sprintf("Panne générale probable : %d domaines en panne", downDomains)
+		return i18n.T(lang, "mass.subject", downDomains)
 	}
 	downs, slows := splitKind(opens)
 	downRes, slowRes := splitKind(resolves)
@@ -413,47 +430,57 @@ func alertSubject(opens, resolves []db.Notice, certs []db.CertNotice, mass bool,
 			return
 		}
 		if len(parts) > 0 {
-			label = strings.ToLower(label[:1]) + label[1:]
+			label = lowerFirst(lang, label)
 		}
-		parts = append(parts, label+" : "+what)
+		parts = append(parts, i18n.T(lang, "head", label, what))
 	}
 	if len(downs) > 0 {
-		add("Panne", domainsLabel(downs))
+		add(i18n.T(lang, "label.down"), domainsLabel(lang, downs))
 	}
 	if len(slows) > 0 {
-		add("Lenteur", domainsLabel(slows))
+		add(i18n.T(lang, "label.slow"), domainsLabel(lang, slows))
 	}
 	certsOnly, names := splitExpiry(certs)
 	if len(certsOnly) > 0 {
-		add("Certificat", certsLabel(certsOnly))
+		add(i18n.T(lang, "label.cert"), certsLabel(lang, certsOnly))
 	}
 	if len(names) > 0 {
-		add("Nom de domaine", certsLabel(names))
+		add(i18n.T(lang, "label.name"), certsLabel(lang, names))
 	}
 	if len(downRes) > 0 {
-		add("Rétabli", domainsLabel(downRes))
+		add(i18n.T(lang, "label.restored"), domainsLabel(lang, downRes))
 	}
 	if len(slowRes) > 0 {
-		add("Temps de réponse normal", domainsLabel(slowRes))
+		add(i18n.T(lang, "label.slowOk"), domainsLabel(lang, slowRes))
 	}
 	return strings.Join(parts, " - ")
 }
 
 // certsLabel : les domaines dont un certificat expire, comme domainsLabel.
-func certsLabel(cs []db.CertNotice) string {
+func certsLabel(lang string, cs []db.CertNotice) string {
 	ns := make([]db.Notice, len(cs))
 	for i, c := range cs {
 		ns[i] = db.Notice{DomainID: c.DomainID, Domain: c.Domain}
 	}
-	return domainsLabel(ns)
+	return domainsLabel(lang, ns)
+}
+
+// lowerFirst met la première lettre en minuscule dans les langues où les mots ordinaires n'ont pas de majuscule (pas l'allemand,
+// dont les noms en portent une).
+func lowerFirst(lang, s string) string {
+	if s == "" || i18n.Normalize(lang) == "de" {
+		return s
+	}
+	r := []rune(s)
+	return strings.ToLower(string(r[0])) + string(r[1:])
 }
 
 // domainsLabel : « example.com », « example.com (2 URL) » ou « 3 domaines (a.com, b.com, c.com) ».
-func domainsLabel(ns []db.Notice) string {
+func domainsLabel(lang string, ns []db.Notice) string {
 	g := byDomain(ns)
 	if len(g) == 1 {
 		if len(g[0]) > 1 {
-			return fmt.Sprintf("%s (%d URL)", g[0][0].Domain, len(g[0]))
+			return i18n.T(lang, "domain.urls", g[0][0].Domain, len(g[0]))
 		}
 		return g[0][0].Domain
 	}
@@ -465,7 +492,7 @@ func domainsLabel(ns []db.Notice) string {
 		}
 		names = append(names, x[0].Domain)
 	}
-	return fmt.Sprintf("%d domaines (%s)", len(g), strings.Join(names, ", "))
+	return i18n.T(lang, "domains.list", len(g), strings.Join(names, ", "))
 }
 
 // byDomain regroupe les incidents par domaine (ils arrivent triés par domaine).
@@ -499,7 +526,7 @@ func phaseValue(c model.Check, p string) float64 {
 }
 
 // stalled : pour une requête restée sans réponse, la phase où elle s'est arrêtée (comme « bloqué ici » dans l'interface).
-func stalled(c model.Check) string {
+func stalled(lang string, c model.Check) string {
 	if c.StatusCode != 0 {
 		return ""
 	}
@@ -509,38 +536,48 @@ func stalled(c model.Check) string {
 			last = p
 		}
 	}
-	return phaseNames[last]
+	return phaseName(lang, last)
 }
 
 // measures : la durée de chaque phase atteinte, « DNS 12 ms, Connexion 25 ms, TLS 10,0 s ».
-func measures(c model.Check) string {
+func measures(lang string, c model.Check) string {
 	var parts []string
 	for _, p := range phaseOrder {
 		if v := phaseValue(c, p); v > 0 {
-			parts = append(parts, phaseNames[p]+" "+fmtMs(v))
+			parts = append(parts, phaseName(lang, p)+" "+fmtMs(lang, v))
 		}
 	}
 	return strings.Join(parts, ", ")
 }
 
-func fmtMs(v float64) string {
+func fmtMs(lang string, v float64) string {
 	if v < 1000 {
 		return fmt.Sprintf("%.0f ms", v)
 	}
-	return strings.Replace(fmt.Sprintf("%.1f s", v/1000), ".", ",", 1)
+	s := fmt.Sprintf("%.1f s", v/1000)
+	if i18n.Normalize(lang) == "en" {
+		return s
+	}
+	return strings.Replace(s, ".", ",", 1)
 }
 
 // clock : « 14:02 » aujourd'hui, « 28/11 14:02 » un autre jour.
-func clock(t, now time.Time, loc *time.Location) string {
+func clock(lang string, t, now time.Time, loc *time.Location) string {
 	t = t.In(loc)
 	if t.Year() == now.Year() && t.YearDay() == now.YearDay() {
 		return t.Format("15:04")
+	}
+	switch i18n.Normalize(lang) {
+	case "en":
+		return t.Format("01/02 15:04")
+	case "de":
+		return t.Format("02.01. 15:04")
 	}
 	return t.Format("02/01 15:04")
 }
 
 // duration : « 45 s », « 12 min », « 2 h 05 », « 3 j 4 h ».
-func duration(d time.Duration) string {
+func duration(lang string, d time.Duration) string {
 	s := int(d.Round(time.Second).Seconds())
 	switch {
 	case s < 60:
@@ -550,13 +587,63 @@ func duration(d time.Duration) string {
 	case s < 86400:
 		return fmt.Sprintf("%d h %02d", s/3600, s%3600/60)
 	default:
-		return fmt.Sprintf("%d j %d h", s/86400, s%86400/3600)
+		return fmt.Sprintf("%d %s %d h", s/86400, dayUnit(lang), s%86400/3600)
 	}
 }
 
-func plural(n int, one, many string) string {
-	if n > 1 {
-		return fmt.Sprintf("%d %s", n, many)
+// dayUnit : l'abréviation du jour dans « 3 j 4 h ».
+func dayUnit(lang string) string {
+	switch i18n.Normalize(lang) {
+	case "en", "es", "pt":
+		return "d"
+	case "de":
+		return "T"
 	}
-	return fmt.Sprintf("%d %s", n, one)
+	return "j"
+}
+
+// phaseName : le nom d'une phase dans la langue du texte. Seule « Connexion » se traduit, les autres sont des sigles.
+func phaseName(lang, p string) string {
+	if p == "connect" {
+		return i18n.T(lang, "phase.connect")
+	}
+	return phaseNames[p]
+}
+
+var (
+	slowUsual = regexp.MustCompile(`^Plus lent que d'habitude : (.+) au lieu de (.+) en général$`)
+	slowOver  = regexp.MustCompile(`^Au-delà du seuil : ([^()]+?)(?: \(le total est aussi plus lent que d'habitude : (.+) au lieu de (.+)\))?$`)
+)
+
+// slowCause réécrit dans la langue du texte la cause d'une lenteur, que le checker enregistre en français
+// (« Plus lent que d'habitude : 1,2 s au lieu de 300 ms en général »). Un texte d'une autre forme reste tel quel.
+func slowCause(lang, s string) string {
+	num := func(v string) string { return localNum(lang, v) }
+	if m := slowUsual.FindStringSubmatch(s); m != nil {
+		return i18n.T(lang, "slow.usual", num(m[1]), num(m[2]))
+	}
+	if m := slowOver.FindStringSubmatch(s); m != nil {
+		names := strings.Split(m[1], ", ")
+		for i, n := range names {
+			for p, fr := range phaseNames {
+				if fr == n {
+					names[i] = phaseName(lang, p)
+				}
+			}
+		}
+		out := i18n.T(lang, "slow.over", strings.Join(names, ", "))
+		if m[2] != "" {
+			out += " " + i18n.T(lang, "slow.overTotal", num(m[2]), num(m[3]))
+		}
+		return out
+	}
+	return s
+}
+
+// localNum : « 1,2 s » écrit avec la virgule du français devient « 1.2 s » en anglais ; les autres durées ne bougent pas.
+func localNum(lang, v string) string {
+	if i18n.Normalize(lang) == "en" {
+		return strings.Replace(v, ",", ".", 1)
+	}
+	return v
 }

@@ -1,10 +1,12 @@
 // Période d'affichage, conservée dans l'URL (?range=24h) pour pouvoir partager un lien.
+// L'unité des jours dépend de la langue (7 j, 7 d, 7 T) : `label` est donc lu à l'affichage, pas figé ici.
+const DAY = () => tr('range.day')
 export const RANGES = [
-  { value: '1h', label: '1 h' },
-  { value: '6h', label: '6 h' },
-  { value: '24h', label: '24 h' },
-  { value: '7d', label: '7 j' },
-  { value: '30d', label: '30 j' },
+  { value: '1h', get label() { return '1 h' } },
+  { value: '6h', get label() { return '6 h' } },
+  { value: '24h', get label() { return '24 h' } },
+  { value: '7d', get label() { return `7 ${DAY()}` } },
+  { value: '30d', get label() { return `30 ${DAY()}` } },
 ] as const
 
 export function useRange() {

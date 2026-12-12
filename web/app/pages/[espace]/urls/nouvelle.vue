@@ -12,7 +12,7 @@ const saved = (m: Monitor) => navigateTo({ path: `${root.value}/urls`, query: { 
 
 <template>
   <div>
-    <nav class="crumbs" aria-label="Fil d'Ariane"><NuxtLink :to="`${root}/urls`">{{ L.back }}</NuxtLink></nav>
+    <nav class="crumbs" :aria-label="tr('dp.crumbs')"><NuxtLink :to="`${root}/urls`">{{ L.back }}</NuxtLink></nav>
     <h1 class="headline">{{ L.newTitle }}</h1>
     <p class="muted intro">{{ L.newIntro }}</p>
     <AdminMonitorForm @saved="saved" />

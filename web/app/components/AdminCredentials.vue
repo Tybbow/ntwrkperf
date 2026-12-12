@@ -45,13 +45,13 @@ async function save() {
   const body = { name: d.name, kind: d.kind, header_name: d.header_name, username: d.username, secret: d.secret }
   const ok = await run(
     () => d.id ? api(`credentials/${d.id}`, { method: 'PATCH', body }) : api('credentials', { method: 'POST', body }),
-    d.id ? 'Identifiant modifié.' : 'Identifiant ajouté.',
+    tr(d.id ? 'adx.cred.modified' : 'adx.cred.added'),
   )
   if (ok) draft.value = null
 }
 
 async function remove(c: Credential) {
-  if (await run(() => api(`credentials/${c.id}`, { method: 'DELETE' }), 'Identifiant supprimé.')) asking.value = null
+  if (await run(() => api(`credentials/${c.id}`, { method: 'DELETE' }), tr('adx.cred.removed'))) asking.value = null
   else asking.value = null
 }
 

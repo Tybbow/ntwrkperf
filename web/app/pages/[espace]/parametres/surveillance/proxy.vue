@@ -6,7 +6,7 @@ import type { ProxySettings } from '~/utils/types'
 
 const S = settingsLabels
 const L = adminLabels.proxy
-useHead({ title: `Proxy · ${S.title} · Administration · ntwrkperf` })
+useHead({ title: () => `${tr('menu.surveillance.proxy.label')} · ${S.title} · ${tr('adx.admin')} · ntwrkperf` })
 
 const { api } = useAdmin()
 const { data, error, refresh } = useAdminData<ProxySettings>('settings/proxy')
@@ -62,7 +62,7 @@ async function test() {
   testing.value = true
   try {
     const r = await api<{ ok: boolean; message: string; connect_ms?: number; proxy_ms?: number }>('settings/proxy/test', { method: 'POST', body: { config: { ...form } } })
-    const times = r.ok ? ` (connexion ${fmtMs(r.connect_ms ?? 0)}, réponse ${fmtMs(r.proxy_ms ?? 0)})` : ''
+    const times = r.ok ? `${tr('adx.proxy.times', { c: fmtMs(r.connect_ms ?? 0), r: fmtMs(r.proxy_ms ?? 0) })}` : ''
     toast({ kind: r.ok ? 'ok' : 'error', title: r.ok ? L.testOk : L.testFailed, text: `${r.message}${times}`, ms: r.ok ? 5000 : 9000 })
   } catch (e) {
     toast({ kind: 'error', title: apiError(e) })
@@ -73,7 +73,7 @@ async function test() {
 </script>
 
 <template>
-  <SettingsPanel title="Proxy" :intro="L.intro" :help="settingsHelp.proxy">
+  <SettingsPanel :title="tr('menu.surveillance.proxy.label')" :intro="L.intro" :help="settingsHelp.proxy">
     <p v-if="error" class="sp-msg sp-bad" role="alert">{{ adminLabels.common.error }}</p>
     <LoadingSpinner v-else-if="!data" />
     <template v-else>
@@ -96,7 +96,7 @@ async function test() {
           </label>
           <div class="sp-row">
             <label class="sp-label" for="px-url">{{ L.url }}</label>
-            <div class="sp-value"><input id="px-url" v-model="form.url" class="input mono" placeholder="http://proxy.entreprise.fr:3128" autocomplete="off" spellcheck="false" :required="form.enabled"></div>
+            <div class="sp-value"><input id="px-url" v-model="form.url" class="input mono" :placeholder="tr('adx.proxy.phUrl')" autocomplete="off" spellcheck="false" :required="form.enabled"></div>
           </div>
           <div class="sp-row">
             <label class="sp-label" for="px-user">{{ L.user }}</label>
@@ -110,7 +110,7 @@ async function test() {
           </div>
           <div class="sp-row">
             <label class="sp-label" for="px-no">{{ L.noProxy }}</label>
-            <div class="sp-value"><textarea id="px-no" v-model="form.no_proxy" class="input mono" rows="3" placeholder="intranet.entreprise.fr, 10.0.0.0/8" spellcheck="false" /></div>
+            <div class="sp-value"><textarea id="px-no" v-model="form.no_proxy" class="input mono" rows="3" :placeholder="tr('adx.proxy.phNo')" spellcheck="false" /></div>
           </div>
         </div>
 

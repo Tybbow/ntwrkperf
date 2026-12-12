@@ -5,8 +5,11 @@ const props = withDefaults(defineProps<{
   page: number
   perPage: number
   options?: readonly number[]
-  noun?: [string, string] // singulier, pluriel
-}>(), { options: () => [25, 50, 100], noun: () => ['domaine', 'domaines'] })
+  noun?: [string, string] // singulier, pluriel ; par défaut : les domaines
+}>(), { options: () => [25, 50, 100], noun: undefined })
+const { t } = useI18n()
+const nounOne = computed(() => props.noun?.[0] ?? t('pager.nounDomains', 1))
+const nounMany = computed(() => props.noun?.[1] ?? t('pager.nounDomains', 2))
 const emit = defineEmits<{ 'update:page': [number], 'update:perPage': [number] }>()
 
 const pageCount = computed(() => Math.max(1, Math.ceil(props.total / props.perPage)))
@@ -30,27 +33,27 @@ const items = computed<Array<number | 'gap'>>(() => {
 </script>
 
 <template>
-  <nav class="pager" :aria-label="`Pagination des ${noun[1]}`">
+  <nav class="pager" :aria-label="t('pager.label', { noun: nounMany })">
     <p class="where muted">
-      <span class="num">{{ from }}–{{ to }}</span> sur <span class="num">{{ total }}</span> {{ total > 1 ? noun[1] : noun[0] }}
+      {{ t('pager.of', { from, to, total, noun: total > 1 ? nounMany : nounOne }) }}
     </p>
     <div v-if="pageCount > 1" class="pages">
-      <button type="button" class="step" :disabled="page <= 1" aria-label="Page précédente" @click="emit('update:page', page - 1)">‹</button>
+      <button type="button" class="step" :disabled="page <= 1" :aria-label="t('pager.prev')" @click="emit('update:page', page - 1)">‹</button>
       <template v-for="(it, i) in items" :key="i">
         <span v-if="it === 'gap'" class="gap" aria-hidden="true">…</span>
         <button
           v-else type="button" class="num" :aria-current="it === page ? 'page' : undefined"
-          :aria-label="`Page ${it}`" @click="emit('update:page', it)"
+          :aria-label="t('pager.page', { n: it })" @click="emit('update:page', it)"
         >{{ it }}</button>
       </template>
-      <button type="button" class="step" :disabled="page >= pageCount" aria-label="Page suivante" @click="emit('update:page', page + 1)">›</button>
+      <button type="button" class="step" :disabled="page >= pageCount" :aria-label="t('pager.next')" @click="emit('update:page', page + 1)">›</button>
     </div>
     <label class="per muted">
-      Afficher
+      {{ t('pager.show') }}
       <select class="input" :value="perPage" @change="emit('update:perPage', Number(($event.target as HTMLSelectElement).value))">
         <option v-for="o in options" :key="o" :value="o">{{ o }}</option>
       </select>
-      par page
+      {{ t('pager.perPage') }}
     </label>
   </nav>
 </template>

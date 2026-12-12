@@ -5,7 +5,7 @@ import type { Group, GroupAlertsOverview, GroupAlertView } from '~/utils/types'
 
 const S = settingsLabels
 const L = adminLabels.groupAlerts
-useHead({ title: `Alertes par groupe · ${S.title} · Administration · ntwrkperf` })
+useHead({ title: () => `${tr('menu.notifications.alertes-groupes.label')} · ${S.title} · ${tr('adx.admin')} · ntwrkperf` })
 
 const { data, error, refresh } = useAdminData<GroupAlertsOverview>('groups/alerts')
 const { data: groups, refresh: refreshGroups } = useAdminData<Group[]>('groups')
@@ -29,7 +29,7 @@ const hasGroupSlow = (g: GroupAlertView) => g.alerts.slow && g.urls.alert_slow >
 </script>
 
 <template>
-  <SettingsPanel title="Alertes par groupe" :intro="L.intro" :help="settingsHelp.alertesGroupes">
+  <SettingsPanel :title="tr('menu.notifications.alertes-groupes.label')" :intro="L.intro" :help="settingsHelp.alertesGroupes">
     <p v-if="error" class="sp-msg sp-bad" role="alert">{{ adminLabels.common.error }}</p>
     <LoadingSpinner v-else-if="!data" />
     <template v-else>

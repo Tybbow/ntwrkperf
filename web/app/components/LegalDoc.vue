@@ -1,13 +1,17 @@
 <script setup lang="ts">
 // Mise en page commune des pages légales : titre, introduction, date de révision, sections lisibles.
 defineProps<{ title: string; intro: string }>()
+const { t, locale } = useI18n()
+// La date de révision s'écrit comme la langue le veut ; le texte, lui, reste en français, qui fait foi.
+const updated = computed(() => new Date(`${LEGAL.updated}T12:00:00`).toLocaleDateString(langTag(), { year: 'numeric', month: 'long', day: 'numeric' }))
 </script>
 
 <template>
-  <article class="legal">
+  <article class="legal" lang="fr">
     <h1 class="headline">{{ title }}</h1>
     <p class="lead muted">{{ intro }}</p>
-    <p class="updated muted">Dernière mise à jour : {{ LEGAL.updated }}</p>
+    <p v-if="locale !== 'fr'" class="updated muted" :lang="locale" role="note">{{ t('legal.frenchOnly') }}</p>
+    <p class="updated muted">{{ t('legal.updated', { date: updated }) }}</p>
     <slot />
   </article>
 </template>

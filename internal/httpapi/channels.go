@@ -102,7 +102,7 @@ func (s *Server) testChannel(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 15*time.Second)
 	defer cancel()
-	sendErr := channel.Send(ctx, in.Kind, cfg, channel.TestMessage())
+	sendErr := channel.Send(ctx, in.Kind, cfg, channel.TestMessage(s.mailCfg(ctx).Lang))
 	if in.ID != nil {
 		_ = s.store.SetChannelResult(r.Context(), *in.ID, sendErr)
 	}

@@ -1,0 +1,162 @@
+package i18n
+
+import (
+	"fmt"
+	"strings"
+)
+
+// Les textes que le serveur écrit pour des humains : mails d'alerte, messages des connecteurs, alertes du système, mails
+// d'abonnement. Chaque entrée porte ses cinq langues dans l'ordre fr, en, de, es, pt. Les arguments se placent comme dans
+// fmt.Sprintf ; un texte « un|plusieurs » sert aux pluriels (voir N).
+var messages = map[string][5]string{}
+
+func m(key string, fr, en, de, es, pt string) { messages[key] = [5]string{fr, en, de, es, pt} }
+
+func index(lang string) int {
+	for i, l := range langs {
+		if l == lang {
+			return i
+		}
+	}
+	return 0
+}
+
+// T donne le texte d'une clé dans la langue demandée (le français si la langue ou la clé est inconnue), mis en forme avec args.
+func T(lang, key string, args ...any) string {
+	row, ok := messages[key]
+	if !ok {
+		return key
+	}
+	s := row[index(Normalize(lang))]
+	if s == "" {
+		s = row[0]
+	}
+	if len(args) == 0 {
+		return s
+	}
+	return fmt.Sprintf(s, args...)
+}
+
+// N écrit un nombre avec son nom au singulier ou au pluriel : le texte de la clé est « %d échec|%d échecs ». Le français
+// met le singulier pour 0 et 1, les autres langues seulement pour 1.
+func N(lang, key string, n int) string {
+	row, ok := messages[key]
+	if !ok {
+		return key
+	}
+	l := Normalize(lang)
+	s := row[index(l)]
+	if s == "" {
+		s = row[0]
+	}
+	one, many, found := strings.Cut(s, "|")
+	if !found {
+		many = one
+	}
+	if n == 1 || (l == "fr" && n == 0) {
+		return fmt.Sprintf(one, n)
+	}
+	return fmt.Sprintf(many, n)
+}
+
+// Keys : les clés connues (pour les tests de couverture).
+func Keys() []string {
+	out := make([]string, 0, len(messages))
+	for k := range messages {
+		out = append(out, k)
+	}
+	return out
+}
+
+// Missing : les clés dont une langue n'a pas de texte.
+func Missing() []string {
+	var out []string
+	for k, row := range messages {
+		for i, s := range row {
+			if strings.TrimSpace(s) == "" {
+				out = append(out, k+" ("+langs[i]+")")
+			}
+		}
+	}
+	return out
+}
+
+func init() {
+	// ---- alertes de domaine
+	m("mass.head", "Panne générale probable : %d domaines sur %d sont tombés en panne en même temps.", "Probable general outage: %d domains out of %d went down at the same time.", "Wahrscheinlich ein allgemeiner Ausfall: %d von %d Domänen sind gleichzeitig ausgefallen.", "Probable caída general: %d dominios de %d se han caído a la vez.", "Provável falha geral: %d domínios em %d caíram ao mesmo tempo.")
+	m("mass.why", "Une coupure aussi large vient en général du réseau de la surveillance (connexion, DNS…) plutôt que des sites eux-mêmes.", "An outage this wide usually comes from the monitoring network (connection, DNS…) rather than from the sites themselves.", "Ein so großer Ausfall liegt meist am Netzwerk der Überwachung (Verbindung, DNS …) und nicht an den Websites selbst.", "Una caída tan amplia suele venir de la red de la supervisión (conexión, DNS…) más que de los propios sitios.", "Uma falha tão ampla vem em geral da rede da monitorização (ligação, DNS…) e não dos próprios sites.")
+	m("mass.subject", "Panne générale probable : %d domaines en panne", "Probable general outage: %d domains down", "Wahrscheinlich allgemeiner Ausfall: %d Domänen ausgefallen", "Probable caída general: %d dominios caídos", "Provável falha geral: %d domínios em falha")
+	m("detail", "Détail : %s", "Details: %s", "Details: %s", "Detalle: %s", "Detalhe: %s")
+	m("cause", "Cause : %s", "Cause: %s", "Ursache: %s", "Causa: %s", "Causa: %s")
+	m("measures", "Mesures : %s", "Measurements: %s", "Messwerte: %s", "Mediciones: %s", "Medições: %s")
+	m("label.down", "Panne", "Outage", "Ausfall", "Caída", "Falha")
+	m("label.slow", "Lenteur", "Slowness", "Verlangsamung", "Lentitud", "Lentidão")
+	m("label.cert", "Certificat", "Certificate", "Zertifikat", "Certificado", "Certificado")
+	m("label.name", "Nom de domaine", "Domain name", "Domainname", "Nombre de dominio", "Nome de domínio")
+	m("label.restored", "Rétabli", "Restored", "Wiederhergestellt", "Restablecido", "Restabelecido")
+	m("label.slowOk", "Temps de réponse normal", "Response time back to normal", "Antwortzeit wieder normal", "Tiempo de respuesta normal", "Tempo de resposta normal")
+	m("head", "%s : %s", "%s: %s", "%s: %s", "%s: %s", "%s: %s")
+	m("down.since", "En panne depuis %s (%s de suite)", "Down since %s (%s in a row)", "Ausgefallen seit %s (%s in Folge)", "Caída desde las %s (%s seguidos)", "Em falha desde as %s (%s seguidos)")
+	m("slow.since", "Lent depuis %s (%s de suite)", "Slow since %s (%s in a row)", "Langsam seit %s (%s in Folge)", "Lento desde las %s (%s seguidas)", "Lento desde as %s (%s seguidas)")
+	m("n.failures", "%d échec|%d échecs", "%d failure|%d failures", "%d Fehlschlag|%d Fehlschläge", "%d fallo|%d fallos", "%d falha|%d falhas")
+	m("n.measures", "%d mesure|%d mesures", "%d measurement|%d measurements", "%d Messung|%d Messungen", "%d medición|%d mediciones", "%d medição|%d medições")
+	m("n.days", "%d jour|%d jours", "%d day|%d days", "%d Tag|%d Tage", "%d día|%d días", "%d dia|%d dias")
+	// Après « in » l'allemand met le datif : « in 5 Tagen ».
+	m("n.days.in", "%d jour|%d jours", "%d day|%d days", "%d Tag|%d Tagen", "%d día|%d días", "%d dia|%d dias")
+	m("restored.line", "De nouveau en ligne à %s, après %s de panne (depuis %s)", "Back online at %s, after %s of downtime (since %s)", "Wieder online um %s, nach %s Ausfall (seit %s)", "De nuevo en línea a las %s, tras %s de caída (desde las %s)", "De novo online às %s, após %s de falha (desde as %s)")
+	m("slowOk.line", "Revenu à la normale à %s, après %s de lenteur (depuis %s)", "Back to normal at %s, after %s of slowness (since %s)", "Wieder normal um %s, nach %s Verlangsamung (seit %s)", "Vuelto a la normalidad a las %s, tras %s de lentitud (desde las %s)", "Voltou ao normal às %s, após %s de lentidão (desde as %s)")
+	m("cert.line", "Expire le %s, %s : %s", "Expires on %s, %s: %s", "Läuft ab am %s, %s: %s", "Caduca el %s, %s: %s", "Expira em %s, %s: %s")
+	m("cert.in", "dans %s", "in %s", "in %s", "dentro de %s", "dentro de %s")
+	m("cert.today", "aujourd'hui ou déjà expiré", "today or already expired", "heute oder bereits abgelaufen", "hoy o ya caducado", "hoje ou já expirado")
+	m("cert.renew", "à renouveler", "to be renewed", "zu erneuern", "por renovar", "a renovar")
+	m("cert.urgent", "urgent", "urgent", "dringend", "urgente", "urgente")
+	m("stalled", "bloqué à l'étape %s", "stuck at the %s step", "beim Schritt %s hängen geblieben", "bloqueado en el paso %s", "bloqueado na etapa %s")
+	m("domain.urls", "%s (%d URL)", "%s (%d URLs)", "%s (%d URLs)", "%s (%d URL)", "%s (%d URLs)")
+	m("domains.list", "%d domaines (%s)", "%d domains (%s)", "%d Domänen (%s)", "%d dominios (%s)", "%d domínios (%s)")
+	m("phase.connect", "Connexion", "Connection", "Verbindung", "Conexión", "Ligação")
+	m("subscribed.all", "Vous recevez ce mail car vous êtes abonné aux alertes de tous les domaines.", "You are receiving this email because you are subscribed to the alerts of all domains.", "Sie erhalten diese E-Mail, weil Sie die Alarme aller Domänen abonniert haben.", "Recibe este correo porque está suscrito a las alertas de todos los dominios.", "Recebe este e-mail porque está subscrito aos alertas de todos os domínios.")
+	m("subscribed.some", "Vous recevez ce mail car vous êtes abonné aux alertes de : %s.", "You are receiving this email because you are subscribed to the alerts of: %s.", "Sie erhalten diese E-Mail, weil Sie die Alarme von %s abonniert haben.", "Recibe este correo porque está suscrito a las alertas de: %s.", "Recebe este e-mail porque está subscrito aos alertas de: %s.")
+	m("subscribed.groups", "Vous recevez ce mail car vous êtes abonné aux alertes des groupes : %s.", "You are receiving this email because you are subscribed to the alerts of the groups: %s.", "Sie erhalten diese E-Mail, weil Sie die Alarme der Gruppen %s abonniert haben.", "Recibe este correo porque está suscrito a las alertas de los grupos: %s.", "Recebe este e-mail porque está subscrito aos alertas dos grupos: %s.")
+	m("manage", "Gérer ou arrêter ces alertes : %s", "Manage or stop these alerts: %s", "Diese Alarme verwalten oder beenden: %s", "Gestionar o detener estas alertas: %s", "Gerir ou parar estes alertas: %s")
+	m("slow.usual", "Plus lent que d'habitude : %s au lieu de %s en général", "Slower than usual: %s instead of %s on average", "Langsamer als sonst: %s statt %s im Durchschnitt", "Más lento de lo habitual: %s en lugar de %s de media", "Mais lento do que o habitual: %s em vez de %s em média")
+	m("slow.over", "Au-delà du seuil : %s", "Over the threshold: %s", "Über dem Schwellenwert: %s", "Por encima del umbral: %s", "Acima do limite: %s")
+	m("slow.overTotal", "(le total est aussi plus lent que d'habitude : %s au lieu de %s)", "(the total is also slower than usual: %s instead of %s)", "(die Gesamtzeit ist ebenfalls langsamer als sonst: %s statt %s)", "(el total también es más lento de lo habitual: %s en lugar de %s)", "(o total também é mais lento do que o habitual: %s em vez de %s)")
+	// ---- messages d'essai
+	m("test.channel.title", "ntwrkperf : message de test", "ntwrkperf: test message", "ntwrkperf: Testnachricht", "ntwrkperf: mensaje de prueba", "ntwrkperf: mensagem de teste")
+	m("test.channel.text", "Ce message vérifie que ce canal fonctionne. Les alertes de panne arriveront ici.", "This message checks that this channel works. Outage alerts will arrive here.", "Diese Nachricht prüft, ob dieser Kanal funktioniert. Ausfallalarme kommen hier an.", "Este mensaje comprueba que este canal funciona. Las alertas de caída llegarán aquí.", "Esta mensagem verifica que este canal funciona. Os alertas de falha chegarão aqui.")
+	m("test.mail.subject", "Mail de test du monitoring", "Monitoring test email", "Test-E-Mail der Überwachung", "Correo de prueba de la supervisión", "E-mail de teste da monitorização")
+	m("test.mail.body", "Ce mail confirme que l'envoi fonctionne.\n\nServeur : %s, port %d\nExpéditeur : %s\nEnvoyé le %s\n", "This email confirms that sending works.\n\nServer: %s, port %d\nSender: %s\nSent on %s\n", "Diese E-Mail bestätigt, dass der Versand funktioniert.\n\nServer: %s, Port %d\nAbsender: %s\nGesendet am %s\n", "Este correo confirma que el envío funciona.\n\nServidor: %s, puerto %d\nRemitente: %s\nEnviado el %s\n", "Este e-mail confirma que o envio funciona.\n\nServidor: %s, porta %d\nRemetente: %s\nEnviado em %s\n")
+	// ---- alertes de groupe
+	m("g.down.head", "Panne du groupe : %s", "Group outage: %s", "Gruppenausfall: %s", "Caída del grupo: %s", "Falha do grupo: %s")
+	m("g.slow.head", "Lenteur du groupe : %s", "Group slowness: %s", "Gruppen-Verlangsamung: %s", "Lentitud del grupo: %s", "Lentidão do grupo: %s")
+	m("g.down.since", "En panne depuis %s", "Down since %s", "Ausgefallen seit %s", "Caído desde las %s", "Em falha desde as %s")
+	m("g.slow.since", "Lent depuis %s", "Slow since %s", "Langsam seit %s", "Lento desde las %s", "Lento desde as %s")
+	m("g.restored.head", "Rétabli : groupe %s", "Restored: group %s", "Wiederhergestellt: Gruppe %s", "Restablecido: grupo %s", "Restabelecido: grupo %s")
+	m("g.slowOk.head", "Temps de réponse normal : groupe %s", "Response time back to normal: group %s", "Antwortzeit wieder normal: Gruppe %s", "Tiempo de respuesta normal: grupo %s", "Tempo de resposta normal: grupo %s")
+	m("g.restored.line", "De nouveau disponible à %s, après %s de panne (depuis %s)", "Available again at %s, after %s of downtime (since %s)", "Wieder verfügbar um %s, nach %s Ausfall (seit %s)", "De nuevo disponible a las %s, tras %s de caída (desde las %s)", "De novo disponível às %s, após %s de falha (desde as %s)")
+	m("g.label1", "groupe %s", "group %s", "Gruppe %s", "grupo %s", "grupo %s")
+	m("g.labelN", "groupes %s", "groups %s", "Gruppen %s", "grupos %s", "grupos %s")
+	// ---- alertes du système
+	m("sys.stopped.title", "Le checker ne répond plus", "The checker is no longer responding", "Der Checker antwortet nicht mehr", "El checker ya no responde", "O checker já não responde")
+	m("sys.stopped.body", "Le checker, qui effectue les mesures, n'a plus donné signe de vie depuis %s (il y a %d min).\nTant qu'il est arrêté, aucune mesure n'est faite : aucune alerte de panne ne peut partir.\n\nVérifiez le service : docker compose logs checker\nPour le relancer : docker compose up -d checker\n", "The checker, which takes the measurements, has not shown any sign of life since %s (%d min ago).\nWhile it is stopped, no measurement is made: no outage alert can go out.\n\nCheck the service: docker compose logs checker\nTo restart it: docker compose up -d checker\n", "Der Checker, der die Messungen durchführt, hat seit %s kein Lebenszeichen mehr gegeben (vor %d Min.).\nSolange er gestoppt ist, wird keine Messung durchgeführt: Kein Ausfallalarm kann rausgehen.\n\nPrüfen Sie den Dienst: docker compose logs checker\nZum Neustart: docker compose up -d checker\n", "El checker, que hace las mediciones, no da señales de vida desde las %s (hace %d min).\nMientras esté detenido, no se hace ninguna medición: no puede salir ninguna alerta de caída.\n\nCompruebe el servicio: docker compose logs checker\nPara reiniciarlo: docker compose up -d checker\n", "O checker, que faz as medições, não dá sinal de vida desde as %s (há %d min).\nEnquanto estiver parado, não é feita nenhuma medição: nenhum alerta de falha pode sair.\n\nVerifique o serviço: docker compose logs checker\nPara o reiniciar: docker compose up -d checker\n")
+	m("sys.resumed.title", "Le checker a repris", "The checker is back", "Der Checker läuft wieder", "El checker ha vuelto", "O checker voltou")
+	m("sys.resumed.body", "Le checker est de nouveau en marche. Il ne répondait plus depuis %s (%d min) : aucune mesure n'a été enregistrée pendant ce temps, et les pannes éventuelles de cette période n'ont pas été vues.\n", "The checker is running again. It had not responded since %s (%d min): no measurement was recorded during that time, and any outages in that period were not seen.\n", "Der Checker läuft wieder. Er hatte seit %s (%d Min.) nicht geantwortet: In dieser Zeit wurde keine Messung aufgezeichnet, und mögliche Ausfälle in diesem Zeitraum wurden nicht gesehen.\n", "El checker vuelve a funcionar. No respondía desde las %s (%d min): no se registró ninguna medición durante ese tiempo, y las posibles caídas de ese periodo no se vieron.\n", "O checker voltou a funcionar. Não respondia desde as %s (%d min): nenhuma medição foi registada durante esse tempo, e as eventuais falhas desse período não foram vistas.\n")
+	m("sys.net.title", "Le réseau du checker est interrompu", "The checker’s network is interrupted", "Das Netzwerk des Checkers ist unterbrochen", "La red del checker está interrumpida", "A rede do checker está interrompida")
+	m("sys.net.body", "Depuis %s, le checker n'atteint plus Internet. Ce n'est pas un problème de vos sites : les mesures en échec sont ignorées, sans incident ni alerte, jusqu'au retour du réseau.\n\nVérifiez la connexion de la machine qui héberge le checker (réseau, pare-feu, DNS).\n", "Since %s, the checker no longer reaches the Internet. This is not a problem with your sites: failed measurements are ignored, with no incident or alert, until the network returns.\n\nCheck the connection of the machine hosting the checker (network, firewall, DNS).\n", "Seit %s erreicht der Checker das Internet nicht mehr. Das ist kein Problem Ihrer Websites: Fehlgeschlagene Messungen werden ignoriert, ohne Vorfall und ohne Alarm, bis das Netzwerk zurückkehrt.\n\nPrüfen Sie die Verbindung der Maschine, die den Checker hostet (Netzwerk, Firewall, DNS).\n", "Desde las %s, el checker ya no alcanza Internet. No es un problema de sus sitios: las mediciones fallidas se ignoran, sin incidente ni alerta, hasta que vuelva la red.\n\nCompruebe la conexión de la máquina que aloja el checker (red, cortafuegos, DNS).\n", "Desde as %s, o checker já não chega à Internet. Não é um problema dos seus sites: as medições falhadas são ignoradas, sem incidente nem alerta, até a rede regressar.\n\nVerifique a ligação da máquina que aloja o checker (rede, firewall, DNS).\n")
+	m("sys.netBack.title", "Le réseau du checker est rétabli", "The checker’s network is restored", "Das Netzwerk des Checkers ist wiederhergestellt", "La red del checker se ha restablecido", "A rede do checker foi restabelecida")
+	m("sys.netBack.body", "Le checker atteint de nouveau Internet. Son réseau était interrompu depuis %s (%d min) : les mesures en échec pendant ce temps ont été ignorées, donc les graphiques ont un trou, et une vraie panne survenue pendant ce temps n'a pas été vue.\n", "The checker reaches the Internet again. Its network had been interrupted since %s (%d min): failed measurements during that time were ignored, so the charts have a gap, and a real outage that happened during that time was not seen.\n", "Der Checker erreicht das Internet wieder. Sein Netzwerk war seit %s (%d Min.) unterbrochen: Fehlgeschlagene Messungen in dieser Zeit wurden ignoriert, die Diagramme haben also eine Lücke, und ein echter Ausfall in dieser Zeit wurde nicht gesehen.\n", "El checker vuelve a alcanzar Internet. Su red estaba interrumpida desde las %s (%d min): las mediciones fallidas durante ese tiempo se ignoraron, así que los gráficos tienen un hueco, y una caída real ocurrida en ese tiempo no se vio.\n", "O checker volta a chegar à Internet. A sua rede estava interrompida desde as %s (%d min): as medições falhadas durante esse tempo foram ignoradas, pelo que os gráficos têm um buraco, e uma falha real ocorrida nesse tempo não foi vista.\n")
+	// ---- abonnements
+	m("subs.confirm.subject", "Confirmez vos alertes pour %s", "Confirm your alerts for %s", "Bestätigen Sie Ihre Alarme für %s", "Confirme sus alertas para %s", "Confirme os seus alertas para %s")
+	m("subs.confirm.body", "Bonjour,\n\nQuelqu'un a demandé que cette adresse reçoive un mail à chaque panne %s.\n\nPour la confirmer, ouvrez ce lien puis cliquez sur « Confirmer » :\n%s\n\nSans confirmation, vous ne recevrez rien. Si vous n'êtes pas à l'origine de cette demande, ignorez ce mail.\n", "Hello,\n\nSomeone asked for this address to receive an email for every outage %s.\n\nTo confirm it, open this link then click “Confirm”:\n%s\n\nWithout confirmation, you will receive nothing. If you did not make this request, ignore this email.\n", "Guten Tag,\n\njemand hat darum gebeten, dass diese Adresse bei jedem Ausfall %s eine E-Mail erhält.\n\nUm sie zu bestätigen, öffnen Sie diesen Link und klicken Sie auf „Bestätigen“:\n%s\n\nOhne Bestätigung erhalten Sie nichts. Wenn Sie diese Anfrage nicht gestellt haben, ignorieren Sie diese E-Mail.\n", "Hola,\n\nAlguien ha pedido que esta dirección reciba un correo en cada caída %s.\n\nPara confirmarla, abra este enlace y haga clic en «Confirmar»:\n%s\n\nSin confirmación, no recibirá nada. Si usted no ha hecho esta solicitud, ignore este correo.\n", "Olá,\n\nAlguém pediu que este endereço receba um e-mail a cada falha %s.\n\nPara o confirmar, abra esta ligação e clique em «Confirmar»:\n%s\n\nSem confirmação, não receberá nada. Se não fez este pedido, ignore este e-mail.\n")
+	m("subs.of.domain", "de %s", "of %s", "von %s", "de %s", "de %s")
+	m("subs.of.all", "de tous les domaines", "of all domains", "aller Domänen", "de todos los dominios", "de todos os domínios")
+	m("subs.of.group", "du groupe « %s »", "of the group “%s”", "der Gruppe „%s“", "del grupo «%s»", "do grupo «%s»")
+	m("subs.what.domain", "%s", "%s", "%s", "%s", "%s")
+	m("subs.what.all", "tous les domaines", "all domains", "alle Domänen", "todos los dominios", "todos os domínios")
+	m("subs.what.group", "le groupe « %s »", "the group “%s”", "die Gruppe „%s“", "el grupo «%s»", "o grupo «%s»")
+	m("subs.on.subject", "Alertes activées pour %s", "Alerts enabled for %s", "Alarme aktiviert für %s", "Alertas activadas para %s", "Alertas ativados para %s")
+	m("subs.on.body", "Bonjour,\n\nVous recevrez désormais un mail quand %s, puis quand c'est rétabli.\n\nGérer ou arrêter ces alertes :\n%s\n", "Hello,\n\nYou will now receive an email when %s, then when it is restored.\n\nManage or stop these alerts:\n%s\n", "Guten Tag,\n\nSie erhalten künftig eine E-Mail, wenn %s, und eine weitere, wenn es wiederhergestellt ist.\n\nDiese Alarme verwalten oder beenden:\n%s\n", "Hola,\n\nA partir de ahora recibirá un correo cuando %s y otro cuando se restablezca.\n\nGestionar o detener estas alertas:\n%s\n", "Olá,\n\nA partir de agora receberá um e-mail quando %s e outro quando for restabelecido.\n\nGerir ou parar estes alertas:\n%s\n")
+	m("subs.when.group", "%s est en panne ou lent", "%s is down or slow", "%s ausgefallen oder langsam ist", "%s está caído o lento", "%s está em falha ou lento")
+	m("subs.when.all", "une URL de tous les domaines tombe en panne", "a URL of any domain goes down", "eine URL einer beliebigen Domäne ausfällt", "una URL de cualquier dominio se cae", "um URL de qualquer domínio cai")
+	m("subs.when.domain", "une URL de %s tombe en panne", "a URL of %s goes down", "eine URL von %s ausfällt", "una URL de %s se cae", "um URL de %s cai")
+}

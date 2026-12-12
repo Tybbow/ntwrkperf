@@ -6,25 +6,26 @@ import type { Check, Monitor } from '~/utils/types'
 
 type Key = 'ok' | 'slow' | 'stuck'
 
+const { t } = useI18n()
 const base = { monitor_id: '', id: '', checked_at: '', tls_expiry: undefined, ip: '', dns_server: '', size_bytes: 48210 }
 const SAMPLES: Record<Key, { label: string; check: Check; limits: Partial<Monitor>; say: string }> = {
   ok: {
-    label: 'Normale',
+    label: 'trace.ok',
     check: { ...base, success: true, status_code: 200, dns_ms: 18, connect_ms: 21, tls_ms: 38, ttfb_ms: 142, download_ms: 12, total_ms: 231 },
     limits: {},
-    say: 'Cinq phases, un total\u00a0: 231 ms. Rien ne s\'allume, tout va bien.',
+    say: 'trace.sayOk',
   },
   slow: {
-    label: 'Lente',
+    label: 'trace.slow',
     check: { ...base, success: true, status_code: 200, dns_ms: 19, connect_ms: 24, tls_ms: 41, ttfb_ms: 1840, download_ms: 35, total_ms: 1959 },
     limits: { max_ttfb_ms: 500, max_total_ms: 1000 },
-    say: 'Le DNS, la connexion et le TLS sont normaux\u00a0: c\'est le serveur qui met 1,84 s à répondre. Le coupable est nommé.',
+    say: 'trace.saySlow',
   },
   stuck: {
-    label: 'Bloquée',
+    label: 'trace.stuck',
     check: { ...base, success: false, status_code: 0, error: 'timeout', dns_ms: 10000, connect_ms: 0, tls_ms: 0, ttfb_ms: 0, download_ms: 0, total_ms: 10000, size_bytes: 0 },
     limits: {},
-    say: 'Le nom du site n\'a pas été résolu en 10\u00a0s\u00a0: la requête s\'arrête au DNS, et l\'incident le dit.',
+    say: 'trace.sayStuck',
   },
 }
 const KEYS: Key[] = ['ok', 'slow', 'stuck']
@@ -42,15 +43,15 @@ function pick(k: Key) { current.value = k; play.value++ }
 <template>
   <figure class="trace">
     <div class="top">
-      <p class="req"><span class="method">GET</span> https://exemple.fr/</p>
-      <div class="pick" role="group" aria-label="État de la requête d'exemple">
-        <button v-for="k in KEYS" :key="k" type="button" :aria-pressed="current === k" :class="k" @click="pick(k)">{{ SAMPLES[k].label }}</button>
+      <p class="req"><span class="method">GET</span> {{ t('trace.req') }}</p>
+      <div class="pick" role="group" :aria-label="t('trace.stateLabel')">
+        <button v-for="k in KEYS" :key="k" type="button" :aria-pressed="current === k" :class="k" @click="pick(k)">{{ t(SAMPLES[k].label) }}</button>
       </div>
     </div>
     <Waterfall :key="play" class="wf" :check="sample.check" :monitor="monitor" />
     <figcaption>
-      <span class="say" aria-live="polite">{{ sample.say }}</span>
-      <span class="tag">Exemple de mesure</span>
+      <span class="say" aria-live="polite">{{ t(sample.say) }}</span>
+      <span class="tag">{{ t('trace.sampleTag') }}</span>
     </figcaption>
   </figure>
 </template>

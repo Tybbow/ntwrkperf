@@ -2,13 +2,13 @@ package httpapi
 
 import (
 	"context"
-	"fmt"
 	"log/slog"
 	"net/http"
 	"strings"
 	"time"
 
 	"monitoring/internal/db"
+	"monitoring/internal/i18n"
 	"monitoring/internal/mail"
 )
 
@@ -88,6 +88,7 @@ func (s *Server) testMail(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	cfg := s.mailCfg(r.Context())
+	lang := cfg.Lang // la langue du site, même quand on essaie les réglages d'un formulaire
 	if in.Config != nil {
 		s.keepPassword(r.Context(), in.Config)
 		var err error
@@ -95,6 +96,7 @@ func (s *Server) testMail(w http.ResponseWriter, r *http.Request) {
 			writeErr(w, http.StatusBadRequest, err.Error())
 			return
 		}
+		cfg.Lang = lang
 	}
 	if !cfg.Configured() {
 		writeErr(w, http.StatusBadRequest, "l'envoi des mails n'est pas configuré : renseignez le serveur et l'expéditeur")
@@ -105,9 +107,8 @@ func (s *Server) testMail(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	body := fmt.Sprintf("Ce mail confirme que l'envoi fonctionne.\n\nServeur : %s, port %d\nExpéditeur : %s\nEnvoyé le %s\n",
-		cfg.Host, cfg.Port, cfg.From, time.Now().In(cfg.Location).Format("02/01/2006 à 15:04:05"))
-	if err := s.send(r.Context(), cfg, mail.Message{To: to, Subject: "Mail de test du monitoring", Body: body}, true); err != nil {
+	body := i18n.T(lang, "test.mail.body", cfg.Host, cfg.Port, cfg.From, testStamp(lang, time.Now().In(cfg.Location)))
+	if err := s.send(r.Context(), cfg, mail.Message{To: to, Subject: i18n.T(lang, "test.mail.subject"), Body: body}, true); err != nil {
 		status := http.StatusBadGateway
 		if strings.HasPrefix(err.Error(), "un mail de test") || strings.HasPrefix(err.Error(), "trop de mails") {
 			status = http.StatusBadRequest
@@ -116,4 +117,15 @@ func (s *Server) testMail(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]string{"status": "sent", "to": to})
+}
+
+// testStamp : la date et l'heure du mail de test, dans l'ordre de la langue.
+func testStamp(lang string, t time.Time) string {
+	switch i18n.Normalize(lang) {
+	case "en":
+		return t.Format("2006-01-02 15:04:05")
+	case "de":
+		return t.Format("02.01.2006 15:04:05")
+	}
+	return t.Format("02/01/2006 15:04:05")
 }

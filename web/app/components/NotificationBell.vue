@@ -5,6 +5,7 @@
 // L'état « lu » est gardé dans ce navigateur (localStorage) : il n'y a pas de compte utilisateur.
 import type { GroupIncident, Incident } from '~/utils/types'
 
+const { t } = useI18n()
 const SHOWN = 10 // notifications listées dans la cloche
 const STORE = 'monitoring-notifications-lues'
 
@@ -28,11 +29,11 @@ const data = computed<Entry[] | null>(() => {
   if (!urls.value || (!groupIncidents.value && !groupError.value)) return null
   const fromUrls = urls.value.map<Entry>(i => ({
     key: i.id, kind: i.kind, started_at: i.started_at, resolved_at: i.resolved_at, to: `/monitors/${i.monitor_id}`, label: i.monitor_name,
-    title: `${i.kind === 'slow' ? 'Lenteur' : 'Panne'} : ${i.monitor_name}`, detail: `${i.domain}${i.last_error ? ` · ${i.last_error}` : ''}`,
+    title: t(i.kind === 'slow' ? 'bell.titleSlow' : 'bell.titleDown', { name: i.monitor_name }), detail: `${i.domain}${i.last_error ? ` · ${errorText(i.last_error)}` : ''}`,
   }))
   const fromGroups = (groupIncidents.value ?? []).map<Entry>(i => ({
     key: `g${i.id}`, kind: i.kind, started_at: i.started_at, resolved_at: i.resolved_at, to: `/domaines?groupe=${i.group_id}&affichage=domaines`,
-    label: `groupe ${i.group_name}`, title: `${i.kind === 'slow' ? 'Lenteur' : 'Panne'} du groupe : ${i.group_name}`, detail: i.detail,
+    label: t('bell.groupLabel', { name: i.group_name }), title: t(i.kind === 'slow' ? 'bell.groupSlow' : 'bell.groupDown', { name: i.group_name }), detail: i.detail,
   }))
   return [...fromUrls, ...fromGroups]
 })
@@ -112,7 +113,7 @@ onBeforeUnmount(() => {
   window.removeEventListener('storage', onStorage)
 })
 
-const label = computed(() => unread.value ? `Notifications, ${unread.value} non lue${unread.value > 1 ? 's' : ''}` : 'Notifications')
+const label = computed(() => unread.value ? t('bell.labelUnread', { n: unread.value }, unread.value) : t('bell.label'))
 function open1(i: Entry) { markRead(i.key); close() }
 </script>
 
@@ -126,32 +127,32 @@ function open1(i: Entry) { markRead(i.key); close() }
       <span v-if="unread" class="count num" aria-hidden="true">{{ unread > 9 ? '9+' : unread }}</span>
     </button>
 
-    <section v-if="open" id="notif-panel" class="panel" aria-label="Notifications">
+    <section v-if="open" id="notif-panel" class="panel" :aria-label="t('bell.label')">
       <header class="panel-head">
-        <h2>Notifications</h2>
-        <button type="button" class="link" :disabled="!unread" @click="markAll">Tout marquer comme lu</button>
+        <h2>{{ t('bell.label') }}</h2>
+        <button type="button" class="link" :disabled="!unread" @click="markAll">{{ t('bell.markAll') }}</button>
       </header>
       <ul v-if="list.length" class="items">
         <li v-for="i in list" :key="i.key" :class="[i.kind, { unread: !read.has(i.key) }]">
-          <NuxtLink :to="i.to" class="item" @click="open1(i)">
+          <NuxtLinkLocale :to="i.to" class="item" @click="open1(i)">
             <span class="dot" aria-hidden="true" />
             <span class="body">
               <strong>{{ i.title }}</strong>
               <span class="detail">{{ i.detail }}</span>
               <span class="when">
                 <ClientOnly>{{ fmtAgo(i.started_at, now) }}</ClientOnly>
-                · {{ i.resolved_at ? 'résolu' : 'en cours' }}
+                · {{ t(i.resolved_at ? 'bell.resolved' : 'bell.open') }}
               </span>
             </span>
-          </NuxtLink>
-          <button v-if="!read.has(i.key)" type="button" class="check" :aria-label="`Marquer comme lu : ${i.label}`" title="Marquer comme lu" @click="markRead(i.key)">
+          </NuxtLinkLocale>
+          <button v-if="!read.has(i.key)" type="button" class="check" :aria-label="t('bell.markReadLabel', { label: i.label })" :title="t('bell.markRead')" @click="markRead(i.key)">
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
           </button>
         </li>
       </ul>
-      <p v-else class="empty-n">Aucune notification pour l'instant.</p>
+      <p v-else class="empty-n">{{ t('bell.empty') }}</p>
       <footer class="panel-foot">
-        <NuxtLink :to="{ path: '/incidents', query: { status: 'all', range: '30d' } }" @click="close()">Voir toutes les notifications</NuxtLink>
+        <NuxtLinkLocale :to="{ path: '/incidents', query: { status: 'all', range: '30d' } }" @click="close()">{{ t('bell.seeAll') }}</NuxtLinkLocale>
       </footer>
     </section>
 

@@ -13,6 +13,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"monitoring/internal/i18n"
 	"net"
 	"net/http"
 	"net/url"
@@ -352,9 +353,9 @@ func cut(s string, n int) string {
 }
 
 // TestMessage : le message du bouton « Tester ».
-func TestMessage() Message {
+func TestMessage(lang string) Message {
 	return Message{
-		Status: "test", Title: "ntwrkperf : message de test",
-		Text: "Ce message vérifie que ce canal fonctionne. Les alertes de panne arriveront ici.",
+		Status: "test", Title: i18n.T(lang, "test.channel.title"),
+		Text: i18n.T(lang, "test.channel.text"),
 	}
 }

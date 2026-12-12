@@ -158,7 +158,7 @@ func noticeIDs(ns []db.Notice) []model.ID {
 func composeChannel(cfg mail.Config, opens, resolves []db.Notice, certs []db.CertNotice, last map[model.ID][]model.Check,
 	mass bool, downDomains, active int) channel.Message {
 	msg := channel.Message{
-		Status: "resolved", Title: alertSubject(opens, resolves, certs, mass, downDomains), Mass: mass, SentAt: time.Now().UTC(),
+		Status: "resolved", Title: alertSubject(cfg.Lang, opens, resolves, certs, mass, downDomains), Mass: mass, SentAt: time.Now().UTC(),
 		Text: strings.TrimSpace(alertBody(cfg, opens, resolves, certs, last, mass, downDomains, active)),
 	}
 	link := func(id model.ID) string {
@@ -179,9 +179,9 @@ func composeChannel(cfg mail.Config, opens, resolves []db.Notice, certs []db.Cer
 		if cs := last[n.MonitorID]; len(cs) > 0 {
 			c = &cs[0]
 		}
-		event, cause := "down", causeOf(n, c)
+		event, cause := "down", causeOf(cfg.Lang, n, c)
 		if n.Kind == "slow" {
-			event, cause = "slow", n.LastError
+			event, cause = "slow", slowCause(cfg.Lang, n.LastError)
 		}
 		raise(event)
 		msg.Alerts = append(msg.Alerts, channel.Alert{Event: event, Domain: n.Domain, MonitorID: n.MonitorID.String(), Name: n.MonitorName,

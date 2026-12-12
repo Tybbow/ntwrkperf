@@ -1,14 +1,15 @@
 <script setup lang="ts">
 import type { DomainSummary, GroupIncident, Incident, Monitor } from '~/utils/types'
 
+const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const { now } = useLiveState()
 const { range, label: rangeLabel } = useRange()
 const FILTERS = [
-  { value: 'open', label: 'En cours' },
-  { value: 'resolved', label: 'Résolus' },
-  { value: '', label: 'Tous' },
+  { value: 'open', label: 'inc.fOpen' },
+  { value: 'resolved', label: 'inc.fResolved' },
+  { value: '', label: 'inc.fAll' },
 ]
 const status = computed(() => {
   const s = route.query.status
@@ -32,8 +33,8 @@ const pending = computed(() => status.value === 'resolved' ? [] : (monitors.valu
   .filter(m => outageStage(m) && (!domainId.value || m.domain_id === domainId.value)))
 useLive(refresh, refreshMonitors, refreshGroups)
 useSeoPage({
-  title: 'Incidents : pannes et lenteurs en cours · ntwrkperf',
-  description: 'Pannes et lenteurs des sites surveillés, en cours ou résolues : durée, étape en cause et code reçu.',
+  title: () => t('inc.seoTitle'),
+  description: () => t('inc.seoDescription'),
   path: '/incidents',
 })
 
@@ -56,22 +57,22 @@ function duration(i: Incident) {
 
 <template>
   <div>
-    <h1 class="headline">Incidents</h1>
+    <h1 class="headline">{{ t('inc.title') }}</h1>
     <div class="filters">
-      <div class="pills" role="group" aria-label="Filtrer les incidents">
-        <button v-for="f in FILTERS" :key="f.label" type="button" :aria-pressed="status === f.value" @click="setStatus(f.value)">{{ f.label }}</button>
+      <div class="pills" role="group" :aria-label="t('inc.filterLabel')">
+        <button v-for="f in FILTERS" :key="f.label" type="button" :aria-pressed="status === f.value" @click="setStatus(f.value)">{{ t(f.label) }}</button>
       </div>
-      <select class="domain" aria-label="Filtrer par domaine" :value="domainId || ''" @change="setDomain">
-        <option value="">Tous les domaines</option>
+      <select class="domain" :aria-label="t('inc.filterDomain')" :value="domainId || ''" @change="setDomain">
+        <option value="">{{ t('inc.allDomains') }}</option>
         <option v-for="d in domains" :key="d.id" :value="d.id">{{ d.name }}</option>
       </select>
     </div>
 
     <section v-if="pending.length" class="pending" aria-labelledby="pending-title">
-      <h2 id="pending-title" class="pending-title">{{ pending.length > 1 ? `${pending.length} URL en échec` : '1 URL en échec' }}, sans incident pour l'instant</h2>
+      <h2 id="pending-title" class="pending-title">{{ t('inc.pendingTitle', { n: pending.length }, pending.length) }}</h2>
       <ul>
         <li v-for="m in pending" :key="m.id">
-          <NuxtLink :to="`/monitors/${m.id}`" class="iname">{{ m.name }}</NuxtLink>
+          <NuxtLinkLocale :to="`/monitors/${m.id}`" class="iname">{{ m.name }}</NuxtLinkLocale>
           <span class="muted small">{{ m.domain }}</span>
           <span class="down-t small">{{ failureCause(m.last_check) }}</span>
           <span class="muted small">{{ outageStage(m) }}</span>
@@ -80,17 +81,17 @@ function duration(i: Incident) {
     </section>
 
     <section v-if="groupData?.length" class="groups" aria-labelledby="groups-title">
-      <h2 id="groups-title" class="groups-title">Groupes</h2>
+      <h2 id="groups-title" class="groups-title">{{ t('inc.groups') }}</h2>
       <table class="grid-table">
-        <thead><tr><th>Groupe</th><th>Type</th><th>Domaines touchés</th><th>Début</th><th class="r">Durée</th><th>État</th></tr></thead>
+        <thead><tr><th>{{ t('inc.colGroup') }}</th><th>{{ t('inc.colType') }}</th><th>{{ t('inc.colAffected') }}</th><th>{{ t('inc.colStart') }}</th><th class="r">{{ t('inc.colDuration') }}</th><th>{{ t('inc.colState') }}</th></tr></thead>
         <tbody>
           <tr v-for="g in groupData" :key="g.id">
-            <td><NuxtLink :to="{ path: '/domaines', query: { groupe: g.group_id, affichage: 'domaines' } }" class="iname">{{ g.group_name }}</NuxtLink></td>
-            <td class="nowrap"><span :class="g.kind === 'slow' ? 'deg-t' : 'down-t'">{{ g.kind === 'slow' ? 'Lenteur' : 'Panne' }}</span></td>
+            <td><NuxtLinkLocale :to="{ path: '/domaines', query: { groupe: g.group_id, affichage: 'domaines' } }" class="iname">{{ g.group_name }}</NuxtLinkLocale></td>
+            <td class="nowrap"><span :class="g.kind === 'slow' ? 'deg-t' : 'down-t'">{{ g.kind === 'slow' ? t('dom.incidentSlow') : t('dom.incidentDown') }}</span></td>
             <td>{{ g.detail }}</td>
             <td class="muted nowrap"><LocalTime :iso="g.started_at" /></td>
             <td class="r num"><ClientOnly>{{ groupDuration(g) }}</ClientOnly></td>
-            <td><span class="state" :class="g.resolved_at ? 'done' : 'live'">{{ g.resolved_at ? 'Résolu' : 'En cours' }}</span></td>
+            <td><span class="state" :class="g.resolved_at ? 'done' : 'live'">{{ t(g.resolved_at ? 'inc.stateResolved' : 'inc.stateOpen') }}</span></td>
           </tr>
         </tbody>
       </table>
@@ -99,25 +100,24 @@ function duration(i: Incident) {
     <LoadError v-if="error" :error="error" />
     <LoadingSpinner v-else-if="!data" />
     <table v-else-if="data.length" class="grid-table">
-      <thead><tr><th>URL</th><th>Type</th><th>Détail</th><th>Début</th><th class="r">Durée</th><th>État</th></tr></thead>
+      <thead><tr><th>URL</th><th>{{ t('inc.colType') }}</th><th>{{ t('inc.colDetail') }}</th><th>{{ t('inc.colStart') }}</th><th class="r">{{ t('inc.colDuration') }}</th><th>{{ t('inc.colState') }}</th></tr></thead>
       <tbody>
         <tr v-for="i in data" :key="i.id">
           <td>
-            <NuxtLink :to="`/monitors/${i.monitor_id}`" class="iname">{{ i.monitor_name }}</NuxtLink>
+            <NuxtLinkLocale :to="`/monitors/${i.monitor_id}`" class="iname">{{ i.monitor_name }}</NuxtLinkLocale>
             <div class="muted small">{{ i.domain }}</div>
           </td>
-          <td class="nowrap"><span :class="i.kind === 'slow' ? 'deg-t' : 'down-t'">{{ i.kind === 'slow' ? 'Lenteur' : 'Panne' }}</span></td>
-          <td>{{ i.last_error }}</td>
+          <td class="nowrap"><span :class="i.kind === 'slow' ? 'deg-t' : 'down-t'">{{ i.kind === 'slow' ? t('dom.incidentSlow') : t('dom.incidentDown') }}</span></td>
+          <td>{{ errorText(i.last_error) }}</td>
           <td class="muted nowrap"><LocalTime :iso="i.started_at" /></td>
           <td class="r num"><ClientOnly>{{ duration(i) }}</ClientOnly></td>
-          <td><span class="state" :class="i.resolved_at ? 'done' : 'live'">{{ i.resolved_at ? 'Résolu' : 'En cours' }}</span></td>
+          <td><span class="state" :class="i.resolved_at ? 'done' : 'live'">{{ t(i.resolved_at ? 'inc.stateResolved' : 'inc.stateOpen') }}</span></td>
         </tr>
       </tbody>
     </table>
     <div v-else class="empty">
-      <strong>{{ status === 'open' ? 'Aucun incident en cours' : 'Aucun incident' }} sur {{ rangeLabel }}{{ domainId ? ' pour ce domaine' : '' }}.</strong>
-      Un incident s'ouvre quand une URL échoue, ou dépasse un seuil de temps, plusieurs fois de suite
-      (3 par défaut, réglable par URL). Il se ferme dès que l'URL répond de nouveau normalement.
+      <strong>{{ t(status === 'open' ? (domainId ? 'inc.emptyOpenDomain' : 'inc.emptyOpen') : (domainId ? 'inc.emptyAllDomain' : 'inc.emptyAll'), { range: rangeLabel }) }}</strong>
+      {{ t('inc.emptyHelp') }}
     </div>
   </div>
 </template>

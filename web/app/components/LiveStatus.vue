@@ -1,5 +1,6 @@
 <script setup lang="ts">
 // Dernière mise à jour, avec pause / reprise de l'actualisation automatique.
+const { t } = useI18n()
 const { paused, lastUpdate, now } = useLiveState()
 const ago = computed(() => fmtAgo(new Date(lastUpdate.value).toISOString(), now.value))
 </script>
@@ -7,9 +8,9 @@ const ago = computed(() => fmtAgo(new Date(lastUpdate.value).toISOString(), now.
 <template>
   <button type="button" class="live" :aria-pressed="!paused" @click="paused = !paused">
     <span class="pulse" :class="{ off: paused }" aria-hidden="true" />
-    <ClientOnly fallback="Mise à jour auto">
-      <span v-if="paused">En pause</span>
-      <span v-else>Mis à jour {{ ago }}</span>
+    <ClientOnly :fallback="t('live.auto')">
+      <span v-if="paused">{{ t('live.paused') }}</span>
+      <span v-else>{{ t('live.updated', { ago }) }}</span>
     </ClientOnly>
   </button>
 </template>

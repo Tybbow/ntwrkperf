@@ -52,10 +52,12 @@ func (e StatusError) Error() string { return fmt.Sprintf("statut %d", e.Code) }
 
 // NotFoundError : aucune icône, avec ce que la page d'accueil a répondu quand ce n'était pas une page (403 anti-robot,
 // 404, 5xx : Status), ou qu'elle n'a pas répondu du tout (Unreachable : délai dépassé, DNS, connexion). Status vaut 0 quand
-// la page a été lue : le site n'a simplement pas d'icône. Is(ErrNotFound) reste vrai.
+// la page a été lue : le site n'a simplement pas d'icône. Challenge nomme le service anti-robot (Imperva, Cloudflare…) quand
+// le site a répondu par une page de défi au lieu de sa vraie page : rien ne peut alors y être cherché. Is(ErrNotFound) reste vrai.
 type NotFoundError struct {
 	Status      int
 	Unreachable bool
+	Challenge   string
 }
 
 func (e *NotFoundError) Error() string        { return ErrNotFound.Error() }
@@ -79,13 +81,14 @@ func Find(ctx context.Context, pageURL string) (*model.Icon, error) {
 	if ic != nil {
 		return ic, nil
 	}
+	challenge := f.challenge
 	if parent := parentOf(u); parent != nil {
 		if ic, _ := f.site(ctx, parent); ic != nil {
 			return ic, nil
 		}
 	}
 	// Rien trouvé : on dit ce que la page du site a répondu, c'est souvent la raison (403 anti-robot).
-	nf := &NotFoundError{}
+	nf := &NotFoundError{Challenge: challenge}
 	var se StatusError
 	switch {
 	case errors.As(pageErr, &se):
@@ -135,7 +138,10 @@ func Fetch(ctx context.Context, rawURL string) (*model.Icon, error) {
 	return &model.Icon{URL: u.String(), ContentType: img.ctype, Data: body}, nil
 }
 
-type finder struct{ client *http.Client }
+type finder struct {
+	client    *http.Client
+	challenge string // le service anti-robot rencontré sur une page d'accueil, s'il y en a un
+}
 
 func newFinder() *finder {
 	// Cookies gardés le temps d'une recherche : beaucoup de sites (salle d'attente, consentement, session) redirigent
@@ -192,6 +198,9 @@ func (f *finder) site(ctx context.Context, home *url.URL) (*model.Icon, error) {
 		root     = home // origine des chemins d'usage : celle de la page après d'éventuelles redirections
 	)
 	page, final, pageErr := f.fetch(ctx, home.String(), htmlAccept, maxPage)
+	if c := challengeOf(page); c != "" && f.challenge == "" {
+		f.challenge = c
+	}
 	if len(page) > 0 {
 		// Une page illisible (403 anti-robot, hôte injoignable) n'empêche pas d'essayer les chemins d'usage.
 		cands, manifest = parsePage(page[:min(len(page), maxPage)], final)
@@ -381,6 +390,35 @@ func absolute(base *url.URL, ref string) string {
 	}
 	u.Fragment = ""
 	return u.String()
+}
+
+// challenges : la trace que laisse dans sa page chaque service anti-robot quand il répond par un défi (un script à exécuter,
+// une case à cocher) au lieu de la vraie page. Un robot sans navigateur ne passe pas ces défis : il n'y a rien à lire.
+var challenges = []struct{ marker, name string }{
+	{"_incapsula_resource", "Imperva"},
+	{"incapsula incident", "Imperva"},
+	{"cf-chl-", "Cloudflare"},
+	{"challenge-platform", "Cloudflare"},
+	{"<title>just a moment...</title>", "Cloudflare"},
+	{"captcha-delivery.com", "DataDome"},
+	{"px-captcha", "HUMAN (PerimeterX)"},
+	{"sucuri_cloudproxy", "Sucuri"},
+	{"/_sec/cp_challenge", "Akamai"},
+}
+
+// challengeOf : le service anti-robot dont la page porte la trace, ou "". Seules les pages courtes sont examinées : une vraie
+// page peut citer ces services dans un article.
+func challengeOf(page []byte) string {
+	if len(page) == 0 || len(page) > 64<<10 {
+		return ""
+	}
+	low := strings.ToLower(string(page))
+	for _, c := range challenges {
+		if strings.Contains(low, c.marker) {
+			return c.name
+		}
+	}
+	return ""
 }
 
 // parsePage relève les icônes déclarées par les balises <link> et l'adresse du manifeste d'application web.

@@ -4,14 +4,15 @@ import (
 	"context"
 	"database/sql"
 	"errors"
-	"fmt"
 	"log/slog"
 	"net/http"
 	"regexp"
+	"strings"
 	"sync"
 	"time"
 
 	"monitoring/internal/db"
+	"monitoring/internal/i18n"
 	"monitoring/internal/mail"
 	"monitoring/internal/model"
 )
@@ -90,6 +91,7 @@ func (s *Server) subscribe(w http.ResponseWriter, r *http.Request) {
 		DomainID model.ID `json:"domain_id"`
 		GroupID  model.ID `json:"group_id"`
 		All      bool     `json:"all"`
+		Language string   `json:"language"` // la langue de la page où l'on s'abonne : celle des mails
 	}
 	if !decodeBody(w, r, &in) {
 		return
@@ -117,13 +119,18 @@ func (s *Server) subscribe(w http.ResponseWriter, r *http.Request) {
 		dbErr(w, err)
 		return
 	}
+	if lang := i18n.Normalize(in.Language); lang != "" {
+		_ = s.store.DefaultSubscriberLanguage(r.Context(), res.Subscriber.ID, lang)
+	}
+	// La langue des mails : celle de l'abonné (choisie quand il s'est abonné), sinon celle de la page, sinon celle du site.
+	lang := i18n.Pick(res.Subscriber.Language, i18n.Pick(in.Language, cfg.Lang))
 	// what : de quoi l'on parle (« example.com », « le groupe « Production » »), of : le même, précédé de « de ».
-	sub, what, of := res.Subscriber, res.Domain, "de "+res.Domain
+	sub, what, of := res.Subscriber, res.Domain, i18n.T(lang, "subs.of.domain", res.Domain)
 	switch {
 	case in.All:
-		what, of = "tous les domaines", "de tous les domaines"
+		what, of = i18n.T(lang, "subs.what.all"), i18n.T(lang, "subs.of.all")
 	case in.GroupID > 0:
-		what, of = "le groupe « "+res.Domain+" »", "du groupe « "+res.Domain+" »"
+		what, of = i18n.T(lang, "subs.what.group", res.Domain), i18n.T(lang, "subs.of.group", res.Domain)
 	}
 	link := cfg.Link("/abonnement?jeton=" + sub.Token)
 
@@ -134,10 +141,8 @@ func (s *Server) subscribe(w http.ResponseWriter, r *http.Request) {
 			writeJSON(w, http.StatusOK, map[string]string{"status": "pending_recent", "email": email})
 			return
 		}
-		body := fmt.Sprintf("Bonjour,\n\nQuelqu'un a demandé que cette adresse reçoive un mail à chaque panne %s.\n\n"+
-			"Pour la confirmer, ouvrez ce lien puis cliquez sur « Confirmer » :\n%s\n\n"+
-			"Sans confirmation, vous ne recevrez rien. Si vous n'êtes pas à l'origine de cette demande, ignorez ce mail.\n", of, link)
-		if err := s.send(r.Context(), cfg, mail.Message{To: email, Subject: "Confirmez vos alertes pour " + what, Body: body}, false); err != nil {
+		body := i18n.T(lang, "subs.confirm.body", of, link)
+		if err := s.send(r.Context(), cfg, mail.Message{To: email, Subject: i18n.T(lang, "subs.confirm.subject", what), Body: body}, false); err != nil {
 			writeErr(w, http.StatusBadGateway, err.Error())
 			return
 		}
@@ -147,19 +152,21 @@ func (s *Server) subscribe(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]string{"status": "already", "email": email})
 	default:
 		// Adresse déjà confirmée : l'abonnement est actif tout de suite ; un mail le signale (avec de quoi l'annuler).
-		body := fmt.Sprintf("Bonjour,\n\nVous recevrez désormais un mail quand %s, puis quand c'est rétabli.\n\n"+
-			"Gérer ou arrêter ces alertes :\n%s\n", when(in.GroupID > 0 && !in.All, what), link)
-		_ = s.send(r.Context(), cfg, mail.Message{To: email, Subject: "Alertes activées pour " + what, Body: body, Unsubscribe: link}, false)
+		body := i18n.T(lang, "subs.on.body", when(lang, in.GroupID > 0 && !in.All, in.All, what), link)
+		_ = s.send(r.Context(), cfg, mail.Message{To: email, Subject: i18n.T(lang, "subs.on.subject", what), Body: body, Unsubscribe: link}, false)
 		writeJSON(w, http.StatusOK, map[string]string{"status": "subscribed", "email": email})
 	}
 }
 
 // when : la phrase qui annonce ce qui déclenche un mail.
-func when(group bool, what string) string {
-	if group {
-		return what + " est en panne ou lent"
+func when(lang string, group, all bool, what string) string {
+	switch {
+	case group:
+		return i18n.T(lang, "subs.when.group", what)
+	case all:
+		return i18n.T(lang, "subs.when.all")
 	}
-	return "une URL de " + what + " tombe en panne"
+	return i18n.T(lang, "subs.when.domain", what)
 }
 
 // tokenOK vérifie la forme d'un jeton ; 404 sinon (même réponse qu'un jeton inconnu).
@@ -194,6 +201,26 @@ func (s *Server) confirmSubscription(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := s.store.ConfirmSubscriber(r.Context(), in.Token); err != nil {
+		dbErr(w, err)
+		return
+	}
+	s.getSubscriptionByToken(w, r, in.Token)
+}
+
+// setSubscriptionLanguage : POST /api/subscription/language {token, language} : l'abonné choisit la langue de ses mails.
+func (s *Server) setSubscriptionLanguage(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Token    string `json:"token"`
+		Language string `json:"language"`
+	}
+	if !decodeBody(w, r, &in) || !tokenOK(w, in.Token) {
+		return
+	}
+	if !i18n.Valid(in.Language) {
+		writeErr(w, http.StatusBadRequest, "language : l'une de "+strings.Join(i18n.Langs(), ", "))
+		return
+	}
+	if err := s.store.SetSubscriberLanguage(r.Context(), in.Token, in.Language); err != nil {
 		dbErr(w, err)
 		return
 	}

@@ -21,7 +21,7 @@ const PUBLIC_READS = /^(overview|site|domains|domains\/series|domains\/[0-9A-Za-
 // Les pages gardées (la réponse du serveur surveillé) se lisent comme le reste : tout visiteur, en mode public aussi (démonstration).
 const ADMIN_READS = /^(subscribers|settings\/(mail|dns|defaults|traces|alerts|retention|proxy|logs)|groups\/alerts|logs\/preview|logs\/download|admin\/(stats|system|tables)|credentials|channels)$/
 const WRITES: Record<string, { public?: RegExp; admin: RegExp }> = {
-  POST: { public: /^(subscriptions|subscription\/(confirm|unsubscribe))$/, admin: /^(probe|favicon|groups|monitors|monitors\/alerts|credentials|channels|channels\/test|monitors\/[0-9A-Za-z]{10}\/poll|settings\/(mail|proxy)\/test)$/ },
+  POST: { public: /^(subscriptions|subscription\/(confirm|unsubscribe|language))$/, admin: /^(probe|favicon|groups|monitors|monitors\/alerts|credentials|channels|channels\/test|monitors\/[0-9A-Za-z]{10}\/poll|settings\/(mail|proxy)\/test)$/ },
   PATCH: { admin: /^(monitors|credentials|channels|groups)\/[0-9A-Za-z]{10}$/ },
   PUT: { admin: /^(settings\/(site|dns|defaults|traces|mail|alerts|retention|proxy|logs)|groups\/[0-9A-Za-z]{10}\/(domains|alerts))$/ },
   DELETE: { admin: /^((monitors|subscribers|credentials|channels|groups)\/[0-9A-Za-z]{10}|settings\/(defaults|mail|alerts|retention|proxy|logs))$/ },

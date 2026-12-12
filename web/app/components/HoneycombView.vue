@@ -9,6 +9,8 @@ import type { CountSeries, DomainSummary } from '~/utils/types'
 
 // group : l'affichage par groupe. Chaque entrée est alors un groupe (rangé dans un DomainSummary) et `to` donne son lien.
 const props = defineProps<{ domains: DomainSummary[]; query: LocationQueryRaw; series?: Map<string, CountSeries>; group?: boolean; to?: (d: DomainSummary) => RouteLocationRaw }>()
+const { t } = useI18n()
+const localePath = useLocalePath()
 const linkOf = (d: DomainSummary): RouteLocationRaw => props.to?.(d) ?? { path: `/domains/${d.id}`, query: props.query }
 
 const MAX_W = 76 // largeur maximale d'une alvéole (pointe en haut) ; elle rétrécit pour que la ruche tienne à l'écran
@@ -27,7 +29,7 @@ onMounted(() => {
 onBeforeUnmount(() => observer?.disconnect())
 
 // Les domaines en difficulté d'abord : en haut de la ruche.
-const sorted = computed(() => [...props.domains].sort((a, b) => statusRank[a.status] - statusRank[b.status] || a.name.localeCompare(b.name)))
+const sorted = computed(() => [...props.domains].sort((a, b) => statusRank[a.status] - statusRank[b.status] || a.name.localeCompare(b.name, langTag())))
 
 // Nombre d'anneaux autour de l'alvéole centrale : 0 → 1 alvéole, 1 → 7, 2 → 19, 3 → 37…
 const rings = computed(() => {
@@ -81,7 +83,7 @@ function fillClass(d: DomainSummary) {
   return 'f-good' // l'intérieur reflète l'état actuel ; la disponibilité sur 24 h est dans l'infobulle
 }
 const label = (d: DomainSummary) =>
-  `${d.name} : ${statusLabel[d.status]}, disponibilité ${fmtPct(d.uptime_24h)}, ${d.counts.down} en panne, ${d.counts.degraded} lente(s)`
+  t('tile.label', { name: d.name, status: statusLabel[d.status], uptime: fmtPct(d.uptime_24h), down: d.counts.down, slow: d.counts.degraded })
 
 // Infobulle : une seule, placée au-dessus de l'alvéole (en dessous si elle sortirait en haut de la ruche).
 const active = ref<(typeof cells.value)[number] | null>(null)
@@ -96,11 +98,11 @@ const tip = computed(() => {
 
 <template>
   <div>
-    <ul class="legend muted" aria-label="Légende">
-      <li><span class="sw good" aria-hidden="true" />Site disponible</li>
-      <li><span class="sw ring-down" aria-hidden="true" />{{ group ? 'Contour rouge : groupe en panne, selon ses règles' : 'Contour rouge : une URL au moins en panne' }}</li>
-      <li><span class="sw ring-deg" aria-hidden="true" />{{ group ? 'Contour jaune : groupe lent, selon ses règles' : 'Contour jaune : une URL au moins lente' }}</li>
-      <li><span class="sw none" aria-hidden="true" />Gris : sans données ou en pause</li>
+    <ul class="legend muted" :aria-label="t('legend.label')">
+      <li><span class="sw good" aria-hidden="true" />{{ t('legend.available') }}</li>
+      <li><span class="sw ring-down" aria-hidden="true" />{{ t(group ? 'legend.redGroup' : 'legend.redUrl') }}</li>
+      <li><span class="sw ring-deg" aria-hidden="true" />{{ t(group ? 'legend.yellowGroup' : 'legend.yellowUrl') }}</li>
+      <li><span class="sw none" aria-hidden="true" />{{ t('legend.grey') }}</li>
     </ul>
 
     <div ref="box" class="scroll">
@@ -114,7 +116,7 @@ const tip = computed(() => {
           :style="{ left: `${e.x - W / 2}px`, top: `${e.y - H / 2}px`, width: `${W}px`, height: `${H}px` }"
         />
         <NuxtLink
-          v-for="c in cells" :key="c.d.id" :to="linkOf(c.d)"
+          v-for="c in cells" :key="c.d.id" :to="localePath(linkOf(c.d))"
           class="cell" :class="[`st-${c.d.status}`, fillClass(c.d)]"
           :style="{ left: `${c.x - W / 2}px`, top: `${c.y - H / 2}px`, width: `${W}px`, height: `${H}px` }" :aria-label="label(c.d)"
           @mouseenter="active = c" @mouseleave="active = null" @focus="active = c" @blur="active = null"

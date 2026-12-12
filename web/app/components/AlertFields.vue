@@ -7,30 +7,30 @@ defineProps<{ form: AlertForm }>()
 
 <template>
   <div class="alert-fields">
-    <div class="checks" role="group" aria-label="Alertes">
+    <div class="checks" role="group" :aria-label="tr('adm.form.alerts')">
       <label class="check">
-        <input v-model="form.alert_enabled" type="checkbox"> Alerter les pannes
+        <input v-model="form.alert_enabled" type="checkbox"> {{ tr('adx.alertFields.alertDown') }}
       </label>
       <label class="check">
         <span class="check-line">
-          <input v-model="form.alert_slow" type="checkbox"> Alerter aussi les lenteurs
+          <input v-model="form.alert_slow" type="checkbox"> {{ tr('adx.alertFields.alertSlow') }}
         </span>
-        <span class="muted hint">Au-delà des seuils ci-dessous. Sans seuil Total, une requête nettement plus lente que d'habitude pour cette URL compte aussi (son temps habituel se calcule tout seul sur 7 jours, après 24 h de mesures).</span>
+        <span class="muted hint">{{ tr('adx.alertFields.slowNote') }}</span>
       </label>
     </div>
     <label class="field narrow">
-      <span>Incident après</span>
+      <span>{{ tr('adx.alertFields.incidentAfter') }}</span>
       <span class="inline">
         <input v-model="form.failure_threshold" type="number" min="1" step="1" class="input" required>
-        <span class="muted">vérifications de suite</span>
+        <span class="muted">{{ tr('adx.alertFields.checksInARow') }}</span>
       </span>
     </label>
     <div role="group" aria-labelledby="limits-title">
-      <p id="limits-title" class="muted hint">Seuils de temps, en ms. Laisser vide pour ne pas surveiller une phase.</p>
+      <p id="limits-title" class="muted hint">{{ tr('adx.alertFields.limitsHint') }}</p>
       <div class="limits">
         <label v-for="l in LIMIT_FIELDS" :key="l.key" class="field">
           <span>{{ l.label }}</span>
-          <input v-model="form[l.key]" type="number" min="1" step="any" inputmode="decimal" class="input" placeholder="aucun">
+          <input v-model="form[l.key]" type="number" min="1" step="any" inputmode="decimal" class="input" :placeholder="tr('adx.alertFields.none')">
         </label>
       </div>
     </div>

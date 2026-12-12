@@ -164,7 +164,7 @@ func TestDomainExpiryText(t *testing.T) {
 	if !strings.Contains(body, "Nom de domaine : exemple.fr\n  Expire le") || !strings.Contains(body, "urgent") || !strings.Contains(body, "Certificat : exemple.fr") {
 		t.Fatalf("texte :\n%s", body)
 	}
-	if subj := alertSubject(nil, nil, certs, false, 0); subj != "Certificat : exemple.fr - nom de domaine : exemple.fr" {
+	if subj := alertSubject("fr", nil, nil, certs, false, 0); subj != "Certificat : exemple.fr - nom de domaine : exemple.fr" {
 		t.Fatalf("sujet : %q", subj)
 	}
 	msg := composeChannel(cfg, nil, nil, certs, nil, false, 0, 0)

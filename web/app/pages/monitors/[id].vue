@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { Bucket, Check, CodeCount, ErrorGroup, Monitor, Series, Stats } from '~/utils/types'
 
+const { t } = useI18n()
 const route = useRoute()
 const { home, certWarnDays, certCritDays } = useSite()
 // Identifiant : 10 chiffres ou lettres ; tout autre texte donne une page introuvable.
@@ -56,23 +57,23 @@ const ipChanged = (i: number) => {
 }
 
 // ---- phrase d'état ----
-const phaseName = (k: string) => PHASES.find(p => p.key === k)?.label ?? 'Temps total'
+const phaseName = (k: string) => PHASES.find(p => p.key === k)?.label ?? t('iss.totalTime')
 const sentence = computed(() => {
   const x = m.value
   if (!x) return ''
-  const since = x.status_since ? ` depuis ${fmtDuration(x.status_since, now.value)}` : ''
+  const dur = x.status_since ? fmtDuration(x.status_since, now.value) : ''
   switch (x.status) {
-    case 'down': return `En panne${since}.`
-    case 'degraded': return `Lente : ${x.violations.map(phaseName).join(', ').toLowerCase()} au-delà du seuil.`
-    case 'up': return `En ligne${since}.`
-    case 'paused': return 'Surveillance en pause.'
-    default: return x.last_check ? `Aucun résultat depuis ${fmtDuration(x.last_check.checked_at, now.value)}.` : 'En attente du premier check.'
+    case 'down': return dur ? t('mon.s.downSince', { dur }) : t('mon.s.down')
+    case 'degraded': return t('mon.s.slow', { phases: x.violations.map(phaseName).join(', ') })
+    case 'up': return dur ? t('mon.s.upSince', { dur }) : t('mon.s.up')
+    case 'paused': return t('mon.s.paused')
+    default: return x.last_check ? t('mon.s.noResult', { dur: fmtDuration(x.last_check.checked_at, now.value) }) : t('mon.s.waiting')
   }
 })
 const detail = computed(() => {
   const x = m.value
   if (x?.status === 'down') return `${failureCause(x.last_check)}.`
-  if (x?.status === 'nodata' && x.last_check) return `Le checker devait passer toutes les ${x.interval_seconds} s : vérifiez qu'il tourne.`
+  if (x?.status === 'nodata' && x.last_check) return t('mon.checkerDue', { n: x.interval_seconds })
   return ''
 })
 
@@ -84,7 +85,7 @@ const uptimeTone = computed(() => {
 })
 const downTone = computed(() => ((stats.value?.down_pct ?? 0) > 0 ? 'down' : null))
 const sizeLine = computed(() => [{
-  name: 'Taille moyenne',
+  name: t('mon.m.avgSize'),
   points: (series.value?.buckets ?? []).map(b => [b.t, b.avg_size_bytes] as [string, number | null]),
 }])
 // Taille au début et à la fin de la période, et variation en %.
@@ -94,14 +95,14 @@ const sizeChange = computed(() => {
   let pct = '—'
   if (first && last != null) {
     const d = ((last - first) / first) * 100
-    pct = `${d > 0 ? '+' : d < 0 ? '−' : ''}${Math.abs(d).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} %`
+    pct = `${d > 0 ? '+' : d < 0 ? '−' : ''}${new Intl.NumberFormat(langTag(), { style: 'percent', maximumFractionDigits: 1 }).format(Math.abs(d) / 100)}`
   }
   return { first, last, pct }
 })
 // ---- graphique : données affichées ----
 const show = reactive({ min: false, avg: true, max: false })
 const choices = [
-  { key: 'min', label: 'Minimum' }, { key: 'avg', label: 'Moyenne' }, { key: 'max', label: 'Maximum' },
+  { key: 'min', label: 'mon.min' }, { key: 'avg', label: 'mon.avg' }, { key: 'max', label: 'mon.max' },
 ] as const
 function toggle(k: 'min' | 'avg' | 'max') {
   if (rawOn.value) { // les données brutes et Minimum / Moyenne / Maximum s'excluent : ce choix quitte les données brutes
@@ -126,7 +127,7 @@ function pick(name: string) {
 // ---- filtre par code HTTP ----
 // Deux niveaux : une classe (2xx…5xx) puis, une fois choisie, des codes précis de cette classe. Les boutons suivent
 // les codes réellement reçus sur la période. Sans filtre, le graphique montre tout.
-const CLASS_LABEL = (c: number) => (c === 0 ? 'Sans réponse' : `${c}xx`)
+const CLASS_LABEL = (c: number) => (c === 0 ? t('mon.codeNone') : `${c}xx`)
 const classOf = (code: number) => Math.floor(code / 100)
 const pickedClasses = ref<number[]>([])
 const pickedCodes = ref<number[]>([])
@@ -279,11 +280,11 @@ watch([statusParam, range, id, () => rawOn.value], loadFiltered, { immediate: tr
 // 1 h à 24 h : chaque requête, assemblée ici. Au-delà : les résumés par heure ou par jour, que l'API envoie déjà prêts
 // (elle les garde bien après les mesures brutes).
 const EXPORTS = [
-  { key: '1', label: '1 h dernière, chaque requête', hours: 1 }, { key: '6', label: '6 h dernières, chaque requête', hours: 6 },
-  { key: '24', label: '24 h dernières, chaque requête', hours: 24 },
-  { key: '7d', label: '7 jours, par heure', range: '7d', precision: 'hour' }, { key: '30d', label: '30 jours, par heure', range: '30d', precision: 'hour' },
-  { key: 'last_month', label: 'Mois précédent, par jour', range: 'last_month', precision: 'day' },
-  { key: '365d', label: '12 mois, par jour', range: '365d', precision: 'day' },
+  { key: '1', label: 'mon.exp.1h', hours: 1 }, { key: '6', label: 'mon.exp.6h', hours: 6 },
+  { key: '24', label: 'mon.exp.24h', hours: 24 },
+  { key: '7d', label: 'mon.exp.7d', range: '7d', precision: 'hour' }, { key: '30d', label: 'mon.exp.30d', range: '30d', precision: 'hour' },
+  { key: 'last_month', label: 'mon.exp.lastMonth', range: 'last_month', precision: 'day' },
+  { key: '365d', label: 'mon.exp.365d', range: '365d', precision: 'day' },
 ]
 const exportKey = ref('1')
 const exportChoice = computed(() => EXPORTS.find(e => e.key === exportKey.value) ?? EXPORTS[0]!)
@@ -329,22 +330,22 @@ const iconSrc = computed(() => `/api/domains/${m.value?.domain_id}/icon?v=${m.va
 const thresholds = computed(() => {
   const x = m.value
   if (!x) return []
-  return [...PHASES.map(p => ({ label: p.label, v: p.limit(x) })), { label: 'Temps total', v: x.max_total_ms }].filter(t => t.v != null)
+  return [...PHASES.map(p => ({ label: p.label, v: p.limit(x) })), { label: t('iss.totalTime'), v: x.max_total_ms }].filter(th => th.v != null)
 })
 // D'où vient l'adresse : le DNS n'a été interrogé que si un serveur DNS est noté dans la mesure. Sans lui, l'adresse est
 // celle imposée à l'URL (IP à contacter) ou écrite dans l'URL elle-même.
 const ipOrigin = computed(() => {
   const c = m.value?.last_check
   if (!c?.ip) return ''
-  if (c.dns_server) return 'résolue par le DNS'
-  return m.value?.target_ip && m.value.target_ip === c.ip ? 'imposée, sans DNS' : 'sans résolution DNS'
+  if (c.dns_server) return t('mon.ipDns')
+  return m.value?.target_ip && m.value.target_ip === c.ip ? t('mon.ipForced') : t('mon.ipNoDns')
 })
 const certDays = computed(() => daysUntil(m.value?.last_check?.tls_expiry, now.value))
 const alertsText = computed(() => {
   const x = m.value
-  if (!x || (!x.alert_enabled && !x.alert_slow)) return 'désactivées'
-  const what = [x.alert_enabled ? 'pannes' : '', x.alert_slow ? 'lenteurs' : ''].filter(Boolean).join(' et ')
-  return `${what} : incident après ${plural(x.failure_threshold, 'vérification', 'vérifications')} de suite`
+  if (!x || (!x.alert_enabled && !x.alert_slow)) return t('mon.alerts.off')
+  const what = [x.alert_enabled ? t('mon.alerts.down') : '', x.alert_slow ? t('mon.alerts.slow') : ''].filter(Boolean).join(t('mon.alerts.and'))
+  return t('mon.alerts.text', { what, n: x.failure_threshold }, x.failure_threshold)
 })
 
 // Prochain poll : le checker relance l'URL à intervalle fixe, donc dernière requête + fréquence.
@@ -353,13 +354,13 @@ const alertsText = computed(() => {
 const nextPoll = computed(() => {
   const x = m.value
   if (!x) return null
-  if (!x.enabled) return { text: 'prochain : aucun, l\'URL est en pause', late: false }
-  if (!x.last_check) return { text: 'prochain : imminent (première requête)', late: false }
+  if (!x.enabled) return { text: t('mon.next.paused'), late: false }
+  if (!x.last_check) return { text: t('mon.next.imminent'), late: false }
   const at = new Date(x.last_check.checked_at).getTime() + x.interval_seconds * 1000
   const left = (at - now.value) / 1000
-  if (left > 0) return { text: `prochain dans ${fmtSeconds(left)}`, late: false }
-  if (-left <= x.timeout_seconds + 35) return { text: 'prochain : en cours', late: false }
-  return { text: `prochain : en retard de ${fmtSeconds(-left)}, le checker tourne-t-il ?`, late: true }
+  if (left > 0) return { text: t('mon.next.in', { t: fmtSeconds(left) }), late: false }
+  if (-left <= x.timeout_seconds + 35) return { text: t('mon.next.running'), late: false }
+  return { text: t('mon.next.late', { t: fmtSeconds(-left) }), late: true }
 })
 </script>
 
@@ -368,22 +369,22 @@ const nextPoll = computed(() => {
     <LoadError v-if="error" :error="error" />
     <LoadingSpinner v-else-if="!m" />
     <template v-else>
-      <nav class="crumbs" aria-label="Fil d'Ariane">
-        <NuxtLink :to="{ path: home, query: route.query }">Domaines</NuxtLink>
+      <nav class="crumbs" :aria-label="t('mon.crumbs')">
+        <NuxtLinkLocale :to="{ path: home, query: route.query }">{{ t('nav.domains') }}</NuxtLinkLocale>
         <span aria-hidden="true">/</span>
-        <NuxtLink :to="{ path: `/domains/${m.domain_id}`, query: route.query }">{{ m.domain }}</NuxtLink>
+        <NuxtLinkLocale :to="{ path: `/domains/${m.domain_id}`, query: route.query }">{{ m.domain }}</NuxtLinkLocale>
       </nav>
 
       <header class="head" :class="m.status">
         <div class="title">
-          <img v-if="m.icon_v" :src="iconSrc" class="icon-prev" alt="" width="32" height="32" :title="m.icon_manual ? 'Icône saisie à la main' : 'Icône trouvée sur le site'">
+          <img v-if="m.icon_v" :src="iconSrc" class="icon-prev" alt="" width="32" height="32" :title="t(m.icon_manual ? 'mon.iconManual' : 'mon.iconFound')">
           <h1 class="headline">{{ m.name }}</h1>
         </div>
         <p class="url"><span class="method">{{ m.method }}</span> <a :href="m.url" target="_blank" rel="noopener noreferrer">{{ readableUrl(m.url) }}</a></p>
         <div class="state">
           <StatusDot :status="m.status" size="md" />
           <div>
-            <p v-if="m.last_check?.maintenance" class="maint" role="status">En maintenance : la réponse contient « {{ m.maintenance_word || 'le mot de maintenance' }} ». Ni incident ni alerte.</p>
+            <p v-if="m.last_check?.maintenance" class="maint" role="status">{{ t('mon.maint', { word: m.maintenance_word || t('mon.maintDefault') }) }}</p>
             <p class="sentence">{{ sentence }}</p>
             <p v-if="detail" class="detail">{{ detail }}</p>
             <p v-if="outageStage(m)" class="stage">{{ outageStage(m) }}</p>
@@ -391,40 +392,40 @@ const nextPoll = computed(() => {
         </div>
       </header>
 
-      <dl class="metrics" :aria-label="`Indicateurs sur ${rangeLabel}`">
-        <Metric label="Disponibilité" :value="fmtPct(stats?.up_pct)" :tone="uptimeTone" :hint="`Part des requêtes disponibles sur ${rangeLabel}. Disponibilité, indisponibilité et maintenance font 100 %.`" />
-        <Metric label="Indisponibilité" :value="fmtPct(stats?.down_pct)" :tone="downTone" :hint="`Part des requêtes en échec sur ${rangeLabel}`" />
-        <Metric label="Maintenance" :value="fmtPct(stats?.maintenance_pct)" :hint="`Part des requêtes où le site a répondu avec le mot de maintenance de l'URL sur ${rangeLabel} : ni disponible, ni en panne`" />
-        <Metric label="Médiane" :value="fmtMs(stats?.p50_total_ms)" hint="50 % des requêtes réussies sont plus rapides" />
-        <Metric label="Moy. tronquée" :value="fmtMs(stats?.trim_mean_total_ms)" hint="Moyenne sans les 5 % de requêtes réussies les plus lentes" />
-        <Metric label="p95" :value="fmtMs(stats?.p95_total_ms)" hint="95 % des requêtes réussies sont plus rapides" />
-        <Metric label="p99" :value="fmtMs(stats?.p99_total_ms)" hint="Les 1 % les plus lentes dépassent cette valeur" />
-        <Metric label="Échecs" :value="stats ? `${failures} / ${stats.checks}` : '—'" :tone="failures ? 'down' : null" />
-        <Metric label="Taille moyenne" :value="fmtBytes(stats?.avg_size_bytes)" />
+      <dl class="metrics" :aria-label="t('mon.metricsLabel', { range: rangeLabel })">
+        <Metric :label="t('mon.m.uptime')" :value="fmtPct(stats?.up_pct)" :tone="uptimeTone" :hint="t('mon.m.uptimeHint', { range: rangeLabel })" />
+        <Metric :label="t('mon.m.downtime')" :value="fmtPct(stats?.down_pct)" :tone="downTone" :hint="t('mon.m.downtimeHint', { range: rangeLabel })" />
+        <Metric :label="t('mon.m.maintenance')" :value="fmtPct(stats?.maintenance_pct)" :hint="t('mon.m.maintenanceHint', { range: rangeLabel })" />
+        <Metric :label="t('mon.m.median')" :value="fmtMs(stats?.p50_total_ms)" :hint="t('mon.m.medianHint')" />
+        <Metric :label="t('mon.m.trim')" :value="fmtMs(stats?.trim_mean_total_ms)" :hint="t('mon.m.trimHint')" />
+        <Metric label="p95" :value="fmtMs(stats?.p95_total_ms)" :hint="t('mon.m.p95Hint')" />
+        <Metric label="p99" :value="fmtMs(stats?.p99_total_ms)" :hint="t('mon.m.p99Hint')" />
+        <Metric :label="t('mon.m.failures')" :value="stats ? `${failures} / ${stats.checks}` : '—'" :tone="failures ? 'down' : null" />
+        <Metric :label="t('mon.m.avgSize')" :value="fmtBytes(stats?.avg_size_bytes)" />
       </dl>
 
       <section class="block">
         <div class="block-head">
-          <h2 class="section-title">Latence par phase</h2>
+          <h2 class="section-title">{{ t('mon.latency') }}</h2>
         </div>
         <div class="chart-tools">
           <div class="pickers">
-          <div class="picker" role="group" aria-label="Données affichées">
-            <button v-for="c in choices" :key="c.key" type="button" :aria-pressed="!rawOn && show[c.key]" @click="toggle(c.key)">{{ c.label }}</button>
+          <div class="picker" role="group" :aria-label="t('mon.dataShown')">
+            <button v-for="c in choices" :key="c.key" type="button" :aria-pressed="!rawOn && show[c.key]" @click="toggle(c.key)">{{ t(c.label) }}</button>
           </div>
-          <div v-if="canRaw" class="picker" role="group" aria-label="Précision">
-            <button type="button" :aria-pressed="raw" title="Une requête = un point, sans moyenne. Quitte Minimum, Moyenne et Maximum" @click="raw = !raw">{{ rawLoading ? 'Chargement…' : 'Données brutes' }}</button>
+          <div v-if="canRaw" class="picker" role="group" :aria-label="t('mon.precision')">
+            <button type="button" :aria-pressed="raw" :title="t('mon.rawHint')" @click="raw = !raw">{{ rawLoading ? t('mon.rawLoading') : t('mon.raw') }}</button>
           </div>
           </div>
           <div v-if="codeClasses.length" class="codes">
-            <div class="picker" role="group" aria-label="Filtrer par code HTTP">
-              <button type="button" :aria-pressed="!pickedClasses.length" title="Toutes les requêtes" @click="clearCodes">Tous</button>
+            <div class="picker" role="group" :aria-label="t('mon.codeFilter')">
+              <button type="button" :aria-pressed="!pickedClasses.length" :title="t('mon.codeAllHint')" @click="clearCodes">{{ t('mon.codeAll') }}</button>
               <button v-for="c in codeClasses" :key="c.cl" type="button" :aria-pressed="pickedClasses.includes(c.cl)"
-                      :title="`${c.count} requête${c.count > 1 ? 's' : ''}`" @click="toggleClass(c.cl)">{{ CLASS_LABEL(c.cl) }}</button>
+                      :title="t('mon.codeCount', { n: c.count }, c.count)" @click="toggleClass(c.cl)">{{ CLASS_LABEL(c.cl) }}</button>
             </div>
-            <div v-if="codesShown.length" class="picker" role="group" aria-label="Codes précis">
+            <div v-if="codesShown.length" class="picker" role="group" :aria-label="t('mon.codePrecise')">
               <button v-for="c in codesShown" :key="c.code" type="button" :aria-pressed="pickedCodes.includes(c.code)"
-                      :title="`${c.count} requête${c.count > 1 ? 's' : ''}`" @click="toggleCode(c.code)">{{ c.code }}</button>
+                      :title="t('mon.codeCount', { n: c.count }, c.count)" @click="toggleCode(c.code)">{{ c.code }}</button>
             </div>
           </div>
           <div class="legend-line">
@@ -440,7 +441,7 @@ const nextPoll = computed(() => {
           <div class="strip-wrap">
             <HistoryStrip v-if="series" :buckets="series.buckets" :height="16" fit />
             <div class="strip-axis faint" v-if="series?.buckets.length">
-              <LocalTime :iso="series.buckets[0]!.t" /><span>maintenant</span>
+              <LocalTime :iso="series.buckets[0]!.t" /><span>{{ t('mon.now') }}</span>
             </div>
           </div>
         </LatencyChart>
@@ -448,46 +449,48 @@ const nextPoll = computed(() => {
 
       <div class="two">
         <section class="block">
-          <h2 class="section-title">Dernière requête</h2>
+          <h2 class="section-title">{{ t('mon.lastRequest') }}</h2>
           <template v-if="m.last_check">
             <p class="muted hint">
-              <ClientOnly>{{ fmtAgo(m.last_check.checked_at, now) }}</ClientOnly>,
-              code {{ m.last_check.status_code || 'aucun' }}, {{ fmtBytes(m.last_check.size_bytes) }}.
+              <ClientOnly>{{ t('mon.lastLine', { ago: fmtAgo(m.last_check.checked_at, now), code: m.last_check.status_code || t('mon.noCode'), size: fmtBytes(m.last_check.size_bytes) }) }}</ClientOnly>
             </p>
-            <p v-if="!m.last_check.status_code" class="down-t fail">{{ m.last_check.error }}</p>
+            <p v-if="!m.last_check.status_code" class="down-t fail">{{ errorText(m.last_check.error) }}</p>
             <Waterfall v-if="m.last_check.total_ms" :check="m.last_check" :monitor="m" />
           </template>
-          <p v-else class="empty">Pas encore de requête. Le premier check arrive dans {{ m.interval_seconds }} s au plus.</p>
+          <p v-else class="empty">{{ t('mon.noRequest', { n: m.interval_seconds }) }}</p>
         </section>
 
         <section class="block">
-          <h2 class="section-title">Configuration</h2>
+          <h2 class="section-title">{{ t('mon.conf') }}</h2>
           <dl class="conf">
             <dt>Poll</dt>
             <dd>
-              toutes les {{ m.interval_seconds }} s<template v-if="nextPoll">,
+              {{ t('mon.pollEvery', { n: m.interval_seconds }) }}<template v-if="nextPoll">,
                 <span :class="{ 'deg-t': nextPoll.late }"><ClientOnly>{{ nextPoll.text }}</ClientOnly></span></template>
             </dd>
-            <dt>Timeout</dt><dd>{{ m.timeout_seconds }} s</dd>
-            <dt>Réponse attendue</dt><dd>{{ m.expected_status ? `code ${m.expected_status}` : 'code 2xx ou 3xx' }}</dd>
-            <dt>Texte attendu</dt><dd>{{ m.expected_body ? `« ${m.expected_body} »` : 'aucun' }}</dd>
-            <dt>Alertes</dt><dd>{{ alertsText }}</dd>
+            <dt>{{ t('mon.timeout') }}</dt><dd>{{ m.timeout_seconds }} s</dd>
+            <dt>{{ t('mon.expectedResponse') }}</dt><dd>{{ m.expected_status ? t('mon.expectedCode', { n: m.expected_status }) : t('mon.expectedDefault') }}</dd>
+            <dt>{{ t('mon.expectedText') }}</dt><dd>{{ m.expected_body ? t('mon.quoted', { text: m.expected_body }) : t('mon.none') }}</dd>
+            <dt>{{ t('mon.alertsRow') }}</dt><dd>{{ alertsText }}</dd>
             <template v-if="m.baseline">
-              <dt>Temps habituel</dt>
-              <dd v-if="m.baseline.ready">{{ fmtMs(m.baseline.p50_ms) }} <span class="muted">(7 jours, {{ m.baseline.samples }} requêtes) : lente au-delà de {{ fmtMs(m.baseline.slow_after_ms) }}{{ m.max_total_ms != null ? ', sauf seuil Total réglé' : '' }}</span></dd>
-              <dd v-else class="muted">en cours d'apprentissage (il faut 24 h de mesures, au moins 30 requêtes)</dd>
+              <dt>{{ t('mon.baseline') }}</dt>
+              <dd v-if="m.baseline.ready"><span class="muted">{{ t('mon.baselineText', { p50: fmtMs(m.baseline.p50_ms), n: m.baseline.samples, after: fmtMs(m.baseline.slow_after_ms), extra: m.max_total_ms != null ? t('mon.baselineExtra') : '' }) }}</span></dd>
+              <dd v-else class="muted">{{ t('mon.baselineLearning') }}</dd>
             </template>
-            <template v-if="m.maintenance_word"><dt>Maintenance</dt><dd>si la réponse contient « {{ m.maintenance_word }} »</dd></template>
-            <dt>Seuils</dt>
+            <template v-if="m.maintenance_word"><dt>{{ t('mon.maintenanceRow') }}</dt><dd>{{ t('mon.maintenanceIf', { word: m.maintenance_word }) }}</dd></template>
+            <dt>{{ t('mon.thresholds') }}</dt>
             <dd>
-              <template v-if="thresholds.length"><span v-for="t in thresholds" :key="t.label" class="thr">{{ t.label }} {{ fmtMs(t.v) }}</span></template>
-              <template v-else>aucun</template>
+              <template v-if="thresholds.length"><span v-for="th in thresholds" :key="th.label" class="thr">{{ th.label }} {{ fmtMs(th.v) }}</span></template>
+              <template v-else>{{ t('mon.none') }}</template>
             </dd>
-            <dt>Serveur DNS</dt><dd>{{ dnsLabel(m.last_check?.dns_server) }}</dd>
-            <dt>Adresse IP</dt><dd>{{ m.last_check?.ip || '—' }}<span v-if="ipOrigin" class="muted"> ({{ ipOrigin }})</span></dd>
-            <dt>Certificat</dt>
+            <dt>{{ t('mon.dnsServer') }}</dt><dd>{{ dnsLabel(m.last_check?.dns_server) }}</dd>
+            <dt>{{ t('mon.ipAddress') }}</dt><dd>{{ m.last_check?.ip || '—' }}<span v-if="ipOrigin" class="muted"> ({{ ipOrigin }})</span></dd>
+            <dt>{{ t('mon.cert') }}</dt>
             <dd :class="certDays != null && certDays < certWarnDays ? (certDays < certCritDays ? 'down-t' : 'deg-t') : ''">
-              <template v-if="m.last_check?.tls_expiry">expire le <LocalTime :iso="m.last_check.tls_expiry" mode="date" /> ({{ certDays }} j)</template>
+              <i18n-t v-if="m.last_check?.tls_expiry" keypath="mon.certExpires" tag="span">
+                <template #date><LocalTime :iso="m.last_check.tls_expiry" mode="date" /></template>
+                <template #n>{{ certDays }}</template>
+              </i18n-t>
               <template v-else>—</template>
             </dd>
           </dl>
@@ -495,30 +498,30 @@ const nextPoll = computed(() => {
       </div>
 
       <section class="block">
-        <h2 class="section-title">Erreurs ({{ rangeLabel }})</h2>
+        <h2 class="section-title">{{ t('mon.errors', { range: rangeLabel }) }}</h2>
         <table v-if="errors?.length" class="grid-table errs">
-          <thead><tr><th>Erreur</th><th class="r">Nombre</th><th class="hide-sm">Première fois</th><th>Dernière fois</th></tr></thead>
+          <thead><tr><th>{{ t('mon.errError') }}</th><th class="r">{{ t('mon.errCount') }}</th><th class="hide-sm">{{ t('mon.errFirst') }}</th><th>{{ t('mon.errLast') }}</th></tr></thead>
           <tbody>
             <tr v-for="e in errors" :key="e.error + e.status_code">
-              <td class="down-t">{{ e.error }}</td>
+              <td class="down-t">{{ errorText(e.error) }}</td>
               <td class="r num">{{ e.count }}</td>
               <td class="muted hide-sm"><LocalTime :iso="e.first" /></td>
               <td class="muted"><LocalTime :iso="e.last" /></td>
             </tr>
           </tbody>
         </table>
-        <p v-else class="muted">Aucune erreur sur la période.</p>
+        <p v-else class="muted">{{ t('mon.noErrors') }}</p>
       </section>
 
       <section class="block">
-        <h2 class="section-title">Taille de la réponse ({{ rangeLabel }})</h2>
-        <p class="muted hint">Une chute brutale signale souvent une page d'erreur servie avec un code 200.</p>
+        <h2 class="section-title">{{ t('mon.sizeTitle', { range: rangeLabel }) }}</h2>
+        <p class="muted hint">{{ t('mon.sizeHint') }}</p>
         <div class="size">
           <table class="grid-table size-table">
             <tbody>
-              <tr><th scope="row">Début</th><td class="r num">{{ fmtBytes(sizeChange.first) }}</td></tr>
-              <tr><th scope="row">Fin</th><td class="r num">{{ fmtBytes(sizeChange.last) }}</td></tr>
-              <tr><th scope="row">Variation</th><td class="r num">{{ sizeChange.pct }}</td></tr>
+              <tr><th scope="row">{{ t('mon.sizeStart') }}</th><td class="r num">{{ fmtBytes(sizeChange.first) }}</td></tr>
+              <tr><th scope="row">{{ t('mon.sizeEnd') }}</th><td class="r num">{{ fmtBytes(sizeChange.last) }}</td></tr>
+              <tr><th scope="row">{{ t('mon.sizeChange') }}</th><td class="r num">{{ sizeChange.pct }}</td></tr>
             </tbody>
           </table>
           <MultiLineChart :lines="sizeLine" :height="180" :format="fmtBytes" />
@@ -527,38 +530,38 @@ const nextPoll = computed(() => {
 
       <section class="block">
         <div class="block-head">
-          <h2 class="section-title">Requêtes</h2>
+          <h2 class="section-title">{{ t('mon.requests') }}</h2>
           <div class="export">
-            <label for="export-range" class="muted">Exporter</label>
+            <label for="export-range" class="muted">{{ t('mon.exportLabel') }}</label>
             <select id="export-range" v-model="exportKey">
-              <option v-for="e in EXPORTS" :key="e.key" :value="e.key">{{ e.label }}</option>
+              <option v-for="e in EXPORTS" :key="e.key" :value="e.key">{{ t(e.label) }}</option>
             </select>
-            <button type="button" :disabled="exporting" @click="exportCsv">{{ exporting ? 'Export en cours…' : 'Exporter en CSV' }}</button>
+            <button type="button" :disabled="exporting" @click="exportCsv">{{ exporting ? t('mon.exporting') : t('mon.exportCsv') }}</button>
           </div>
         </div>
         <div class="table-scroll">
           <table class="grid-table checks">
             <thead>
               <tr>
-                <th>Heure</th><th class="hide-sm">Adresse IP</th><th class="r">Code</th>
+                <th>{{ t('mon.colTime') }}</th><th class="hide-sm">{{ t('mon.ipAddress') }}</th><th class="r">{{ t('dp.colCode') }}</th>
                 <th v-for="p in tablePhases" :key="p.key" class="r hide-sm">{{ p.label }}</th>
-                <th class="r">Total</th><th class="r hide-sm">Taille</th><th>Résultat</th>
-                <th v-if="hasTrace"><span class="visually-hidden">Page reçue</span></th>
+                <th class="r">{{ t('dp.colTotal') }}</th><th class="r hide-sm">{{ t('dp.colSize') }}</th><th>{{ t('mon.colResult') }}</th>
+                <th v-if="hasTrace"><span class="visually-hidden">{{ t('mon.colPage') }}</span></th>
               </tr>
             </thead>
             <tbody>
               <tr v-for="(c, i) in allChecks" :key="c.id">
                 <td class="nowrap"><LocalTime :iso="c.checked_at" /></td>
                 <td class="ip hide-sm" :class="{ changed: ipChanged(i) }"
-                    :title="ipChanged(i) ? `Adresse différente de la requête précédente (${allChecks[i + 1]!.ip})` : undefined">{{ c.ip || '—' }}</td>
+                    :title="ipChanged(i) ? t('mon.ipChanged', { ip: allChecks[i + 1]!.ip }) : undefined">{{ c.ip || '—' }}</td>
                 <td class="r num" :class="{ 'down-t': !c.success }">{{ c.status_code || '—' }}</td>
                 <td v-for="p in tablePhases" :key="p.key" class="r num hide-sm"
                     :class="{ 'deg-t': p.limit(m) != null && p.check(c) > p.limit(m)!, 'down-t': stalledPhase(c) === p.key }">{{ phaseText(c, p) }}</td>
                 <td class="r num">{{ fmtMs(c.total_ms) }}</td>
                 <td class="r num hide-sm">{{ fmtBytes(c.size_bytes) }}</td>
-                <td :class="c.maintenance ? 'maint-t' : c.success ? 'muted' : 'down-t'">{{ c.maintenance ? 'Maintenance' : c.success ? 'OK' : c.error }}</td>
+                <td :class="c.maintenance ? 'maint-t' : c.success ? 'muted' : 'down-t'">{{ c.maintenance ? t('mon.resultMaintenance') : c.success ? t('mon.resultOk') : errorText(c.error) }}</td>
                 <td v-if="hasTrace" class="r">
-                  <button v-if="c.trace" type="button" class="page-btn" :aria-label="`Voir la page reçue à ${fmtDateTime(c.checked_at)}`" @click="traceOf = c">Page</button>
+                  <button v-if="c.trace" type="button" class="page-btn" :aria-label="t('mon.pageLabel', { time: fmtDateTime(c.checked_at) })" @click="traceOf = c">{{ t('mon.pageBtn') }}</button>
                 </td>
               </tr>
             </tbody>
@@ -566,7 +569,7 @@ const nextPoll = computed(() => {
         </div>
         <TraceDialog v-if="traceOf" :monitor-id="m.id" :check="traceOf" @close="traceOf = null" />
         <button v-if="allChecks.length && !exhausted" type="button" class="more" :disabled="loadingMore" @click="loadMore">
-          {{ loadingMore ? 'Chargement…' : 'Afficher les requêtes précédentes' }}
+          {{ loadingMore ? t('mon.rawLoading') : t('mon.loadMore') }}
         </button>
       </section>
     </template>

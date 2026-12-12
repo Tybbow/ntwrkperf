@@ -71,7 +71,7 @@ useSeoPage({
       <h2 class="section-title">7. Données personnelles</h2>
       <p>
         Le traitement des données personnelles est décrit dans la page
-        <NuxtLink to="/confidentialite">Confidentialité</NuxtLink>.
+        <NuxtLinkLocale to="/confidentialite">Confidentialité</NuxtLinkLocale>.
       </p>
     </section>
 

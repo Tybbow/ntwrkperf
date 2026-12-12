@@ -94,7 +94,7 @@ const READS = [
 ]
 const WRITES = [
   { call: 'POST /api/probe', role: 'Clé d\'API requise. Teste une URL sans l\'enregistrer et renvoie la requête mesurée, avec en plus response : le protocole, le titre de la page et tous les en-têtes de la réponse.' },
-  { call: 'POST /api/favicon', role: 'Clé d\'API requise. Cherche le favicon d\'un site sans rien enregistrer. Corps JSON : url. Réponse : icon_url (adresse trouvée) et preview (image en data:), tous deux vides si rien n\'est trouvé, et reason, la raison quand la page du site n\'a pas répondu 200 (403 anti-robot, 404, 5xx, site injoignable).' },
+  { call: 'POST /api/favicon', role: 'Clé d\'API requise. Cherche le favicon d\'un site sans rien enregistrer. Corps JSON : url, ou icon_url pour vérifier une image donnée au lieu de chercher. Réponse : icon_url (adresse trouvée) et preview (image en data:), tous deux vides si rien n\'est trouvé, et reason, la raison quand la page du site n\'a pas répondu 200 (403, 404, 5xx, site injoignable, page anti-robot) ou que l\'image donnée n\'est pas utilisable.' },
   { call: 'GET /api/channels', role: 'Clé d\'API requise. Les connecteurs d\'alerte (webhook, Slack, Discord, Teams, Telegram, ntfy, et les connecteurs de tickets jira et servicenow), sans leur adresse ni leurs jetons : seul le nom du serveur est renvoyé (hint). POST /api/channels crée un connecteur (name, kind, config, all_domains ou domain_ids, enabled), PATCH /api/channels/{id} le modifie (un secret laissé vide est conservé), DELETE le supprime. SECRETS_KEY est nécessaire.' },
   { call: 'POST /api/channels/test', role: 'Clé d\'API requise. Envoie un message de test, sans rien enregistrer. Corps : kind, config, et id d\'un connecteur enregistré (les champs vides de config viennent alors de lui). Répond {ok: true} ou {ok: false, error}.' },
   { call: 'GET /api/monitors/{id}/checks/{check}/trace', role: 'Libre, en mode public comme en mode interne. La page reçue par une requête : proto, status_code, content_type, headers, truncated, size_bytes et body (en base64). Les requêtes qui en ont une portent "trace": true dans /checks. Une requête en échec garde sa page. Les autres ne la gardent que si l\'URL a trace_all.' },
@@ -262,7 +262,7 @@ const PARAMS = [
             <dd>
               Deux scripts, en Python et en PowerShell, qui relèvent par l'API la disponibilité et les mesures de tous les
               domaines et de toutes les URL (hier et le mois précédent), en CSV pour Power BI ou un tableur, avec la marche
-              à suivre pour en faire un rapport. Voir la page <NuxtLink to="/rapport">Rapport</NuxtLink>.
+              à suivre pour en faire un rapport. Voir la page <NuxtLinkLocale to="/rapport">Rapport</NuxtLinkLocale>.
             </dd>
             <dt>Administration</dt>
             <dd>
@@ -670,7 +670,7 @@ MAIL_TZ=Europe/Paris                                # fuseau des heures écrites
               internes. Une icône trouvée est relue chaque semaine. Un site sans icône est réessayé chaque jour.
               Dans le formulaire d'ajout, la recherche part toute seule dès que l'URL est saisie (après une courte pause
               de frappe) : l'icône apparaît dans le champ « Icône du domaine », une roue crantée tourne pendant la recherche, et
-              si rien n'est trouvé le champ reste vide. Le bouton « Fetch favicon » relance la recherche, aussi dans la modification d'une URL.
+              si rien n'est trouvé le champ reste vide. Le bouton « Fetch favicon » relance la recherche, aussi dans la modification d'une URL. Quand une adresse d'image est saisie, il devient « Vérifier l'icône » et affiche l'image ou la raison du refus.
               Ce champ permet aussi de donner l'icône soi-même :
               l'adresse d'une image (PNG, ICO, SVG, GIF, JPEG ou WebP de 512 Ko au plus). Une icône saisie n'est jamais
               remplacée par la recherche automatique. Vider le champ revient à la recherche automatique. L'icône est
@@ -907,7 +907,7 @@ API_KEY=une-cle-longue                # pour les scripts (en-tête X-API-Key)</c
           </p>
           <p>
             Pour un rapport complet (disponibilité et mesures de tous les domaines, en CSV pour Power BI), voir la page
-            <NuxtLink to="/rapport">Rapport</NuxtLink>.
+            <NuxtLinkLocale to="/rapport">Rapport</NuxtLinkLocale>.
           </p>
           <div class="langs" role="group" aria-label="Langage des exemples">
             <button v-for="l in LANGS" :key="l.value" type="button" :aria-pressed="lang === l.value" @click="lang = l.value">{{ l.label }}</button>

@@ -142,25 +142,25 @@ const panels = reactive({ connection: false, expected: false, alerts: false })
 type Panel = keyof typeof panels
 const connectionSummary = computed(() => {
   const bits = []
-  if (form.target_ip.trim()) bits.push(`IP ${form.target_ip.trim()}`)
-  if (form.ip_version) bits.push(`IPv${form.ip_version} seulement`)
-  if (form.insecure_tls) bits.push('certificat non vérifié')
-  return bits.length ? bits.join(', ') : 'résolution DNS normale, certificat vérifié'
+  if (form.target_ip.trim()) bits.push(tr('adx.form.connIp', { ip: form.target_ip.trim() }))
+  if (form.ip_version) bits.push(tr('adx.form.connIpv', { v: form.ip_version }))
+  if (form.insecure_tls) bits.push(tr('adx.form.connInsecure'))
+  return bits.length ? bits.join(', ') : tr('adx.form.connDefault')
 })
 const expectedSummary = computed(() => {
-  const bits = [form.expected_status ? `code ${form.expected_status}` : 'code 2xx ou 3xx']
-  if (form.expected_body.trim() || form.body_not_contains.trim() || form.body_regex.trim() || form.json_checks.trim() || form.expected_headers.trim()) bits.push('vérifications de la réponse')
-  if (form.maintenance_word.trim()) bits.push(`maintenance si « ${form.maintenance_word.trim()} »`)
-  if (form.follow_redirects) bits.push('redirections suivies')
+  const bits = [form.expected_status ? tr('mon.expectedCode', { n: form.expected_status }) : tr('mon.expectedDefault')]
+  if (form.expected_body.trim() || form.body_not_contains.trim() || form.body_regex.trim() || form.json_checks.trim() || form.expected_headers.trim()) bits.push(tr('adx.form.expChecks'))
+  if (form.maintenance_word.trim()) bits.push(tr('adx.form.expMaintenance', { w: form.maintenance_word.trim() }))
+  if (form.follow_redirects) bits.push(tr('adx.form.expRedirects'))
   return bits.join(', ')
 })
 const alertsSummary = computed(() => {
   const a = form.alert
-  if (!a.alert_enabled && !a.alert_slow) return 'alertes désactivées'
+  if (!a.alert_enabled && !a.alert_slow) return tr('adx.form.alertsOff')
   const bits = []
-  if (a.alert_enabled) bits.push('pannes')
-  if (a.alert_slow) bits.push('lenteurs')
-  return `${bits.join(' et ')}, après ${a.failure_threshold} requêtes de suite`
+  if (a.alert_enabled) bits.push(tr('mon.alerts.down'))
+  if (a.alert_slow) bits.push(tr('mon.alerts.slow'))
+  return tr('adx.form.alertsSummary', { what: bits.join(tr('mon.alerts.and')), n: a.failure_threshold }, Number(a.failure_threshold))
 })
 // Un champ refusé par le navigateur (valeur hors limites…) ouvre le panneau qui le contient.
 function openInvalid(e: Event) {
@@ -172,10 +172,8 @@ function openInvalid(e: Event) {
 const iconSrc = computed(() => (m?.icon_v ? `/api/domains/${m.domain_id}/icon?v=${m.icon_v}` : ''))
 const iconHint = computed(() => {
   if (!m) return undefined
-  if (!m.icon_v) return "Aucune icône trouvée sur le site. Saisissez l'adresse d'une image (PNG, ICO, SVG…). Laissé vide, le favicon du site est cherché de nouveau."
-  return m.icon_manual
-    ? 'Adresse saisie à la main. Videz le champ pour revenir à la recherche automatique sur le site.'
-    : "Trouvée sur le site. Remplacez-la par l'adresse d'une autre image, ou videz le champ pour relancer la recherche."
+  if (!m.icon_v) return tr('adx.form.iconNone')
+  return tr(m.icon_manual ? 'adx.form.iconManual' : 'adx.form.iconFound')
 })
 
 const error = ref('')
@@ -236,7 +234,7 @@ const totalSlow = computed(() => !result.value ? false : (limitOf('total') ?? In
         </div>
         <label v-else class="field wide">
           <span>{{ L.url }}</span>
-          <input v-model="form.url" type="url" class="input" placeholder="https://exemple.fr/page" required autofocus
+          <input v-model="form.url" type="url" class="input" :placeholder="tr('adx.form.phUrl')" required autofocus
                  :aria-invalid="urlError ? 'true' : undefined" aria-describedby="url-error" @blur="urlTouched = true">
           <span id="url-error" class="field-err" aria-live="polite">{{ urlError }}</span>
         </label>
@@ -416,7 +414,7 @@ const totalSlow = computed(() => !result.value ? false : (limitOf('total') ?? In
     <section v-if="result" class="result" aria-live="polite">
       <h2 class="section-title">{{ L.testResult }}</h2>
       <p class="verdict" :class="result.success ? 'ok' : 'ko'">
-        {{ result.maintenance ? `En maintenance : la réponse (${result.status_code}) contient « ${form.maintenance_word.trim()} ».` : result.success ? `Réponse ${result.status_code} en ${fmtMs(result.total_ms)}.` : result.error }}
+        {{ result.maintenance ? tr('adx.form.verdictMaint', { code: result.status_code, word: form.maintenance_word.trim() }) : result.success ? tr('adx.form.verdictOk', { code: result.status_code, ms: fmtMs(result.total_ms) }) : errorText(result.error) }}
       </p>
       <template v-if="result.status_code">
         <div class="table-scroll">
@@ -444,7 +442,7 @@ const totalSlow = computed(() => !result.value ? false : (limitOf('total') ?? In
         </div>
 
         <table class="grid-table rt">
-          <caption class="rt-cap">Réponse</caption>
+          <caption class="rt-cap">{{ tr('adx.form.responseCap') }}</caption>
           <tbody>
             <tr v-if="result.response?.proto"><th scope="row">{{ L.protocol }}</th><td>{{ result.response.proto }}</td></tr>
             <tr>

@@ -2,9 +2,13 @@
 // Page des liens envoyés par mail (/abonnement?jeton=…) : confirmer ses alertes, en arrêter une partie ou toutes.
 // Rien ne se fait à l'ouverture du lien, seulement au clic : les messageries qui ouvrent les liens pour les analyser
 // ne confirment ni ne désabonnent personne à sa place.
+import { LOCALES } from '#shared/locales'
 import type { Subscriber } from '~/utils/types'
 
-useHead({ title: 'Alertes par mail · ntwrkperf', meta: [{ name: 'robots', content: 'noindex' }] })
+const { t } = useI18n()
+const { site } = useSite()
+
+useHead({ title: () => t('abo.seoTitle'), meta: [{ name: 'robots', content: 'noindex' }] })
 const route = useRoute()
 const token = computed(() => typeof route.query.jeton === 'string' ? route.query.jeton : '')
 
@@ -43,47 +47,72 @@ async function act(path: 'confirm' | 'unsubscribe', domainId?: string, done?: st
     busy.value = false
   }
 }
-const followed = (s: Subscriber) => [...s.domains.map(d => d.name), ...(s.groups ?? []).map(g => `groupe ${g.name}`)].join(', ')
+// Langue des mails : celle de l'abonné, sinon celle du site. Changer la langue ne change rien d'autre à l'abonnement.
+const mailLang = computed(() => sub.value?.language || site.value?.language || 'fr')
+async function setMailLang(e: Event) {
+  const language = (e.target as HTMLSelectElement).value
+  busy.value = true
+  failed.value = false
+  message.value = ''
+  try {
+    sub.value = await $fetch<Subscriber>('/api/subscription/language', { method: 'POST', body: { token: token.value, language } })
+    message.value = t('subscription.languageSaved')
+  } catch (err) {
+    failed.value = true
+    message.value = apiError(err)
+  } finally {
+    busy.value = false
+  }
+}
+const followed = (s: Subscriber) => [...s.domains.map(d => d.name), ...(s.groups ?? []).map(g => t('abo.groupWord', { name: g.name }))].join(', ')
 </script>
 
 <template>
   <div class="page">
-    <h1 class="headline">Alertes par mail</h1>
+    <h1 class="headline">{{ t('abo.title') }}</h1>
 
     <LoadingSpinner v-if="loading" />
     <div v-else-if="gone" class="card">
       <p v-if="message && !failed" class="done">{{ message }}</p>
-      <p v-else>Ce lien n'est plus valable : cette adresse n'est abonnée à aucune alerte.</p>
-      <p class="muted">Pour recevoir de nouveau des alertes, abonnez-vous depuis la page d'un domaine.</p>
+      <p v-else>{{ t('abo.gone') }}</p>
+      <p class="muted">{{ t('abo.goneHelp') }}</p>
     </div>
     <div v-else-if="sub" class="card">
       <template v-if="!sub.confirmed">
-        <p>
-          Confirmez-vous que <strong>{{ sub.email }}</strong> doit recevoir un mail à chaque panne
-          {{ sub.all_domains ? 'de tous les domaines surveillés' : `de : ${followed(sub)}` }} ?
-        </p>
+        <i18n-t :keypath="sub.all_domains ? 'abo.confirmAll' : 'abo.confirmSome'" tag="p">
+          <template #email><strong>{{ sub.email }}</strong></template>
+          <template #list>{{ followed(sub) }}</template>
+        </i18n-t>
         <div class="actions">
-          <button type="button" class="btn primary" :disabled="busy" @click="act('confirm', undefined, 'C\'est confirmé : les alertes commencent dès maintenant.')">Confirmer</button>
-          <button type="button" class="btn" :disabled="busy" @click="act('unsubscribe', undefined, 'Demande annulée : cette adresse ne recevra rien.')">Ce n'est pas moi</button>
+          <button type="button" class="btn primary" :disabled="busy" @click="act('confirm', undefined, t('abo.confirmed'))">{{ t('abo.confirm') }}</button>
+          <button type="button" class="btn" :disabled="busy" @click="act('unsubscribe', undefined, t('abo.cancelled'))">{{ t('abo.notMe') }}</button>
         </div>
       </template>
       <template v-else>
         <p v-if="message && !failed" class="done" role="status">{{ message }}</p>
-        <p><strong>{{ sub.email }}</strong> reçoit les pannes {{ sub.all_domains ? 'de tous les domaines surveillés.' : sub.groups?.length ? 'de ces domaines et groupes :' : 'de ces domaines :' }}</p>
+        <i18n-t :keypath="sub.all_domains ? 'abo.receivesAll' : sub.groups?.length ? 'abo.receivesMixed' : 'abo.receivesDomains'" tag="p">
+          <template #email><strong>{{ sub.email }}</strong></template>
+        </i18n-t>
         <ul v-if="!sub.all_domains" class="domains">
           <li v-for="d in sub.domains" :key="d.id">
             <span>{{ d.name }}</span>
-            <button type="button" class="btn" :disabled="busy" @click="act('unsubscribe', d.id, `Vous ne recevrez plus les alertes de ${d.name}.`)">Arrêter</button>
+            <button type="button" class="btn" :disabled="busy" @click="act('unsubscribe', d.id, t('abo.stoppedDomain', { name: d.name }))">{{ t('abo.stop') }}</button>
           </li>
           <li v-for="g in sub.groups" :key="`g${g.id}`">
-            <span>Groupe {{ g.name }}</span>
-            <button type="button" class="btn" :disabled="busy" @click="act('unsubscribe', undefined, `Vous ne recevrez plus les alertes du groupe ${g.name}.`, g.id)">Arrêter</button>
+            <span>{{ t('abo.groupItem', { name: g.name }) }}</span>
+            <button type="button" class="btn" :disabled="busy" @click="act('unsubscribe', undefined, t('abo.stoppedGroup', { name: g.name }), g.id)">{{ t('abo.stop') }}</button>
           </li>
         </ul>
         <div class="actions">
-          <button type="button" class="btn danger" :disabled="busy" @click="act('unsubscribe', undefined, 'C\'est fait : cette adresse ne recevra plus aucune alerte.')">Arrêter toutes les alertes</button>
+          <button type="button" class="btn danger" :disabled="busy" @click="act('unsubscribe', undefined, t('abo.stoppedAll'))">{{ t('abo.stopAll') }}</button>
         </div>
       </template>
+      <div class="mail-lang">
+        <label for="mail-lang">{{ t('subscription.mailLanguage') }}</label>
+        <select id="mail-lang" class="input" :value="mailLang" :disabled="busy" @change="setMailLang">
+          <option v-for="l in LOCALES" :key="l.code" :value="l.code" :lang="l.code">{{ l.name }}</option>
+        </select>
+      </div>
       <p v-if="failed" class="down-t" role="alert">{{ message }}</p>
     </div>
   </div>
@@ -99,4 +128,7 @@ const followed = (s: Subscriber) => [...s.domains.map(d => d.name), ...(s.groups
 .domains { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .domains li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line-soft); }
 .down-t { color: var(--down); }
+.mail-lang { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding-top: 4px; }
+.mail-lang label { color: var(--ink-2); }
+.mail-lang select { width: auto; min-width: 12rem; }
 </style>

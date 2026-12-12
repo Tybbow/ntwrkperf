@@ -15,11 +15,11 @@ useLive(r1, r2, r3)
 
 // Répartition des URL par état : une barre segmentée, et la même information en texte (la couleur ne porte rien seule).
 const STATES: Array<{ key: Status; label: (n: number) => string; color: string }> = [
-  { key: 'up', label: () => 'en ligne', color: 'var(--up-bar)' },
-  { key: 'degraded', label: n => (n > 1 ? 'lentes' : 'lente'), color: 'var(--degraded)' },
-  { key: 'down', label: () => 'en panne', color: 'var(--down)' },
-  { key: 'nodata', label: () => 'sans données', color: 'var(--nodata)' },
-  { key: 'paused', label: () => 'en pause', color: 'var(--paused)' },
+  { key: 'up', label: () => tr('statusWord.up'), color: 'var(--up-bar)' },
+  { key: 'degraded', label: n => tr('statusWord.slow', {}, n), color: 'var(--degraded)' },
+  { key: 'down', label: n => tr('statusWord.down', {}, n), color: 'var(--down)' },
+  { key: 'nodata', label: () => tr('statusWord.nodata'), color: 'var(--nodata)' },
+  { key: 'paused', label: () => tr('statusWord.paused'), color: 'var(--paused)' },
 ]
 const segments = computed(() => STATES.map((s) => {
   const n = overview.value?.counts[s.key] ?? 0
@@ -92,7 +92,7 @@ const lastLate = computed(() => {
           <dl>
             <dt>{{ L.open }}</dt>
             <dd class="num" :class="{ lit: stats.incidents.open > 0, zero: !stats.incidents.open }">{{ fmtInt(stats.incidents.open) }}
-              <span class="sub-n">{{ plural(stats.incidents.open_down, 'panne', 'pannes') }}, {{ plural(stats.incidents.open_slow, 'lenteur', 'lenteurs') }}</span>
+              <span class="sub-n">{{ tr('adx.dash.nDown', { n: stats.incidents.open_down }, stats.incidents.open_down) }}, {{ tr('adx.dash.nSlow', { n: stats.incidents.open_slow }, stats.incidents.open_slow) }}</span>
             </dd>
             <dt>{{ L.opened24h }}</dt><dd class="num" :class="{ zero: !stats.incidents.last_24h }">{{ fmtInt(stats.incidents.last_24h) }}</dd>
           </dl>
@@ -104,7 +104,7 @@ const lastLate = computed(() => {
           <dl>
             <dt>{{ L.subscribers }}</dt>
             <dd class="num" :class="{ zero: !stats.subscribers.total }">{{ fmtInt(stats.subscribers.total) }}
-              <span class="sub-n">{{ plural(stats.subscribers.confirmed, 'confirmé', 'confirmés') }}, {{ stats.subscribers.pending }} {{ L.pending }}</span>
+              <span class="sub-n">{{ tr('adx.dash.confirmed', { n: stats.subscribers.confirmed }, stats.subscribers.confirmed) }}, {{ stats.subscribers.pending }} {{ L.pending }}</span>
             </dd>
             <dt>{{ L.mailSending }}</dt>
             <dd v-if="mail" :class="mail.configured ? 'ok' : 'warn'">{{ mail.configured ? L.mailOn : L.mailOff }}</dd>

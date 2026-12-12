@@ -7,13 +7,14 @@ const props = defineProps<{ domainId?: string; domainName?: string; groupId?: st
 const emit = defineEmits<{ done: [] }>()
 
 const { site } = useSite()
+const { t, locale } = useI18n()
 const ready = computed(() => !!site.value?.alerts)
 
 const email = ref('')
 const sending = ref(false)
 const message = ref('')
 const failed = ref(false)
-const what = computed(() => props.all ? 'de tous les domaines' : props.groupId ? `du groupe « ${props.groupName ?? ''} »` : `de ${props.domainName ?? 'ce domaine'}`)
+const what = computed(() => props.all ? t('sub.whatAll') : props.groupId ? t('sub.whatGroup', { name: props.groupName ?? '' }) : t('sub.whatDomain', { name: props.domainName ?? t('sub.thisDomain') }))
 
 async function submit() {
   sending.value = true
@@ -21,14 +22,10 @@ async function submit() {
   failed.value = false
   try {
     const r = await $fetch<{ status: string; email: string }>('/api/subscriptions', {
-      method: 'POST', body: { email: email.value.trim(), domain_id: props.domainId, group_id: props.groupId, all: !!props.all },
+      method: 'POST', body: { email: email.value.trim(), domain_id: props.domainId, group_id: props.groupId, all: !!props.all, language: locale.value },
     })
-    message.value = {
-      pending: `Un mail de confirmation vient de partir vers ${r.email}. Les alertes commenceront après un clic sur son lien.`,
-      pending_recent: `Un mail de confirmation a déjà été envoyé à ${r.email} il y a moins de 10 minutes. Pensez à regarder dans les indésirables.`,
-      already: `${r.email} reçoit déjà les alertes ${what.value}.`,
-      subscribed: `C'est fait : ${r.email} recevra les alertes ${what.value}. Un mail vient de le lui confirmer.`,
-    }[r.status] ?? 'Demande enregistrée.'
+    const key = ({ pending: 'sub.pending', pending_recent: 'sub.pendingRecent', already: 'sub.already', subscribed: 'sub.subscribed' } as Record<string, string>)[r.status]
+    message.value = key ? t(key, { email: r.email, what: what.value }) : t('sub.saved')
     email.value = ''
     emit('done')
   } catch (e) {
@@ -47,15 +44,15 @@ async function submit() {
       <div class="sub-row">
         <input
           :id="`sub-${domainId ?? groupId ?? 'all'}`" v-model="email" type="email" class="input" required autocomplete="email"
-          placeholder="prenom.nom@entreprise.fr"
+          :placeholder="t('sub.placeholder')"
         >
-        <button type="submit" class="btn" :disabled="sending || !email.trim()">{{ sending ? 'Envoi…' : "M'abonner" }}</button>
+        <button type="submit" class="btn" :disabled="sending || !email.trim()">{{ sending ? t('sub.sending') : t('sub.button') }}</button>
       </div>
       <p v-if="message" class="sub-msg" :class="failed ? 'down-t' : 'muted'" role="status">{{ message }}</p>
-      <p v-else class="sub-msg faint">{{ groupId ? 'Un mail quand le groupe est en panne ou lent, puis à son retour.' : 'Un mail à chaque panne d\'une URL, puis à son retour.' }} Un lien de confirmation est envoyé d'abord.</p>
+      <p v-else class="sub-msg faint">{{ t(groupId ? 'sub.hintGroup' : 'sub.hintDomain') }} {{ t('sub.hintConfirm') }}</p>
     </template>
     <p v-else-if="site" class="sub-msg faint">
-      Les alertes par mail ne sont pas configurées sur ce serveur.
+      {{ t('sub.notConfigured') }}
     </p>
   </form>
 </template>

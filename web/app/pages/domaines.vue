@@ -3,7 +3,7 @@
 // cette adresse y renvoie, pour qu'une page n'ait qu'une adresse.
 const { isPublic } = useSite()
 const route = useRoute()
-if (!isPublic.value) await navigateTo({ path: '/', query: route.query }, { replace: true })
+if (!isPublic.value) await navigateTo(useLocalePath()({ path: '/', query: route.query }), { replace: true })
 </script>
 
 <template>

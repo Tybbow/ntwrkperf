@@ -5,54 +5,36 @@ const dialog = ref<HTMLDialogElement>()
 const open = () => dialog.value?.showModal()
 const outside = (e: MouseEvent) => { if (e.target === dialog.value) dialog.value?.close() }
 
-// Les cinq phases d'une requête, dans l'ordre : ce qui se passe, et où chercher quand elle est lente.
-const DETAILS: Record<string, { what: string; slow: string }> = {
-  dns: { what: 'Le nom du site est converti en adresse IP.', slow: 'résolveur lent ou injoignable, enregistrement mal configuré.' },
-  connect: { what: 'Ouverture de la liaison TCP avec le serveur.', slow: 'distance réseau, pare-feu, serveur saturé.' },
-  tls: { what: 'Négociation du chiffrement HTTPS (absente en HTTP).', slow: 'certificat ou chaîne mal configurés, ancien protocole.' },
-  ttfb: { what: 'Du départ de la requête au premier octet reçu : le temps que le serveur met à répondre.', slow: 'application lente, base de données, cache absent.' },
-  download: { what: 'Du premier au dernier octet : la réception de la réponse.', slow: 'page trop lourde, bande passante limitée.' },
-}
-
-const items = [
-  { term: 'Minimum, Moyenne, Maximum', text: 'Le graphique est découpé en intervalles. Moyenne empile les phases moyennes de chaque intervalle. Minimum et Maximum tracent la requête la plus rapide et la plus lente de l\'intervalle.' },
-  { term: 'p95 et moyenne tronquée', text: 'p95 (ligne en tirets) : 95 % des requêtes sont plus rapides que cette valeur. Moyenne tronquée (ligne en points) : la moyenne sans les 5 % de requêtes les plus lentes, moins sensible aux pointes isolées. Elles n\'apparaissent que sur 24 h ou plus, pour une URL vérifiée au moins une fois par minute.' },
-  { term: 'Données brutes', text: 'Un point par requête, sans regroupement ni moyenne, de 1 h à 30 j. Minimum, Moyenne et Maximum s\'excluent avec elles : choisir l\'un de ces trois boutons quitte les données brutes, et choisir les données brutes les décoche. Une requête sans réponse (délai dépassé…) montre les phases atteintes : on voit où elle s\'est bloquée.' },
-  { term: 'Filtre par code HTTP', text: 'Tous, ou une classe (2xx, 4xx, 5xx, Sans réponse), puis un code précis. Seules les requêtes qui ont reçu ces codes sont comptées, les autres tombent à zéro. Les boutons suivent les codes réellement reçus sur la période.' },
-  { term: 'Légende', text: 'Survoler une entrée la met en avant. Cliquer n\'affiche plus que les entrées choisies, et l\'axe suit : en isolant une phase, il part de cette phase. Re-cliquer retire le choix.' },
-  { term: 'Seuil', text: 'La ligne ambre « Seuil » est le temps total maximal réglé pour cette URL. Une requête réussie au-dessus compte comme lente.' },
-  { term: 'Zoom vertical', text: 'La glissière grise à droite abaisse le haut de l\'axe : en la descendant, on zoome sur les valeurs normales, et une pointe isolée sort du cadre au lieu d\'écraser le reste. L\'infobulle garde sa valeur.' },
-  { term: 'Barre d\'historique', text: 'Sous le graphique, une case par intervalle, alignée sur la courbe. Vert : tout va bien. Ambre : des requêtes lentes. Rouge : des requêtes en échec. Gris : pas de mesure (URL en pause ou checker arrêté).' },
-  { term: 'Au-delà des mesures brutes', text: 'Les mesures brutes sont gardées 40 jours par défaut. Une période plus longue se lit dans des résumés par heure puis par jour : minimum, maximum et disponibilité restent exacts, le p95 est approché, et il n\'y a plus de médiane ni de filtre par code.' },
-]
+const { t } = useI18n()
+const items = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => ({ term: `help.i${n}.term`, text: `help.i${n}.text` }))
 </script>
 
 <template>
-  <button type="button" class="help" aria-label="Comment lire ce graphique" title="Comment lire ce graphique" @click="open">?</button>
+  <button type="button" class="help" :aria-label="t('help.open')" :title="t('help.open')" @click="open">?</button>
   <dialog ref="dialog" class="dlg" aria-labelledby="help-title" @click="outside">
     <header class="top">
-      <h2 id="help-title" class="title">Comment lire ce graphique</h2>
-      <button type="button" class="close" @click="dialog?.close()">Fermer</button>
+      <h2 id="help-title" class="title">{{ t('help.open') }}</h2>
+      <button type="button" class="close" @click="dialog?.close()">{{ t('help.close') }}</button>
     </header>
     <section class="phases" aria-labelledby="phases-title">
-      <h3 id="phases-title">Les cinq phases d'une requête</h3>
-      <p class="lead">Chaque requête est découpée en cinq étapes, dans cet ordre. C'est ce qui permet de voir où le temps est perdu.</p>
+      <h3 id="phases-title">{{ t('help.phasesTitle') }}</h3>
+      <p class="lead">{{ t('help.phasesLead') }}</p>
       <ol>
         <li v-for="(p, n) in PHASES" :key="p.key">
           <span class="num" aria-hidden="true">{{ n + 1 }}</span>
           <div>
             <p class="name"><span class="sw" :style="{ background: p.color }" aria-hidden="true" />{{ p.label }}</p>
-            <p class="what">{{ DETAILS[p.key]?.what }}</p>
-            <p class="slow"><span>Si c'est lent :</span> {{ DETAILS[p.key]?.slow }}</p>
+            <p class="what">{{ t(`help.${p.key}.what`) }}</p>
+            <p class="slow"><span>{{ t('help.ifSlow') }}</span> {{ t(`help.${p.key}.slow`) }}</p>
           </div>
         </li>
       </ol>
-      <p class="after">Les couleurs sont empilées dans le graphique : la hauteur totale est le temps total de la requête. Une requête sans réponse montre les phases atteintes, la dernière dit où elle s'est bloquée.</p>
+      <p class="after">{{ t('help.after') }}</p>
     </section>
     <dl class="items">
       <template v-for="i in items" :key="i.term">
-        <dt>{{ i.term }}</dt>
-        <dd>{{ i.text }}</dd>
+        <dt>{{ t(i.term) }}</dt>
+        <dd>{{ t(i.text) }}</dd>
       </template>
     </dl>
   </dialog>

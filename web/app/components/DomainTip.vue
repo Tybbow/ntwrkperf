@@ -5,6 +5,7 @@ import type { CountSeries, DomainSummary } from '~/utils/types'
 
 // group : l'entrée est un groupe (ses chiffres portent sur la période affichée, pas sur 24 h).
 const props = defineProps<{ d: DomainSummary; series?: CountSeries; group?: boolean }>()
+const { t } = useI18n()
 const { label: rangeLabel } = useRange()
 const { now } = useLiveState()
 const certDays = computed(() => daysUntil(props.d.tls_expiry, now.value))
@@ -14,18 +15,18 @@ const certDays = computed(() => daysUntil(props.d.tls_expiry, now.value))
   <div class="tip" role="tooltip" :style="{ width: `${TIP_WIDTH}px` }">
     <p class="tip-name"><span>{{ d.name }}</span><StatusDot :status="d.status" label /></p>
     <dl>
-      <dt>Disponibilité ({{ group ? rangeLabel : '24 h' }})</dt><dd class="num">{{ fmtPct(d.uptime_24h) }}</dd>
-      <dt>URL en ligne</dt><dd class="num">{{ d.counts.up }} / {{ d.monitors - d.counts.paused }}</dd>
-      <dt>En panne</dt><dd class="num" :class="{ 'down-t': d.counts.down }">{{ d.counts.down }}</dd>
-      <dt>Lente</dt><dd class="num" :class="{ 'deg-t': d.counts.degraded }">{{ d.counts.degraded }}</dd>
-      <template v-if="!group"><dt>p95 (24 h)</dt><dd class="num">{{ fmtMs(d.p95_total_24h) }}</dd></template>
-      <template v-if="certDays != null"><dt>Certificat</dt><dd class="num">{{ certDays }} j</dd></template>
+      <dt>{{ t('tip.uptime', { range: group ? rangeLabel : '24 h' }) }}</dt><dd class="num">{{ fmtPct(d.uptime_24h) }}</dd>
+      <dt>{{ t('tip.urlsUp') }}</dt><dd class="num">{{ d.counts.up }} / {{ d.monitors - d.counts.paused }}</dd>
+      <dt>{{ t('tip.down') }}</dt><dd class="num" :class="{ 'down-t': d.counts.down }">{{ d.counts.down }}</dd>
+      <dt>{{ t('tip.slow') }}</dt><dd class="num" :class="{ 'deg-t': d.counts.degraded }">{{ d.counts.degraded }}</dd>
+      <template v-if="!group"><dt>{{ t('dom.colP95') }}</dt><dd class="num">{{ fmtMs(d.p95_total_24h) }}</dd></template>
+      <template v-if="certDays != null"><dt>{{ t('tip.cert') }}</dt><dd class="num">{{ certDays }} {{ t('unit.d') }}</dd></template>
     </dl>
     <div v-if="series" class="tip-hist">
-      <span class="muted cap">Historique ({{ rangeLabel }})</span>
+      <span class="muted cap">{{ t('tip.history', { range: rangeLabel }) }}</span>
       <HistoryStrip :buckets="series.buckets" :height="18" fit />
     </div>
-    <p v-if="d.uptime_source === 'urls'" class="tip-note muted">Aucune page d'accueil définie : moyenne des URL.</p>
+    <p v-if="d.uptime_source === 'urls'" class="tip-note muted">{{ t('tip.noHome') }}</p>
   </div>
 </template>
 

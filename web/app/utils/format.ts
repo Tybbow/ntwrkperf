@@ -1,10 +1,10 @@
-// Mise en forme des valeurs affichées (français, heure locale).
+// Mise en forme des valeurs affichées : dans la langue de la page (nombres, dates, unités), à l'heure locale.
 import type { Bucket, Status } from './types'
 
-const nf = (digits: number) => new Intl.NumberFormat('fr-FR', { maximumFractionDigits: digits, minimumFractionDigits: digits })
+const nf = (digits: number) => new Intl.NumberFormat(langTag(), { maximumFractionDigits: digits, minimumFractionDigits: digits })
 
 /** Entier avec séparateur de milliers : 247 166. */
-export const fmtInt = (v: number | null | undefined): string => (v == null ? '—' : new Intl.NumberFormat('fr-FR').format(v))
+export const fmtInt = (v: number | null | undefined): string => (v == null ? '—' : new Intl.NumberFormat(langTag()).format(v))
 
 export function fmtMs(v: number | null | undefined): string {
   if (v == null) return '—'
@@ -12,44 +12,45 @@ export function fmtMs(v: number | null | undefined): string {
   return `${nf(v < 10 ? 1 : 0).format(v)} ms`
 }
 
+/** Pourcentage écrit comme la langue le veut : « 99,9 % » en français et en allemand, « 99.9% » en anglais. */
 export function fmtPct(v: number | null | undefined): string {
   if (v == null) return '—'
-  if (v === 100 || v === 0) return `${v} %`
-  return `${nf(v >= 99 ? 2 : 1).format(v)} %`
+  const digits = v === 100 || v === 0 ? 0 : v >= 99 ? 2 : 1
+  return new Intl.NumberFormat(langTag(), { style: 'percent', minimumFractionDigits: digits, maximumFractionDigits: digits }).format(v / 100)
 }
 
 export function fmtBytes(v: number | null | undefined): string {
   if (v == null) return '—'
-  if (v < 1024) return `${Math.round(v)} o`
-  if (v < 1024 * 1024) return `${nf(v < 10240 ? 1 : 0).format(v / 1024)} Ko`
-  return `${nf(1).format(v / 1024 / 1024)} Mo`
+  if (v < 1024) return `${Math.round(v)} ${tr('unit.byte')}`
+  if (v < 1024 * 1024) return `${nf(v < 10240 ? 1 : 0).format(v / 1024)} ${tr('unit.kb')}`
+  return `${nf(1).format(v / 1024 / 1024)} ${tr('unit.mb')}`
 }
 
 export function fmtDateTime(iso: string | null | undefined): string {
   if (!iso) return '—'
-  return new Date(iso).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'medium' })
+  return new Date(iso).toLocaleString(langTag(), { dateStyle: 'short', timeStyle: 'medium' })
 }
 
 export function fmtTime(iso: string): string {
-  return new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
+  return new Date(iso).toLocaleTimeString(langTag(), { hour: '2-digit', minute: '2-digit' })
 }
 
-/** « il y a 12 s », « il y a 3 min », « il y a 2 h », « il y a 4 j ». */
+/** « il y a 12 s », « il y a 3 min », « il y a 2 h », « il y a 4 j » (« 12 s ago », « vor 12 s »… selon la langue). */
 export function fmtAgo(iso: string | null | undefined, now = Date.now()): string {
-  if (!iso) return 'jamais'
+  if (!iso) return tr('time.never')
   const s = Math.max(0, Math.round((now - new Date(iso).getTime()) / 1000))
-  if (s < 60) return `il y a ${s} s`
-  if (s < 3600) return `il y a ${Math.floor(s / 60)} min`
-  if (s < 86400) return `il y a ${Math.floor(s / 3600)} h`
-  return `il y a ${Math.floor(s / 86400)} j`
+  if (s < 60) return tr('time.agoS', { n: s })
+  if (s < 3600) return tr('time.agoMin', { n: Math.floor(s / 60) })
+  if (s < 86400) return tr('time.agoH', { n: Math.floor(s / 3600) })
+  return tr('time.agoD', { n: Math.floor(s / 86400) })
 }
 
 /** Durée en secondes : « 45 s », « 2 min 05 s », « 1 h 05 ». */
 export function fmtSeconds(total: number): string {
   const s = Math.max(0, Math.round(total))
   if (s < 60) return `${s} s`
-  if (s < 3600) return `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, '0')} s`
-  return `${Math.floor(s / 3600)} h ${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}`
+  if (s < 3600) return `${Math.floor(s / 60)} ${tr('unit.min')} ${String(s % 60).padStart(2, '0')} s`
+  return `${Math.floor(s / 3600)} ${tr('unit.h')} ${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}`
 }
 
 /** Durée écoulée depuis iso : « 14 min », « 3 h 20 », « 2 j ». */
@@ -57,12 +58,12 @@ export function fmtDuration(iso: string | null | undefined, now = Date.now()): s
   if (!iso) return '—'
   const s = Math.max(0, Math.round((now - new Date(iso).getTime()) / 1000))
   if (s < 60) return `${s} s`
-  if (s < 3600) return `${Math.floor(s / 60)} min`
+  if (s < 3600) return `${Math.floor(s / 60)} ${tr('unit.min')}`
   if (s < 86400) {
     const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60)
-    return m ? `${h} h ${String(m).padStart(2, '0')}` : `${h} h`
+    return m ? `${h} ${tr('unit.h')} ${String(m).padStart(2, '0')}` : `${h} ${tr('unit.h')}`
   }
-  return `${Math.floor(s / 86400)} j`
+  return `${Math.floor(s / 86400)} ${tr('unit.d')}`
 }
 
 export function daysUntil(iso: string | null | undefined, now = Date.now()): number | null {
@@ -70,13 +71,8 @@ export function daysUntil(iso: string | null | undefined, now = Date.now()): num
   return Math.floor((new Date(iso).getTime() - now) / 86400000)
 }
 
-export const statusLabel: Record<Status, string> = {
-  up: 'En ligne',
-  degraded: 'Lent',
-  down: 'En panne',
-  nodata: 'Sans données',
-  paused: 'En pause',
-}
+/** Le libellé d'un état dans la langue de la page : lu à l'affichage (statusLabel.up), jamais figé. */
+export const statusLabel = new Proxy({} as Record<Status, string>, { get: (_, key) => tr(`statusName.${String(key)}`) })
 
 /** Ordre d'affichage des domaines dans les vues Ruche et Favicons : ceux en difficulté d'abord. */
 export const statusRank: Record<Status, number> = { down: 0, degraded: 1, nodata: 2, up: 3, paused: 4 }
@@ -94,7 +90,7 @@ export function bucketStatus(b: Pick<Bucket, 'checks' | 'successes' | 'violation
 
 /** « 1.1.1.1 » → « 1.1.1.1 (Cloudflare) » */
 export function dnsLabel(ip: string | undefined): string {
-  const names: Record<string, string> = { '1.1.1.1': 'Cloudflare', '8.8.8.8': 'Google', '127.0.0.11': 'résolveur de Docker' }
+  const names: Record<string, string> = { '1.1.1.1': 'Cloudflare', '8.8.8.8': 'Google', '127.0.0.11': tr('dns.docker') }
   if (!ip) return '—'
   return names[ip] ? `${ip} (${names[ip]})` : ip
 }
@@ -120,8 +116,9 @@ export function plural(n: number, one: string, many: string): string {
 /** Largeur de l'infobulle d'un domaine (Ruche, Favicons), connue d'avance pour la garder dans le cadre. */
 export const TIP_WIDTH = 250
 
-/** Typographie française : espace insécable avant « : ; ? ! % » », après « «, et entre un nombre et son unité. */
+/** Typographie française : espace insécable avant « : ; ? ! % » », après « «, et entre un nombre et son unité. Sans effet dans les autres langues. */
 export function fr(s: string): string {
+  if (curLocale() !== 'fr') return s
   return s
     .replace(/ ([:;?!%»])/g, '\u00a0$1')
     .replace(/« /g, '«\u00a0')

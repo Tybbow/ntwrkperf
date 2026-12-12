@@ -1,8 +1,10 @@
 <script setup lang="ts">
 // Mini-courbe SVG ; les valeurs nulles créent une coupure dans le tracé.
 const props = withDefaults(defineProps<{ values: Array<number | null>; width?: number; height?: number; label?: string }>(), {
-  width: 120, height: 28, label: 'Évolution de la latence',
+  width: 120, height: 28, label: undefined,
 })
+const { t } = useI18n()
+const ariaLabel = computed(() => props.label ?? t('spark.label'))
 const path = computed(() => {
   const vals = props.values
   const nums = vals.filter((v): v is number => v != null)
@@ -24,10 +26,10 @@ const path = computed(() => {
 </script>
 
 <template>
-  <svg v-if="path" class="spark" :viewBox="`0 0 ${width} ${height}`" :width="width" :height="height" role="img" :aria-label="label" preserveAspectRatio="none">
+  <svg v-if="path" class="spark" :viewBox="`0 0 ${width} ${height}`" :width="width" :height="height" role="img" :aria-label="ariaLabel" preserveAspectRatio="none">
     <path :d="path" fill="none" stroke="var(--phase-ttfb)" stroke-width="1.5" vector-effect="non-scaling-stroke" stroke-linejoin="round" />
   </svg>
-  <span v-else class="faint none">pas assez de données</span>
+  <span v-else class="faint none">{{ t('spark.none') }}</span>
 </template>
 
 <style scoped>

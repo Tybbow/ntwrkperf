@@ -6,7 +6,7 @@ const mounted = useMounted()
 const text = computed(() => {
   if (!props.iso) return '—'
   if (!mounted.value) return ''
-  return props.mode === 'date' ? new Date(props.iso).toLocaleDateString('fr-FR') : fmtDateTime(props.iso)
+  return props.mode === 'date' ? new Date(props.iso).toLocaleDateString(langTag()) : fmtDateTime(props.iso)
 })
 </script>
 

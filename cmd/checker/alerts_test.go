@@ -37,10 +37,10 @@ func TestAlertTextForSlownessAndCertificates(t *testing.T) {
 	if strings.Contains(body, "Panne :") || strings.Contains(body, "Rétabli :") {
 		t.Errorf("rien n'est une panne :\n%s", body)
 	}
-	if got := alertSubject(opens, resolves, certs, false, 0); got != "Lenteur : a.example - certificat : c.example - temps de réponse normal : b.example" {
+	if got := alertSubject("fr", opens, resolves, certs, false, 0); got != "Lenteur : a.example - certificat : c.example - temps de réponse normal : b.example" {
 		t.Errorf("objet = %q", got)
 	}
-	if got := certLine(db.CertNotice{NotAfter: now.Add(20 * 24 * time.Hour), Level: "warn"}, now); !strings.Contains(got, "dans 20 jours : à renouveler") {
+	if got := certLine("fr", db.CertNotice{NotAfter: now.Add(20 * 24 * time.Hour), Level: "warn"}, now); !strings.Contains(got, "dans 20 jours : à renouveler") {
 		t.Errorf("orange : %q", got)
 	}
 

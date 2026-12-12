@@ -210,6 +210,7 @@ type Subscriber struct {
 	AllDomains bool        `json:"all_domains"`
 	Domains    []DomainRef `json:"domains"`
 	Groups     []GroupRef  `json:"groups"`
+	Language   string      `json:"language"` // langue de ses mails ("" : celle du site)
 	CreatedAt  time.Time   `json:"created_at"`
 	Token      string      `json:"-"`
 }
@@ -410,6 +411,8 @@ type SiteInfo struct {
 	// Certificat : jours restants sous lesquels il passe en orange, puis en rouge (Paramètres > Notifications > Alertes).
 	CertWarnDays int `json:"cert_warn_days"`
 	CertCritDays int `json:"cert_crit_days"`
+	// Language : la langue par défaut du site (Paramètres > Site), pour les adresses sans langue et les mails.
+	Language string `json:"language"`
 	// ProxyDisplay : ce que montrent les mesures faites par le proxy (detailed, proxy ou none). Seul le mode est public.
 	ProxyDisplay string `json:"proxy_display"`
 }

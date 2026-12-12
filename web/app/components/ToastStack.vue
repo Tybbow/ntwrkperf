@@ -2,6 +2,7 @@
 // La pile de notifications, en haut à droite sous le bandeau : une carte par notification, avec un titre, un texte, une
 // croix et une barre de temps qui se vide et s'arrête quand la souris est dessus. Rouge pour une panne ou une erreur,
 // jaune pour une lenteur, vert pour une confirmation. Montée une seule fois, dans app.vue.
+const { t: tt } = useI18n()
 const { toasts, dismiss } = useToasts()
 const reduceMotion = ref(false)
 const timers = new Map<string, ReturnType<typeof setTimeout>>()
@@ -25,15 +26,15 @@ function follow(t: { id: string; onOpen?: () => void }) { t.onOpen?.(); dismiss(
     <Teleport to="body">
       <div class="toasts" aria-live="polite">
         <div v-for="t in toasts" :key="t.id" class="toast" :class="t.kind" :role="t.kind === 'error' ? 'alert' : 'status'">
-          <NuxtLink v-if="t.to" :to="t.to" class="toast-body" @click="follow(t)">
+          <NuxtLinkLocale v-if="t.to" :to="t.to" class="toast-body" @click="follow(t)">
             <strong>{{ t.title }}</strong>
             <span v-if="t.text">{{ t.text }}</span>
-          </NuxtLink>
+          </NuxtLinkLocale>
           <div v-else class="toast-body">
             <strong>{{ t.title }}</strong>
             <span v-if="t.text">{{ t.text }}</span>
           </div>
-          <button type="button" class="toast-close" aria-label="Fermer la notification" @click="dismiss(t.id)">
+          <button type="button" class="toast-close" :aria-label="tt('toast.close')" @click="dismiss(t.id)">
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
           </button>
           <span class="progress" aria-hidden="true">

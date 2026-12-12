@@ -150,7 +150,7 @@ func TestNtfy(t *testing.T) {
 		t.Errorf("Authorization = %q", c.hdr.Get("Authorization"))
 	}
 	// Serveur sous un chemin : le sujet reste le dernier élément.
-	if err := Send(context.Background(), "ntfy", Config{URL: c.srv.URL + "/ntfy/alertes/"}, TestMessage()); err != nil {
+	if err := Send(context.Background(), "ntfy", Config{URL: c.srv.URL + "/ntfy/alertes/"}, TestMessage("fr")); err != nil {
 		t.Fatal(err)
 	}
 	if c.path != "/ntfy/" || c.json(t)["topic"] != "alertes" {

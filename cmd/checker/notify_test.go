@@ -146,11 +146,11 @@ func TestAlertSubject(t *testing.T) {
 		{[]db.Notice{n(1, "a.fr")}, []db.Notice{n(2, "b.fr")}, "Panne : a.fr - rétabli : b.fr"},
 	}
 	for _, c := range cases {
-		if got := alertSubject(c.opens, c.resolves, nil, false, 0); got != c.want {
+		if got := alertSubject("fr", c.opens, c.resolves, nil, false, 0); got != c.want {
 			t.Errorf("alertSubject = %q, attendu %q", got, c.want)
 		}
 	}
-	if got := alertSubject([]db.Notice{n(1, "a.fr")}, nil, nil, true, 12); got != "Panne générale probable : 12 domaines en panne" {
+	if got := alertSubject("fr", []db.Notice{n(1, "a.fr")}, nil, nil, true, 12); got != "Panne générale probable : 12 domaines en panne" {
 		t.Errorf("panne générale : %q", got)
 	}
 }
@@ -161,4 +161,47 @@ func keys(m map[string]mailtest.Msg) []string {
 		out = append(out, k)
 	}
 	return out
+}
+
+// Le sujet et le corps d'un mail d'alerte suivent la langue : chaque langue a ses mots et ses nombres.
+func TestAlertTranslated(t *testing.T) {
+	opens := []db.Notice{{DomainID: 1, Domain: "a.example", MonitorName: "Accueil", URL: "https://a.example/", Kind: "down",
+		StartedAt: time.Now().Add(-5 * time.Minute), FailureThreshold: 3, LastError: "statut 503"}}
+	cases := map[string]struct{ subject, body string }{
+		"fr": {"Panne : a.example", "En panne depuis"},
+		"en": {"Outage: a.example", "Down since"},
+		"de": {"Ausfall: a.example", "Ausgefallen seit"},
+		"es": {"Caída: a.example", "Caída desde"},
+		"pt": {"Falha: a.example", "Em falha desde"},
+	}
+	for lang, want := range cases {
+		cfg := mail.Config{Location: time.UTC, Lang: lang}
+		if got := alertSubject(lang, opens, nil, nil, false, 0); got != want.subject {
+			t.Errorf("%s : sujet %q, attendu %q", lang, got, want.subject)
+		}
+		if got := alertBody(cfg, opens, nil, nil, nil, false, 0, 0); !strings.Contains(got, want.body) {
+			t.Errorf("%s : le corps ne contient pas %q :\n%s", lang, want.body, got)
+		}
+	}
+	if got := alertSubject("de", append(opens, db.Notice{DomainID: 2, Domain: "b.example", Kind: "slow"}), nil, nil, false, 0); !strings.Contains(got, "Verlangsamung") {
+		t.Errorf("de : %q", got)
+	}
+}
+
+// La cause d'une lenteur, enregistrée en français, est réécrite dans la langue du mail.
+func TestSlowCauseTranslated(t *testing.T) {
+	fr := "Plus lent que d'habitude : 1,2 s au lieu de 300 ms en général"
+	if got := slowCause("fr", fr); got != fr {
+		t.Errorf("fr : %q", got)
+	}
+	if got := slowCause("en", fr); got != "Slower than usual: 1.2 s instead of 300 ms on average" {
+		t.Errorf("en : %q", got)
+	}
+	over := "Au-delà du seuil : Connexion, TTFB (le total est aussi plus lent que d'habitude : 2,0 s au lieu de 400 ms)"
+	if got := slowCause("de", over); !strings.Contains(got, "Verbindung, TTFB") || !strings.Contains(got, "statt 400 ms") {
+		t.Errorf("de : %q", got)
+	}
+	if got := slowCause("en", "autre chose"); got != "autre chose" {
+		t.Errorf("un texte d'une autre forme reste tel quel : %q", got)
+	}
 }

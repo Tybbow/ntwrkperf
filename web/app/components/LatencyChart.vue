@@ -33,8 +33,8 @@ const values = computed(() => {
     // Seules les séries affichées comptent : si la légende isole « Connexion », l'axe suit la connexion.
     if (props.avg) vals.push(phases.value.filter(p => shows(p.label)).reduce((n, p) => n + (p.bucket(b) ?? 0), 0))
     const lines: Array<[string, number | null | false | undefined]> = [
-      ['Minimum', props.min && b.min_total_ms], ['Maximum', props.max && b.max_total_ms],
-      ['p95', props.p95 && b.p95_total_ms], ['Moyenne tronquée', props.trim && b.trim_mean_total_ms],
+      [SERIES.min, props.min && b.min_total_ms], [SERIES.max, props.max && b.max_total_ms],
+      [SERIES.p95, props.p95 && b.p95_total_ms], [SERIES.trim, props.trim && b.trim_mean_total_ms],
     ]
     for (const [name, v] of lines) if (v && shows(name)) vals.push(v)
   }
@@ -94,10 +94,10 @@ const option = computed(() => {
       data: withDots(props.buckets.map(b => [b.t, props.zeroEmpty && !b.checks ? 0 : value(b)] as [string, number | null])), z,
     })
   const ink2 = col['--ink-2'] ?? col['--ink'] // même teinte que le texte secondaire
-  if (props.min) line('Minimum', ink2, 1.5, 'solid', b => b.min_total_ms, 8)
-  if (props.max) line('Maximum', col['--ink'], 1.5, 'solid', b => b.max_total_ms, 8)
-  if (props.trim) line('Moyenne tronquée', ink2, 3, [2, 3], b => b.trim_mean_total_ms, 9)
-  if (props.p95) line('p95', col['--ink'], 1.5, [4, 3], b => b.p95_total_ms, 10)
+  if (props.min) line(SERIES.min, ink2, 1.5, 'solid', b => b.min_total_ms, 8)
+  if (props.max) line(SERIES.max, col['--ink'], 1.5, 'solid', b => b.max_total_ms, 8)
+  if (props.trim) line(SERIES.trim, ink2, 3, [2, 3], b => b.trim_mean_total_ms, 9)
+  if (props.p95) line(SERIES.p95, col['--ink'], 1.5, [4, 3], b => b.p95_total_ms, 10)
 
   if (props.only?.length) {
     const kept = series.filter(s => props.only!.includes(s.name))
@@ -113,7 +113,7 @@ const option = computed(() => {
     series[0].markLine = {
       silent: true, symbol: 'none',
       lineStyle: { color: col['--degraded'], width: 1.5, type: 'solid' },
-      label: { formatter: `Seuil ${fmtMs(props.threshold)}`, color: col['--degraded'], position: 'insideEndTop' },
+      label: { formatter: tr('chart.threshold', { value: fmtMs(props.threshold) }), color: col['--degraded'], position: 'insideEndTop' },
       data: [{ yAxis: props.threshold }],
     }
   }
@@ -128,11 +128,11 @@ const option = computed(() => {
         const b = props.buckets[items[0]?.dataIndex]
         if (!b) return ''
         const head = `<strong>${fmtDateTime(b.t)}</strong>`
-        if (!b.checks) return `${head}<br>${props.zeroEmpty ? 'Aucune requête avec ce code' : 'Aucun check'}`
+        if (!b.checks) return `${head}<br>${props.zeroEmpty ? tr('chart.noRequestCode') : tr('hist.noCheck')}`
         const rows = items.filter(i => i.value[1] != null).map(i =>
           `${i.marker} ${i.seriesName} <span style="float:right;margin-left:16px">${fmtMs(i.value[1])}</span>`)
         const fails = b.checks - b.successes
-        return [head, ...rows, `<span style="color:${col['--ink-2']}">${plural(b.checks, 'check', 'checks')}${fails ? `, ${plural(fails, 'échec', 'échecs')}` : ''}</span>`].join('<br>')
+        return [head, ...rows, `<span style="color:${col['--ink-2']}">${tr('hist.checks', { n: b.checks }, b.checks)}${fails ? `, ${tr('hist.fails', { n: fails }, fails)}` : ''}</span>`].join('<br>')
       },
     },
     xAxis: { ...base.xAxis, min: props.xMin ?? span.value?.min, max: props.xMax ?? span.value?.max },
@@ -152,8 +152,8 @@ const option = computed(() => {
       </div>
       <div
         v-if="canZoom" ref="track" class="zoom" :class="{ active: dragging }" role="slider" tabindex="0" aria-orientation="vertical"
-        aria-label="Zoom vertical, depuis la base du graphique" :aria-valuemin="0" :aria-valuemax="100" :aria-valuenow="Math.round(zoom * 100)"
-        title="Glisser vers le bas pour zoomer sur la base du graphique (double clic : tout afficher)"
+        :aria-label="tr('chart.zoom')" :aria-valuemin="0" :aria-valuemax="100" :aria-valuenow="Math.round(zoom * 100)"
+        :title="tr('chart.zoomHint')"
         @pointerdown.prevent="startDrag" @pointermove="onMove" @pointerup="stopDrag" @pointercancel="stopDrag" @dblclick="zoom = 1"
         @keydown.down.prevent="nudge(-0.05)" @keydown.up.prevent="nudge(0.05)" @keydown.home.prevent="zoom = 1" @keydown.end.prevent="zoom = 0"
       >

@@ -37,6 +37,14 @@ type mailRecord struct {
 // fromDB dit d'où ils viennent. Une erreur (base illisible, mot de passe chiffré avec une autre clé) n'est jamais
 // masquée par les réglages du .env.
 func (s *Store) MailConfig(ctx context.Context, env mail.Config) (cfg mail.Config, fromDB bool, err error) {
+	cfg, fromDB, err = s.mailConfig(ctx, env)
+	if lang, lerr := s.Language(ctx); lerr == nil {
+		cfg.Lang = lang // la langue des textes que le serveur écrit (alertes, mails de test)
+	}
+	return cfg, fromDB, err
+}
+
+func (s *Store) mailConfig(ctx context.Context, env mail.Config) (cfg mail.Config, fromDB bool, err error) {
 	raw, found, err := s.Setting(ctx, settingMail)
 	if err != nil || !found {
 		return env, false, err

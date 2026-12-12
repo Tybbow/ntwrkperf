@@ -2,8 +2,9 @@
 // Pages gardées : combien de temps la page d'une requête réussie est conservée, et la place que les pages prennent.
 import type { TraceSettings } from '~/utils/types'
 
+const { t } = useI18n()
 const S = settingsLabels
-useHead({ title: `Pages gardées · ${S.title} · Administration · ntwrkperf` })
+useHead({ title: () => `${t('adx.pages.title')} · ${S.title} · ${t('adx.admin')} · ntwrkperf` })
 
 const { api } = useAdmin()
 const { data, error } = useAdminData<TraceSettings>('settings/traces')
@@ -28,33 +29,33 @@ async function save() {
     saving.value = false
   }
 }
-const n = (v: number) => v.toLocaleString('fr-FR')
+const n = (v: number) => v.toLocaleString(langTag())
 </script>
 
 <template>
-  <SettingsPanel title="Pages gardées" intro="La page que le serveur a répondu, gardée pour voir après coup une erreur ou une maintenance." :help="settingsHelp.pages">
+  <SettingsPanel :title="t('adx.pages.title')" :intro="t('adx.pages.intro')" :help="settingsHelp.pages">
     <p v-if="error" class="sp-msg sp-bad" role="alert">{{ adminLabels.common.error }}</p>
     <LoadingSpinner v-else-if="!data" />
     <template v-else>
       <div class="sp-card">
-        <div class="sp-card-head">Place prise</div>
+        <div class="sp-card-head">{{ t('adx.pages.space') }}</div>
         <div class="sp-card-body">
-          <div class="sp-row"><span class="sp-label">Pages gardées</span><span class="sp-value">{{ n(data.count) }} <span class="muted">(estimation)</span></span></div>
-          <div class="sp-row"><span class="sp-label">Taille sur le disque</span><span class="sp-value">{{ fmtBytes(data.bytes) }}</span></div>
+          <div class="sp-row"><span class="sp-label">{{ t('adx.pages.count') }}</span><span class="sp-value">{{ n(data.count) }} <span class="muted">{{ t('adx.base.estimate') }}</span></span></div>
+          <div class="sp-row"><span class="sp-label">{{ t('adx.pages.diskSize') }}</span><span class="sp-value">{{ fmtBytes(data.bytes) }}</span></div>
         </div>
       </div>
 
       <form class="sp-card" @submit.prevent="save">
-        <div class="sp-card-head">Conservation</div>
+        <div class="sp-card-head">{{ t('adx.pages.retention') }}</div>
         <div class="sp-card-body">
           <div class="sp-row">
-            <label class="sp-label" for="keep">Requêtes réussies</label>
+            <label class="sp-label" for="keep">{{ t('adx.pages.ok') }}</label>
             <div class="sp-value">
-              <input id="keep" v-model.number="hours" type="number" min="1" :max="data.max_hours" step="1" class="input short" required> heures
-              <span class="sp-note">Par défaut {{ data.default_hours }} heures. Au plus {{ data.max_hours }} heures (30 jours).</span>
+              <input id="keep" v-model.number="hours" type="number" min="1" :max="data.max_hours" step="1" class="input short" required> {{ t('adx.pages.hours') }}
+              <span class="sp-note">{{ t('adx.pages.okNote', { def: data.default_hours, max: data.max_hours }) }}</span>
             </div>
           </div>
-          <div class="sp-row"><span class="sp-label">Requêtes en échec</span><span class="sp-value">Autant que leur mesure<span class="sp-note">30 jours : la page d'une panne reste consultable avec elle.</span></span></div>
+          <div class="sp-row"><span class="sp-label">{{ t('adx.pages.failed') }}</span><span class="sp-value">{{ t('adx.pages.failedValue') }}<span class="sp-note">{{ t('adx.pages.failedNote') }}</span></span></div>
         </div>
         <div class="sp-actions">
           <button type="submit" class="btn primary" :disabled="saving || !dirty">{{ saving ? S.saving : S.save }}</button>

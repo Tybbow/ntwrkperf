@@ -1,50 +1,17 @@
 <script setup lang="ts">
 // Page de présentation du site (mode public) : ce que fait l'outil, montré avec ses propres composants.
 // Rendue sur le serveur, avec ses balises SEO : titre, description, Open Graph, adresse canonique et données structurées.
+const { t, locale, localeProperties } = useI18n()
+const localePath = useLocalePath()
 const { site, home } = useSite()
 
 // ---- référencement ----
-const TITLE = 'ntwrkperf : surveillance de site web, uptime et downtime'
-const DESCRIPTION = 'Surveillez la disponibilité de vos sites et API. ntwrkperf découpe chaque requête en DNS, connexion, TLS, TTFB et téléchargement et montre où elle bloque.'
-const ADMIN = [
-  { t: 'Surveillance', d: 'Les identifiants des URL protégées (Basic, Bearer ou en-tête), chiffrés dans la base. Les valeurs par défaut d\'une nouvelle URL. Le serveur DNS principal et deux serveurs de secours.' },
-  { t: 'Notifications', d: 'Les alertes de panne, de lenteur, de certificat et de nom de domaine, l\'envoi des mails, les connecteurs (webhook, Slack, Discord, Teams, Telegram, ntfy) et la liste des abonnés.' },
-  { t: 'Site public', d: 'Le mode Public ou Interne, l\'adresse publique et le référencement.' },
-  { t: 'Données', d: 'La taille de chaque table de la base, la durée de conservation des mesures en trois niveaux et celle des pages gardées.' },
-  { t: 'Système et sécurité', d: 'L\'accès à l\'administration, la présence des clés (jamais leur valeur), la version et l\'état du checker.' },
-]
-const NBSP = ' '
+const TITLE = computed(() => t('pres.seoTitle'))
+const DESCRIPTION = computed(() => t('pres.seoDescription'))
 
-const FAQ = [
-  {
-    q: `Quelle différence entre uptime et downtime${NBSP}?`,
-    a: 'L\'uptime est le temps pendant lequel un site répond : on l\'exprime en pourcentage de disponibilité (99,9 %). Le downtime est le temps pendant lequel il ne répond pas. ntwrkperf calcule la disponibilité de chaque domaine sur 24 h et ouvre un incident à chaque panne, avec sa durée et sa cause.',
-  },
-  {
-    q: `Qu'est-ce que le TTFB${NBSP}?`,
-    a: 'Time To First Byte : le temps écoulé entre l\'envoi de la requête et l\'arrivée du premier octet de la réponse. C\'est le temps que le serveur met à préparer sa réponse. Un TTFB élevé désigne l\'application ou sa base de données plutôt que le réseau.',
-  },
-  {
-    q: `Quand une panne est-elle déclarée${NBSP}?`,
-    a: 'Après un nombre d\'échecs de suite que vous réglez pour chaque URL (3 par défaut). Un échec isolé ne déclenche rien. L\'incident se ferme à la première requête réussie.',
-  },
-  {
-    q: `À quelle fréquence les sites sont-ils vérifiés${NBSP}?`,
-    a: 'Toutes les 5 minutes par défaut, de 1 minute à 1 heure au choix pour chaque URL. Chaque requête est enregistrée : l\'historique complet permet de comprendre un ralentissement après coup.',
-  },
-  {
-    q: `Les redirections faussent-elles les mesures${NBSP}?`,
-    a: 'Non. Quand une URL redirige, les phases de chaque étape s\'additionnent : la somme des phases fait toujours le temps total.',
-  },
-  {
-    q: `Que devient mon adresse mail si je m'abonne aux alertes${NBSP}?`,
-    a: 'Elle ne sert qu\'à envoyer les alertes du domaine choisi. Elle ne reçoit rien tant que vous n\'avez pas cliqué sur le lien de confirmation, et chaque mail contient un lien pour se désabonner.',
-  },
-  {
-    q: `Puis-je l'installer sur mon propre serveur${NBSP}?`,
-    a: 'Oui. ntwrkperf est un logiciel libre (licence AGPL 3.0) qui se lance avec Docker Compose. Il peut servir d\'outil interne dans une entreprise, sans page de présentation. Tout est expliqué dans la documentation.',
-  },
-]
+// Les textes de la page viennent des fichiers de langue : chaque liste est lue à l'affichage, dans la langue de la page.
+const ADMIN = computed(() => ['mon', 'not', 'site', 'data', 'sys'].map(k => ({ t: t(`pres.adm.${k}T`), d: t(`pres.adm.${k}D`) })))
+const FAQ = computed(() => [1, 2, 3, 4, 5, 6, 7].map(n => ({ q: t(`pres.faq.${n}.q`), a: t(`pres.faq.${n}.a`) })))
 
 // Adresse absolue pour les balises canonical et Open Graph : PUBLIC_URL, sauf adresse locale.
 // La configuration est lue ici, au démarrage du composant : les balises <head> sont évaluées plus tard, hors du contexte de Nuxt.
@@ -54,39 +21,41 @@ const origin = computed(() => {
   return /^https?:\/\//.test(u) && !/localhost|127\.0\.0\.1/.test(u) ? u : ''
 })
 const abs = (path: string) => (origin.value ? `${origin.value}${path}` : undefined)
+const selfUrl = () => abs(localePath('/'))
+const colon = computed(() => (locale.value === 'fr' ? '\u00a0: ' : ': ')) // typographie : « Panne : » en français, « Outage: » ailleurs
 
 useSeoMeta({
-  title: TITLE,
-  description: DESCRIPTION,
-  ogTitle: TITLE,
-  ogDescription: DESCRIPTION,
+  title: () => TITLE.value,
+  description: () => DESCRIPTION.value,
+  ogTitle: () => TITLE.value,
+  ogDescription: () => DESCRIPTION.value,
   ogType: 'website',
   ogSiteName: 'ntwrkperf',
-  ogLocale: 'fr_FR',
-  ogUrl: () => abs('/'),
+  ogLocale: () => localeProperties.value.language?.replace('-', '_'),
+  ogUrl: selfUrl,
   ogImage: () => abs('/og.png'),
-  ogImageAlt: 'Une requête HTTP découpée en cinq phases : DNS, connexion, TLS, TTFB et téléchargement',
+  ogImageAlt: () => t('pres.imageAlt'),
   twitterCard: 'summary_large_image',
-  twitterTitle: TITLE,
-  twitterDescription: DESCRIPTION,
+  twitterTitle: () => TITLE.value,
+  twitterDescription: () => DESCRIPTION.value,
   twitterImage: () => abs('/og.png'),
 })
 useHead(() => ({
-  link: origin.value ? [{ rel: 'canonical', href: `${origin.value}/` }] : [],
+  link: origin.value ? [{ rel: 'canonical', href: selfUrl()! }] : [],
   script: [{
     type: 'application/ld+json',
     innerHTML: JSON.stringify({
       '@context': 'https://schema.org',
       '@graph': [
-        { '@type': 'WebSite', name: 'ntwrkperf', inLanguage: 'fr', ...(origin.value ? { url: origin.value } : {}) },
+        { '@type': 'WebSite', name: 'ntwrkperf', inLanguage: locale.value, ...(origin.value ? { url: origin.value } : {}) },
         {
           '@type': 'SoftwareApplication', name: 'ntwrkperf', applicationCategory: 'DeveloperApplication',
-          operatingSystem: 'Web, Docker', description: DESCRIPTION, license: 'https://www.gnu.org/licenses/agpl-3.0.html',
+          operatingSystem: 'Web, Docker', description: DESCRIPTION.value, license: 'https://www.gnu.org/licenses/agpl-3.0.html',
           ...(origin.value ? { url: origin.value } : {}),
         },
         {
           '@type': 'FAQPage',
-          mainEntity: FAQ.map(f => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+          mainEntity: FAQ.value.map(f => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
         },
       ],
     }),
@@ -94,36 +63,22 @@ useHead(() => ({
 }))
 
 // ---- contenu ----
-const PHASE_ROWS = [
-  { n: 1, key: 'dns', name: 'DNS', what: 'Le nom du site est converti en adresse IP.', slow: 'Résolveur lent ou injoignable, enregistrement mal configuré.' },
-  { n: 2, key: 'connect', name: 'Connexion', what: 'Ouverture de la connexion TCP avec le serveur.', slow: 'Distance réseau, pare-feu, serveur saturé.' },
-  { n: 3, key: 'tls', name: 'TLS', what: 'Négociation du chiffrement HTTPS.', slow: 'Certificat ou chaîne mal configurés, ancien protocole. La date d\'expiration du certificat est suivie à part.' },
-  { n: 4, key: 'ttfb', name: 'TTFB', what: 'L\'attente du serveur : il prépare sa réponse, jusqu\'au premier octet.', slow: 'Application lente, base de données, cache absent.' },
-  { n: 5, key: 'download', name: 'Download', what: 'Le téléchargement : réception de la réponse.', slow: 'Page trop lourde, bande passante limitée.' },
-] as const
+const PHASE_ROWS = computed(() => ([
+  { n: 1, key: 'dns', name: 'DNS', what: t('pres.phaseDns'), slow: t('pres.phaseDnsSlow') },
+  { n: 2, key: 'connect', name: t('phase.connect.label'), what: t('pres.phaseConnect'), slow: t('pres.phaseConnectSlow') },
+  { n: 3, key: 'tls', name: 'TLS', what: t('pres.phaseTls'), slow: t('pres.phaseTlsSlow') },
+  { n: 4, key: 'ttfb', name: 'TTFB', what: t('pres.phaseTtfb'), slow: t('pres.phaseTtfbSlow') },
+  { n: 5, key: 'download', name: 'Download', what: t('pres.phaseDownload'), slow: t('pres.phaseDownloadSlow') },
+]))
 
-const DOWNTIME = [
-  { t: 'Disponibilité', d: 'Le pourcentage de temps en ligne sur 24 h, par domaine. Il suit la page d\'accueil du site. La moyenne de ses URL passe en second.' },
-  { t: 'Pannes', d: 'Une panne s\'ouvre après un nombre d\'échecs de suite que vous réglez par URL (3 par défaut) : un échec isolé ne réveille personne. Elle se ferme à la première réussite.' },
-  { t: 'Cause', d: 'Chaque incident garde sa cause : l\'étape où la requête s\'est arrêtée, ou le code reçu (503, 403, 404…).' },
-  { t: 'Lenteurs', d: 'Un seuil par phase repère un site qui répond, mais mal : un TTFB qui passe de 150 ms à 2 s est un incident.' },
-  { t: 'Historique', d: 'Moyenne, minimum, maximum ou chaque requête une à une, de 1 h à 30 jours. Export CSV et API JSON.' },
-  { t: 'Alertes', d: 'Les abonnés d\'un domaine reçoivent un mail à la panne, puis un autre au retour.' },
-]
+const DOWNTIME = computed(() => ['uptime', 'out', 'cause', 'slow', 'hist', 'alerts'].map(k => ({ t: t(`pres.dt.${k}T`), d: t(`pres.dt.${k}D`) })))
 
 // Barres d'historique d'exemple (72 tranches, synthétiques) : une panne en cours (les 8 dernières tranches, soit 64 / 72
 // = 88,9 % de disponibilité) et une série de lenteurs.
 const STRIP_DOWN = Array.from({ length: 72 }, (_, i) => (i >= 64 ? 'down' : i === 31 || i === 32 ? 'degraded' : 'up'))
 const STRIP_SLOW = Array.from({ length: 72 }, (_, i) => (i >= 61 ? 'degraded' : 'up'))
 
-const BENEFITS = [
-  { t: 'Une commande', d: 'Après avoir rempli le fichier .env, « docker compose up -d » démarre la base, le collecteur, l\'API et l\'interface.' },
-  { t: 'Des mesures qui restent chez vous', d: 'Chaque requête est enregistrée dans votre propre base PostgreSQL. Ni compte externe, ni traceur.' },
-  { t: 'Vos noms internes', d: 'Avec le DNS du système, l\'outil surveille aussi les adresses qui n\'existent que dans votre réseau.' },
-  { t: 'Une administration protégée', d: 'Adresse secrète et mot de passe pour ajouter, modifier ou supprimer des URL. Tout le monde peut consulter.' },
-  { t: 'Sans page de présentation', d: 'En mode Interne, l\'accueil est directement la liste des domaines.' },
-  { t: 'Alertes par mail', d: 'Les mails partent par votre propre serveur SMTP.' },
-]
+const BENEFITS = computed(() => ['one', 'data', 'names', 'admin', 'noPres', 'mail'].map(k => ({ t: t(`pres.b.${k}T`), d: t(`pres.b.${k}D`) })))
 </script>
 
 <template>
@@ -132,19 +87,14 @@ const BENEFITS = [
     <section class="opener">
       <div class="wrap open-grid">
         <div class="open-text">
-          <h1>Les performances de votre site se dégradent{{ NBSP }}? Voyez à quelle étape.</h1>
-          <p class="lead">
-            ntwrkperf surveille la disponibilité de vos sites et de vos API. Chaque requête est découpée en cinq phases{{ NBSP }}:
-            DNS, connexion, TLS, TTFB (l'attente du serveur) et Download (le téléchargement). Quand les performances se dégradent
-            ou que le site tombe, vous savez où chercher.
-          </p>
+          <h1>{{ fr(t('pres.h1')) }}</h1>
+          <p class="lead">{{ fr(t('pres.lead')) }}</p>
           <div class="cta">
-            <NuxtLink :to="home" class="btn primary big">Voir le tableau de bord</NuxtLink>
-            <a href="#interne" class="btn big">Entreprise / PME{{ NBSP }}: outil en interne</a>
+            <NuxtLinkLocale :to="home" class="btn primary big">{{ t('pres.viewDashboard') }}</NuxtLinkLocale>
+            <a href="#interne" class="btn big">{{ fr(t('pres.internalCta')) }}</a>
           </div>
           <p v-if="site && site.monitors > 0" class="live">
-            Cette instance surveille {{ plural(site.monitors, 'URL', 'URL') }} sur {{ plural(site.domains, 'domaine', 'domaines') }}
-            et a enregistré {{ fmtInt(site.checks) }} requêtes.
+            {{ t('pres.live', { urls: t('dom.nUrls', { n: site.monitors }, site.monitors), domains: t('dom.nDomains', { n: site.domains }, site.domains), checks: fmtInt(site.checks) }) }}
           </p>
         </div>
         <LandingTrace class="demo" />
@@ -155,21 +105,15 @@ const BENEFITS = [
     <section id="mesure" class="sec">
       <div class="wrap split">
         <div class="intro">
-          <h2>Cinq phases : chacune désigne un suspect</h2>
-          <p>
-            Le temps total d'une requête ne dit pas où il se perd. ntwrkperf le découpe en cinq phases mesurées l'une
-            après l'autre. Leur somme fait toujours le temps total, redirections comprises.
-          </p>
-          <p>
-            Quand une requête n'aboutit pas, l'étape où elle s'est arrêtée est marquée « bloqué ici » : essayez l'état
-            Bloquée dans l'exemple plus haut.
-          </p>
+          <h2>{{ t('pres.phasesTitle') }}</h2>
+          <p>{{ t('pres.phasesP1') }}</p>
+          <p>{{ t('pres.phasesP2') }}</p>
         </div>
         <ol class="phases">
           <li v-for="p in PHASE_ROWS" :key="p.key">
             <span class="name"><span class="n num">{{ p.n }}</span><span class="sw" :style="{ background: `var(--phase-${p.key})` }" aria-hidden="true" />{{ p.name }}</span>
             <span class="what">{{ fr(p.what) }}</span>
-            <span class="slow"><span class="lbl">Quand c'est long{{ NBSP }}: </span>{{ fr(p.slow) }}</span>
+            <span class="slow"><span class="lbl">{{ fr(t('pres.whenLong')) }} </span>{{ fr(p.slow) }}</span>
           </li>
         </ol>
       </div>
@@ -180,38 +124,35 @@ const BENEFITS = [
       <div class="wrap">
         <div class="split">
           <div class="intro">
-            <h2>Uptime et downtime : sachez quand ça tombe, et pourquoi</h2>
-            <p>
-              Chaque domaine a sa disponibilité sur 24 h et son historique. Quand une URL tombe ou ralentit, un incident
-              s'ouvre : on y lit sa durée, l'étape en cause et le code reçu.
-            </p>
+            <h2>{{ t('pres.outTitle') }}</h2>
+            <p>{{ t('pres.outIntro') }}</p>
           </div>
           <div class="cards">
             <figure class="incident">
               <div class="inc-head">
-                <p class="dom">exemple.fr</p>
+                <p class="dom">{{ t('pres.exampleDomain') }}</p>
                 <StatusDot status="down" label />
               </div>
-              <div class="strip" role="img" aria-label="Historique d'exemple sur 24 h : une lenteur, puis une panne de 8 tranches">
+              <div class="strip" role="img" :aria-label="t('pres.stripDown')">
                 <span v-for="(s, i) in STRIP_DOWN" :key="i" :class="s" />
               </div>
-              <div class="inc-foot"><span>il y a 24 h</span><span>maintenant</span></div>
-              <p class="cause"><strong class="down-t">Panne</strong> : timeout, bloqué à l'étape DNS</p>
-              <p class="meta muted">3 échecs de suite · disponibilité sur 24 h : 88,9 %</p>
-              <figcaption class="tag">Exemple de panne</figcaption>
+              <div class="inc-foot"><span>{{ t('pres.ago24') }}</span><span>{{ t('pres.nowShort') }}</span></div>
+              <p class="cause"><strong class="down-t">{{ t('pres.outageWord') }}</strong>{{ colon }}{{ t('pres.causeDown') }}</p>
+              <p class="meta muted">{{ t('pres.metaDown') }}</p>
+              <figcaption class="tag">{{ t('pres.tagDown') }}</figcaption>
             </figure>
             <figure class="incident">
               <div class="inc-head">
-                <p class="dom">api.exemple.fr</p>
+                <p class="dom">{{ t('pres.exampleApi') }}</p>
                 <StatusDot status="degraded" label />
               </div>
-              <div class="strip" role="img" aria-label="Historique d'exemple sur 24 h : les dernières tranches sont lentes">
+              <div class="strip" role="img" :aria-label="t('pres.stripSlow')">
                 <span v-for="(s, i) in STRIP_SLOW" :key="i" :class="s" />
               </div>
-              <div class="inc-foot"><span>il y a 24 h</span><span>maintenant</span></div>
-              <p class="cause"><strong class="slow-t">Lenteur</strong> : TTFB 1,84 s, au-delà du seuil de 500 ms</p>
-              <p class="meta muted">DNS, connexion et TLS restent normaux</p>
-              <figcaption class="tag">Exemple de lenteur</figcaption>
+              <div class="inc-foot"><span>{{ t('pres.ago24') }}</span><span>{{ t('pres.nowShort') }}</span></div>
+              <p class="cause"><strong class="slow-t">{{ t('pres.slownessWord') }}</strong>{{ colon }}{{ t('pres.causeSlow') }}</p>
+              <p class="meta muted">{{ t('pres.metaSlow') }}</p>
+              <figcaption class="tag">{{ t('pres.tagSlow') }}</figcaption>
             </figure>
           </div>
         </div>
@@ -227,11 +168,8 @@ const BENEFITS = [
     <!-- ---------------------------------------------------------------- -->
     <section id="vues" class="sec">
       <div class="wrap">
-        <h2 class="solo">Une vue pour chaque façon de surveiller</h2>
-        <p class="solo-p">
-          Liste, ruche ou mur d'icônes (et une grille de cartes dans l'application) : choisissez l'affichage qui vous convient,
-          la période (1 h à 30 jours) et le domaine que vous cherchez. Ce sont de vraies captures de l'application.
-        </p>
+        <h2 class="solo">{{ t('pres.viewsTitle') }}</h2>
+        <p class="solo-p">{{ t('pres.viewsIntro') }}</p>
         <LandingViews />
       </div>
     </section>
@@ -240,44 +178,24 @@ const BENEFITS = [
     <section id="alertes" class="sec">
       <div class="wrap split flip">
         <div class="intro">
-          <h2>Prévenu quand ça tombe, et quand ça revient</h2>
-          <p>
-            Abonnez une adresse à un domaine : un mail part quand une de ses URL tombe en panne, un autre quand elle est
-            rétablie. Les URL d'un même domaine tombées ensemble font un seul mail. Si une grande partie des sites tombe
-            d'un coup, le mail le dit : le problème vient probablement de la connexion de la surveillance.
-          </p>
+          <h2>{{ t('pres.alertsTitle') }}</h2>
+          <p>{{ t('pres.alertsP') }}</p>
           <ul class="plain">
-            <li>L'adresse doit être confirmée par un clic avant de recevoir quoi que ce soit.</li>
-            <li>Chaque mail contient le lien pour se désabonner.</li>
-            <li>Seules les pannes envoient un mail, pas les lenteurs.</li>
+            <li>{{ t('pres.alertsL1') }}</li>
+            <li>{{ t('pres.alertsL2') }}</li>
+            <li>{{ t('pres.alertsL3') }}</li>
           </ul>
         </div>
         <div class="mails">
           <figure>
-            <figcaption>Quand ça tombe (extrait)</figcaption>
-            <pre><code>Objet : Panne : exemple.fr
-
-Panne : exemple.fr
-
-  Page d'accueil
-  https://exemple.fr/
-  En panne depuis 14:32 (3 échecs de suite)
-  Cause : timeout, bloqué à l'étape DNS
-  Mesures : DNS 10,0 s
-  Détail : https://ntwrkperf.exemple/monitors/12</code></pre>
+            <figcaption>{{ t('pres.mailDownCap') }}</figcaption>
+            <pre><code>{{ t('pres.mailDown') }}</code></pre>
           </figure>
           <figure>
-            <figcaption>Quand ça revient (extrait)</figcaption>
-            <pre><code>Objet : Rétabli : exemple.fr
-
-Rétabli : exemple.fr
-
-  Page d'accueil
-  https://exemple.fr/
-  De nouveau en ligne à 14:51, après 19 min
-  de panne (depuis 14:32)</code></pre>
+            <figcaption>{{ t('pres.mailUpCap') }}</figcaption>
+            <pre><code>{{ t('pres.mailUp') }}</code></pre>
           </figure>
-          <p class="tag">Extraits de mails d'exemple</p>
+          <p class="tag">{{ t('pres.mailTag') }}</p>
         </div>
       </div>
     </section>
@@ -285,14 +203,11 @@ Rétabli : exemple.fr
     <!-- ---------------------------------------------------------------- -->
     <section id="admin" class="sec">
       <div class="wrap">
-        <h2 class="solo">Une administration pour tout régler au même endroit</h2>
-        <p class="solo-p">
-          Les réglages se font depuis une adresse secrète, protégée par un mot de passe, sans toucher aux fichiers ni redémarrer.
-          Les paramètres sont rangés par thème, avec une aide à côté de chaque réglage.
-        </p>
+        <h2 class="solo">{{ t('pres.adminTitle') }}</h2>
+        <p class="solo-p">{{ t('pres.adminIntro') }}</p>
         <figure class="admin-shot">
           <img src="/captures/parametres.png" width="1440" height="992" loading="lazy" decoding="async"
-               :alt="fr('Les paramètres de l\'administration : cinq blocs, Surveillance, Notifications, Site public, Données, Système et sécurité, avec leurs pages')">
+               :alt="fr(t('pres.adminShotAlt'))">
         </figure>
         <dl class="ruled">
           <div v-for="a in ADMIN" :key="a.t">
@@ -306,24 +221,21 @@ Rétabli : exemple.fr
     <!-- ---------------------------------------------------------------- -->
     <section id="interne" class="sec">
       <div class="wrap">
-        <h2 class="solo">Pour les entreprises et les PME : un outil à héberger chez vous</h2>
-        <p class="solo-p">
-          ntwrkperf est aussi un outil interne. Vous l'installez sur votre serveur, vos équipes surveillent leurs sites et
-          leurs API, et les mesures restent dans votre base.
-        </p>
+        <h2 class="solo">{{ t('pres.inTitle') }}</h2>
+        <p class="solo-p">{{ t('pres.inIntro') }}</p>
         <dl class="ruled first">
           <div v-for="b in BENEFITS" :key="b.t">
             <dt>{{ b.t }}</dt>
             <dd>{{ fr(b.d) }}</dd>
           </div>
         </dl>
-        <pre class="install" aria-label="Commandes d'installation"><code>git clone https://github.com/Tybbow/ntwrkperf.git
+        <pre class="install" :aria-label="t('pres.installLabel')"><code>git clone https://github.com/Tybbow/ntwrkperf.git
 cd ntwrkperf
-cp .env.example .env     <span class="c"># renseignez API_KEY, ADMIN_PATH et ADMIN_PASSWORD</span>
+cp .env.example .env     <span class="c">{{ t('pres.installComment') }}</span>
 docker compose up -d --build</code></pre>
         <div class="cta">
-          <NuxtLink to="/documentation" class="btn primary big">Lire la documentation</NuxtLink>
-          <a href="https://github.com/Tybbow/ntwrkperf" target="_blank" rel="noopener" class="btn big">Code source sur GitHub</a>
+          <NuxtLinkLocale to="/documentation" class="btn primary big">{{ t('pres.readDocs') }}</NuxtLinkLocale>
+          <a href="https://github.com/Tybbow/ntwrkperf" target="_blank" rel="noopener" class="btn big">{{ t('pres.sourceGithub') }}</a>
         </div>
       </div>
     </section>
@@ -331,7 +243,7 @@ docker compose up -d --build</code></pre>
     <!-- ---------------------------------------------------------------- -->
     <section id="faq" class="sec">
       <div class="wrap narrow">
-        <h2 class="solo">Questions fréquentes</h2>
+        <h2 class="solo">{{ t('pres.faqTitle') }}</h2>
         <div class="faq">
           <details v-for="f in FAQ" :key="f.q">
             <summary>{{ fr(f.q) }}</summary>
@@ -344,11 +256,11 @@ docker compose up -d --build</code></pre>
     <!-- ---------------------------------------------------------------- -->
     <section class="close">
       <div class="wrap">
-        <h2>Voyez-le travailler sur de vraies URL.</h2>
-        <p>Le tableau de bord est ouvert : ce que vous y voyez est mesuré en ce moment.</p>
+        <h2>{{ t('pres.closeTitle') }}</h2>
+        <p>{{ t('pres.closeText') }}</p>
         <div class="cta">
-          <NuxtLink :to="home" class="btn primary big">Voir le tableau de bord</NuxtLink>
-          <NuxtLink to="/documentation" class="btn big">Lire la documentation</NuxtLink>
+          <NuxtLinkLocale :to="home" class="btn primary big">{{ t('pres.viewDashboard') }}</NuxtLinkLocale>
+          <NuxtLinkLocale to="/documentation" class="btn big">{{ t('pres.readDocs') }}</NuxtLinkLocale>
         </div>
       </div>
     </section>

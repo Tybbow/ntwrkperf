@@ -2,12 +2,12 @@ package main
 
 import (
 	"context"
-	"fmt"
 	"log/slog"
 	"time"
 
 	"monitoring/internal/channel"
 	"monitoring/internal/db"
+	"monitoring/internal/i18n"
 	"monitoring/internal/mail"
 )
 
@@ -75,7 +75,7 @@ func watchOnce(ctx context.Context, store *db.Store, env mail.Config, started, n
 		if err := store.SetWatch(ctx, w); err != nil {
 			return err
 		}
-		title, text, status := checkerMessage(true, hb.At, now, locationOf(ctx, store, env))
+		title, text, status := checkerMessage(true, hb.At, now, locationOf(ctx, store, env), langOf(ctx, store, env))
 		sendSystem(ctx, store, env, out, title, text, status, now)
 	case !stale && !w.DownSince.IsZero() && now.Sub(hb.At) <= staleAfter:
 		slog.Info("le checker a repris", "arrêté depuis", w.DownSince.Format(time.RFC3339))
@@ -84,7 +84,7 @@ func watchOnce(ctx context.Context, store *db.Store, env mail.Config, started, n
 		if err := store.SetWatch(ctx, w); err != nil {
 			return err
 		}
-		title, text, status := checkerMessage(false, since, now, locationOf(ctx, store, env))
+		title, text, status := checkerMessage(false, since, now, locationOf(ctx, store, env), langOf(ctx, store, env))
 		sendSystem(ctx, store, env, out, title, text, status, now)
 	}
 	if now.Sub(hb.At) > staleAfter {
@@ -102,16 +102,16 @@ func watchNetwork(ctx context.Context, store *db.Store, env mail.Config, out out
 	if err != nil {
 		return err
 	}
-	loc := locationOf(ctx, store, env)
+	loc, lang := locationOf(ctx, store, env), langOf(ctx, store, env)
 	switch {
 	case hb.NetworkDownSince != nil && now.Sub(*hb.NetworkDownSince) >= netAlertAfter && !w.NetNotified:
-		title, text, status := networkMessage(true, *hb.NetworkDownSince, now, loc)
+		title, text, status := networkMessage(true, *hb.NetworkDownSince, now, loc, lang)
 		slog.Warn("le réseau du checker est interrompu", "depuis", hb.NetworkDownSince.Format(time.RFC3339))
 		w.NetDownSince = *hb.NetworkDownSince
 		w.NetNotified = sendSystem(ctx, store, env, out, title, text, status, now)
 		return store.SetWatch(ctx, w)
 	case hb.NetworkDownSince == nil && w.NetNotified:
-		title, text, status := networkMessage(false, w.NetDownSince, now, loc)
+		title, text, status := networkMessage(false, w.NetDownSince, now, loc, lang)
 		slog.Info("le réseau du checker est rétabli", "interrompu depuis", w.NetDownSince.Format(time.RFC3339))
 		sendSystem(ctx, store, env, out, title, text, status, now)
 		w.NetDownSince, w.NetNotified = time.Time{}, false
@@ -130,6 +130,12 @@ func locationOf(ctx context.Context, store *db.Store, env mail.Config) *time.Loc
 		return time.UTC
 	}
 	return cfg.Location
+}
+
+// langOf : la langue des messages du système, celle du site.
+func langOf(ctx context.Context, store *db.Store, env mail.Config) string {
+	cfg, _, _ := store.MailConfig(ctx, env)
+	return i18n.Pick(cfg.Lang, "")
 }
 
 // sendSystem envoie un message du système aux adresses réglées et aux connecteurs qui suivent tous les domaines.
@@ -182,37 +188,34 @@ func sendSystem(ctx context.Context, store *db.Store, env mail.Config, out outbo
 	return attempted == 0 || delivered > 0
 }
 
+// stamp : la date et l'heure d'un message, dans l'ordre de la langue.
+func stamp(lang string, t time.Time, loc *time.Location) string {
+	t = t.In(loc)
+	switch i18n.Normalize(lang) {
+	case "en":
+		return t.Format("2006-01-02 15:04")
+	case "de":
+		return t.Format("02.01.2006 15:04")
+	}
+	return t.Format("02/01/2006 15:04")
+}
+
 // checkerMessage : le texte du mail et des connecteurs. Le statut est « checker_down » ou « resolved ».
-func checkerMessage(down bool, since, now time.Time, loc *time.Location) (title, text, status string) {
-	at := since.In(loc).Format("02/01/2006 15:04")
+func checkerMessage(down bool, since, now time.Time, loc *time.Location, lang string) (title, text, status string) {
+	at := stamp(lang, since, loc)
 	mins := int(now.Sub(since).Round(time.Minute) / time.Minute)
 	if down {
-		return "Le checker ne répond plus",
-			fmt.Sprintf("Le checker, qui effectue les mesures, n'a plus donné signe de vie depuis %s (il y a %d min).\n"+
-				"Tant qu'il est arrêté, aucune mesure n'est faite : aucune alerte de panne ne peut partir.\n\n"+
-				"Vérifiez le service : docker compose logs checker\nPour le relancer : docker compose up -d checker\n", at, mins),
-			"checker_down"
+		return i18n.T(lang, "sys.stopped.title"), i18n.T(lang, "sys.stopped.body", at, mins), "checker_down"
 	}
-	return "Le checker a repris",
-		fmt.Sprintf("Le checker est de nouveau en marche. Il ne répondait plus depuis %s (%d min) : aucune mesure n'a été "+
-			"enregistrée pendant ce temps, et les pannes éventuelles de cette période n'ont pas été vues.\n", at, mins),
-		"resolved"
+	return i18n.T(lang, "sys.resumed.title"), i18n.T(lang, "sys.resumed.body", at, mins), "resolved"
 }
 
 // networkMessage : l'interruption du réseau du checker, puis son retour. Le statut est « network_down » ou « resolved ».
-func networkMessage(down bool, since, now time.Time, loc *time.Location) (title, text, status string) {
-	at := since.In(loc).Format("02/01/2006 15:04")
+func networkMessage(down bool, since, now time.Time, loc *time.Location, lang string) (title, text, status string) {
+	at := stamp(lang, since, loc)
 	mins := int(now.Sub(since).Round(time.Minute) / time.Minute)
 	if down {
-		return "Le réseau du checker est interrompu",
-			fmt.Sprintf("Depuis %s, le checker n'atteint plus Internet. Ce n'est pas un problème de vos sites : les mesures en échec "+
-				"sont ignorées, sans incident ni alerte, jusqu'au retour du réseau.\n\n"+
-				"Vérifiez la connexion de la machine qui héberge le checker (réseau, pare-feu, DNS).\n", at),
-			"network_down"
+		return i18n.T(lang, "sys.net.title"), i18n.T(lang, "sys.net.body", at), "network_down"
 	}
-	return "Le réseau du checker est rétabli",
-		fmt.Sprintf("Le checker atteint de nouveau Internet. Son réseau était interrompu depuis %s (%d min) : les mesures en échec "+
-			"pendant ce temps ont été ignorées, donc les graphiques ont un trou, et une vraie panne survenue pendant ce temps n'a "+
-			"pas été vue.\n", at, mins),
-		"resolved"
+	return i18n.T(lang, "sys.netBack.title"), i18n.T(lang, "sys.netBack.body", at, mins), "resolved"
 }

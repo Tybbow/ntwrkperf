@@ -4,6 +4,7 @@
 import type { Monitor } from '~/utils/types'
 
 const props = defineProps<{ domainId: string; kind: 'down' | 'degraded'; count: number }>()
+const { t } = useI18n()
 const { now } = useLiveState()
 const MAX = 4
 
@@ -35,7 +36,7 @@ async function show() {
 }
 const hide = () => { open.value = false }
 
-const title = computed(() => props.kind === 'down' ? 'URL en panne' : 'URL lentes')
+const title = computed(() => t(props.kind === 'down' ? 'iss.titleDown' : 'iss.titleSlow'))
 
 /** Phases au-delà du seuil sur le dernier check : « TTFB 1,28 s (seuil 500 ms) ». */
 function slowPhases(m: Monitor) {
@@ -45,7 +46,7 @@ function slowPhases(m: Monitor) {
     const p = PHASES.find(x => x.key === k)
     return p
       ? { label: p.label, value: p.check(c), limit: p.limit(m) }
-      : { label: 'Temps total', value: c.total_ms, limit: m.max_total_ms }
+      : { label: t('iss.totalTime'), value: c.total_ms, limit: m.max_total_ms }
   })
 }
 </script>
@@ -58,28 +59,28 @@ function slowPhases(m: Monitor) {
       <Teleport to="body">
         <div v-if="open" class="pop" role="tooltip" :class="{ above: pos.above }" :style="{ left: `${pos.left}px`, top: `${pos.top}px` }">
           <p class="pop-title">{{ title }}</p>
-          <p v-if="failed" class="muted">Chargement impossible.</p>
-          <p v-else-if="!items" class="muted">Chargement…</p>
-          <p v-else-if="!items.length" class="muted">Plus aucune URL dans cet état.</p>
+          <p v-if="failed" class="muted">{{ t('iss.loadFail') }}</p>
+          <p v-else-if="!items" class="muted">{{ t('iss.loading') }}</p>
+          <p v-else-if="!items.length" class="muted">{{ t('iss.none') }}</p>
           <ul v-else>
             <li v-for="m in items.slice(0, MAX)" :key="m.id">
               <strong>{{ m.name }}</strong>
               <span class="url">{{ readableUrl(m.url) }}</span>
               <template v-if="kind === 'down'">
                 <span class="t-down">{{ failureCause(m.last_check) }}</span>
-                <span class="muted">En panne depuis {{ fmtDuration(m.status_since ?? m.last_check?.checked_at, now) }}. Dispo. 24 h : {{ fmtPct(m.uptime_24h) }}</span>
+                <span class="muted">{{ t('iss.downSince', { duration: fmtDuration(m.status_since ?? m.last_check?.checked_at, now), pct: fmtPct(m.uptime_24h) }) }}</span>
                 <span v-if="outageStage(m)" class="muted">{{ outageStage(m) }}</span>
               </template>
               <template v-else>
                 <span v-for="s in slowPhases(m)" :key="s.label" class="t-degraded">
-                  {{ s.label }} {{ fmtMs(s.value) }} <span class="muted">(seuil {{ fmtMs(s.limit) }})</span>
+                  {{ s.label }} {{ fmtMs(s.value) }} <span class="muted">{{ t('iss.threshold', { limit: fmtMs(s.limit) }) }}</span>
                 </span>
-                <span class="muted">Total {{ fmtMs(m.last_check?.total_ms) }}. p95 24 h : {{ fmtMs(m.p95_total_24h) }}</span>
+                <span class="muted">{{ t('iss.total', { total: fmtMs(m.last_check?.total_ms), p95: fmtMs(m.p95_total_24h) }) }}</span>
               </template>
-              <span class="muted">Dernière requête {{ fmtAgo(m.last_check?.checked_at, now) }}</span>
+              <span class="muted">{{ t('iss.lastRequest', { ago: fmtAgo(m.last_check?.checked_at, now) }) }}</span>
             </li>
           </ul>
-          <p v-if="items && items.length > MAX" class="muted more">+ {{ items.length - MAX }} autres : ouvrez le domaine pour tout voir.</p>
+          <p v-if="items && items.length > MAX" class="muted more">{{ t('iss.more', { n: items.length - MAX }) }}</p>
         </div>
       </Teleport>
     </ClientOnly>

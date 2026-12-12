@@ -5,17 +5,16 @@
 import type { Overview } from '~/utils/types'
 
 defineProps<{ link?: string }>() // page qui détaille l'état du checker (administration)
+const { t } = useI18n()
 const { data: o } = useApi<Overview>('/api/overview')
 const state = computed(() => o.value?.checker || '')
-const text = computed(() => (state.value === 'stopped'
-  ? 'Les mesures sont interrompues : le service qui les fait ne répond plus. Les chiffres affichés ne sont plus à jour.'
-  : 'Le réseau du service de mesure est interrompu : les mesures en échec sont ignorées en attendant son retour.'))
+const text = computed(() => t(state.value === 'stopped' ? 'banner.stopped' : 'banner.network'))
 </script>
 
 <template>
   <p v-if="state" class="banner" :class="state" role="status">
     <span class="dot" aria-hidden="true" />
-    <span>{{ text }} <NuxtLink v-if="link" :to="link">Voir l'état</NuxtLink></span>
+    <span>{{ text }} <NuxtLinkLocale v-if="link" :to="link">{{ t('banner.seeStatus') }}</NuxtLinkLocale></span>
   </p>
 </template>
 

@@ -2,6 +2,7 @@
 // Barre de gauche : état global toujours visible, dernière mise à jour en bas.
 import type { Overview } from '~/utils/types'
 
+const { t } = useI18n()
 const { lastUpdate } = useLiveState()
 const { data: o, refresh } = useApi<Overview>('/api/overview')
 watch(lastUpdate, () => { refresh() }) // relue à chaque actualisation de la page affichée
@@ -12,33 +13,33 @@ const toList = computed(() => ({ path: home.value, query: { vue: 'liste', ...(ro
 </script>
 
 <template>
-  <aside class="side" aria-label="État global">
+  <aside class="side" :aria-label="t('health.title')">
     <section v-if="o" class="health">
-      <p class="health-title">État global</p>
+      <p class="health-title">{{ t('health.title') }}</p>
       <ul>
         <li class="down" :class="{ lit: o.counts.down > 0 }">
-          <NuxtLink v-if="o.counts.down" :to="toList" class="jump"><span class="n num">{{ o.counts.down }}</span> en panne</NuxtLink>
-          <template v-else><span class="n num">0</span> en panne</template>
+          <NuxtLinkLocale v-if="o.counts.down" :to="toList" class="jump"><span class="n num">{{ o.counts.down }}</span> {{ t('statusWord.down', o.counts.down) }}</NuxtLinkLocale>
+          <template v-else><span class="n num">0</span> {{ t('statusWord.down', 0) }}</template>
         </li>
         <li class="degraded" :class="{ lit: o.counts.degraded > 0 }">
-          <NuxtLink v-if="o.counts.degraded" :to="toList" class="jump"><span class="n num">{{ o.counts.degraded }}</span> {{ o.counts.degraded > 1 ? 'lentes' : 'lente' }}</NuxtLink>
-          <template v-else><span class="n num">0</span> lente</template>
+          <NuxtLinkLocale v-if="o.counts.degraded" :to="toList" class="jump"><span class="n num">{{ o.counts.degraded }}</span> {{ t('statusWord.slow', o.counts.degraded) }}</NuxtLinkLocale>
+          <template v-else><span class="n num">0</span> {{ t('statusWord.slow', 0) }}</template>
         </li>
-        <li class="up"><span class="n num">{{ o.counts.up }}</span> en ligne</li>
-        <li v-if="o.counts.nodata" class="nodata"><span class="n num">{{ o.counts.nodata }}</span> sans données</li>
-        <li v-if="o.counts.paused" class="paused"><span class="n num">{{ o.counts.paused }}</span> en pause</li>
+        <li class="up"><span class="n num">{{ o.counts.up }}</span> {{ t('statusWord.up') }}</li>
+        <li v-if="o.counts.nodata" class="nodata"><span class="n num">{{ o.counts.nodata }}</span> {{ t('statusWord.nodata') }}</li>
+        <li v-if="o.counts.paused" class="paused"><span class="n num">{{ o.counts.paused }}</span> {{ t('statusWord.paused') }}</li>
       </ul>
       <div class="block">
-        <p class="health-title">Disponibilité</p>
+        <p class="health-title">{{ t('health.availability') }}</p>
         <p class="uptime">24 h <strong class="num">{{ fmtPct(o.uptime_24h) }}</strong></p>
         <StatusRing :counts="o.counts" class="ring" />
       </div>
       <div class="block">
-        <p class="health-title">Incidents</p>
-        <NuxtLink v-if="o.open_incidents" to="/incidents" class="incidents">
-          {{ o.open_incidents }} {{ o.open_incidents > 1 ? 'incidents en cours' : 'incident en cours' }}
-        </NuxtLink>
-        <p v-else class="none">Aucun incident en cours</p>
+        <p class="health-title">{{ t('health.incidents') }}</p>
+        <NuxtLinkLocale v-if="o.open_incidents" to="/incidents" class="incidents">
+          {{ t('health.open', { n: o.open_incidents }, o.open_incidents) }}
+        </NuxtLinkLocale>
+        <p v-else class="none">{{ t('health.none') }}</p>
       </div>
     </section>
     <LiveStatus class="live" />

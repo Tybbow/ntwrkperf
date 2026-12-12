@@ -10,6 +10,7 @@ const props = withDefaults(defineProps<{ lines: Line[]; bars?: Bars; height?: nu
   height: 260, format: (v: number) => fmtMs(v), bars: undefined,
 })
 const total = (a: Array<[string, number]>) => a.reduce((n, [, v]) => n + v, 0)
+const { t } = useI18n()
 const errorCount = computed(() => (props.bars ? total(props.bars.errors) : 0))
 const slowCount = computed(() => (props.bars ? total(props.bars.slow) : 0))
 const c = useChartColors()
@@ -43,8 +44,8 @@ const option = computed(() => {
       { type: 'value', show: false, minInterval: 1, splitLine: { show: false }, max: (v: { max: number }) => Math.max(4, v.max * 4) },
     ],
     series: [...(props.bars && errorCount.value + slowCount.value > 0 ? [
-      { name: 'En échec', data: props.bars.errors, color: col['--down'] },
-      { name: 'Lentes', data: props.bars.slow, color: col['--degraded'] },
+      { name: tr('chart.failed'), data: props.bars.errors, color: col['--down'] },
+      { name: tr('chart.slow'), data: props.bars.slow, color: col['--degraded'] },
     ].map(b => ({
       name: b.name, type: 'bar', stack: 'problemes', yAxisIndex: 1, z: 1, barMaxWidth: 14, data: b.data,
       itemStyle: { color: b.color, opacity: 0.85 }, emphasis: { disabled: true },
@@ -68,11 +69,11 @@ const option = computed(() => {
     </ul>
     <p v-if="bars" class="bars-key muted">
       <template v-if="errorCount + slowCount">
-        Barres, par tranche de temps :
-        <span class="k"><span class="bar-sw" style="background: var(--down)" aria-hidden="true" />{{ errorCount }} en échec</span>
-        <span class="k"><span class="bar-sw" style="background: var(--degraded)" aria-hidden="true" />{{ slowCount }} lente{{ slowCount > 1 ? 's' : '' }}</span>
+        {{ t('chart.barsKey') }}
+        <span class="k"><span class="bar-sw" style="background: var(--down)" aria-hidden="true" />{{ t('chart.nFailed', { n: errorCount }, errorCount) }}</span>
+        <span class="k"><span class="bar-sw" style="background: var(--degraded)" aria-hidden="true" />{{ t('chart.nSlow', { n: slowCount }, slowCount) }}</span>
       </template>
-      <template v-else>Aucune requête en échec ni lente sur la période.</template>
+      <template v-else>{{ t('chart.noProblems') }}</template>
     </p>
     <div :style="{ height: `${height}px` }">
       <ClientOnly>

@@ -41,16 +41,34 @@ func (s *Server) domainIcon(w http.ResponseWriter, r *http.Request) {
 
 // POST /api/favicon {"url": "https://exemple.fr/"} : cherche le favicon du site, sans rien enregistrer (champ « Icône »
 // des formulaires). Réponse : icon_url (adresse trouvée) et preview (image en data:) ; deux champs vides si rien n'est trouvé.
+// Avec {"icon_url": "https://…/favicon.png"} : vérifie cette image-là (celle qu'on a saisie) au lieu de chercher sur le site.
 func (s *Server) findFavicon(w http.ResponseWriter, r *http.Request) {
 	var in struct {
-		URL string `json:"url"`
+		URL     string `json:"url"`
+		IconURL string `json:"icon_url"`
 	}
 	if !decodeBody(w, r, &in) {
 		return
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 25*time.Second)
 	defer cancel()
-	// reason : pourquoi il n'y a pas d'icône quand la page du site n'a pas répondu 200 (403 anti-robot, 404, 5xx) ou n'a pas
+	if raw := strings.TrimSpace(in.IconURL); raw != "" {
+		out := map[string]string{"icon_url": "", "preview": "", "reason": ""}
+		ic, err := favicon.Fetch(ctx, raw)
+		var se favicon.StatusError
+		switch {
+		case err == nil:
+			out["icon_url"] = ic.URL
+			out["preview"] = "data:" + ic.ContentType + ";base64," + base64.StdEncoding.EncodeToString(ic.Data)
+		case errors.As(err, &se):
+			out["reason"] = "Cette adresse a répondu " + statusText(se.Code) + ", pas une image."
+		default:
+			out["reason"] = "Cette adresse ne renvoie pas une image utilisable (PNG, ICO, SVG, GIF, JPEG ou WebP, 512 Ko au plus)."
+		}
+		writeJSON(w, http.StatusOK, out)
+		return
+	}
+	// reason : le message complet à afficher, pourquoi il n'y a pas d'icône quand la page du site n'a pas répondu 200 (403 anti-robot, 404, 5xx) ou n'a pas
 	// répondu du tout. Vide quand une icône est trouvée, ou quand la page est lue et n'en a simplement pas.
 	out := map[string]string{"icon_url": "", "preview": "", "reason": ""}
 	ic, err := favicon.Find(ctx, in.URL)
@@ -59,10 +77,12 @@ func (s *Server) findFavicon(w http.ResponseWriter, r *http.Request) {
 	case err == nil:
 		out["icon_url"] = ic.URL
 		out["preview"] = "data:" + ic.ContentType + ";base64," + base64.StdEncoding.EncodeToString(ic.Data)
+	case errors.As(err, &nf) && nf.Challenge != "":
+		out["reason"] = "Le site répond par une page anti-robot (" + nf.Challenge + ") au lieu de sa vraie page : son icône ne peut pas être cherchée. Saisissez l'adresse de l'image, puis « Vérifier l'icône »."
 	case errors.As(err, &nf) && nf.Unreachable:
-		out["reason"] = "Le site ne répond pas (délai dépassé, nom introuvable ou connexion refusée)."
+		out["reason"] = "Le site ne répond pas (délai dépassé, nom introuvable ou connexion refusée). Aucune icône trouvée."
 	case errors.As(err, &nf) && nf.Status != 0:
-		out["reason"] = "Le site a répondu " + statusText(nf.Status) + "."
+		out["reason"] = "Le site a répondu " + statusText(nf.Status) + ". Aucune icône trouvée."
 	}
 	writeJSON(w, http.StatusOK, out)
 }

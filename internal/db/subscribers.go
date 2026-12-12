@@ -74,6 +74,19 @@ func (s *Store) subscribe(ctx context.Context, email, token string, add func(*sq
 	return out, tx.Commit()
 }
 
+// SetSubscriberLanguage change la langue des mails d'un abonné ("" : celle du site), à partir du jeton de ses liens.
+func (s *Store) SetSubscriberLanguage(ctx context.Context, token, lang string) error {
+	res, err := s.DB.ExecContext(ctx, `UPDATE subscribers SET language = $2 WHERE token = $1`, token, lang)
+	return rowsOrNotFound(res, err)
+}
+
+// DefaultSubscriberLanguage donne une langue à un abonné qui n'en a pas encore (la page où il s'abonne) : celle qu'il a
+// déjà choisie n'est jamais écrasée.
+func (s *Store) DefaultSubscriberLanguage(ctx context.Context, id model.ID, lang string) error {
+	_, err := s.DB.ExecContext(ctx, `UPDATE subscribers SET language = $2 WHERE id = $1 AND language = ''`, id, lang)
+	return err
+}
+
 // MarkInvited note l'envoi d'un mail de confirmation.
 func (s *Store) MarkInvited(ctx context.Context, id model.ID) error {
 	_, err := s.DB.ExecContext(ctx, `UPDATE subscribers SET invited_at = now() WHERE id = $1`, id)
@@ -147,7 +160,7 @@ func (s *Store) DeleteSubscriber(ctx context.Context, id model.ID) error {
 }
 
 func (s *Store) subscribers(ctx context.Context, where string, args ...any) ([]model.Subscriber, error) {
-	rows, err := s.DB.QueryContext(ctx, `SELECT s.id, s.email, s.token, s.all_domains, s.confirmed_at IS NOT NULL, s.created_at,
+	rows, err := s.DB.QueryContext(ctx, `SELECT s.id, s.email, s.token, s.all_domains, s.confirmed_at IS NOT NULL, s.created_at, s.language,
 			COALESCE((SELECT json_agg(json_build_object('id', d.id, 'name', d.name) ORDER BY d.name)
 				FROM subscriptions sc JOIN domains d ON d.id = sc.domain_id WHERE sc.subscriber_id = s.id), '[]'),
 			COALESCE((SELECT json_agg(json_build_object('id', g.id, 'name', g.name) ORDER BY lower(g.name))
@@ -163,7 +176,7 @@ func (s *Store) subscribers(ctx context.Context, where string, args ...any) ([]m
 	for rows.Next() {
 		var sub model.Subscriber
 		var domains, groups []byte
-		if err := rows.Scan(&sub.ID, &sub.Email, &sub.Token, &sub.AllDomains, &sub.Confirmed, &sub.CreatedAt, &domains, &groups); err != nil {
+		if err := rows.Scan(&sub.ID, &sub.Email, &sub.Token, &sub.AllDomains, &sub.Confirmed, &sub.CreatedAt, &sub.Language, &domains, &groups); err != nil {
 			return nil, err
 		}
 		// La base livre l'identifiant en nombre ; le texte de model.ID n'existe qu'à la sortie de l'API.

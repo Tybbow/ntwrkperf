@@ -42,6 +42,7 @@ type Config struct {
 	FromName  string // nom affiché
 	PublicURL string // sans « / » final
 	Location  *time.Location
+	Lang      string // langue des textes écrits pour les humains (fr, en, de, es, pt) ; vide = français
 }
 
 // Input : les réglages d'envoi tels qu'ils sont saisis (variables du .env ou formulaire de l'administration).

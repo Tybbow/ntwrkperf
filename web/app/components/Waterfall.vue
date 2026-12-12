@@ -3,6 +3,7 @@
 // comparée à son seuil s'il est défini.
 import type { Check, Monitor } from '~/utils/types'
 const props = defineProps<{ check: Check; monitor: Monitor }>()
+const { t } = useI18n()
 
 // Requête sans réponse (délai dépassé, connexion refusée…) : la dernière phase atteinte est celle où ça bloque.
 const stalled = computed(() => stalledPhase(props.check))
@@ -35,17 +36,17 @@ const rows = computed(() => {
       </span>
       <span class="ms num">{{ r.unreached ? '—' : fmtMs(r.ms) }}</span>
       <span class="limit" :class="{ faint: !r.over && !r.stuck }">
-        <template v-if="r.stuck">bloqué ici</template>
-        <template v-else-if="r.limit != null && !r.unreached">{{ r.over ? 'au-delà de' : 'seuil' }} {{ fmtMs(r.limit) }}</template>
+        <template v-if="r.stuck">{{ t('wf.stuck') }}</template>
+        <template v-else-if="r.limit != null && !r.unreached">{{ t(r.over ? 'wf.over' : 'wf.threshold') }} {{ fmtMs(r.limit) }}</template>
       </span>
     </div>
     <div class="row total" :class="{ stuck: failed }">
-      <span class="name">Total</span>
+      <span class="name">{{ t('dp.colTotal') }}</span>
       <span class="track" />
       <span class="ms num">{{ fmtMs(check.total_ms) }}</span>
       <span class="limit" :class="{ faint: !(monitor.max_total_ms != null && check.total_ms > monitor.max_total_ms) }">
         <template v-if="monitor.max_total_ms != null">
-          {{ check.total_ms > monitor.max_total_ms ? 'au-delà de' : 'seuil' }} {{ fmtMs(monitor.max_total_ms) }}
+          {{ t(check.total_ms > monitor.max_total_ms ? 'wf.over' : 'wf.threshold') }} {{ fmtMs(monitor.max_total_ms) }}
         </template>
       </span>
     </div>

@@ -65,7 +65,7 @@ useSeoPage({
       <h2 class="section-title">6. Données personnelles</h2>
       <p>
         Le traitement des données personnelles (adresses mail des abonnés aux alertes, journaux techniques, préférences
-        d'affichage) est décrit dans la page <NuxtLink to="/confidentialite">Confidentialité</NuxtLink>.
+        d'affichage) est décrit dans la page <NuxtLinkLocale to="/confidentialite">Confidentialité</NuxtLinkLocale>.
       </p>
     </section>
 

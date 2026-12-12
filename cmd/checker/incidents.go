@@ -129,7 +129,7 @@ func (s *Scheduler) closeIncident(ctx context.Context, m model.Monitor, i *model
 
 func slowMessage(v slowness, c model.Check) string {
 	if v.usual > 0 && len(v.phases) == 1 {
-		return "Plus lent que d'habitude : " + fmtMs(c.TotalMs) + " au lieu de " + fmtMs(v.usual) + " en général"
+		return "Plus lent que d'habitude : " + fmtMs("fr", c.TotalMs) + " au lieu de " + fmtMs("fr", v.usual) + " en général"
 	}
 	names := make([]string, len(v.phases))
 	for i, p := range v.phases {
@@ -137,7 +137,7 @@ func slowMessage(v slowness, c model.Check) string {
 	}
 	msg := "Au-delà du seuil : " + strings.Join(names, ", ")
 	if v.usual > 0 {
-		msg += " (le total est aussi plus lent que d'habitude : " + fmtMs(c.TotalMs) + " au lieu de " + fmtMs(v.usual) + ")"
+		msg += " (le total est aussi plus lent que d'habitude : " + fmtMs("fr", c.TotalMs) + " au lieu de " + fmtMs("fr", v.usual) + ")"
 	}
 	return msg
 }

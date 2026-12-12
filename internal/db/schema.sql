@@ -93,6 +93,10 @@ CREATE TABLE IF NOT EXISTS subscribers (
     created_at   TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+-- Langue des mails de l'abonné (celle de la page où il s'est abonné, qu'il change sur la page de ses alertes). Vide :
+-- la langue par défaut du site.
+ALTER TABLE subscribers ADD COLUMN IF NOT EXISTS language TEXT NOT NULL DEFAULT '';
+
 -- Domaines suivis par un abonné. Un domaine supprimé (avec sa dernière URL) emporte ses abonnements.
 CREATE TABLE IF NOT EXISTS subscriptions (
     subscriber_id BIGINT      NOT NULL REFERENCES subscribers(id) ON DELETE CASCADE,

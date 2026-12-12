@@ -5,7 +5,7 @@ import type { LogsSettings } from '~/utils/types'
 
 const S = settingsLabels
 const L = adminLabels.logs
-useHead({ title: `Journaux · ${S.title} · Administration · ntwrkperf` })
+useHead({ title: () => `${tr('menu.systeme.journaux.label')} · ${S.title} · ${tr('adx.admin')} · ntwrkperf` })
 
 const { api, base } = useAdmin()
 const { data, error, refresh } = useAdminData<LogsSettings>('settings/logs')
@@ -70,7 +70,7 @@ const LEVELS = [
 </script>
 
 <template>
-  <SettingsPanel title="Journaux" :intro="L.intro" :help="settingsHelp.journaux">
+  <SettingsPanel :title="tr('menu.systeme.journaux.label')" :intro="L.intro" :help="settingsHelp.journaux">
     <p v-if="error" class="sp-msg sp-bad" role="alert">{{ adminLabels.common.error }}</p>
     <LoadingSpinner v-else-if="!data" />
     <template v-else>

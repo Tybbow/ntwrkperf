@@ -1,10 +1,10 @@
 <script setup lang="ts">
 const S = settingsLabels
-useHead({ title: `Identifiants · ${S.title} · Administration · ntwrkperf` })
+useHead({ title: () => `${tr('menu.surveillance.identifiants.label')} · ${S.title} · ${tr('adx.admin')} · ntwrkperf` })
 </script>
 
 <template>
-  <SettingsPanel title="Identifiants" :help="settingsHelp.identifiants">
+  <SettingsPanel :title="tr('menu.surveillance.identifiants.label')" :help="settingsHelp.identifiants">
     <AdminCredentials />
   </SettingsPanel>
 </template>

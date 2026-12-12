@@ -4,8 +4,9 @@
 import type { CodeLang } from '~/utils/highlight'
 
 const props = defineProps<{ code: string; lang: CodeLang; file?: string }>()
+const { t: tl } = useI18n()
 
-const LABELS: Record<CodeLang, string> = { python: 'Python', powershell: 'PowerShell', bash: 'Shell', json: 'JSON', dax: 'DAX', ini: 'INI', text: 'Texte' }
+const LABELS: Record<CodeLang, string> = { python: 'Python', powershell: 'PowerShell', bash: 'Shell', json: 'JSON', dax: 'DAX', ini: 'INI', text: 'Text' }
 const html = computed(() => highlight(props.code, props.lang))
 
 const copied = ref(false)
@@ -33,8 +34,8 @@ function download() {
     <div class="bar">
       <span class="lang">{{ LABELS[lang] }}<template v-if="file"> · {{ file }}</template></span>
       <span class="actions">
-        <button type="button" @click="copy">{{ copied ? 'Copié' : 'Copier' }}</button>
-        <button v-if="file" type="button" @click="download">Télécharger</button>
+        <button type="button" @click="copy">{{ copied ? tl('code.copied') : tl('code.copy') }}</button>
+        <button v-if="file" type="button" @click="download">{{ tl('code.download') }}</button>
       </span>
     </div>
     <pre tabindex="0"><code v-html="html" /></pre>

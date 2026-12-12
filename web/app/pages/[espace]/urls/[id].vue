@@ -19,8 +19,8 @@ async function pollNow() {
   try {
     const c = await api<Check>(`monitors/${id.value}/poll`, { method: 'POST' })
     poll.value = c.success
-      ? { ok: true, text: `${L.pollDone} : réponse ${c.status_code} en ${fmtMs(c.total_ms)}.` }
-      : { ok: false, text: `${L.pollDone} : ${c.error}` }
+      ? { ok: true, text: tr('adx.urls.pollDone', { done: L.pollDone, code: c.status_code, ms: fmtMs(c.total_ms) }) }
+      : { ok: false, text: `${L.pollDone}${tr('lang.colon')} ${errorText(c.error)}` }
     await refresh()
   } catch (e) {
     poll.value = { ok: false, text: apiError(e) }
@@ -33,7 +33,7 @@ useHead({ title: computed(() => `${m.value?.name ?? L.editTitle} · Administrati
 
 <template>
   <div>
-    <nav class="crumbs" aria-label="Fil d'Ariane"><NuxtLink :to="`${root}/urls`">{{ L.back }}</NuxtLink></nav>
+    <nav class="crumbs" :aria-label="tr('dp.crumbs')"><NuxtLink :to="`${root}/urls`">{{ L.back }}</NuxtLink></nav>
     <p v-if="error" class="err" role="alert">{{ adminLabels.common.error }}</p>
     <LoadingSpinner v-else-if="!m" />
     <template v-else>
@@ -45,7 +45,7 @@ useHead({ title: computed(() => `${m.value?.name ?? L.editTitle} · Administrati
         <p v-if="poll" class="pollres" :class="poll.ok ? 'up-t' : 'down-t'" role="status">{{ poll.text }}</p>
       </div>
       <AdminMonitorForm :key="m.id" :monitor="m" @saved="saved" />
-      <p class="see"><NuxtLink :to="`/monitors/${m.id}`">Voir la page de cette URL</NuxtLink></p>
+      <p class="see"><NuxtLink :to="`/monitors/${m.id}`">{{ tr('adx.urls.seePage') }}</NuxtLink></p>
     </template>
   </div>
 </template>

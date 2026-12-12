@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Erreur de chargement : un message simple, sans détail sur le fonctionnement interne.
 const props = defineProps<{ error: any }>()
+const { t } = useI18n()
 const status = computed(() => props.error?.statusCode)
 const { home } = useSite()
 // Rendu serveur : renvoyer le vrai code HTTP (404, 503…) plutôt que 200.
@@ -13,12 +14,12 @@ if (import.meta.server && status.value) {
 <template>
   <div class="err" role="alert">
     <template v-if="status === 404 || status === 400">
-      <strong>Page introuvable.</strong>
-      <p>L'élément n'existe pas ou a été supprimé. <NuxtLink :to="home">Retour aux domaines</NuxtLink></p>
+      <strong>{{ t('load.notFound') }}</strong>
+      <p>{{ t('load.notFoundText') }} <NuxtLinkLocale :to="home">{{ t('load.backToDomains') }}</NuxtLinkLocale></p>
     </template>
     <template v-else>
-      <strong>Les données ne peuvent pas être chargées.</strong>
-      <p>Le service est momentanément indisponible. Réessayez dans un instant.</p>
+      <strong>{{ t('load.failed') }}</strong>
+      <p>{{ t('load.unavailable') }}</p>
     </template>
   </div>
 </template>

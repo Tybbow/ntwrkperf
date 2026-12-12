@@ -54,7 +54,7 @@ L'état d'une URL pour le groupe se lit dans ses mesures, comme l'ouverture d'un
 
 Un incident de groupe apparaît dans la page Incidents et dans la cloche. Il est annoncé par mail aux abonnés du groupe et à ceux de tous les domaines, et aux connecteurs qui suivent le groupe (page Connecteurs : groupes, en plus des domaines). Les règles servent aussi à l'état du groupe affiché dans la liste, même quand ses alertes sont coupées.
 
-La page **Paramètres > Notifications > Alertes par groupe** montre, en lecture seule, comment chaque groupe alerte : ses règles écrites en clair, ce que ses URL alertent par leurs propres cases (avec un avertissement de **double alerte** quand le groupe et ses URL alertent tous deux), les connecteurs qui suivent le groupe, ses abonnés, et ce qui reçoit tout (connecteurs et abonnés « tous les domaines »). Les domaines sans groupe y figurent aussi. « Modifier » ouvre la fenêtre de réglage du groupe.
+La page **Paramètres > Notifications > Alertes par groupe** montre, en lecture seule, comment chaque groupe alerte : ses règles écrites en clair, les alertes que ses URL envoient de leur côté (avec un avertissement de **double alerte** quand le groupe et ses URL alertent tous deux), les connecteurs qui suivent le groupe, ses abonnés, et les destinataires de toutes les alertes (connecteurs et abonnés « tous les domaines »). Les domaines sans groupe y figurent aussi. « Modifier » ouvre la fenêtre de réglage du groupe.
 
 #### Affichage par groupe
 
@@ -234,7 +234,7 @@ A URL's state for the group is read from its measurements, like the opening of a
 
 A group incident appears on the Incidents page and in the bell. It is announced by email to the group's subscribers and to those of all domains, and to the connectors that follow the group (Connecteurs page: groups, besides domains). The rules also set the group's state shown in the list, even when its alerts are off.
 
-The **Paramètres > Notifications > Alertes par groupe** page shows, read-only, how each group alerts: its rules in plain words, what its URLs alert through their own boxes (with a **double alert** warning when the group and its URLs both alert), the connectors that follow the group, its subscribers, and what receives everything (connectors and subscribers on "all domains"). Domains without a group are listed too. "Modifier" opens the group's settings window.
+The **Paramètres > Notifications > Alertes par groupe** page shows, read-only, how each group alerts: its rules in plain words, the alerts its URLs send on their own (with a **double alert** warning when the group and its URLs both alert), the connectors that follow the group, its subscribers, and the recipients of every alert (connectors and subscribers on "all domains"). Domains without a group are listed too. "Modifier" opens the group's settings window.
 
 #### Display by group
 

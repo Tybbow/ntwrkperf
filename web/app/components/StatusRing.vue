@@ -4,6 +4,7 @@
 import type { Counts } from '~/utils/types'
 
 const props = defineProps<{ counts: Counts }>()
+const { t } = useI18n()
 
 const R = 15.9155 // rayon dont la circonférence fait 100 : une part de l'anneau se lit directement en %
 const MIN = 3.5 // une panne parmi des centaines doit rester visible : tout segment non nul garde au moins cette part
@@ -15,10 +16,10 @@ const problems = computed(() => props.counts.down + props.counts.degraded)
 const segments = computed(() => {
   const c = props.counts
   const raw = [
-    { key: 'down', n: c.down, color: 'var(--down)', label: 'en panne' },
-    { key: 'degraded', n: c.degraded, color: 'var(--degraded)', label: c.degraded > 1 ? 'lentes' : 'lente' },
-    { key: 'up', n: c.up, color: 'var(--up-bar)', label: 'en ligne' },
-    { key: 'other', n: c.nodata + c.paused, color: 'var(--nodata)', label: 'sans données ou en pause' },
+    { key: 'down', n: c.down, color: 'var(--down)', label: t('statusWord.down', c.down) },
+    { key: 'degraded', n: c.degraded, color: 'var(--degraded)', label: t('statusWord.slow', c.degraded) },
+    { key: 'up', n: c.up, color: 'var(--up-bar)', label: t('statusWord.up') },
+    { key: 'other', n: c.nodata + c.paused, color: 'var(--nodata)', label: t('ring.other') },
   ].filter(s => s.n > 0)
   if (!total.value) return []
   // Parts en % ; les petites sont relevées au minimum, prélevé sur la plus grande.
@@ -39,19 +40,19 @@ const segments = computed(() => {
 
 // Le centre dit l'essentiel : combien de problèmes, ou que tout va bien.
 const center = computed(() => {
-  if (!total.value) return { big: '—', small: 'aucune URL', tone: '' }
-  if (problems.value) return { big: String(problems.value), small: 'à surveiller', tone: props.counts.down ? 'down' : 'degraded' }
-  if (!props.counts.up) return { big: '—', small: 'sans données', tone: '' }
-  return { big: 'OK', small: 'tout va bien', tone: 'up' }
+  if (!total.value) return { big: '—', small: t('ring.none'), tone: '' }
+  if (problems.value) return { big: String(problems.value), small: t('ring.watch'), tone: props.counts.down ? 'down' : 'degraded' }
+  if (!props.counts.up) return { big: '—', small: t('statusWord.nodata'), tone: '' }
+  return { big: 'OK', small: t('ring.allGood'), tone: 'up' }
 })
 
 const summary = computed(() => {
   const c = props.counts
   const bits = [
-    c.down ? `${c.down} en panne` : '', c.degraded ? `${c.degraded} ${c.degraded > 1 ? 'lentes' : 'lente'}` : '',
-    c.up ? `${c.up} en ligne` : '', c.nodata ? `${c.nodata} sans données` : '', c.paused ? `${c.paused} en pause` : '',
+    c.down ? `${c.down} ${t('statusWord.down', c.down)}` : '', c.degraded ? `${c.degraded} ${t('statusWord.slow', c.degraded)}` : '',
+    c.up ? `${c.up} ${t('statusWord.up')}` : '', c.nodata ? `${c.nodata} ${t('statusWord.nodata')}` : '', c.paused ? `${c.paused} ${t('statusWord.paused')}` : '',
   ].filter(Boolean)
-  return `Répartition des URL : ${bits.join(', ') || 'aucune URL'}.`
+  return t('ring.summary', { list: bits.join(', ') || t('ring.none') })
 })
 </script>
 

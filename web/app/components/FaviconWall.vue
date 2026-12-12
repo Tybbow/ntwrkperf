@@ -9,17 +9,19 @@ import type { CountSeries, DomainSummary } from '~/utils/types'
 // group : l'affichage par groupe. Chaque tuile est alors un groupe, avec les icônes de ses premiers domaines ; `to` donne son lien
 // et `icons` les identifiants des domaines dont on montre l'icône (quatre au plus).
 const props = defineProps<{ domains: DomainSummary[]; query: LocationQueryRaw; series?: Map<string, CountSeries>; group?: boolean; to?: (d: DomainSummary) => RouteLocationRaw; icons?: Map<string, { id: string; v: number }[]> }>()
+const { t } = useI18n()
+const localePath = useLocalePath()
 const linkOf = (d: DomainSummary): RouteLocationRaw => props.to?.(d) ?? { path: `/domains/${d.id}`, query: props.query }
 const mosaic = (d: DomainSummary) => (props.group ? (props.icons?.get(d.id) ?? []) : [])
 
-const sorted = computed(() => [...props.domains].sort((a, b) => statusRank[a.status] - statusRank[b.status] || a.name.localeCompare(b.name)))
+const sorted = computed(() => [...props.domains].sort((a, b) => statusRank[a.status] - statusRank[b.status] || a.name.localeCompare(b.name, langTag())))
 
 // Une icône qui ne se charge pas (fichier abîmé) laisse la place aux lettres.
 const broken = reactive(new Set<string>())
 const hasIcon = (d: DomainSummary) => d.icon_v > 0 && !broken.has(d.id)
 const iconSrc = (d: DomainSummary) => `/api/domains/${d.id}/icon?v=${d.icon_v}` // la version renouvelle le cache du navigateur
 const label = (d: DomainSummary) =>
-  `${d.name} : ${statusLabel[d.status]}, disponibilité ${fmtPct(d.uptime_24h)}, ${d.counts.down} en panne, ${d.counts.degraded} lente(s)`
+  t('tile.label', { name: d.name, status: statusLabel[d.status], uptime: fmtPct(d.uptime_24h), down: d.counts.down, slow: d.counts.degraded })
 
 // Infobulle : la même que dans la ruche, une seule, au-dessus de la tuile (en dessous près du haut du rectangle),
 // décalée si elle sortait sur un côté.
@@ -36,16 +38,16 @@ function show(d: DomainSummary, e: Event) {
 
 <template>
   <div>
-    <ul class="legend muted" aria-label="Légende">
-      <li><span class="sw ring-up" aria-hidden="true" />{{ group ? 'Contour vert : le groupe va bien' : 'Contour vert : toutes les URL en ligne' }}</li>
-      <li><span class="sw ring-down" aria-hidden="true" />{{ group ? 'Contour rouge : groupe en panne, selon ses règles' : 'Contour rouge : une URL au moins en panne' }}</li>
-      <li><span class="sw ring-deg" aria-hidden="true" />{{ group ? 'Contour jaune : groupe lent, selon ses règles' : 'Contour jaune : une URL au moins lente' }}</li>
-      <li><span class="sw dim" aria-hidden="true" />Estompé : en pause ou sans données</li>
+    <ul class="legend muted" :aria-label="t('legend.label')">
+      <li><span class="sw ring-up" aria-hidden="true" />{{ t(group ? 'legend.greenGroup' : 'legend.greenUrl') }}</li>
+      <li><span class="sw ring-down" aria-hidden="true" />{{ t(group ? 'legend.redGroup' : 'legend.redUrl') }}</li>
+      <li><span class="sw ring-deg" aria-hidden="true" />{{ t(group ? 'legend.yellowGroup' : 'legend.yellowUrl') }}</li>
+      <li><span class="sw dim" aria-hidden="true" />{{ t('legend.dim') }}</li>
     </ul>
 
     <div ref="wall" class="wall">
       <NuxtLink
-        v-for="d in sorted" :key="d.id" :to="linkOf(d)"
+        v-for="d in sorted" :key="d.id" :to="localePath(linkOf(d))"
         class="tile" :class="`st-${d.status}`" :aria-label="label(d)"
         @mouseenter="show(d, $event)" @mouseleave="active = null" @focus="show(d, $event)" @blur="active = null"
       >

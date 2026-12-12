@@ -8,6 +8,7 @@ import (
 
 	"monitoring/internal/channel"
 	"monitoring/internal/db"
+	"monitoring/internal/i18n"
 	"monitoring/internal/mail"
 	"monitoring/internal/model"
 )
@@ -69,7 +70,7 @@ func deliverTickets(ctx context.Context, store *db.Store, cfg mail.Config, job d
 				return err
 			}
 		case n.OpenPending:
-			d := channel.TicketData{Title: ticketTitle(n.Kind, n.MonitorName, n.Domain), Text: alertBody(cfg, []db.Notice{n}, nil, nil, last, false, 0, 0)}
+			d := channel.TicketData{Title: ticketTitle(cfg.Lang, n.Kind, n.MonitorName, n.Domain), Text: alertBody(cfg, []db.Notice{n}, nil, nil, last, false, 0, 0)}
 			if cfg.PublicURL != "" {
 				d.Link = cfg.Link("/monitors/" + n.MonitorID.String())
 			}
@@ -100,8 +101,8 @@ func deliverTickets(ctx context.Context, store *db.Store, cfg mail.Config, job d
 				return err
 			}
 		case n.OpenPending:
-			word := map[string]string{"down": "Panne", "slow": "Lenteur"}[n.Kind]
-			d := channel.TicketData{Title: fmt.Sprintf("%s du groupe : %s", word, n.Group), Text: groupAlertBody(cfg, []db.GroupNotice{n}, nil)}
+			head := map[string]string{"down": "g.down.head", "slow": "g.slow.head"}[n.Kind]
+			d := channel.TicketData{Title: i18n.T(cfg.Lang, head, n.Group), Text: groupAlertBody(cfg, []db.GroupNotice{n}, nil)}
 			if cfg.PublicURL != "" {
 				d.Link = cfg.Link("/domaines?groupe=" + n.GroupID.String())
 			}
@@ -130,12 +131,12 @@ func deliverTickets(ctx context.Context, store *db.Store, cfg mail.Config, job d
 	return nil
 }
 
-func ticketTitle(kind, name, domain string) string {
-	word := "Panne"
+func ticketTitle(lang, kind, name, domain string) string {
+	word := i18n.T(lang, "label.down")
 	if kind == "slow" {
-		word = "Lenteur"
+		word = i18n.T(lang, "label.slow")
 	}
-	return fmt.Sprintf("%s : %s (%s)", word, name, domain)
+	return i18n.T(lang, "head", word, fmt.Sprintf("%s (%s)", name, domain))
 }
 
 // openTicket crée le ticket d'un incident, sauf s'il existe déjà (reprise après un échec).

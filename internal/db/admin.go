@@ -6,12 +6,36 @@ import (
 	"errors"
 	"strings"
 
+	"monitoring/internal/i18n"
 	"monitoring/internal/model"
 )
 
 // Réglages de l'application et statistiques de l'espace d'administration.
 
-const settingPresentation = "presentation"
+const (
+	settingPresentation = "presentation"
+	settingLanguage     = "language"
+)
+
+// Language : la langue par défaut du site (fr, en, de, es ou pt) ; le français tant qu'aucune n'est choisie.
+func (s *Store) Language(ctx context.Context) (string, error) {
+	var v string
+	err := s.DB.QueryRowContext(ctx, `SELECT value FROM app_settings WHERE key = $1`, settingLanguage).Scan(&v)
+	if errors.Is(err, sql.ErrNoRows) {
+		return i18n.Default, nil
+	}
+	return i18n.Pick(v, ""), err
+}
+
+// SetLanguage règle la langue par défaut du site (code d'une langue gérée).
+func (s *Store) SetLanguage(ctx context.Context, code string) error {
+	if !i18n.Valid(code) {
+		return errors.New("langue inconnue")
+	}
+	_, err := s.DB.ExecContext(ctx, `INSERT INTO app_settings (key, value) VALUES ($1, $2)
+		ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()`, settingLanguage, code)
+	return err
+}
 
 // Presentation : la page d'accueil est-elle la page de présentation (mode public) ? Faux par défaut (mode interne).
 func (s *Store) Presentation(ctx context.Context) (bool, error) {
@@ -51,6 +75,9 @@ func (s *Store) SiteInfo(ctx context.Context) (model.SiteInfo, error) {
 	var in model.SiteInfo
 	var err error
 	if in.Presentation, err = s.Presentation(ctx); err != nil {
+		return in, err
+	}
+	if in.Language, err = s.Language(ctx); err != nil {
 		return in, err
 	}
 	var last24h int64

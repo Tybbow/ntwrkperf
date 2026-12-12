@@ -546,3 +546,23 @@ func TestFetchReportsStatus(t *testing.T) {
 		t.Fatalf("erreur %v, attendu ErrNotImage avec le statut 403", err)
 	}
 }
+
+// Un site derrière une page anti-robot (Imperva ici) répond 200 avec une petite page HTML, y compris pour /favicon.ico :
+// l'erreur nomme le service, pour que l'administration sache qu'il faut saisir l'adresse de l'image.
+func TestFindReportsChallenge(t *testing.T) {
+	wall := serve("text/html", []byte(`<html><head><META NAME="robots" CONTENT="noindex,nofollow"><script src="/_Incapsula_Resource?SWJIYLWA=5074a744"></script></head><body></body></html>`))
+	srv, _ := newSite(t, map[string]func(http.ResponseWriter, *http.Request){"/": wall, "/une/page": wall, "/favicon.ico": wall})
+	_, _, _, err := find(t, srv)
+	var nf *NotFoundError
+	if !errors.As(err, &nf) || nf.Challenge != "Imperva" {
+		t.Fatalf("erreur %v (%+v), attendu une page anti-robot Imperva", err, nf)
+	}
+
+	// Une vraie page longue qui cite le mot au passage n'est pas une page anti-robot.
+	long := home(strings.Repeat("<!-- remplissage -->", 4000) + "<p>incapsula incident</p>")
+	srv2, _ := newSite(t, map[string]func(http.ResponseWriter, *http.Request){"/": long})
+	_, _, _, err = find(t, srv2)
+	if !errors.As(err, &nf) || nf.Challenge != "" {
+		t.Fatalf("erreur %v (%+v), une page longue ne doit pas compter comme anti-robot", err, nf)
+	}
+}

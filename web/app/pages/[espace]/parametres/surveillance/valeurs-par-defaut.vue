@@ -4,7 +4,7 @@ import type { MonitorDefaults } from '~/utils/types'
 
 const S = settingsLabels
 const L = adminLabels.form
-useHead({ title: `Valeurs par défaut · ${S.title} · Administration · ntwrkperf` })
+useHead({ title: () => `${tr('menu.surveillance.valeurs-par-defaut.label')} · ${S.title} · ${tr('adx.admin')} · ntwrkperf` })
 
 const { api } = useAdmin()
 const { data, error } = useAdminData<MonitorDefaults>('settings/defaults')
@@ -52,13 +52,13 @@ const reset = () => run(() => api<MonitorDefaults>('settings/defaults', { method
 </script>
 
 <template>
-  <SettingsPanel title="Valeurs par défaut des URL" intro="Ce que propose le formulaire d'ajout d'une URL. Les URL déjà créées ne changent pas." :help="settingsHelp['valeurs-par-defaut']">
+  <SettingsPanel :title="tr('adx.defaults.title')" :intro="tr('adx.defaults.intro')" :help="settingsHelp['valeurs-par-defaut']">
     <p v-if="error" class="sp-msg sp-bad" role="alert">{{ adminLabels.common.error }}</p>
     <LoadingSpinner v-else-if="!data" />
     <form v-else @submit.prevent="save">
       <div class="sp-tabs" role="tablist">
-        <button type="button" role="tab" :aria-selected="tab === 'request'" @click="tab = 'request'">Requête</button>
-        <button type="button" role="tab" :aria-selected="tab === 'alerts'" @click="tab = 'alerts'">Alertes</button>
+        <button type="button" role="tab" :aria-selected="tab === 'request'" @click="tab = 'request'">{{ tr('adx.defaults.tabRequest') }}</button>
+        <button type="button" role="tab" :aria-selected="tab === 'alerts'" @click="tab = 'alerts'">{{ tr('adx.defaults.tabAlerts') }}</button>
       </div>
       <div class="sp-card flat">
         <div v-show="tab === 'request'" class="sp-card-body">
@@ -72,11 +72,11 @@ const reset = () => run(() => api<MonitorDefaults>('settings/defaults', { method
           </div>
           <div class="sp-row">
             <span class="sp-label">{{ L.redirects }}</span>
-            <label class="sp-value"><input v-model="form.follow_redirects" type="checkbox"> Activé</label>
+            <label class="sp-value"><input v-model="form.follow_redirects" type="checkbox"> {{ tr('adx.defaults.enabled') }}</label>
           </div>
           <div class="sp-row">
-            <span class="sp-label">En-têtes de navigateur</span>
-            <label class="sp-value"><input v-model="form.browser_headers" type="checkbox"> Envoyés</label>
+            <span class="sp-label">{{ tr('adx.defaults.browserHeaders') }}</span>
+            <label class="sp-value"><input v-model="form.browser_headers" type="checkbox"> {{ tr('adx.defaults.sent') }}</label>
           </div>
         </div>
         <div v-show="tab === 'alerts'" class="sp-card-body pad">
@@ -85,7 +85,7 @@ const reset = () => run(() => api<MonitorDefaults>('settings/defaults', { method
         <div class="sp-actions">
           <button type="submit" class="btn primary" :disabled="saving">{{ saving ? S.saving : S.save }}</button>
           <button v-if="data.stored" type="button" class="btn" :disabled="saving" @click="reset">{{ S.reset }}</button>
-          <span v-else class="sp-tag">Valeurs d'origine</span>
+          <span v-else class="sp-tag">{{ tr('adx.base.original') }}</span>
         </div>
       </div>
     </form>

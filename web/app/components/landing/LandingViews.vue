@@ -1,18 +1,11 @@
 <script setup lang="ts">
 // Les vues de l'application, en captures réelles : un onglet par vue, navigable au clavier (flèches gauche et droite).
+const { t } = useI18n()
+// Les textes viennent des fichiers de langue (pres.view.<id>.alt et .text) ; les captures sont les mêmes dans toutes les langues.
 const VIEWS = [
-  {
-    id: 'liste', label: 'Liste', alt: 'Liste des domaines surveillés : état, disponibilité sur 24 h, temps de réponse p95 et historique de chacun',
-    text: 'Tous les domaines, triés : ce qui tombe ou ralentit passe en tête. Disponibilité et p95 sur 24 h, historique par tranche de temps, et la cause de chaque panne.',
-  },
-  {
-    id: 'ruche', label: 'Ruche', alt: 'Vue en ruche : une alvéole par domaine, au contour rouge quand une de ses URL est en panne',
-    text: 'Un domaine, une alvéole. Le contour s\'allume dès qu\'une de ses URL tombe. L\'intérieur ne passe au rouge que si toutes ses URL tombent.',
-  },
-  {
-    id: 'favicons', label: 'Favicons', alt: 'Mur d\'icônes : le favicon de chaque site surveillé, entouré de rouge quand il est en panne',
-    text: 'Le favicon de chaque site, comme un mur d\'écrans : on repère d\'un regard celui qui est en panne, sans lire un seul nom.',
-  },
+  { id: 'liste', label: 'footer.viewList' },
+  { id: 'ruche', label: 'footer.viewHoneycomb' },
+  { id: 'favicons', label: 'footer.viewFavicons' },
 ] as const
 
 const current = ref<(typeof VIEWS)[number]['id']>('liste')
@@ -30,20 +23,20 @@ function onKey(e: KeyboardEvent, i: number) {
 
 <template>
   <div class="views">
-    <div class="tablist" role="tablist" aria-label="Vues de l'application">
+    <div class="tablist" role="tablist" :aria-label="t('pres.viewsLabel')">
       <button
         v-for="(v, i) in VIEWS" :id="`tab-${v.id}`" :key="v.id" :ref="(el) => { if (el) tabs[i] = el as HTMLElement }"
         type="button" role="tab" :aria-selected="current === v.id" :aria-controls="`panel-${v.id}`" :tabindex="current === v.id ? 0 : -1"
         @click="current = v.id" @keydown="onKey($event, i)"
-      >{{ v.label }}</button>
+      >{{ t(v.label) }}</button>
     </div>
     <div
       v-for="v in VIEWS" v-show="current === v.id" :id="`panel-${v.id}`" :key="v.id" class="panel"
       role="tabpanel" :aria-labelledby="`tab-${v.id}`"
     >
-      <p class="what">{{ fr(v.text) }}</p>
+      <p class="what">{{ fr(t(`pres.view.${v.id}.text`)) }}</p>
       <div class="shot">
-        <img :src="`/captures/${v.id}.webp`" :alt="fr(v.alt)" width="1440" height="900" loading="lazy" decoding="async">
+        <img :src="`/captures/${v.id}.webp`" :alt="fr(t(`pres.view.${v.id}.alt`))" width="1440" height="900" loading="lazy" decoding="async">
       </div>
     </div>
   </div>

@@ -13,7 +13,7 @@ useSeoPage({
       <h2 class="section-title">1. Responsable du traitement</h2>
       <p>
         Le responsable du traitement est {{ LEGAL.publisher }}, éditeur du site (voir les
-        <NuxtLink to="/mentions-legales">mentions légales</NuxtLink>). Contact :
+        <NuxtLinkLocale to="/mentions-legales">mentions légales</NuxtLinkLocale>). Contact :
         <a :href="`mailto:${LEGAL.email}`">{{ LEGAL.email }}</a>.
       </p>
     </section>

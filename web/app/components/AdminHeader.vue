@@ -26,7 +26,8 @@ const isOn = (i: { to: string; exact?: boolean }) => (i.exact ? route.path === i
         <NuxtLink v-for="i in items" :key="i.to" :to="i.to" :class="{ on: isOn(i) }" :aria-current="isOn(i) ? 'page' : undefined">{{ i.label }}</NuxtLink>
       </nav>
       <div class="tools">
-        <NuxtLink to="/" class="tool">{{ L.site }}</NuxtLink>
+        <LangSwitcher />
+        <NuxtLinkLocale to="/" class="tool">{{ L.site }}</NuxtLinkLocale>
         <button type="button" class="tool" @click="logout">{{ L.logout }}</button>
       </div>
     </div>

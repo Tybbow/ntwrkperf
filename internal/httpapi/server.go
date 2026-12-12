@@ -91,6 +91,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/subscription", s.getSubscription)
 	mux.HandleFunc("POST /api/subscription/confirm", s.confirmSubscription)
 	mux.HandleFunc("POST /api/subscription/unsubscribe", s.unsubscribe)
+	mux.HandleFunc("POST /api/subscription/language", s.setSubscriptionLanguage)
 	mux.HandleFunc("GET /api/subscribers", s.listSubscribers)
 	mux.HandleFunc("DELETE /api/subscribers/{id}", s.deleteSubscriber)
 	mux.HandleFunc("GET /api/settings/logs", s.logSettings)

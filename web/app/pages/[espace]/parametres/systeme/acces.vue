@@ -1,27 +1,28 @@
 <script setup lang="ts">
 // Accès à l'administration : ce qui la protège (lecture seule : ADMIN_PATH et ADMIN_PASSWORD viennent du .env).
+const { t } = useI18n()
 const S = settingsLabels
-useHead({ title: `Accès à l'administration · ${S.title} · Administration · ntwrkperf` })
+useHead({ title: () => `${t('adx.acces.title')} · ${S.title} · ${t('adx.admin')} · ntwrkperf` })
 const { logout } = useAdmin()
 </script>
 
 <template>
-  <SettingsPanel title="Accès à l'administration" intro="Comment l'espace d'administration est protégé." :help="settingsHelp.acces">
+  <SettingsPanel :title="t('adx.acces.title')" :intro="t('adx.acces.intro')" :help="settingsHelp.acces">
     <div class="sp-card">
-      <div class="sp-card-head">Protection <span class="sp-tag">{{ S.fromEnv }}</span></div>
+      <div class="sp-card-head">{{ t('adx.acces.protection') }} <span class="sp-tag">{{ S.fromEnv }}</span></div>
       <div class="sp-card-body">
-        <div class="sp-row"><span class="sp-label">Adresse secrète</span><span class="sp-value">ADMIN_PATH <span class="muted">· définie, masquée ici</span></span></div>
-        <div class="sp-row"><span class="sp-label">Mot de passe</span><span class="sp-value">ADMIN_PASSWORD <span class="muted">· défini, 12 caractères au moins</span></span></div>
-        <div class="sp-row"><span class="sp-label">Durée d'une session</span><span class="sp-value">8 heures</span></div>
-        <div class="sp-row"><span class="sp-label">Mots de passe faux</span><span class="sp-value">5 par adresse et par quart d'heure, 30 pour tout le site</span></div>
-        <div class="sp-row"><span class="sp-label">Cookie de session</span><span class="sp-value">signé, HttpOnly, SameSite=Strict</span></div>
+        <div class="sp-row"><span class="sp-label">{{ t('adx.acces.secretAddress') }}</span><span class="sp-value">ADMIN_PATH <span class="muted">{{ t('adx.acces.secretAddressVal') }}</span></span></div>
+        <div class="sp-row"><span class="sp-label">{{ t('adx.acces.password') }}</span><span class="sp-value">ADMIN_PASSWORD <span class="muted">{{ t('adx.acces.passwordVal') }}</span></span></div>
+        <div class="sp-row"><span class="sp-label">{{ t('adx.acces.sessionLength') }}</span><span class="sp-value">{{ t('adx.acces.sessionLengthVal') }}</span></div>
+        <div class="sp-row"><span class="sp-label">{{ t('adx.acces.wrong') }}</span><span class="sp-value">{{ t('adx.acces.wrongVal') }}</span></div>
+        <div class="sp-row"><span class="sp-label">{{ t('adx.acces.cookie') }}</span><span class="sp-value">{{ t('adx.acces.cookieVal') }}</span></div>
       </div>
     </div>
     <div class="sp-card">
-      <div class="sp-card-head">Session</div>
+      <div class="sp-card-head">{{ t('adx.acces.session') }}</div>
       <div class="sp-actions flat">
-        <button type="button" class="btn" @click="logout">Se déconnecter</button>
-        <span class="muted">Changer le mot de passe ou la clé d'API ferme aussi toutes les sessions.</span>
+        <button type="button" class="btn" @click="logout">{{ t('adx.acces.logout') }}</button>
+        <span class="muted">{{ t('adx.acces.logoutNote') }}</span>
       </div>
     </div>
   </SettingsPanel>

@@ -4,7 +4,7 @@ import type { Group, MailSettings, Subscriber } from '~/utils/types'
 
 const S = settingsLabels
 const L = adminLabels.mail
-useHead({ title: `Abonnés · ${S.title} · Administration · ntwrkperf` })
+useHead({ title: () => `${tr('menu.notifications.abonnes.label')} · ${S.title} · ${tr('adx.admin')} · ntwrkperf` })
 
 const { api } = useAdmin()
 const { data: settings } = useAdminData<MailSettings>('settings/mail')
@@ -37,12 +37,12 @@ const domainsOf = (s: Subscriber) => {
 </script>
 
 <template>
-  <SettingsPanel title="Abonnés" :intro="L.subscribersIntro" :help="settingsHelp.abonnes">
+  <SettingsPanel :title="tr('menu.notifications.abonnes.label')" :intro="L.subscribersIntro" :help="settingsHelp.abonnes">
     <p v-if="error" class="sp-msg sp-bad" role="alert">{{ adminLabels.common.error }}</p>
     <LoadingSpinner v-else-if="!subscribers" />
     <template v-else>
       <div v-if="settings?.configured" class="sp-card">
-        <div class="sp-card-head">Abonner une adresse</div>
+        <div class="sp-card-head">{{ tr('adx.abonnes.subscribeAddress') }}</div>
         <div class="sp-card-body pad"><SubscribeForm all :label="L.subscribeAll" @done="refresh()" /></div>
       </div>
 

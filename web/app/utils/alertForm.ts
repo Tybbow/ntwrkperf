@@ -4,11 +4,11 @@ import type { Monitor } from './types'
 
 export const LIMIT_FIELDS = [
   { key: 'max_dns_ms', label: 'DNS' },
-  { key: 'max_connect_ms', label: 'Connexion' },
+  { key: 'max_connect_ms', get label() { return tr('phase.connect.label') } },
   { key: 'max_tls_ms', label: 'TLS' },
   { key: 'max_ttfb_ms', label: 'TTFB' },
   { key: 'max_download_ms', label: 'Download' },
-  { key: 'max_total_ms', label: 'Total' },
+  { key: 'max_total_ms', get label() { return tr('dp.colTotal') } },
 ] as const
 
 type LimitKey = (typeof LIMIT_FIELDS)[number]['key']

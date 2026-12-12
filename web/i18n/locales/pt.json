@@ -1,0 +1,2282 @@
+{
+  "abo": {
+    "cancelled": "Pedido cancelado: este endereço não receberá nada.",
+    "confirm": "Confirmar",
+    "confirmAll": "Confirma que {email} deve receber um e-mail a cada falha de todos os domínios monitorizados?",
+    "confirmSome": "Confirma que {email} deve receber um e-mail a cada falha de: {list}?",
+    "confirmed": "Confirmado: os alertas começam já.",
+    "gone": "Esta ligação já não é válida: este endereço não está subscrito a nenhum alerta.",
+    "goneHelp": "Para voltar a receber alertas, subscreva a partir da página de um domínio.",
+    "groupItem": "Grupo {name}",
+    "groupWord": "grupo {name}",
+    "notMe": "Não fui eu",
+    "receivesAll": "{email} recebe as falhas de todos os domínios monitorizados.",
+    "receivesDomains": "{email} recebe as falhas destes domínios:",
+    "receivesMixed": "{email} recebe as falhas destes domínios e grupos:",
+    "seoTitle": "Alertas por e-mail · ntwrkperf",
+    "stop": "Parar",
+    "stopAll": "Parar todos os alertas",
+    "stoppedAll": "Feito: este endereço deixará de receber qualquer alerta.",
+    "stoppedDomain": "Deixará de receber os alertas de {name}.",
+    "stoppedGroup": "Deixará de receber os alertas do grupo {name}.",
+    "title": "Alertas por e-mail"
+  },
+  "about": {
+    "contactP": "Para uma questão, uma medição que pareça errada ou uma sugestão, abra um ticket em {repo}. O responsável por um site aqui monitorizado que pretenda que deixe de o ser pode pedi-lo da mesma forma.",
+    "contactTitle": "Contacto",
+    "dataP": "O site não utiliza rastreadores, publicidade nem serviços de terceiros: os tipos de letra e os scripts são servidos pelo próprio site. Um endereço de e-mail subscrito aos alertas serve apenas para os enviar. Não recebe nada enquanto não for confirmado, e cada e-mail contém uma ligação para cancelar a subscrição.",
+    "dataTitle": "Os seus dados",
+    "howP1": "Os pedidos partem do servidor que aloja este site, com a frequência escolhida para cada URL, de um minuto a uma hora. Apresentam-se como um navegador (Chrome, HTTP/2) e abrem uma ligação nova de cada vez: o DNS, a ligação e o TLS são medidos como para um primeiro visitante. As medições são, portanto, as de um único ponto da rede, não uma média mundial.",
+    "howP2": "Cada pedido é guardado durante 40 dias. Uma falha só é declarada após várias falhas seguidas, e cada incidente guarda a sua causa: a etapa em que o pedido parou, ou o código recebido. O detalhe dos cálculos está na {link}.",
+    "howTitle": "Como as medições são feitas",
+    "lead": "O ntwrkperf monitoriza a disponibilidade e o tempo de resposta de sites e APIs. Cada pedido é dividido em cinco fases (DNS, ligação, TLS, espera do servidor e transferência) para dizer onde um site perde o seu tempo e em que etapa fica bloqueado quando deixa de responder.",
+    "repoLink": "o repositório GitHub do projeto",
+    "seoDescription": "Como o ntwrkperf mede a disponibilidade e o tempo de resposta dos sites, o que faz com os dados e como colocar uma questão ou comunicar um erro.",
+    "seoTitle": "Sobre o ntwrkperf: medições, dados e contacto",
+    "title": "Sobre",
+    "whoP": "O ntwrkperf é software livre, sob licença AGPL 3.0, desenvolvido por {author}. O seu código-fonte é público: qualquer pessoa o pode instalar no seu próprio servidor, por exemplo como ferramenta interna de uma empresa. Uma versão modificada, distribuída ou oferecida online tem de publicar o seu código sob a mesma licença.",
+    "whoTitle": "Quem faz o ntwrkperf"
+  },
+  "adm": {
+    "brand": "Administração",
+    "channels": {
+      "add": "Adicionar um conector",
+      "allDomains": "Todos os domínios",
+      "allShort": "todos os domínios",
+      "assignGroup": "Grupo de atribuição (opcional)",
+      "assignGroupHelp": "O identificador (sys_id) do grupo.",
+      "cancel": "Cancelar",
+      "chatId": "Identificador da conversa",
+      "chatIdHelp": "Um número (negativo para um grupo) ou {'@'}nomedocanal.",
+      "domains": "Domínios seguidos",
+      "domainsTitle": "Domínios (falhas de cada URL)",
+      "edit": "Alterar",
+      "empty": "Nenhum conector. Os alertas só saem por e-mail.",
+      "enabled": "Ativo",
+      "groupsTitle": "Grupos (falhas e lentidões do grupo inteiro)",
+      "impact": "Impacto (1 a 3)",
+      "intro": "Os alertas de falha e de restabelecimento seguem também para um serviço de mensagens: uma mensagem por domínio afetado, com a causa e a ligação para a página do URL. O endereço e os tokens são cifrados na base de dados e nunca mais são apresentados.",
+      "issueType": "Tipo de ticket",
+      "issueTypeHelp": "Bug por predefinição.",
+      "keep": "Deixar vazio para manter o valor atual",
+      "kind": "Tipo",
+      "kinds": {
+        "discord": "Discord",
+        "jira": "Jira (um ticket por incidente)",
+        "ntfy": "ntfy",
+        "servicenow": "ServiceNow (um ticket por incidente)",
+        "slack": "Slack",
+        "teams": "Microsoft Teams",
+        "telegram": "Telegram",
+        "webhook": "Webhook (JSON)"
+      },
+      "lastSent": "Último envio",
+      "levelHelp": "1: elevado, 3: baixo. 2 por predefinição.",
+      "name": "Nome",
+      "namePlaceholder": "Equipa de infraestrutura",
+      "never": "nenhum envio",
+      "noKey": "SECRETS_KEY não está definida no ficheiro .env: os conectores não podem ser guardados. Adicione-a (openssl rand -base64 32) e reinicie a API e o checker.",
+      "password": "Palavra-passe",
+      "paused": "desativado",
+      "pickDomains": "Escolha pelo menos um domínio ou grupo.",
+      "priorityJira": "Prioridade (opcional)",
+      "priorityJiraHelp": "O nome de uma prioridade que exista no projeto (High, Critical…).",
+      "project": "Chave do projeto",
+      "projectHelp": "Por exemplo OPS: o projeto onde os tickets são criados.",
+      "remove": "Eliminar",
+      "removeConfirm": "Eliminar",
+      "removed": "Conector eliminado.",
+      "resolveState": "Estado «resolvido» (opcional)",
+      "resolveStateHelp": "O código do estado resolvido da sua instância. 6 por predefinição.",
+      "save": "Guardar",
+      "saved": "Conector guardado.",
+      "saving": "A guardar…",
+      "secret": "Chave de assinatura (opcional)",
+      "secretHelp": "Se for indicada, cada envio leva o cabeçalho X-Ntwrkperf-Signature: sha256= seguido do HMAC-SHA256 do corpo. O destinatário verifica assim que a mensagem vem mesmo daqui.",
+      "someDomains": "Alguns domínios",
+      "table": "Tabela",
+      "tableHelp": "incident por predefinição.",
+      "test": "Testar",
+      "testFail": "A mensagem não foi enviada: ",
+      "testOk": "Mensagem de teste enviada. Verifique se chegou.",
+      "testing": "A enviar…",
+      "ticketsHelp": "Os alertas de certificado e de nome de domínio não criam tickets. Os campos deixados vazios ao alterar mantêm o seu valor. «Testar» verifica o acesso sem criar um ticket.",
+      "tokenJira": "Token",
+      "tokenJiraHelp": "Cloud: um token de API da Atlassian, com o e-mail da conta abaixo. Data Center: um token pessoal, sem e-mail.",
+      "tokenNtfy": "Token de acesso (opcional)",
+      "tokenNtfyHelp": "Para um tópico protegido.",
+      "tokenTelegram": "Token do bot",
+      "tokenTelegramHelp": "Dado pelo {'@'}BotFather ao criar o bot. Adicione o bot à conversa antes de testar.",
+      "transition": "Transição de fecho (opcional)",
+      "transitionHelp": "O número da transição que fecha um ticket (visível no workflow do Jira). Vazio: o ticket só recebe um comentário.",
+      "urgency": "Urgência (1 a 3)",
+      "url": {
+        "discord": "Endereço do webhook",
+        "jira": "Endereço do Jira",
+        "ntfy": "Endereço do tópico",
+        "servicenow": "Endereço da instância",
+        "slack": "Endereço do webhook de entrada",
+        "teams": "Endereço do fluxo (Workflows)",
+        "webhook": "Endereço do webhook"
+      },
+      "urlHelp": {
+        "discord": "Canal > Editar > Integrações > Webhooks.",
+        "jira": "Jira Cloud (https://empresa.atlassian.net) ou Data Center. É aberto um ticket por cada incidente de URL ou de grupo, e comentado quando é resolvido.",
+        "ntfy": "O servidor e o tópico, por exemplo https://ntfy.sh/meu-topico ou o endereço do seu servidor ntfy.",
+        "servicenow": "O endereço da instância. É aberto um ticket por cada incidente de URL ou de grupo e resolvido quando o incidente termina.",
+        "slack": "Um webhook de entrada (o Mattermost e o Rocket.Chat aceitam o mesmo formato).",
+        "teams": "O fluxo «Workflows» (Power Automate) que publica no canal: «Quando é recebido um pedido de webhook».",
+        "webhook": "Recebe um POST em JSON. Serve um endereço interno."
+      },
+      "urlPlaceholder": {
+        "discord": "https://discord.com/api/webhooks/…",
+        "jira": "https://empresa.atlassian.net",
+        "ntfy": "https://ntfy.sh/meu-topico",
+        "servicenow": "https://empresa.service-now.com",
+        "slack": "https://hooks.slack.com/services/…",
+        "teams": "https://…logic.azure.com/…",
+        "webhook": "https://exemplo.pt/alertas"
+      },
+      "user": "Utilizador",
+      "userHelpJira": "Deixe vazio para um token pessoal do Data Center.",
+      "userHelpServicenow": "Uma conta de serviço que possa criar e alterar os tickets da tabela.",
+      "userJira": "E-mail da conta (Cloud)"
+    },
+    "common": {
+      "error": "Não foi possível carregar os dados. Tente novamente dentro de instantes.",
+      "loading": "A carregar…",
+      "retry": "Tentar novamente"
+    },
+    "credentials": {
+      "add": "Adicionar uma credencial",
+      "cancel": "Cancelar",
+      "edit": "Alterar",
+      "empty": "Nenhuma credencial.",
+      "headerName": "Nome do cabeçalho",
+      "headerPlaceholder": "X-Api-Key",
+      "intro": "Autenticações reutilizáveis: criam-se aqui e depois escolhe-se uma no formulário de cada URL. Os valores são cifrados na base de dados e nunca mais são apresentados. Alterar um valor aqui atualiza todos os URLs que o utilizam.",
+      "kind": "Tipo",
+      "kindShort": {
+        "basic": "Basic",
+        "bearer": "Bearer",
+        "header": "Cabeçalho"
+      },
+      "kinds": {
+        "basic": "Basic (utilizador e palavra-passe)",
+        "bearer": "Bearer (token)",
+        "header": "Cabeçalho personalizado"
+      },
+      "name": "Nome",
+      "namePlaceholder": "API interna produção",
+      "noKey": "SECRETS_KEY não está definida no ficheiro .env: as credenciais não podem ser guardadas. Adicione-a (openssl rand -base64 32) e reinicie a API e o checker.",
+      "remove": "Eliminar",
+      "removeConfirm": "Eliminar",
+      "save": "Guardar",
+      "saving": "A guardar…",
+      "secretBasic": "Palavra-passe",
+      "secretBearer": "Token",
+      "secretHeader": "Valor",
+      "secretKeep": "Deixar vazio para manter o valor atual",
+      "title": "Credenciais",
+      "username": "Utilizador"
+    },
+    "dashboard": {
+      "addUrl": "Adicionar um URL",
+      "alerts": "Alertas por e-mail",
+      "approx": "cerca de",
+      "attention": "A vigiar",
+      "change": "Alterar nos parâmetros",
+      "checks24h": "Pedidos em 24 h",
+      "checksStored": "Pedidos armazenados",
+      "confirmed": "confirmados",
+      "data": "Dados",
+      "dbSize": "Tamanho da base de dados",
+      "domains": "Domínios",
+      "incidents": "Incidentes",
+      "lastCheck": "Último pedido",
+      "lastCheckLate": "O checker está a funcionar? Nenhum pedido recente.",
+      "lastCheckNone": "nenhum em 24 h",
+      "mailOff": "não configurado",
+      "mailOn": "configurado",
+      "mailSending": "Envio de e-mails",
+      "manageUrls": "Gerir os URLs",
+      "mode": {
+        "internal": "Site interno: a página inicial é a lista de domínios.",
+        "public": "Site público: a página inicial é a apresentação."
+      },
+      "open": "Abertos",
+      "openDown": "falhas",
+      "openSlow": "lentidões",
+      "opened24h": "Abertos em 24 h",
+      "pending": "pendentes",
+      "seeIncidents": "Ver os incidentes",
+      "states": "Domínios por estado",
+      "subscribers": "Subscritores",
+      "surveillance": "Monitorização",
+      "title": "Painel",
+      "urls": "URLs",
+      "urlsActive": "ativos",
+      "urlsPaused": "em pausa"
+    },
+    "fn": {
+      "alertsBoth": "alertas: falha e lentidão",
+      "alertsDown": "alerta: falha",
+      "alertsSaved": "Alertas do grupo «{n}» guardados.",
+      "alertsSlow": "alerta: lentidão",
+      "alertsTitle": "Alertas do grupo «{n}»",
+      "channelDomains": "{n} domínio | {n} domínios",
+      "channelGroups": "{n} grupo | {n} grupos",
+      "channelRemoveAsk": "Eliminar o conector «{n}»?",
+      "credRemoveAsk": "Eliminar a credencial «{n}»?",
+      "credUsed": "não utilizado | 1 URL | {n} URLs",
+      "domainsSaved": "Grupo «{name}» guardado: {members}.",
+      "domainsUrls": "{domains} · {urls}",
+      "groupCreated": "Grupo «{n}» criado.",
+      "groupOpen": "Escolher o grupo {name}",
+      "groupRemoveAsk": "Eliminar o grupo «{n}»? Os domínios não são eliminados.",
+      "groupRemoved": "Grupo «{n}» eliminado.",
+      "inGroup": "No grupo «{n}»",
+      "mailAddresses": "{n} endereço | {n} endereços",
+      "mailTestDone": "E-mail de teste enviado para {to}. Se não chegar, verifique o spam.",
+      "members": "nenhum domínio | 1 domínio | {n} domínios",
+      "pickerCount": "Nenhum grupo escolhido em {total} | 1 grupo escolhido em {total} | {n} grupos escolhidos em {total}",
+      "pickerRemove": "Retirar o grupo {n}",
+      "renameLabel": "Novo nome do grupo {n}",
+      "renamed": "Grupo «{from}» renomeado «{to}».",
+      "rule": "um domínio está {w} quando {urls}, o grupo quando {domains}",
+      "selected": "{n} selecionado | {n} selecionados",
+      "shownOf": "{shown} de {all}",
+      "subscribersCount": "nenhum subscritor | 1 subscritor | {n} subscritores",
+      "subscribersPending": ", {pending} à espera de confirmação",
+      "urlsActive": "{n} URL ativo | {n} URLs ativos",
+      "urlsAlertsAllDown": "Alertar as falhas de todos os URLs apresentados ({n})",
+      "urlsAlertsAllHint": "Marcar ou desmarcar os {n} URLs apresentados",
+      "urlsAlertsAllSlow": "Alertar as lentidões de todos os URLs apresentados ({n})",
+      "urlsAlertsNote": "As caixas Falha e Lentidão decidem os alertas de cada URL. As de cima aplicam-se aos {n} URLs apresentados (pesquisa e filtro incluídos).",
+      "urlsAlertsOneDown": "Alertar as falhas de {name}",
+      "urlsAlertsOneSlow": "Alertar as lentidões de {name}",
+      "urlsFlags": "alerta de falha marcado em {down}, alerta de lentidão em {slow}",
+      "urlsFlagsNone": "nenhum URL ativo",
+      "urlsFlagsNoneOf": "nenhum",
+      "urlsFlagsOn": "{k} URLs em {n}"
+    },
+    "form": {
+      "add": "Adicionar",
+      "adding": "A adicionar…",
+      "alerts": "Alertas",
+      "back": "URLs monitorizados",
+      "body": "Corpo do pedido",
+      "bodyHelp": "O Content-Type é adicionado segundo o formato, a menos que introduza um nos cabeçalhos.",
+      "bodyNone": "Nenhum",
+      "bodyType": "Formato",
+      "bodyTypes": {
+        "form": "Formulário (x-www-form-urlencoded)",
+        "json": "JSON",
+        "text": "Texto simples"
+      },
+      "browserHeaders": "Enviar os cabeçalhos de um navegador",
+      "browserHeadersHelp": "User-Agent, Accept, Sec-Fetch-…: muitos sites recusam os pedidos que não os têm. Um cabeçalho introduzido abaixo substitui o do navegador com o mesmo nome. «Host» altera apenas o cabeçalho Host.",
+      "cancel": "Cancelar",
+      "code": "Código",
+      "connection": "Ligação",
+      "credential": "Credencial",
+      "credentialHelp": "Autenticação guardada em Parâmetros > Credenciais.",
+      "credentialNone": "Nenhuma",
+      "dnsServer": "Servidor DNS",
+      "editIntro": "O endereço, o método e o código esperado não se podem alterar: para os mudar, elimine o URL e adicione-o novamente. O resto define-se aqui. «Consultar agora» mede o URL de imediato.",
+      "editTitle": "Alterar o URL",
+      "expected": "Resposta esperada",
+      "frequency": "Frequência (segundos)",
+      "frequencyHelp": "5 no mínimo. 60 = um pedido por minuto.",
+      "groups": "Grupos",
+      "groupsHelp": "O domínio deste URL junta-se aos grupos marcados (pode já fazer parte de alguns). Os grupos gerem-se no separador Grupos.",
+      "headerAdd": "Adicionar um cabeçalho",
+      "headerName": "Nome",
+      "headerRemove": "Retirar este cabeçalho",
+      "headerValue": "Valor",
+      "headers": "Cabeçalhos enviados",
+      "home": "Página inicial do domínio",
+      "homeHelp": "A disponibilidade do site é a desta página. Um domínio só tem uma: para escolher outra, desmarque primeiro esta.",
+      "insecureTls": "Ignorar os erros de certificado",
+      "insecureTlsHelp": "Para um servidor interno com certificado autoassinado. O certificado deixa de ser verificado: reservar para redes de confiança.",
+      "ip": "Endereço IP",
+      "ipAuto": "Automática",
+      "ipVersion": "Versão de IP",
+      "jsonChecks": "Condições JSON",
+      "jsonChecksHelp": "Uma condição por linha: $.status == \"ok\" · $.db.latency < 200 · $.items[0].up == true · $.version (existe). Operadores: == != < <= > >=.",
+      "maintenance": "Manutenção",
+      "maintenanceHelp": "Uma palavra que aparece na página quando o site está em manutenção. Se a resposta a contiver (sem distinguir maiúsculas), o URL está em manutenção: nem incidente nem alerta, seja qual for o código recebido. A página recebida é guardada para a ver depois. Vazio: sem manutenção.",
+      "maintenancePlaceholder": "Em manutenção",
+      "measure": "Medição",
+      "method": "Método",
+      "name": "Nome (opcional)",
+      "nameEdit": "Nome",
+      "namePlaceholder": "Predefinição: o URL (e o IP imposto)",
+      "newIntro": "O domínio é criado automaticamente. A primeira verificação faz-se nos segundos seguintes.",
+      "newTitle": "Adicionar um URL",
+      "noTitle": "Nenhum título na página",
+      "notText": "Texto ausente da resposta",
+      "notTextHelp": "O pedido falha se este texto aparecer (página de manutenção, «error»…).",
+      "pageTitle": "Título da página",
+      "pollDone": "Medição guardada",
+      "pollHelp": "Mede o URL de imediato e adiciona-o ao histórico, como um pedido normal. No máximo uma vez a cada 10 segundos.",
+      "pollNow": "Consultar agora",
+      "polling": "A medir…",
+      "protocol": "Protocolo",
+      "redirects": "Seguir os redirecionamentos",
+      "regex": "Expressão regular",
+      "regexHelp": "Tem de corresponder em algum ponto da resposta.",
+      "request": "Pedido",
+      "respHeaders": "Cabeçalhos de resposta esperados",
+      "respHeadersHelp": "Um por linha: «Cache-Control» (presente) ou «Content-Type: json» (contém este valor).",
+      "result": "Resultado",
+      "resultHeaderName": "Cabeçalho",
+      "resultHeaderValue": "Valor",
+      "resultHeaders": "Cabeçalhos da resposta",
+      "save": "Guardar",
+      "saved": "Alterações guardadas.",
+      "saving": "A guardar…",
+      "size": "Tamanho",
+      "status": "Códigos HTTP aceites",
+      "statusHelp": "Uma lista: 200,204 · uma classe: 2xx · um intervalo: 200-299. Vazio: qualquer 2xx e 3xx.",
+      "statusPlaceholder": "2xx ou 3xx",
+      "targetIp": "IP a contactar",
+      "targetIpHelp": "Como curl --resolve: a ligação vai para este endereço, mas o URL mantém o seu nome para o cabeçalho Host e o certificado (SNI). Serve para testar um servidor específico atrás de um balanceador de carga.",
+      "targetIpPlaceholder": "Resolução DNS normal",
+      "test": "Testar sem guardar",
+      "testResult": "Resultado do teste",
+      "testing": "A testar…",
+      "text": "Texto presente na resposta",
+      "textPlaceholder": "Nenhum",
+      "timeout": "Prazo máximo (s)",
+      "total": "Total",
+      "traceAll": "Guardar a página de cada pedido",
+      "traceAllHelp": "Um pedido falhado guarda sempre a sua página. Marque para guardar também as dos pedidos bem-sucedidos, durante o tempo definido em Parâmetros > Dados > Páginas guardadas. Todos os que veem o site podem ler estas páginas, incluindo no modo público: não marque para um URL cuja resposta contenha dados privados.",
+      "traceAllPublic": "Indisponível enquanto o site estiver no modo público.",
+      "url": "URL a monitorizar",
+      "urlFixed": "Endereço",
+      "urlHost": "Falta o nome do site depois de http(s)://.",
+      "urlHttp": "O endereço tem de começar por http:// ou https://.",
+      "urlIncomplete": "Endereço incompleto: escreva-o por inteiro, por exemplo https://exemplo.pt/pagina."
+    },
+    "groupAlerts": {
+      "channels": "Conectores",
+      "domainsAll": "todos os seus domínios o estão",
+      "domainsAny": "um dos seus domínios o está",
+      "double": "O grupo e os seus URLs enviam cada um o seu alerta: uma falha de todo o grupo dá dois alertas.",
+      "down": "Falha",
+      "edit": "Alterar",
+      "everyone": "Destinatários de todos os alertas",
+      "everyoneHelp": "Estes conectores e subscritores recebem os alertas de todos os grupos e de todos os URLs.",
+      "groupAlerts": "Alertas de grupo",
+      "incidentDown": "falha em curso",
+      "incidentSlow": "lentidão em curso",
+      "intro": "Como os alertas estão definidos para cada grupo e quem os recebe. A definição faz-se no separador Grupos.",
+      "noGroups": "Ainda não há nenhum grupo: crie alguns no separador Grupos.",
+      "none": "nenhum",
+      "off": "alerta desativado",
+      "paused": "desativado",
+      "slow": "Lentidão",
+      "subscribers": "Subscritores por e-mail",
+      "ungrouped": "Sem grupo",
+      "ungroupedNone": "nenhum: estes domínios só alertam através dos seus URLs",
+      "urls": "Alertas próprios dos URLs",
+      "urlsAll": "todos os seus URLs o estão",
+      "urlsAny": "um dos seus URLs o está",
+      "words": {
+        "down": "em falha",
+        "slow": "lento"
+      }
+    },
+    "groupPicker": {
+      "all": "Marcar todos",
+      "chosen": "Grupos escolhidos",
+      "list": "Grupos",
+      "noMatch": "Nenhum grupo corresponde.",
+      "none": "Desmarcar todos",
+      "search": "Pesquisar um grupo"
+    },
+    "groups": {
+      "add": "Adicionar ao grupo",
+      "alertDown": "Alertar quando o grupo estiver em falha",
+      "alertSlow": "Alertar quando o grupo estiver lento",
+      "alertsHelp": "Um URL em falha conta também como lento. Estas regras servem também para o estado do grupo apresentado na lista, mesmo sem alerta. Quem recebe: os conectores que seguem este grupo, os subscritores do grupo e os de todos os domínios.",
+      "alertsIntro": "Receba um alerta quando todo o grupo for afetado, em vez de um por URL. Para receber apenas o do grupo, desmarque os alertas Falha e Lentidão dos seus URLs (página URLs monitorizados).",
+      "alertsLeave": "Há alterações de alertas por guardar. Descartá-las?",
+      "alertsUnsaved": "Alertas por guardar",
+      "allAlerts": "Ver os alertas de todos os grupos e quem os recebe",
+      "cancel": "Cancelar",
+      "cancelChanges": "Cancelar as alterações",
+      "close": "Fechar",
+      "configureAlerts": "Alertas",
+      "create": "Criar o grupo",
+      "creating": "A criar…",
+      "deselectAll": "Desselecionar todos",
+      "domainAll": "todos os seus URLs o estão",
+      "domainAny": "um dos seus URLs o está",
+      "domains": "Domínios",
+      "domainsHint": "Os que não estão no grupo",
+      "empty": "Nenhum grupo. Crie o primeiro abaixo.",
+      "emptyDomains": "Todos os domínios estão no grupo.",
+      "emptyGroup": "Nenhum domínio neste grupo.",
+      "groupAll": "todos os seus domínios o estão",
+      "groupAny": "um dos seus domínios o está",
+      "intro": "Reúna domínios num grupo, por exemplo «Produção» ou «Clientes». A lista de domínios pode depois ser filtrada por grupo. Um domínio pode estar em vários grupos.",
+      "leave": "Há alterações de grupo por guardar. Sair desta página fará perdê-las.",
+      "listTitle": "Todos os grupos",
+      "moveHelp": "Clique em domínios para os selecionar e depois numa seta. Guarde a seguir os domínios do grupo.",
+      "name": "Nome do grupo",
+      "namePlaceholder": "Produção",
+      "noDomains": "Por agora não há nenhum domínio monitorizado.",
+      "noMatch": "Nenhum domínio corresponde.",
+      "pick": "Escolha ou crie um grupo para lhe adicionar domínios.",
+      "remove": "Eliminar",
+      "removeConfirm": "Eliminar o grupo",
+      "rename": "Mudar o nome",
+      "renameSave": "Guardar",
+      "ruleDomainDown": "Um domínio está em falha quando",
+      "ruleDomainSlow": "Um domínio está lento quando",
+      "ruleGroupDown": "O grupo está em falha quando",
+      "ruleGroupSlow": "O grupo está lento quando",
+      "saveAlerts": "Guardar os alertas",
+      "saveDomains": "Guardar os domínios",
+      "saving": "A guardar…",
+      "search": "Pesquisar um domínio",
+      "selectAll": "Selecionar todos",
+      "take": "Retirar do grupo",
+      "title": "Grupos",
+      "unsaved": "Alterações por guardar",
+      "unsavedShort": "por guardar"
+    },
+    "login": {
+      "busy": "A iniciar sessão…",
+      "expired": "A sua sessão expirou. Inicie sessão novamente.",
+      "intro": "Área reservada à administração do site.",
+      "limited": "Demasiadas tentativas. Aguarde antes de tentar novamente.",
+      "password": "Palavra-passe",
+      "submit": "Iniciar sessão",
+      "title": "Início de sessão",
+      "unavailable": "O serviço está temporariamente indisponível. Tente novamente dentro de instantes.",
+      "wrong": "Palavra-passe incorreta."
+    },
+    "logs": {
+      "anonymize": "Anonimizar",
+      "anonymizeNote": "domínios, URLs, endereços IP, servidores DNS e endereços de e-mail substituídos por marcadores",
+      "download": "Transferir os registos",
+      "file": "Ficheiro",
+      "filesCount": "Ficheiros",
+      "filesTitle": "Ficheiros",
+      "folder": "Pasta",
+      "freeSpace": "Espaço livre",
+      "intro": "Nível dos registos, ficheiros e rotação, espaço livre mínimo e um arquivo anonimizado para anexar a um pedido de suporte.",
+      "levelTitle": "Nível",
+      "levels": {
+        "debug": "Debug detalhado",
+        "debugNote": "cada medição e cada chamada: muitas linhas",
+        "error": "Erros",
+        "errorNote": "apenas o que não funciona",
+        "info": "Info",
+        "infoNote": "predefinição: arranques, definições, incidentes, alertas",
+        "none": "Nenhum",
+        "noneNote": "nada é escrito",
+        "warn": "Avisos",
+        "warnNote": "e o que merece atenção"
+      },
+      "low": "O espaço livre está abaixo do mínimo: os ficheiros já não recebem nada.",
+      "maxFiles": "Ficheiros guardados",
+      "maxSize": "Tamanho de um ficheiro",
+      "minFree": "Espaço livre mínimo",
+      "minFreeUnit": "Unidade do espaço livre",
+      "modified": "Modificado",
+      "noFolder": "nenhuma (LOG_DIR não está definido: as linhas só vão para a saída dos contentores)",
+      "preview": "Pré-visualização",
+      "previewEmpty": "Ainda não há nenhuma linha.",
+      "previewLabel": "Últimas linhas do registo",
+      "previewing": "A ler…",
+      "rawWarning": "Sem anonimização, o arquivo contém os nomes de domínio, os URLs e os endereços IP da sua instalação.",
+      "reset": "Valores originais repostos.",
+      "rotationTitle": "Rotação e espaço",
+      "single": "Um único ficheiro",
+      "singleNote": "ntwrkperf.log, todos os serviços juntos",
+      "size": "Tamanho",
+      "split": "Um ficheiro por serviço",
+      "splitNote": "api.log, worker.log, web.log, bdd.log",
+      "state": "Estado",
+      "supportHelp": "Um zip de todos os ficheiros de registo, para anexar a um pedido de ajuda.",
+      "supportTitle": "Arquivo para o suporte"
+    },
+    "mail": {
+      "allDomains": "todos os domínios",
+      "backToEnv": "Voltar ao .env",
+      "cancel": "Cancelar",
+      "cols": {
+        "address": "Endereço",
+        "domains": "Domínios e grupos seguidos",
+        "since": "Desde",
+        "state": "Estado"
+      },
+      "confirmed": "confirmado",
+      "envNote": "Aqui não há nenhuma definição guardada: aplicam-se as variáveis SMTP_* do ficheiro .env. Guardar este formulário substitui-as.",
+      "form": "Servidor de envio",
+      "groupWord": "grupo",
+      "host": "Servidor SMTP",
+      "hostNote": "Só o nome (ssl0.ovh.net), sem a porta. Vazio: não sai nenhum e-mail.",
+      "intro": "Sai um e-mail quando um URL cai (após o número de falhas seguidas definido em cada URL) e quando é restabelecido. As lentidões não enviam nada. Os URLs do mesmo domínio que caem em conjunto geram um só e-mail. Se uma grande parte dos domínios cair de repente, o e-mail assinala um provável problema do lado da monitorização.",
+      "login": "Identificador",
+      "loginNote": "Normalmente o endereço completo da caixa de correio. Vazio: envio sem autenticação (relé interno).",
+      "noKey": "SECRETS_KEY não está definida no ficheiro .env: a palavra-passe não pode ser guardada aqui.",
+      "none": "Ainda não há nenhum subscritor.",
+      "off": "não configurado",
+      "on": "configurado",
+      "origin": "Origem",
+      "password": "Palavra-passe",
+      "passwordKept": "Guardada (cifrada). Deixar vazio para a manter.",
+      "passwordNote": "Cifrada na base de dados com SECRETS_KEY e nunca mais apresentada.",
+      "pending": "à espera de confirmação",
+      "pickGroup": "Grupo",
+      "pickGroupNone": "Escolha um grupo",
+      "port": "Porta",
+      "portNote": "465: SSL desde a ligação. 587: STARTTLS.",
+      "publicUrl": "Endereço da interface",
+      "publicUrlNote": "Para as ligações dos e-mails (confirmação, cancelamento, detalhe de uma falha). Sem ela, a subscrição não é oferecida.",
+      "remove": "Retirar…",
+      "removeConfirm": "Retirar",
+      "sender": "Remetente",
+      "senderNote": "notification{'@'}exemplo.com ou «ntwrkperf <notification{'@'}exemplo.com>». Vazio: o identificador.",
+      "sending": "Envio",
+      "subscribeAll": "Subscrever um endereço a todos os domínios",
+      "subscribeGroup": "Subscrever um endereço a um grupo",
+      "subscribers": "Subscritores",
+      "subscribersIntro": "Qualquer pessoa pode subscrever as falhas de um domínio a partir da página desse domínio. Um endereço não recebe nada enquanto não confirmar, e cada e-mail contém uma ligação para parar os alertas.",
+      "test": "Enviar um e-mail de teste",
+      "testNote": "O teste usa os valores do formulário, mesmo que não estejam guardados.",
+      "testSend": "Enviar",
+      "testSending": "A enviar…",
+      "timezone": "Fuso horário",
+      "timezoneNote": "Horas escritas nos e-mails. Europe/Paris por predefinição.",
+      "title": "Alertas por e-mail",
+      "unreadable": "As definições guardadas são ilegíveis: a palavra-passe foi cifrada com outra SECRETS_KEY. Introduza-a novamente e guarde."
+    },
+    "nav": {
+      "dashboard": "Painel",
+      "groups": "Grupos",
+      "logout": "Terminar sessão",
+      "mail": "Alertas por e-mail",
+      "menu": "Área de administração",
+      "settings": "Parâmetros",
+      "site": "Ver o site",
+      "urls": "URLs monitorizados"
+    },
+    "proxy": {
+      "active": "o desta página",
+      "current": "Em vigor",
+      "detailed": "Detalhada",
+      "detailedNote": "a ligação ao proxy e a sua resposta, em duas fases",
+      "displayTitle": "Apresentação dos tempos do proxy",
+      "enable": "Usar este proxy",
+      "envOnly": "nenhum",
+      "envOnlyNote": "ou o do ambiente (HTTP_PROXY, HTTPS_PROXY)",
+      "intro": "Fazer passar as medições por um proxy: endereço, credenciais, anfitriões excluídos e o que mostram os tempos do proxy.",
+      "keep": "deixar vazio para a manter",
+      "noKey": "SECRETS_KEY não está definida: a palavra-passe de um proxy não pode ser cifrada. Defina-a no ficheiro .env.",
+      "noProxy": "Anfitriões excluídos",
+      "none": "Nenhuma",
+      "noneNote": "tudo está na fase Ligação, como sem proxy",
+      "one": "Proxy",
+      "oneNote": "uma única fase Proxy (ligação e resposta em conjunto)",
+      "password": "Palavra-passe",
+      "reset": "Definições removidas: o ambiente volta a aplicar-se.",
+      "resetButton": "Voltar ao ambiente",
+      "settings": "Definições",
+      "state": "Proxy",
+      "test": "Testar o proxy",
+      "testFailed": "Proxy: o teste falhou",
+      "testOk": "Proxy acessível",
+      "testing": "A testar…",
+      "url": "Endereço",
+      "user": "Utilizador"
+    },
+    "settings": {
+      "current": "Definição atual",
+      "intro": "O que os visitantes veem na página inicial e as credenciais de autenticação dos URLs.",
+      "modeInternal": "Interno",
+      "modeInternalHelp": "A página inicial é a lista de domínios, sem página de apresentação. É a definição de uma ferramenta usada numa empresa.",
+      "modePublic": "Público",
+      "modePublicHelp": "A página inicial é a página de apresentação do site, para se dar a conhecer na internet. A lista de domínios fica então no endereço /domaines.",
+      "save": "Guardar",
+      "saved": "Definição guardada.",
+      "saving": "A guardar…",
+      "searchEngines": "No modo interno, o site pede aos motores de busca que não o indexem.",
+      "site": "Página inicial",
+      "siteIntro": "Escolha o que os visitantes veem no endereço base do site.",
+      "title": "Parâmetros"
+    },
+    "urls": {
+      "add": "Adicionar um URL",
+      "alerts": {
+        "down": "Falha",
+        "slow": "Lentidão"
+      },
+      "cancel": "Cancelar",
+      "cols": {
+        "actions": "Ações",
+        "every": "Frequência",
+        "last": "Último pedido",
+        "name": "URL",
+        "state": "Estado"
+      },
+      "edit": "Alterar",
+      "empty": "Nenhum URL monitorizado. Adicione o primeiro: o seu domínio aparece assim que a primeira verificação for feita.",
+      "emptyFilter": "Nenhum URL corresponde.",
+      "filters": {
+        "all": "Todos",
+        "degraded": "Lentos",
+        "down": "Em falha",
+        "paused": "Em pausa"
+      },
+      "home": "página inicial",
+      "intro": "Adicionar, alterar, pôr em pausa ou eliminar URLs. O domínio é criado com o seu primeiro URL e eliminado com o último.",
+      "noReply": "ainda sem pedidos",
+      "nounMany": "URLs",
+      "nounOne": "URL",
+      "pause": "Pôr em pausa",
+      "paused": "em pausa",
+      "remove": "Eliminar",
+      "removeAsk": "Eliminar este URL e todo o seu histórico (pedidos, incidentes)? O domínio desaparece com o seu último URL. Esta ação é definitiva.",
+      "removeConfirm": "Eliminar definitivamente",
+      "removing": "A eliminar…",
+      "resume": "Retomar",
+      "search": "Pesquisar um URL ou um domínio",
+      "title": "URLs monitorizados"
+    }
+  },
+  "adx": {
+    "abonnes": {
+      "subscribeAddress": "Subscrever um endereço"
+    },
+    "acces": {
+      "cookie": "Cookie de sessão",
+      "cookieVal": "assinado, HttpOnly, SameSite=Strict",
+      "intro": "Como a área de administração está protegida.",
+      "logout": "Terminar sessão",
+      "logoutNote": "Alterar a palavra-passe ou a chave de API fecha também todas as sessões.",
+      "password": "Palavra-passe",
+      "passwordVal": "· definida, pelo menos 12 caracteres",
+      "protection": "Proteção",
+      "secretAddress": "Endereço secreto",
+      "secretAddressVal": "· definido, ocultado aqui",
+      "session": "Sessão",
+      "sessionLength": "Duração de uma sessão",
+      "sessionLengthVal": "8 horas",
+      "title": "Acesso à administração",
+      "wrong": "Palavras-passe erradas",
+      "wrongVal": "5 por endereço e por quarto de hora, 30 para todo o site"
+    },
+    "admin": "Administração",
+    "adresse": {
+      "allowed": "Permitida (modo público)",
+      "check": "Verificação",
+      "engines": "Motores de busca",
+      "forbidden": "Proibida (modo interno)",
+      "https": "Endereço público em HTTPS.",
+      "indexing": "Indexação",
+      "intro": "O endereço sob o qual o site é acessível e o que os motores de busca veem dele.",
+      "local": "Endereço local: substitua-o pelo endereço público antes de pôr online.",
+      "noHttps": "Sem HTTPS: a palavra-passe da administração circularia em claro.",
+      "notDefined": "não definido",
+      "notSet": "Não definido: as ligações dos e-mails e do sitemap estão incompletas.",
+      "onlyPublic": "Publicado apenas no modo público",
+      "publicAddress": "Endereço público",
+      "title": "Endereço e otimização para motores de busca"
+    },
+    "alertFields": {
+      "alertDown": "Alertar as falhas",
+      "alertSlow": "Alertar também as lentidões",
+      "checksInARow": "verificações seguidas",
+      "incidentAfter": "Incidente após",
+      "limitsHint": "Limiares de tempo, em ms. Deixar vazio para não monitorizar uma fase.",
+      "none": "nenhum",
+      "slowNote": "Acima dos limiares abaixo. Sem limiar Total, conta também um pedido claramente mais lento do que o habitual para este URL (o seu tempo habitual calcula-se automaticamente em 7 dias, após 24 h de medições)."
+    },
+    "alertes": {
+      "badDays": "O limiar vermelho deve ser menor do que o laranja.",
+      "certNote": "Para os URLs com os alertas de falha ativados. Um alerta no limiar laranja, outro no vermelho e depois nada até à renovação.",
+      "certWarnLabel": "Avisar quando um certificado se aproxima do fim",
+      "certificates": "Certificados",
+      "checkerNet": "Rede do checker",
+      "daysLeft": "dias restantes",
+      "domainNote": "A data de fim é lida todos os dias no diretório público do registo (RDAP): só é enviado o nome do domínio. Para os domínios em que um URL tem os alertas de falha ativados. Algumas extensões não publicam esta data.",
+      "domainWarnLabel": "Avisar quando um nome de domínio se aproxima do fim",
+      "domains": "Nomes de domínio",
+      "emails": "Endereços de e-mail",
+      "emailsNote": "São avisados quando o checker, que faz as medições, pára ou a sua rede é interrompida durante mais de 2 minutos, e quando retoma. 5 endereços no máximo, separados por vírgulas. Os conectores que seguem todos os domínios são também avisados. O envio de e-mails define-se em Envio de e-mails.",
+      "emailsPlaceholder": "operacoes{'@'}exemplo.com",
+      "example": "Um URL que costuma responder em 200 ms, com picos de 300 ms, é lento acima de {limit} ms.",
+      "expiryAlert": "Alerta de expiração",
+      "guard": "Salvaguarda",
+      "guardLabel": "Não contar as falhas quando é a rede do checker que caiu",
+      "guardNote": "Quando uma medição falha, o checker verifica se ainda chega à Internet. Se não, a medição é ignorada: nem incidente nem alerta, um buraco no gráfico. Só se aplica se estes endereços já tiverem respondido uma vez: sem acesso à Internet, as suas falhas continuam a ser contadas.",
+      "intro": "O que desencadeia um alerta além das falhas. As caixas Falha e Lentidão de cada URL definem-se na lista de URLs.",
+      "minGap": "Diferença mínima",
+      "orange": "Laranja",
+      "orangeDefault30": "30 por predefinição.",
+      "orangeNote30": "30 por predefinição. Também a cor da data na interface.",
+      "pickUrls": "Escolher os URLs",
+      "red": "Vermelho (urgente)",
+      "redNote": "7 por predefinição. Deve ser menor do que o limiar laranja.",
+      "sensitivity": "Sensibilidade",
+      "sensitivityNote": "Desvios habituais acima da mediana antes de falar de lentidão. Quanto maior, menos alertas. 3 por predefinição.",
+      "slowness": "Lentidões",
+      "system": "Alertas do sistema",
+      "testAddr": "Endereços de teste",
+      "testAddrNote": "Anfitrião:porta separados por vírgulas, 5 no máximo (por exemplo o gateway da sua rede). Vazio: 1.1.1.1, 8.8.8.8 e 9.9.9.9 na porta 443. Apenas uma ligação TCP, no arranque e depois quando uma medição falha.",
+      "title": "Alertas",
+      "usualNote": "Calculado automaticamente, a cada hora, para cada URL que alerta sobre lentidões: mediana e desvio dos seus últimos 7 dias. Sem alerta antes de 24 h de medições. Um limiar Total definido no URL substitui-o.",
+      "usualTime": "Tempo habitual"
+    },
+    "base": {
+      "checks24": "Medições em 24 h",
+      "checksStored": "Medições armazenadas",
+      "content": "Conteúdo",
+      "daily": "Resumos de um dia",
+      "dailyNote": "0: sem limite (predefinição). Caso contrário, pelo menos a duração dos resumos de uma hora.",
+      "days": "dias",
+      "dbSize": "Tamanho da base de dados",
+      "domains": "Domínios",
+      "estimate": "(estimativa)",
+      "grainDaily": "uma linha por URL e por dia",
+      "grainHourly": "uma linha por URL e por hora",
+      "grainRaw": "uma linha por pedido",
+      "hourly": "Resumos de uma hora",
+      "hourlyNote": "0: nenhum. {n} dias por predefinição (6 meses). Pelo menos a duração das medições brutas.",
+      "incidents": "Incidentes",
+      "incidents24": "· {n} em 24 h",
+      "incidentsKept": "Guardados",
+      "incidentsOpen": "{open} em curso",
+      "intro": "O que o PostgreSQL contém e durante quanto tempo as medições são guardadas.",
+      "original": "Valores originais",
+      "partitions": "{n} partições (uma por dia)",
+      "raw": "Medições brutas",
+      "rawNote": "{n} dias por predefinição. Pelo menos 2.",
+      "retention": "Conservação",
+      "rows": "{n} linhas",
+      "since": "{grain}. Desde {date}.",
+      "tables": "Tabelas",
+      "tiersTitle": "O que cada nível ocupa",
+      "title": "Base de dados",
+      "urlsDetail": "({active} ativos, {paused} em pausa)"
+    },
+    "cles": {
+      "apiKey": "Chave de API",
+      "apiKeyNote": "Obrigatória: a API não arranca sem ela.",
+      "apiKeySet": "API_KEY definida",
+      "encryption": "Cifragem das credenciais",
+      "intro": "As duas chaves da instalação. O seu valor nunca é apresentado.",
+      "mail": "E-mail",
+      "secretsMissing": "SECRETS_KEY ausente",
+      "secretsNote": "Sem ela, as credenciais não podem ser criadas e os URLs que delas dependem não enviam o seu pedido. Adicione-a ao .env (pelo menos 16 caracteres) e depois docker compose up -d api checker.",
+      "secretsValid": "SECRETS_KEY válida",
+      "smtpOff": "SMTP não configurado",
+      "smtpOn": "SMTP configurado",
+      "state": "Estado",
+      "title": "Chaves e cifragem"
+    },
+    "connectors": {
+      "title": "Conectores de alerta"
+    },
+    "cred": {
+      "added": "Credencial adicionada.",
+      "modified": "Credencial alterada.",
+      "removed": "Credencial eliminada."
+    },
+    "cur": "Em vigor",
+    "dash": {
+      "confirmed": "{n} confirmado | {n} confirmados",
+      "nDown": "{n} falha | {n} falhas",
+      "nSlow": "{n} lentidão | {n} lentidões"
+    },
+    "defaults": {
+      "browserHeaders": "Cabeçalhos de navegador",
+      "enabled": "Ativado",
+      "intro": "O que o formulário de adicionar um URL propõe. Os URLs já criados não mudam.",
+      "sent": "Enviados",
+      "tabAlerts": "Alertas",
+      "tabRequest": "Pedido",
+      "title": "Valores predefinidos dos URLs"
+    },
+    "dns": {
+      "address": "Endereço",
+      "backEnv": "Voltar ao .env",
+      "customIp": "Endereço IP",
+      "customNote": "um servidor DNS específico",
+      "envServer": "DNS_SERVER do .env",
+      "intro": "O servidor DNS consultado pelas medições, pelo botão «Testar» e pela pesquisa de ícones.",
+      "machine": "DNS da máquina",
+      "machineNote": "incluindo nomes internos",
+      "main": "Principal",
+      "mainServer": "Servidor principal",
+      "none": "Nenhum",
+      "notDefined": "não definido",
+      "origin": "Origem",
+      "spare": "Reserva {n}",
+      "spareOnly": "· só se o principal não responder",
+      "spareServers": "Servidores de reserva"
+    },
+    "form": {
+      "alertsOff": "alertas desativados",
+      "alertsSummary": "{what}, após {n} pedido seguido | {what}, após {n} pedidos seguidos",
+      "connDefault": "resolução DNS normal, certificado verificado",
+      "connInsecure": "certificado não verificado",
+      "connIp": "IP {ip}",
+      "connIpv": "apenas IPv{v}",
+      "expChecks": "verificações da resposta",
+      "expMaintenance": "manutenção se «{w}»",
+      "expRedirects": "redirecionamentos seguidos",
+      "iconFound": "Encontrado no site. Substitua-o pelo endereço de outra imagem ou esvazie o campo para relançar a pesquisa.",
+      "iconManual": "Endereço introduzido manualmente. Esvazie o campo para voltar à pesquisa automática no site.",
+      "iconNone": "Não foi encontrado nenhum ícone no site. Introduza o endereço de uma imagem (PNG, ICO, SVG…). Se ficar vazio, o favicon do site é procurado de novo.",
+      "phUrl": "https://exemplo.pt/pagina",
+      "responseCap": "Resposta",
+      "verdictMaint": "Em manutenção: a resposta ({code}) contém «{word}».",
+      "verdictOk": "Resposta {code} em {ms}."
+    },
+    "icon": {
+      "hint": "Endereço de uma imagem (PNG, ICO, SVG…) apresentada na vista Favicons. Se ficar vazio, o favicon do site é procurado ao guardar.",
+      "label": "Ícone do domínio (opcional)",
+      "none": "Não foi encontrado nenhum ícone neste site.",
+      "placeholder": "Endereço de uma imagem, ou «Fetch favicon»",
+      "searchFailed": "A pesquisa falhou.",
+      "searching": "A procurar o ícone",
+      "verified": "Ícone verificado: será guardado com o URL.",
+      "verifyBtn": "Verificar o ícone",
+      "verifyFailed": "A verificação falhou."
+    },
+    "langue": {
+      "intro": "O idioma proposto por predefinição: aos visitantes cujo navegador não anuncie nenhum suportado, aos subscritores sem idioma escolhido e para os alertas do sistema."
+    },
+    "mail": {
+      "phFrom": "ntwrkperf <notificacao{'@'}exemplo.com>",
+      "phTest": "nome.apelido{'@'}empresa.pt",
+      "phUrl": "https://monitoring.exemplo.pt",
+      "phUser": "notificacao{'@'}exemplo.com",
+      "recipient": "Destinatário",
+      "state": "Estado"
+    },
+    "pages": {
+      "count": "Páginas guardadas",
+      "diskSize": "Tamanho no disco",
+      "failed": "Pedidos falhados",
+      "failedNote": "30 dias: a página de uma falha continua consultável com ela.",
+      "failedValue": "Tanto quanto a sua medição",
+      "hours": "horas",
+      "intro": "A página que o servidor respondeu, guardada para ver a posteriori um erro ou uma manutenção.",
+      "ok": "Pedidos bem-sucedidos",
+      "okNote": "{def} horas por predefinição. No máximo {max} horas (30 dias).",
+      "retention": "Conservação",
+      "space": "Espaço ocupado",
+      "title": "Páginas guardadas"
+    },
+    "proxy": {
+      "phNo": "intranet.empresa.pt, 10.0.0.0/8",
+      "phUrl": "http://proxy.empresa.pt:3128",
+      "times": " (ligação {c}, resposta {r})"
+    },
+    "urls": {
+      "added": "URL adicionado",
+      "filterState": "Filtrar por estado",
+      "homeTitle": "Página inicial do domínio: a sua disponibilidade é a do site",
+      "pollDone": "{done}: resposta {code} em {ms}.",
+      "seePage": "Ver a página deste URL",
+      "stuckAt": "Bloqueado na etapa {phase}"
+    },
+    "version": {
+      "active": "Ativo",
+      "checkerTitle": "Verificador de medições",
+      "engine": "Motor (Go)",
+      "fastest": "Frequência mais rápida",
+      "install": "Instalação",
+      "intro": "O que está instalado e se as medições continuam a chegar.",
+      "lastBeat": "Último batimento",
+      "lastMeasure": "Última medição",
+      "networkDown": "Ativo, mas a sua rede está interrompida: as medições falhadas são ignoradas.",
+      "networkDownRow": "Rede interrompida",
+      "noMeasure": "Nenhuma medição nas últimas 24 h.",
+      "noNews": "Sem novas medições: verifique o serviço checker (docker compose logs checker).",
+      "noUrl": "Nenhum URL ativo: nada a medir.",
+      "releaseNotes": "Notas da versão",
+      "started": "Arrancou {ago}.",
+      "state": "Estado",
+      "stopped": "Já não responde: verifique o serviço checker (docker compose logs checker).",
+      "title": "Versão e estado",
+      "version": "Versão"
+    }
+  },
+  "banner": {
+    "network": "A rede do serviço de medição está interrompida: as medições falhadas são ignoradas até ao seu regresso.",
+    "seeStatus": "Ver o estado",
+    "stopped": "As medições estão interrompidas: o serviço que as faz já não responde. Os números apresentados já não estão atualizados."
+  },
+  "bell": {
+    "empty": "Ainda sem notificações.",
+    "groupDown": "Falha do grupo: {name}",
+    "groupLabel": "grupo {name}",
+    "groupSlow": "Lentidão do grupo: {name}",
+    "label": "Notificações",
+    "labelUnread": "Notificações, {n} por ler | Notificações, {n} por ler",
+    "markAll": "Marcar tudo como lido",
+    "markRead": "Marcar como lido",
+    "markReadLabel": "Marcar como lido: {label}",
+    "open": "em curso",
+    "resolved": "resolvido",
+    "seeAll": "Ver todas as notificações",
+    "titleDown": "Falha: {name}",
+    "titleSlow": "Lentidão: {name}"
+  },
+  "chart": {
+    "barsKey": "Barras, por troço de tempo:",
+    "failed": "Com falha",
+    "legend": "Legenda do gráfico",
+    "maxHint": "Pedido mais lento de cada intervalo",
+    "minHint": "Pedido mais rápido de cada intervalo",
+    "nFailed": "{n} com falha",
+    "nSlow": "{n} lenta | {n} lentas",
+    "noProblems": "Nenhum pedido falhado ou lento no período.",
+    "noRequestCode": "Nenhum pedido com este código",
+    "p95Hint": "95 % dos pedidos têm um tempo total inferior a este valor",
+    "slow": "Lentas",
+    "threshold": "Limiar {value}",
+    "trim": "Média aparada",
+    "trimHint": "Média do tempo total sem os 5 % de pedidos mais lentos",
+    "zoom": "Zoom vertical, a partir da base do gráfico",
+    "zoomHint": "Arraste para baixo para ampliar a base do gráfico (duplo clique: mostrar tudo)"
+  },
+  "code": {
+    "copied": "Copiado",
+    "copy": "Copiar",
+    "download": "Transferir"
+  },
+  "dns": {
+    "docker": "resolvedor do Docker"
+  },
+  "dom": {
+    "allGroups": "Todos os grupos",
+    "colDomain": "Domínio",
+    "colDomains": "Domínios",
+    "colDomainsDown": "Domínios em falha",
+    "colDomainsSlow": "Domínios lentos",
+    "colDown": "Em falha",
+    "colGroup": "Grupo",
+    "colHistory": "Histórico ({range})",
+    "colOnline": "Online",
+    "colP95": "p95 (24 h)",
+    "colSlow": "Lentas",
+    "colUptime": "Disp. (24 h)",
+    "colUptimeRange": "Disp. ({range})",
+    "display": "Apresentação",
+    "emptyText": "Os URLs monitorizados são adicionados a partir da área de administração: o seu domínio aparecerá aqui assim que a primeira verificação for feita.",
+    "emptyTitle": "Ainda não há nenhum domínio.",
+    "fGroup": "no grupo «{group}»",
+    "fNoGroup": "entre os que não têm grupo",
+    "fSearch": "a «{search}»",
+    "filterGroup": "Filtrar por grupo",
+    "hintHome": "Página inicial. Média dos URLs: {pct}",
+    "hintUrls": "Nenhuma página inicial monitorizada: média dos URLs",
+    "historyCap": "Histórico ({range})",
+    "howto": {
+      "docs": "As medições, os limiares e os incidentes são explicados na {link}.",
+      "docsLink": "documentação",
+      "favicons": {
+        "p1": "Cada mosaico é o ícone de um site. O contorno é verde quando todos os seus URLs estão online, vermelho se pelo menos um está em falha, amarelo se pelo menos um está lento. Um domínio em pausa aparece acinzentado. Os domínios com problemas ficam no canto superior esquerdo.",
+        "p2": "Passe o rato por um ícone para ver o nome do domínio, os seus números e o seu histórico. Um clique abre o detalhe dos seus URLs, fase a fase.",
+        "title": "Compreender o mural de favicons"
+      },
+      "grid": {
+        "p1": "Cada cartão é um domínio. O seu indicador mostra o estado do pior URL. Seguem-se a disponibilidade, o p95 e o número de URLs em falha ou lentos. A barra de baixo mostra o histórico do período, troço a troço: vermelho para uma falha, amarelo para uma lentidão.",
+        "p2": "{scale} Um clique num cartão abre o detalhe dos URLs do domínio.",
+        "title": "Compreender a grelha de domínios"
+      },
+      "group": {
+        "p1": "Cada entrada é um grupo de domínios, por exemplo «Produção» ou «Clientes». O seu estado segue as suas regras: um domínio é afetado quando um (OU) ou todos (E) os seus URLs o são, e o grupo quando um (OU) ou todos (E) os seus domínios o são. Com E, um grupo pode portanto continuar online enquanto um domínio está em falha: as contagens mostram-no sempre.",
+        "p2": "A disponibilidade e o histórico somam os pedidos de todos os domínios do grupo no período escolhido. «Sem grupo» reúne os domínios que não estão em nenhum grupo. Um clique abre a lista de domínios do grupo.",
+        "title": "Compreender a apresentação por grupo"
+      },
+      "honeycomb": {
+        "p1": "Cada célula é um domínio, com as suas duas primeiras letras e a sua disponibilidade em 24 h. Os domínios com problemas ficam no canto superior esquerdo. O interior é verde enquanto o site responde. O contorno é vermelho se pelo menos um URL está em falha, amarelo se pelo menos um URL está lento (uma falha prevalece sobre uma lentidão), cinzento sem dados ou em pausa.",
+        "p2": "Passe o rato por uma célula para ver os seus números e o seu histórico. Um clique abre o detalhe dos seus URLs, fase a fase.",
+        "title": "Compreender o favo"
+      },
+      "list": {
+        "p1": "Cada linha é um domínio, com todos os seus URLs monitorizados. O indicador mostra o estado do seu pior URL: online, lento (um limiar de tempo ultrapassado), em falha ou sem dados. «Online» conta os URLs que respondem. «Histórico» mostra, troço a troço, os períodos de falha (vermelho) e de lentidão (amarelo).",
+        "p2": "{scale} Um clique num domínio abre o detalhe dos seus URLs, fase a fase: DNS, ligação, TLS, espera do servidor e transferência.",
+        "title": "Compreender a lista de domínios"
+      },
+      "scale": "A disponibilidade abrange 24 h e segue a página inicial do site. O p95 é o tempo abaixo do qual 95 % dos pedidos receberam a sua resposta."
+    },
+    "incident": "Incidente",
+    "incidentDown": "Falha",
+    "incidentSlow": "Lentidão",
+    "nDomains": "{n} domínio | {n} domínios",
+    "nUrls": "{n} URL",
+    "noGroup": "Sem grupo",
+    "noGroupMatch": "Nenhum grupo corresponde.",
+    "noGroupMatchSearch": "Nenhum grupo corresponde a «{search}».",
+    "noMatch": "Nenhum domínio corresponde {filters}.",
+    "noMatchAny": "Nenhum domínio corresponde.",
+    "openDown": "falha em curso",
+    "openSlow": "lentidão em curso",
+    "searchDomain": "Pesquisar um domínio",
+    "searchGroup": "Pesquisar um grupo",
+    "seoDescription": "Monitorização por domínio: estado, disponibilidade em 24 h e tempo de resposta de cada site monitorizado, atualizados continuamente.",
+    "seoTitle": "Monitorização por domínio: estado em direto · ntwrkperf",
+    "sub": {
+      "incidents": "{n} incidente aberto. | {n} incidentes abertos.",
+      "nodata": "{n} sem dados recentes.",
+      "paused": "{n} em pausa.",
+      "uptime": "Disponibilidade em 24 h: {pct}.",
+      "urlsOnDomains": "{urls} em {domains}."
+    },
+    "tallyOnline": "{tally} online",
+    "titleDomain": "Monitorização por domínio",
+    "titleGroup": "Monitorização por grupo"
+  },
+  "dp": {
+    "chartTitle": "Latência p95 por URL ({range})",
+    "colChecked": "Verificado",
+    "colCode": "Código",
+    "colSize": "Tamanho",
+    "colTotal": "Total",
+    "colUptime": "Disp.",
+    "crumbs": "Caminho de navegação",
+    "everyHour": "a cada hora",
+    "everyHours": "a cada {n} h",
+    "everyMinute": "a cada minuto",
+    "everyMinutes": "a cada {n} min",
+    "everySeconds": "a cada {n} s",
+    "seoDescription": "Monitorização de {name}: {urls}, tempo de resposta por fase e incidentes.{up}",
+    "seoTitle": "{name}: disponibilidade e estado · ntwrkperf",
+    "seoUp": " Disponibilidade em 24 h: {pct}.",
+    "stuck": "Bloqueado aqui: {error}",
+    "sub": {
+      "cert": "Certificado válido durante {n} dia. | Certificado válido durante {n} dias.",
+      "name": "Nome de domínio válido durante {n} dia. | Nome de domínio válido durante {n} dias.",
+      "nameExpired": "Nome de domínio expirado.",
+      "uptimeAvg": "Disponibilidade do site em 24 h: {pct} (nenhuma página inicial definida, média dos URLs)",
+      "uptimeHome": "Disponibilidade do site em 24 h: {pct} (página inicial)",
+      "urlsAvg": "Disponibilidade média dos URLs em 24 h: {pct}",
+      "urlsUp": "{urls}, {up} online."
+    },
+    "subscribeLabel": "Receber por e-mail as falhas deste domínio",
+    "sum": {
+      "cert": "O seu certificado TLS expira dentro de {n} dia. | O seu certificado TLS expira dentro de {n} dias.",
+      "factsJoin": ", e ",
+      "homeUp": "Nas últimas 24 horas, a sua página inicial esteve disponível {pct} do tempo",
+      "incidentsNone": " Não há nenhum incidente aberto.",
+      "incidentsOpen": " {n} incidente está aberto. | {n} incidentes estão abertos.",
+      "nameExp": "O seu nome de domínio está registado por mais {n} dia. | O seu nome de domínio está registado por mais {n} dias.",
+      "nowDown": "Neste momento, {n} URL está em falha: {names}. | Neste momento, {n} URLs estão em falha: {names}.",
+      "nowNone": "Ainda sem medições recentes.",
+      "nowOk": "Neste momento, todos os seus URLs ativos respondem normalmente.",
+      "nowSlow": "Neste momento, {n} URL responde lentamente: {names}. | Neste momento, {n} URLs respondem lentamente: {names}.",
+      "p95": "95 % dos pedidos receberam a sua resposta em menos de {ms}",
+      "paused": " {n} URL está em pausa. | {n} URLs estão em pausa.",
+      "phases": "Cada pedido é dividido em cinco fases: DNS, ligação TCP, TLS, espera do servidor (TTFB) e transferência. A tabela acima mostra onde cada URL passa o seu tempo e, quando um pedido falha, a etapa em que parou.",
+      "urlsUp": "Nas últimas 24 horas, os seus URLs estiveram disponíveis, em média, {pct} do tempo",
+      "watched": "{name} é monitorizado através de {urls} ({shown}); a mais vigiada é verificada {every}."
+    },
+    "summaryFoot": "As medições e os limiares são explicados na {link}. Para ser avisado por e-mail de uma falha, subscreva no topo desta página.",
+    "summaryTitle": "Monitorização de {name}",
+    "title": "Monitorização de {name}",
+    "urls": "URLs monitorizados"
+  },
+  "err": {
+    "bodyForbidden": "texto proibido presente na resposta",
+    "bodyMissing": "texto esperado não encontrado na resposta: {text}",
+    "bodyRead": "leitura do corpo da resposta: {reason}",
+    "headerMissing": "cabeçalho esperado em falta: {name}",
+    "headerValue": "cabeçalho {name}: valor diferente do esperado",
+    "jsonInvalid": "a resposta não é JSON válido",
+    "jsonTruncated": "resposta JSON truncada (max_body_bytes demasiado pequeno): não é possível verificar as condições JSON",
+    "proxy403": "proxy: o proxy proíbe este destino (403): as suas regras de filtragem recusam-no",
+    "proxy407": "proxy: o proxy recusa as credenciais (407): verifique o utilizador e a palavra-passe",
+    "proxyAnswered": "proxy: o proxy respondeu {code}",
+    "proxyGateway": "proxy: o proxy não conseguiu alcançar o destino ({code})",
+    "redirects": "demasiados redirecionamentos",
+    "regex": "a expressão regular não tem correspondência na resposta",
+    "slowOver": "Acima do limite: {phases}",
+    "slowOverTotal": "Acima do limite: {phases} (o total também é mais lento do que o habitual: {now} em vez de {usual})",
+    "slowUsual": "Mais lento do que o habitual: {now} em vez de {usual} em média",
+    "status": "estado {code}",
+    "statusExpected": "estado {code} (esperado {expected})"
+  },
+  "error": {
+    "heading": "Ocorreu um erro",
+    "notFoundHeading": "Página não encontrada",
+    "notFoundText": "Este endereço não corresponde a nenhuma página.",
+    "notFoundTitle": "Página não encontrada · ntwrkperf",
+    "retry": "Tente novamente dentro de instantes.",
+    "title": "Erro · ntwrkperf"
+  },
+  "fail": {
+    "failure": "Falha",
+    "noResponse": "Sem resposta",
+    "noResult": "Sem resultado",
+    "notFound": "Resposta 404: página não encontrada",
+    "refused": "Resposta {code}: o servidor recusa o acesso, muitas vezes um filtro de robôs. DNS, ligação e TLS foram concluídos",
+    "response": "Resposta {code}",
+    "serverError": "Resposta {code}: erro do servidor. DNS, ligação e TLS foram concluídos",
+    "stalled": "{error}, bloqueado na etapa {phase}"
+  },
+  "footer": {
+    "about": "Sobre",
+    "by": "por",
+    "contact": "Contacto",
+    "copyright": "© {year} ntwrkperf. Todos os direitos reservados sobre o conteúdo do site - código-fonte sob licença AGPL 3.0.",
+    "desc": "Monitorização HTTP, fase a fase: DNS, ligação, TLS, espera do servidor e transferência. Identifique com precisão a origem das lentidões e dos erros de ligação.",
+    "emailAlerts": "Alertas por e-mail",
+    "explore": "Explorar",
+    "label": "Rodapé",
+    "legal": "Legal",
+    "legalNotice": "Aviso legal",
+    "madeWith": "Feito com",
+    "privacy": "Privacidade",
+    "resources": "Recursos",
+    "source": "Código-fonte",
+    "terms": "Termos de utilização",
+    "viewFavicons": "Favicons",
+    "viewGrid": "Grelha",
+    "viewHoneycomb": "Favo",
+    "viewList": "Lista"
+  },
+  "header": {
+    "displayBy": "Mostrar por",
+    "groups": "Grupos",
+    "period": "Período apresentado"
+  },
+  "health": {
+    "availability": "Disponibilidade",
+    "incidents": "Incidentes",
+    "none": "Nenhum incidente em curso",
+    "open": "{n} incidente em curso | {n} incidentes em curso",
+    "title": "Estado geral"
+  },
+  "help": {
+    "abonnes": {
+      "0": {
+        "term": "Subscrição",
+        "text": "Um visitante subscreve as falhas de um ou vários domínios, ou de todos. Recebe um e-mail de confirmação: sem clicar na ligação, não é alertado."
+      },
+      "1": {
+        "term": "Pendente",
+        "text": "O endereço ainda não confirmou. Não recebe nenhum alerta."
+      },
+      "2": {
+        "term": "Subscrever um endereço",
+        "text": "Aos alertas de todos os domínios. O e-mail de confirmação sai de imediato."
+      },
+      "3": {
+        "term": "Retirar",
+        "text": "Elimina a subscrição sem avisar a pessoa. Pode voltar a subscrever."
+      }
+    },
+    "acces": {
+      "0": {
+        "term": "Endereço secreto",
+        "text": "ADMIN_PATH: qualquer outro endereço responde 404. Não aparece em nenhuma página pública nem no robots.txt."
+      },
+      "1": {
+        "term": "Palavra-passe",
+        "text": "ADMIN_PASSWORD, pelo menos 12 caracteres. Alterar a palavra-passe ou a chave de API fecha todas as sessões."
+      },
+      "2": {
+        "term": "Sessão",
+        "text": "Um cookie assinado, HttpOnly, SameSite=Strict, limitado à área de administração, válido durante 8 horas."
+      },
+      "3": {
+        "term": "Tentativas",
+        "text": "Cinco palavras-passe erradas por endereço e por quarto de hora, trinta para todo o site e depois bloqueio."
+      }
+    },
+    "adresse": {
+      "0": {
+        "term": "PUBLIC_URL",
+        "text": "Endereço público do site (https://monitoring.exemplo.pt). Serve para as etiquetas de partilha, o endereço canónico, o sitemap e as ligações dos e-mails."
+      },
+      "1": {
+        "term": "Onde a alterar",
+        "text": "No ficheiro .env e depois docker compose up -d web (e api checker para os e-mails)."
+      },
+      "2": {
+        "term": "robots.txt e sitemap.xml",
+        "text": "No modo público, os motores podem indexar o site e o sitemap lista a página de cada domínio. No modo interno, tudo é proibido."
+      },
+      "3": {
+        "term": "HTTPS",
+        "text": "A administração nunca deve circular em claro: coloque um servidor HTTPS à frente da interface (ver o passo «Pôr online» do INSTALL.md)."
+      }
+    },
+    "after": "As cores estão empilhadas no gráfico: a altura total é o tempo total do pedido. Um pedido sem resposta mostra as fases alcançadas; a última indica onde ficou bloqueado.",
+    "alertes": {
+      "0": {
+        "term": "Falha e lentidão",
+        "text": "Cada URL tem duas caixas na lista de URLs: Falha (o URL já não responde) e Lentidão (responde, mas demasiado devagar). As caixas do topo da lista definem-nas para todos os URLs apresentados. Os alertas saem por e-mail e para os conectores."
+      },
+      "1": {
+        "term": "O que conta como lentidão",
+        "text": "Um tempo acima dos limiares definidos no URL (formulário do URL, painel Alertas). Sem limiar Total, o URL é comparado com o seu tempo habitual: mediana e desvio dos pedidos bem-sucedidos dos últimos 7 dias, recalculados a cada hora. O alerta só se ativa após 24 h de medições."
+      },
+      "2": {
+        "term": "Sensibilidade",
+        "text": "Quantos desvios habituais acima da mediana antes de falar de lentidão. Quanto maior, menos alertas. 3 serve para a maioria dos sites."
+      },
+      "3": {
+        "term": "Diferença mínima",
+        "text": "Um URL muito regular (100 ms, quase sempre) não passa a «lento» aos 130 ms: é necessária pelo menos esta diferença além da mediana."
+      },
+      "4": {
+        "term": "Certificados",
+        "text": "É enviado um alerta uma vez quando o certificado de um URL desce abaixo do limiar laranja e outra vez abaixo do vermelho. Um certificado renovado recomeça do zero. Os mesmos limiares colorem a data na interface."
+      },
+      "5": {
+        "term": "Nomes de domínio",
+        "text": "A data de fim de cada domínio é lida uma vez por dia no diretório público do registo (RDAP, o sucessor do WHOIS): só o nome do domínio segue para esse serviço. Um alerta no limiar laranja, outro no vermelho e depois nada até à renovação. Algumas extensões não publicam a data: o domínio fica então simplesmente sem data, sem erro. Um subdomínio é reconduzido ao seu domínio principal."
+      },
+      "6": {
+        "term": "Salvaguarda da rede",
+        "text": "Quando uma medição falha, o checker verifica se chega à Internet (ligação TCP para 1.1.1.1, 8.8.8.8 e 9.9.9.9, ou os seus endereços). Se já não chega, é a sua própria ligação que caiu, não os seus sites: as medições falhadas são ignoradas, sem incidente nem alerta, e a página Versão e estado di-lo. Se a interrupção durar mais de 2 minutos, a API avisa-o (e-mail e conectores, ver Alertas do sistema) e uma segunda vez quando a rede regressa, com a sua duração. A salvaguarda só se ativa se estes endereços já tiverem respondido: uma instalação sem acesso à Internet não perde nenhum dos seus alertas. Coloque o endereço do seu gateway se os seus sites forem internos."
+      },
+      "7": {
+        "term": "Alertas do sistema",
+        "text": "O checker escreve um batimento a cada 15 s. Sem notícias há 3 minutos, a API avisa por e-mail (os endereços definidos aqui) e pelos conectores que seguem todos os domínios, e de novo quando retoma. Avisa também quando a sua rede está interrompida há mais de 2 minutos e quando regressa. Durante a paragem não é feita nenhuma medição: nenhum alerta de falha pode sair."
+      },
+      "8": {
+        "term": "Manutenção",
+        "text": "Um URL cuja resposta contenha a sua palavra de manutenção (formulário do URL, Resposta esperada) não tem incidente nem alerta, nem de falhas nem de lentidões."
+      }
+    },
+    "alertesGroupes": {
+      "0": {
+        "term": "O que esta página mostra",
+        "text": "Para cada grupo: quando está em falha ou lento (regras E / OU), os alertas que os seus URLs enviam por si e quem os recebe: os conectores que seguem o grupo, os seus subscritores e os destinatários de todos os alertas. É só de leitura: «Alterar» abre a janela de definição do grupo."
+      },
+      "1": {
+        "term": "Destinatários de todos os alertas",
+        "text": "Os conectores definidos em «todos os domínios» e os subscritores de «todos os domínios» recebem os alertas de todos os grupos e de todos os URLs."
+      },
+      "2": {
+        "term": "Alerta duplo",
+        "text": "Quando o grupo alerta e os seus URLs ainda têm marcadas as suas próprias caixas Falha ou Lentidão, um incidente que afete todo o grupo dá dois alertas: um pelo grupo e outro por cada URL. Para receber apenas o do grupo, desmarque as caixas dos URLs (página URLs monitorizados)."
+      },
+      "3": {
+        "term": "Sem grupo",
+        "text": "Os domínios que não estão em nenhum grupo só alertam através das caixas dos seus URLs."
+      }
+    },
+    "base": {
+      "0": {
+        "term": "Medições",
+        "text": "Uma linha por pedido feito. O total é uma estimativa (instantânea, mesmo com milhões de linhas)."
+      },
+      "1": {
+        "term": "Tamanho",
+        "text": "Tamanho da base de dados PostgreSQL em disco, índices incluídos."
+      },
+      "2": {
+        "term": "Tabelas",
+        "text": "O espaço ocupado por cada tabela, índices incluídos, da maior para a mais pequena. O número de linhas é uma estimativa do PostgreSQL, exata para uma tabela pequena. As medições brutas (checks) formam uma única linha: as suas partições são contadas em conjunto."
+      },
+      "3": {
+        "term": "Três níveis",
+        "text": "As medições brutas (uma linha por pedido) são guardadas 40 dias por predefinição: o suficiente para recolher todo o mês anterior. Depois, cada hora e a seguir cada dia terminado é resumido numa linha por URL (número de pedidos, médias por fase, mínimo, máximo, p95), guardada 6 meses para as horas e sem limite para os dias."
+      },
+      "4": {
+        "term": "Durações",
+        "text": "Contam-se a partir de agora. As horas guardadas têm de cobrir pelo menos as medições brutas, e os dias pelo menos as horas. Horas a 0: nenhum resumo por hora. Dias a 0: guardados sem limite (uma linha por URL e por dia, algumas dezenas de KB por ano e por URL)."
+      },
+      "5": {
+        "term": "O que muda com a idade",
+        "text": "Para além das medições brutas, um gráfico lê-se por troços de uma hora e depois de um dia. O mínimo, o máximo e a disponibilidade continuam exatos. O p95 de um troço mais largo é uma média de p95. Deixa de haver mediana, p99, filtro por código HTTP e página de pedidos."
+      },
+      "6": {
+        "term": "Uma tabela por dia",
+        "text": "As medições brutas são arrumadas por dia (partições do PostgreSQL, checks_AAAAMMDD). Ler 24 h só toca em 2 dias de dados, 30 dias tocam em 31, e eliminar as medições demasiado antigas equivale a eliminar dias inteiros, sem sobrecarregar a base de dados."
+      },
+      "7": {
+        "term": "Purga",
+        "text": "A cada hora, os troços terminados são primeiro resumidos e depois eliminados os dias mais antigos do que a duração definida. Se o resumo falhar, nada é eliminado."
+      },
+      "8": {
+        "term": "Cópia de segurança",
+        "text": "pg_dump a partir do contentor db (ver «Cópia de segurança» em INSTALL.md). Os domínios, os URLs e as definições cabem em algumas dezenas de KB."
+      }
+    },
+    "cles": {
+      "0": {
+        "term": "Chave de API",
+        "text": "API_KEY: protege as escritas da API e serve para os scripts (cabeçalho X-API-Key). Fica do lado do servidor: o navegador nunca a vê."
+      },
+      "1": {
+        "term": "SECRETS_KEY",
+        "text": "Cifra as credenciais na base de dados (AES-256-GCM). Pelo menos 16 caracteres. Guarde-a: sem ela, as credenciais existentes já não se podem ler."
+      },
+      "2": {
+        "term": "Criar uma",
+        "text": "openssl rand -hex 32, depois no .env e docker compose up -d api checker."
+      }
+    },
+    "close": "Fechar",
+    "connect": {
+      "slow": "distância de rede, firewall, servidor saturado.",
+      "what": "Abertura da ligação TCP com o servidor."
+    },
+    "connecteurs": {
+      "0": {
+        "term": "Para que serve",
+        "text": "Enviar os alertas de falha e de restabelecimento para um serviço de mensagens, além dos e-mails. Uma mensagem por passagem e por conector, que agrupa os URLs do mesmo domínio."
+      },
+      "1": {
+        "term": "Webhook",
+        "text": "Um POST em JSON (source, status, title, text, link, alerts) para o endereço que escolher: um servidor de monitorização, um script, uma ferramenta de piquete. Com uma chave de assinatura, o cabeçalho X-Ntwrkperf-Signature permite verificar a origem da mensagem."
+      },
+      "2": {
+        "term": "Slack, Discord, Teams",
+        "text": "O endereço de um webhook de entrada (Slack, Discord) ou de um fluxo «Workflows» (Teams). Quem conhecer este endereço pode escrever no canal: é cifrado aqui e deixa de ser apresentado."
+      },
+      "3": {
+        "term": "Telegram",
+        "text": "O token do bot ({'@'}BotFather) e o identificador da conversa. Adicione o bot à conversa e depois teste."
+      },
+      "4": {
+        "term": "ntfy",
+        "text": "Notificações no telemóvel ou no computador. Indique o endereço do tópico. Uma falha chega com prioridade alta."
+      },
+      "5": {
+        "term": "Domínios",
+        "text": "Um conector recebe todos os domínios, ou apenas os que marcar. Só recebe as falhas ocorridas depois da sua criação."
+      },
+      "6": {
+        "term": "Testar",
+        "text": "Envia uma mensagem de teste real com o que foi introduzido, sem guardar. Num conector guardado, deixar vazio um campo secreto usa o valor guardado."
+      },
+      "7": {
+        "term": "Se o envio falhar",
+        "text": "O último resultado é apresentado na lista. O envio é repetido (30 s, 1 min, 2 min… até 15 min) durante 24 horas, sem nunca enviar duas vezes a mesma mensagem."
+      },
+      "8": {
+        "term": "Chave de cifragem",
+        "text": "Sem SECRETS_KEY no .env, um conector não pode ser guardado. Se a chave mudar, os conectores existentes tornam-se ilegíveis: é preciso introduzi-los novamente."
+      }
+    },
+    "dns": {
+      "0": {
+        "term": "A quem diz respeito",
+        "text": "Todas as medições, o botão «Testar» e a pesquisa de ícones consultam o mesmo servidor DNS. A alteração aplica-se em menos de dez segundos, sem reiniciar."
+      },
+      "1": {
+        "term": "Cloudflare, Google",
+        "text": "Resolvedores públicos (1.1.1.1 e 8.8.8.8). Não conhecem os nomes internos."
+      },
+      "2": {
+        "term": "DNS da máquina",
+        "text": "A escolha das empresas: só o DNS da máquina conhece os nomes internos (intranet.empresa.local…). No Docker, é o resolvedor do Docker."
+      },
+      "3": {
+        "term": "Endereço IP",
+        "text": "Um servidor DNS específico (10.0.0.53, ou 10.0.0.53:5353). É aceite um endereço IPv6."
+      },
+      "4": {
+        "term": "Servidores de reserva",
+        "text": "Até dois servidores de reserva. Só são usados se o principal não responder (erro, ou nada ao fim de 3 segundos): nunca quando o principal diz que um nome não existe. O tempo perdido com o principal é contado na fase DNS, e cada pedido anota o servidor que respondeu."
+      },
+      "5": {
+        "term": "Voltar ao .env",
+        "text": "Retira a escolha feita aqui: a variável DNS_SERVER do ficheiro .env volta a aplicar-se."
+      },
+      "slow": "resolvedor lento ou inacessível, registo mal configurado.",
+      "what": "O nome do site é convertido num endereço IP."
+    },
+    "download": {
+      "slow": "página demasiado pesada, largura de banda limitada.",
+      "what": "Do primeiro ao último byte: a receção da resposta."
+    },
+    "i1": {
+      "term": "Mínimo, Média, Máximo",
+      "text": "O gráfico é dividido em intervalos. Média empilha as fases médias de cada intervalo. Mínimo e Máximo traçam o pedido mais rápido e o mais lento do intervalo."
+    },
+    "i2": {
+      "term": "p95 e média aparada",
+      "text": "p95 (linha tracejada): 95 % dos pedidos são mais rápidos do que este valor. Média aparada (linha pontilhada): a média sem os 5 % de pedidos mais lentos, menos sensível a picos isolados. Só aparecem a partir de 24 h, para um URL verificado pelo menos uma vez por minuto."
+    },
+    "i3": {
+      "term": "Dados brutos",
+      "text": "Um ponto por pedido, sem agrupamento nem média, de 1 h a 30 d. Mínimo, Média e Máximo excluem-se com eles: escolher um destes três botões sai dos dados brutos, e escolher os dados brutos desmarca-os. Um pedido sem resposta (tempo esgotado…) mostra as fases alcançadas: vê-se onde ficou bloqueado."
+    },
+    "i4": {
+      "term": "Filtro por código HTTP",
+      "text": "Todos, ou uma classe (2xx, 4xx, 5xx, Sem resposta), e depois um código específico. Só são contados os pedidos que receberam esses códigos; os outros caem a zero. Os botões seguem os códigos realmente recebidos no período."
+    },
+    "i5": {
+      "term": "Legenda",
+      "text": "Passar o rato por uma entrada destaca-a. Clicar mostra apenas as entradas escolhidas, e o eixo acompanha: ao isolar uma fase, parte dessa fase. Voltar a clicar retira a escolha."
+    },
+    "i6": {
+      "term": "Limiar",
+      "text": "A linha âmbar «Limiar» é o tempo total máximo definido para este URL. Um pedido bem-sucedido acima conta como lento."
+    },
+    "i7": {
+      "term": "Zoom vertical",
+      "text": "O cursor cinzento à direita baixa o topo do eixo: ao descê-lo, amplia-se os valores normais e um pico isolado sai do quadro em vez de esmagar o resto. A dica mantém o seu valor."
+    },
+    "i8": {
+      "term": "Barra de histórico",
+      "text": "Por baixo do gráfico, uma caixa por intervalo, alinhada com a curva. Verde: tudo bem. Âmbar: pedidos lentos. Vermelho: pedidos falhados. Cinzento: sem medição (URL em pausa ou checker parado)."
+    },
+    "i9": {
+      "term": "Para além das medições brutas",
+      "text": "As medições brutas são guardadas 40 dias por predefinição. Um período mais longo lê-se em resumos por hora e depois por dia: o mínimo, o máximo e a disponibilidade continuam exatos, o p95 é aproximado e deixa de haver mediana e filtro por código."
+    },
+    "identifiants": {
+      "0": {
+        "term": "Para que serve",
+        "text": "Uma credencial cria-se uma vez aqui e depois escolhe-se no formulário de cada URL que dela precisa. O valor secreto é cifrado na base de dados e nunca é devolvido: ao alterar, um campo vazio mantém-no."
+      },
+      "1": {
+        "term": "Basic",
+        "text": "Nome de utilizador e palavra-passe, enviados no cabeçalho Authorization."
+      },
+      "2": {
+        "term": "Bearer",
+        "text": "Um token de acesso, enviado em «Authorization: Bearer …»."
+      },
+      "3": {
+        "term": "Cabeçalho",
+        "text": "Um cabeçalho à sua escolha (X-Api-Key…) cujo valor é o segredo."
+      },
+      "4": {
+        "term": "Alterar uma credencial",
+        "text": "Os URLs que a utilizam reiniciam com o novo valor. Uma credencial ainda em uso não pode ser eliminada."
+      },
+      "5": {
+        "term": "Chave de cifragem",
+        "text": "Sem uma SECRETS_KEY válida no .env, os pedidos que dependem de uma credencial não são enviados (ver Chaves e cifragem)."
+      }
+    },
+    "ifSlow": "Se estiver lento:",
+    "journaux": {
+      "0": {
+        "term": "Níveis",
+        "text": "Nenhum: nada é escrito. Erros: o que não funciona. Avisos: o que merece atenção (DNS de reserva usado, rede do checker interrompida, falha de início de sessão na administração, pouco espaço em disco). Info (predefinição): o arranque e a paragem, as definições alteradas, os incidentes, os alertas enviados, os resumos e as purgas. Debug: além disso, cada medição e cada chamada da API e do servidor web (muitas linhas: reservar para a procura de um problema)."
+      },
+      "1": {
+        "term": "Serviços",
+        "text": "api (a API), worker (o checker, que faz as medições), web (o servidor web da interface) e bdd (os eventos da base de dados vistos pelos nossos serviços: resumos, purgas, partições). Os registos internos do PostgreSQL não se definem daqui: estão em «docker compose logs db»."
+      },
+      "2": {
+        "term": "Ficheiros e rotação",
+        "text": "Um único ficheiro (ntwrkperf.log) ou um ficheiro por serviço. Quando um ficheiro atinge o tamanho definido, passa a .log.1, o anterior a .log.2, etc.; o mais antigo desaparece. O número de ficheiros inclui o ficheiro atual. Cada linha fica também na saída dos contentores (docker compose logs)."
+      },
+      "3": {
+        "term": "Espaço livre",
+        "text": "Abaixo do mínimo, os ficheiros rodados mais antigos são eliminados. Se ainda faltar, os ficheiros deixam de receber o que quer que seja (os contentores continuam a escrever na sua saída) até o espaço regressar."
+      },
+      "4": {
+        "term": "Nunca nos registos",
+        "text": "As palavras-passe, os tokens, as chaves e os cookies nunca são escritos, seja qual for o nível: os campos que tenham este tipo de nome são mascarados."
+      },
+      "5": {
+        "term": "Arquivo para o suporte",
+        "text": "Um zip de todos os ficheiros, para anexar a um pedido de ajuda. A anonimização (ativada por predefinição) substitui os domínios, os URLs, os endereços IP, os servidores DNS e os endereços de e-mail por marcadores estáveis (dominio-001, ip-002…): o mesmo valor tem o mesmo marcador em todos os ficheiros, pelo que se pode seguir o que se passa sem revelar nada. É feita com o melhor esforço: leia a pré-visualização antes de enviar."
+      },
+      "6": {
+        "term": "Pasta",
+        "text": "Os ficheiros são escritos na pasta indicada pela variável LOG_DIR (docker-compose.yml: volume «logs»). Sem LOG_DIR, só há a saída dos contentores."
+      }
+    },
+    "langue": {
+      "0": {
+        "term": "Idioma predefinido",
+        "text": "O idioma do site para quem não escolheu nenhum: um visitante cujo navegador não anuncie nenhum dos cinco idiomas suportados chega neste, um subscritor sem idioma recebe os seus e-mails neste, e os alertas do sistema (checker parado, rede interrompida) saem neste."
+      },
+      "1": {
+        "term": "Endereços",
+        "text": "Cada idioma tem o seu endereço: /fr/, /en/, /de/, /es/, /pt/. Um endereço sem idioma (/, ou uma ligação antiga) leva ao idioma escolhido pelo visitante no cabeçalho, senão ao do seu navegador, senão a este. A área de administração mantém o seu endereço secreto, sem idioma."
+      },
+      "2": {
+        "term": "Traduções",
+        "text": "O alemão, o espanhol e o português são escritos por uma máquina: convém que sejam revistos por uma pessoa de língua materna."
+      }
+    },
+    "mail": {
+      "0": {
+        "term": "Configuração",
+        "text": "O servidor de envio define-se aqui: servidor, porta, identificador, palavra-passe, remetente. A palavra-passe é cifrada na base de dados com SECRETS_KEY e nunca mais é apresentada. Um campo vazio ao alterar mantém-na."
+      },
+      "1": {
+        "term": "Ficheiro .env",
+        "text": "Enquanto nada estiver guardado aqui, aplicam-se as variáveis SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD e SMTP_FROM. O que é guardado aqui substitui-as; «Voltar ao .env» retira-o. A alteração aplica-se em alguns segundos, sem reiniciar."
+      },
+      "2": {
+        "term": "E-mail de teste",
+        "text": "Envia um e-mail real com os valores do formulário, mesmo antes de os guardar: é a forma de verificar que os alertas vão sair. Em caso de falha, é apresentado o motivo dado pelo servidor (credenciais recusadas, porta fechada…)."
+      },
+      "3": {
+        "term": "Endereço da interface",
+        "text": "Serve para as ligações dos e-mails (confirmação, cancelamento, detalhe de uma falha). Sem ela, a subscrição não é oferecida aos visitantes."
+      },
+      "4": {
+        "term": "Fuso horário",
+        "text": "O das horas escritas nos e-mails (Europe/Paris por predefinição)."
+      }
+    },
+    "mode": {
+      "0": {
+        "term": "Público",
+        "text": "A página inicial é uma página de apresentação (otimização para motores de busca, disponibilidade, apelo à ação). A lista de domínios passa para /domaines."
+      },
+      "1": {
+        "term": "Interno",
+        "text": "A página inicial é a lista de domínios. O robots.txt proíbe a indexação: nada é apresentado aos motores de busca."
+      },
+      "2": {
+        "term": "Administração",
+        "text": "Mantém-se igual nos dois modos: endereço secreto e palavra-passe."
+      }
+    },
+    "open": "Como ler este gráfico",
+    "pages": {
+      "0": {
+        "term": "Para que serve",
+        "text": "Quando um pedido falha (503, texto esperado em falta, manutenção…), a página recebida é guardada com a medição: vê-se o que o servidor realmente respondeu. É comprimida (gzip) e cortada a partir de um megabyte."
+      },
+      "1": {
+        "term": "Pedidos bem-sucedidos",
+        "text": "A sua página só é guardada para um URL cuja caixa «Guardar a página de cada pedido» esteja marcada. Desaparece ao fim do tempo definido aqui."
+      },
+      "2": {
+        "term": "Espaço",
+        "text": "Uma página comprimida pesa alguns KB. Guardar todas as páginas de muitos URLs rápidos enche o disco: mantenha uma duração curta e marque a caixa apenas nos URLs úteis."
+      },
+      "3": {
+        "term": "Quem as pode ver",
+        "text": "Todos os que veem o site, tanto no modo público como no modo interno (o botão «Página» da tabela de pedidos): é isso que permite mostrar todas as possibilidades numa demonstração. Para um URL cuja resposta contenha dados privados, não marque «Guardar a página de cada pedido» e saiba que um pedido falhado guarda sempre a sua página. Os valores dos cookies não são guardados."
+      }
+    },
+    "phasesLead": "Cada pedido é dividido em cinco etapas, por esta ordem. É assim que se vê onde o tempo se perde.",
+    "phasesTitle": "As cinco fases de um pedido",
+    "proxy": {
+      "0": {
+        "term": "A quem diz respeito",
+        "text": "As medições, o botão «Testar», a pesquisa de ícones, o diretório de nomes de domínio e os conectores saem pelo proxy. A alteração aplica-se em menos de dez segundos, sem reiniciar. O envio de e-mails (SMTP) não passa por um proxy HTTP."
+      },
+      "1": {
+        "term": "Endereço",
+        "text": "http://anfitrião:porta ou https://anfitrião:porta. As credenciais não vão no endereço: têm os seus próprios campos. A palavra-passe é cifrada na base de dados (SECRETS_KEY) e nunca mais é apresentada; um campo vazio mantém-na."
+      },
+      "2": {
+        "term": "Exclusões",
+        "text": "Os anfitriões que não passam pelo proxy: um anfitrião (wiki.empresa.pt), um domínio e os seus subdomínios (empresa.pt), um endereço, uma rede (10.0.0.0/8) ou * para tudo. Os endereços locais (localhost, 127.0.0.1) nunca passam por ele."
+      },
+      "3": {
+        "term": "Sem definição aqui",
+        "text": "As variáveis HTTP_PROXY, HTTPS_PROXY e NO_PROXY do .env aplicam-se como antes. «Voltar ao ambiente» retira as definições feitas aqui."
+      },
+      "4": {
+        "term": "O que é medido",
+        "text": "Atrás de um proxy, o DNS medido é o do nome do proxy (é ele que resolve o site), o endereço anotado é o do proxy e a ligação é a ligação TCP ao proxy. Em HTTPS, o proxy responde depois ao pedido CONNECT: esse tempo é a resposta do proxy. Em HTTP simples, não há CONNECT."
+      },
+      "5": {
+        "term": "Apresentação",
+        "text": "Os dois tempos são sempre registados: mudar a apresentação não perde nada e aplica-se também às medições passadas. «Detalhada» mostra a ligação ao proxy e a sua resposta como duas fases, «Proxy» reúne-as numa única fase Proxy, «Nenhuma» conta-as na fase Ligação, como antes."
+      },
+      "6": {
+        "term": "Rede do checker",
+        "text": "Atrás de um proxy, a salvaguarda «falha da minha rede» testa o próprio proxy e não endereços públicos: um proxy inacessível é anunciado como uma interrupção da rede do checker, e as medições falhadas são então ignoradas."
+      },
+      "7": {
+        "term": "Testar",
+        "text": "Liga-se ao proxy, pede-lhe um túnel e lê a sua resposta: 200 (aceita), 407 (credenciais recusadas), 403 (destino proibido pelas suas regras). Nada mais é enviado."
+      }
+    },
+    "tls": {
+      "slow": "certificado ou cadeia mal configurados, protocolo antigo.",
+      "what": "Negociação da cifragem HTTPS (ausente em HTTP)."
+    },
+    "ttfb": {
+      "slow": "aplicação lenta, base de dados, cache ausente.",
+      "what": "Do envio do pedido ao primeiro byte recebido: o tempo que o servidor demora a responder."
+    },
+    "valeurs-par-defaut": {
+      "0": {
+        "term": "Âmbito",
+        "text": "Estes valores preenchem previamente o formulário de adicionar um URL e são usados pelas chamadas à API que omitem um campo. Os URLs já criados nunca mudam."
+      },
+      "1": {
+        "term": "Frequência",
+        "text": "Um pedido a cada N segundos (de 5 a 86 400). 60 = um por minuto."
+      },
+      "2": {
+        "term": "Prazo máximo",
+        "text": "Passado este prazo, o pedido é abandonado e contado como falha (de 1 a 300 segundos)."
+      },
+      "3": {
+        "term": "Redirecionamentos",
+        "text": "Desmarcado: um redirecionamento inesperado (página de início de sessão…) vê-se em vez de ser seguido."
+      },
+      "4": {
+        "term": "Cabeçalhos de navegador",
+        "text": "User-Agent, Accept…: muitos sites recusam os pedidos que não os têm."
+      },
+      "5": {
+        "term": "Incidente após N falhas",
+        "text": "Número de falhas seguidas antes de abrir um incidente e enviar o alerta."
+      },
+      "6": {
+        "term": "Limiares de tempo",
+        "text": "Em milissegundos, por fase. Uma fase que ultrapasse o seu limiar é assinalada como «lenta». Vazio: fase não monitorizada."
+      }
+    },
+    "version": {
+      "0": {
+        "term": "Versão",
+        "text": "O número da versão instalada. As novidades estão no CHANGELOG do repositório."
+      },
+      "1": {
+        "term": "Verificador de medições",
+        "text": "O serviço «checker» faz os pedidos. É considerado ativo se a última medição tiver menos de três vezes a frequência do URL mais rápido."
+      },
+      "2": {
+        "term": "Atualizar",
+        "text": "git pull e depois docker compose up -d --build. Os dados estão num volume e ficam."
+      }
+    }
+  },
+  "hist": {
+    "checks": "{n} verificação | {n} verificações",
+    "fails": "{n} falha | {n} falhas",
+    "noCheck": "nenhuma verificação",
+    "overLimit": "{n} acima do limiar",
+    "summary": "Histórico: {down} períodos com falhas, {slow} períodos lentos em {total}"
+  },
+  "inc": {
+    "allDomains": "Todos os domínios",
+    "colAffected": "Domínios afetados",
+    "colDetail": "Detalhe",
+    "colDuration": "Duração",
+    "colGroup": "Grupo",
+    "colStart": "Início",
+    "colState": "Estado",
+    "colType": "Tipo",
+    "emptyAll": "Nenhum incidente em {range}.",
+    "emptyAllDomain": "Nenhum incidente em {range} para este domínio.",
+    "emptyHelp": "Um incidente abre-se quando um URL falha, ou ultrapassa um limiar de tempo, várias vezes seguidas (3 por predefinição, configurável por URL). Fecha-se assim que o URL volta a responder normalmente.",
+    "emptyOpen": "Nenhum incidente em curso em {range}.",
+    "emptyOpenDomain": "Nenhum incidente em curso em {range} para este domínio.",
+    "fAll": "Todos",
+    "fOpen": "Em curso",
+    "fResolved": "Resolvidos",
+    "filterDomain": "Filtrar por domínio",
+    "filterLabel": "Filtrar os incidentes",
+    "groups": "Grupos",
+    "pendingTitle": "{n} URL em falha, ainda sem incidente | {n} URLs em falha, ainda sem incidente",
+    "seoDescription": "Falhas e lentidões dos sites monitorizados, em curso ou resolvidas: duração, fase responsável e código recebido.",
+    "seoTitle": "Incidentes: falhas e lentidões em curso · ntwrkperf",
+    "stateOpen": "Em curso",
+    "stateResolved": "Resolvido",
+    "title": "Incidentes"
+  },
+  "iss": {
+    "downSince": "Em falha há {duration}. Disp. 24 h: {pct}",
+    "lastRequest": "Último pedido {ago}",
+    "loadFail": "Não foi possível carregar.",
+    "loading": "A carregar…",
+    "more": "+ {n} outros: abra o domínio para ver tudo.",
+    "none": "Já não há nenhum URL neste estado.",
+    "threshold": "(limiar {limit})",
+    "titleDown": "URLs em falha",
+    "titleSlow": "URLs lentos",
+    "total": "Total {total}. p95 24 h: {p95}",
+    "totalTime": "Tempo total"
+  },
+  "landing": {
+    "nav": {
+      "admin": "Administração",
+      "alerts": "Alertas",
+      "faq": "Perguntas",
+      "internal": "Uso interno",
+      "outages": "Falhas",
+      "phases": "Medição por fase",
+      "views": "Vistas"
+    },
+    "sectionsLabel": "Secções da página",
+    "skip": "Ir para o conteúdo",
+    "viewDashboard": "Ver o painel"
+  },
+  "lang": {
+    "colon": ":",
+    "label": "Idioma"
+  },
+  "legal": {
+    "frenchOnly": "Este documento está redigido em francês, que é a língua que faz fé.",
+    "updated": "Última atualização: {date}"
+  },
+  "legend": {
+    "available": "Site disponível",
+    "dim": "Esbatido: em pausa ou sem dados",
+    "greenGroup": "Contorno verde: o grupo está bem",
+    "greenUrl": "Contorno verde: todos os URLs online",
+    "grey": "Cinzento: sem dados ou em pausa",
+    "label": "Legenda",
+    "redGroup": "Contorno vermelho: grupo em falha, segundo as suas regras",
+    "redUrl": "Contorno vermelho: pelo menos um URL em falha",
+    "yellowGroup": "Contorno amarelo: grupo lento, segundo as suas regras",
+    "yellowUrl": "Contorno amarelo: pelo menos um URL lento"
+  },
+  "live": {
+    "auto": "Atualização automática",
+    "paused": "Em pausa",
+    "updated": "Atualizado {ago}"
+  },
+  "load": {
+    "backToDomains": "Voltar aos domínios",
+    "failed": "Não foi possível carregar os dados.",
+    "loading": "A carregar dados…",
+    "notFound": "Página não encontrada.",
+    "notFoundText": "O elemento não existe ou foi eliminado.",
+    "unavailable": "O serviço está temporariamente indisponível. Tente novamente dentro de instantes."
+  },
+  "menu": {
+    "donnees": {
+      "base": {
+        "label": "Base de dados",
+        "summary": "Tamanho das tabelas, conservação das medições"
+      },
+      "pages": {
+        "label": "Páginas guardadas",
+        "summary": "Respostas dos servidores, tempo de conservação"
+      },
+      "title": "Dados"
+    },
+    "notifications": {
+      "abonnes": {
+        "label": "Subscritores",
+        "summary": "Endereços subscritos aos alertas"
+      },
+      "alertes-groupes": {
+        "label": "Alertas por grupo",
+        "summary": "Regras de cada grupo e quem é alertado"
+      },
+      "alertes": {
+        "label": "Alertas",
+        "summary": "Lentidões, certificados, nomes de domínio, rede do checker"
+      },
+      "connecteurs": {
+        "label": "Conectores",
+        "summary": "Webhook, Slack, Discord, Teams, Telegram, ntfy"
+      },
+      "mail": {
+        "label": "Envio de e-mails",
+        "summary": "Servidor SMTP, e-mail de teste"
+      },
+      "title": "Notificações"
+    },
+    "site": {
+      "adresse": {
+        "label": "Endereço e otimização para motores de busca",
+        "summary": "PUBLIC_URL, robots.txt, sitemap.xml"
+      },
+      "langue": {
+        "label": "Idioma do site",
+        "summary": "Francês, inglês, alemão, espanhol, português"
+      },
+      "mode": {
+        "label": "Modo do site",
+        "summary": "Público ou interno"
+      },
+      "title": "Site público"
+    },
+    "surveillance": {
+      "dns": {
+        "label": "Resolução DNS",
+        "summary": "Servidor DNS consultado pelos pedidos"
+      },
+      "identifiants": {
+        "label": "Credenciais",
+        "summary": "Autenticação dos URLs (Basic, Bearer, cabeçalho)"
+      },
+      "proxy": {
+        "label": "Proxy",
+        "summary": "Saída por um proxy, apresentação dos seus tempos"
+      },
+      "title": "Monitorização",
+      "valeurs-par-defaut": {
+        "label": "Valores predefinidos",
+        "summary": "O que o formulário de adicionar um URL propõe"
+      }
+    },
+    "systeme": {
+      "acces": {
+        "label": "Acesso à administração",
+        "summary": "Sessão, palavra-passe, tentativas"
+      },
+      "cles": {
+        "label": "Chaves e cifragem",
+        "summary": "Chave de API, SECRETS_KEY"
+      },
+      "journaux": {
+        "label": "Registos",
+        "summary": "Nível, ficheiros, rotação, arquivo para o suporte"
+      },
+      "title": "Sistema e segurança",
+      "version": {
+        "label": "Versão e estado",
+        "summary": "Versão, estado e batimento do checker"
+      }
+    }
+  },
+  "mon": {
+    "alerts": {
+      "and": " e ",
+      "down": "falhas",
+      "off": "desativados",
+      "slow": "lentidões",
+      "text": "{what}: incidente após {n} verificação seguida | {what}: incidente após {n} verificações seguidas"
+    },
+    "alertsRow": "Alertas",
+    "avg": "Média",
+    "baseline": "Tempo habitual",
+    "baselineExtra": ", exceto se houver um limiar Total definido",
+    "baselineLearning": "em aprendizagem (são necessárias 24 h de medições e pelo menos 30 pedidos)",
+    "baselineText": "{p50} (7 dias, {n} pedidos): lenta acima de {after}{extra}",
+    "cert": "Certificado",
+    "certExpires": "expira em {date} ({n} d)",
+    "checkerDue": "O checker devia passar a cada {n} s: verifique se está a funcionar.",
+    "codeAll": "Todos",
+    "codeAllHint": "Todos os pedidos",
+    "codeCount": "{n} pedido | {n} pedidos",
+    "codeFilter": "Filtrar por código HTTP",
+    "codeNone": "Sem resposta",
+    "codePrecise": "Códigos específicos",
+    "colPage": "Página recebida",
+    "colResult": "Resultado",
+    "colTime": "Hora",
+    "conf": "Configuração",
+    "crumbs": "Caminho de navegação",
+    "dataShown": "Dados apresentados",
+    "dnsServer": "Servidor DNS",
+    "errCount": "Número",
+    "errError": "Erro",
+    "errFirst": "Primeira vez",
+    "errLast": "Última vez",
+    "errors": "Erros ({range})",
+    "exp": {
+      "1h": "Última 1 h, cada pedido",
+      "24h": "Últimas 24 h, cada pedido",
+      "30d": "30 dias, por hora",
+      "365d": "12 meses, por dia",
+      "6h": "Últimas 6 h, cada pedido",
+      "7d": "7 dias, por hora",
+      "lastMonth": "Mês anterior, por dia"
+    },
+    "expectedCode": "código {n}",
+    "expectedDefault": "código 2xx ou 3xx",
+    "expectedResponse": "Resposta esperada",
+    "expectedText": "Texto esperado",
+    "exportCsv": "Exportar em CSV",
+    "exportLabel": "Exportar",
+    "exporting": "A exportar…",
+    "iconFound": "Ícone encontrado no site",
+    "iconManual": "Ícone introduzido manualmente",
+    "ipAddress": "Endereço IP",
+    "ipChanged": "Endereço diferente do pedido anterior ({ip})",
+    "ipDns": "resolvido pelo DNS",
+    "ipForced": "imposto, sem DNS",
+    "ipNoDns": "sem resolução DNS",
+    "lastLine": "{ago}, código {code}, {size}.",
+    "lastRequest": "Último pedido",
+    "latency": "Latência por fase",
+    "loadMore": "Mostrar pedidos anteriores",
+    "m": {
+      "avgSize": "Tamanho médio",
+      "downtime": "Indisponibilidade",
+      "downtimeHint": "Parte dos pedidos falhados em {range}",
+      "failures": "Falhas",
+      "maintenance": "Manutenção",
+      "maintenanceHint": "Parte dos pedidos em que o site respondeu com a palavra de manutenção do URL em {range}: nem disponível nem em falha",
+      "median": "Mediana",
+      "medianHint": "50 % dos pedidos bem-sucedidos são mais rápidos",
+      "p95Hint": "95 % dos pedidos bem-sucedidos são mais rápidos",
+      "p99Hint": "Os 1 % mais lentos ultrapassam este valor",
+      "trim": "Média aparada",
+      "trimHint": "Média sem os 5 % de pedidos bem-sucedidos mais lentos",
+      "uptime": "Disponibilidade",
+      "uptimeHint": "Parte dos pedidos disponíveis em {range}. Disponibilidade, indisponibilidade e manutenção somam 100 %."
+    },
+    "maint": "Em manutenção: a resposta contém «{word}». Nem incidente nem alerta.",
+    "maintDefault": "a palavra de manutenção",
+    "maintenanceIf": "se a resposta contiver «{word}»",
+    "maintenanceRow": "Manutenção",
+    "max": "Máximo",
+    "metricsLabel": "Indicadores de {range}",
+    "min": "Mínimo",
+    "next": {
+      "imminent": "próximo: iminente (primeiro pedido)",
+      "in": "próximo em {t}",
+      "late": "próximo: com {t} de atraso, o checker está a funcionar?",
+      "paused": "próximo: nenhum, o URL está em pausa",
+      "running": "próximo: em curso"
+    },
+    "noCode": "nenhum",
+    "noErrors": "Nenhum erro no período.",
+    "noRequest": "Ainda sem pedidos. A primeira verificação chega em {n} s no máximo.",
+    "none": "nenhum",
+    "now": "agora",
+    "pageBtn": "Página",
+    "pageLabel": "Ver a página recebida às {time}",
+    "pollEvery": "a cada {n} s",
+    "precision": "Precisão",
+    "quoted": "«{text}»",
+    "raw": "Dados brutos",
+    "rawHint": "Um pedido = um ponto, sem média. Sai de Mínimo, Média e Máximo",
+    "rawLoading": "A carregar…",
+    "requests": "Pedidos",
+    "resultMaintenance": "Manutenção",
+    "resultOk": "OK",
+    "s": {
+      "down": "Em falha.",
+      "downSince": "Em falha há {dur}.",
+      "noResult": "Sem resultados há {dur}.",
+      "paused": "Monitorização em pausa.",
+      "slow": "Lenta: {phases} acima do limiar.",
+      "up": "Online.",
+      "upSince": "Online há {dur}.",
+      "waiting": "À espera da primeira verificação."
+    },
+    "sizeChange": "Variação",
+    "sizeEnd": "Fim",
+    "sizeHint": "Uma queda brusca sinaliza muitas vezes uma página de erro servida com código 200.",
+    "sizeStart": "Início",
+    "sizeTitle": "Tamanho da resposta ({range})",
+    "thresholds": "Limiares",
+    "timeout": "Timeout"
+  },
+  "nav": {
+    "documentation": "Documentação",
+    "domains": "Domínios",
+    "homeLabel": "ntwrkperf, início",
+    "incidents": "Incidentes",
+    "openBadge": " em curso",
+    "report": "Relatório",
+    "sections": "Secções"
+  },
+  "outage": {
+    "alertsOff": "Os alertas de falha estão desativados neste URL: nem incidente nem e-mail.",
+    "pending": "Ainda sem incidente: {streak} falha seguida de {n}. O incidente e o e-mail partem na falha {n}. | Ainda sem incidente: {streak} falhas seguidas de {n}. O incidente e o e-mail partem na falha {n}."
+  },
+  "pager": {
+    "label": "Paginação de {noun}",
+    "next": "Página seguinte",
+    "nounDomains": "domínio | domínios",
+    "of": "{from}–{to} de {total} {noun}",
+    "page": "Página {n}",
+    "perPage": "por página",
+    "prev": "Página anterior",
+    "show": "Mostrar"
+  },
+  "phase": {
+    "connect": {
+      "hint": "Abertura TCP (SYN / SYN-ACK)",
+      "label": "Ligação"
+    },
+    "dns": {
+      "hint": "Resolução do nome de domínio",
+      "label": "DNS"
+    },
+    "download": {
+      "hint": "Do primeiro ao último byte",
+      "label": "Download"
+    },
+    "proxy": {
+      "hint": "Resposta do proxy ao pedido CONNECT (consoante a apresentação escolhida, também a sua ligação TCP)",
+      "label": "Proxy"
+    },
+    "tls": {
+      "hint": "Negociação da cifragem",
+      "label": "TLS"
+    },
+    "ttfb": {
+      "hint": "Time To First Byte: do envio do pedido ao primeiro byte",
+      "label": "TTFB"
+    }
+  },
+  "pres": {
+    "adm": {
+      "dataD": "O tamanho de cada tabela da base de dados, a duração de conservação das medições em três níveis e a das páginas guardadas.",
+      "dataT": "Dados",
+      "monD": "As credenciais dos URLs protegidos (Basic, Bearer ou cabeçalho), cifradas na base de dados. Os valores predefinidos de um URL novo. O servidor DNS principal e dois servidores de reserva.",
+      "monT": "Monitorização",
+      "notD": "Os alertas de falha, de lentidão, de certificado e de nome de domínio, o envio de e-mails, os conectores (webhook, Slack, Discord, Teams, Telegram, ntfy) e a lista de subscritores.",
+      "notT": "Notificações",
+      "siteD": "O modo Público ou Interno, o endereço público e a otimização para motores de busca.",
+      "siteT": "Site público",
+      "sysD": "O acesso à administração, a presença das chaves (nunca o seu valor), a versão e o estado do checker.",
+      "sysT": "Sistema e segurança"
+    },
+    "adminIntro": "As definições fazem-se a partir de um endereço secreto, protegido por uma palavra-passe, sem mexer em ficheiros nem reiniciar. Os parâmetros estão organizados por tema, com uma ajuda junto a cada definição.",
+    "adminShotAlt": "Os parâmetros da administração: cinco blocos, Monitorização, Notificações, Site público, Dados, Sistema e segurança, com as suas páginas",
+    "adminTitle": "Uma administração para configurar tudo no mesmo sítio",
+    "ago24": "há 24 h",
+    "alertsL1": "O endereço tem de ser confirmado com um clique antes de receber o que quer que seja.",
+    "alertsL2": "Cada e-mail contém a ligação para cancelar a subscrição.",
+    "alertsL3": "Só as falhas enviam um e-mail, não as lentidões.",
+    "alertsP": "Subscreva um endereço a um domínio: sai um e-mail quando um dos seus URLs cai e outro quando é restabelecido. Os URLs do mesmo domínio que caem em conjunto geram um só e-mail. Se uma grande parte dos sites cair de repente, o e-mail di-lo: o problema vem provavelmente da ligação da monitorização.",
+    "alertsTitle": "Avisado quando cai, e quando volta",
+    "b": {
+      "adminD": "Endereço secreto e palavra-passe para adicionar, alterar ou eliminar URLs. Toda a gente pode consultar.",
+      "adminT": "Uma administração protegida",
+      "dataD": "Cada pedido é registado na sua própria base de dados PostgreSQL. Nem conta externa, nem rastreador.",
+      "dataT": "Medições que ficam consigo",
+      "mailD": "Os e-mails saem pelo seu próprio servidor SMTP.",
+      "mailT": "Alertas por e-mail",
+      "namesD": "Com o DNS do sistema, a ferramenta monitoriza também os endereços que só existem na sua rede.",
+      "namesT": "Os seus nomes internos",
+      "noPresD": "No modo Interno, a página inicial é diretamente a lista de domínios.",
+      "noPresT": "Sem página de apresentação",
+      "oneD": "Depois de preencher o ficheiro .env, «docker compose up -d» arranca a base de dados, o coletor, a API e a interface.",
+      "oneT": "Um comando"
+    },
+    "causeDown": "timeout, bloqueado na etapa DNS",
+    "causeSlow": "TTFB 1,84 s, acima do limiar de 500 ms",
+    "closeText": "O painel está aberto: o que vê nele está a ser medido neste momento.",
+    "closeTitle": "Veja-o a trabalhar em URLs reais.",
+    "dt": {
+      "alertsD": "Os subscritores de um domínio recebem um e-mail na falha e outro no regresso.",
+      "alertsT": "Alertas",
+      "causeD": "Cada incidente guarda a sua causa: a etapa em que o pedido parou, ou o código recebido (503, 403, 404…).",
+      "causeT": "Causa",
+      "histD": "Média, mínimo, máximo ou cada pedido um a um, de 1 h a 30 dias. Exportação CSV e API JSON.",
+      "histT": "Histórico",
+      "outD": "Uma falha abre-se após um número de falhas seguidas que define por URL (3 por predefinição): uma falha isolada não acorda ninguém. Fecha-se ao primeiro sucesso.",
+      "outT": "Falhas",
+      "slowD": "Um limiar por fase deteta um site que responde, mas mal: um TTFB que passa de 150 ms para 2 s é um incidente.",
+      "slowT": "Lentidões",
+      "uptimeD": "A percentagem de tempo online em 24 h, por domínio. Segue a página inicial do site. A média dos seus URLs fica em segundo plano.",
+      "uptimeT": "Disponibilidade"
+    },
+    "exampleApi": "api.exemplo.pt",
+    "exampleDomain": "exemplo.pt",
+    "faq": {
+      "1": {
+        "a": "O uptime é o tempo durante o qual um site responde: exprime-se em percentagem de disponibilidade (99,9 %). O downtime é o tempo durante o qual não responde. O ntwrkperf calcula a disponibilidade de cada domínio em 24 h e abre um incidente a cada falha, com a sua duração e a sua causa.",
+        "q": "Qual é a diferença entre uptime e downtime?"
+      },
+      "2": {
+        "a": "Time To First Byte: o tempo decorrido entre o envio do pedido e a chegada do primeiro byte da resposta. É o tempo que o servidor demora a preparar a sua resposta. Um TTFB elevado aponta para a aplicação ou para a sua base de dados mais do que para a rede.",
+        "q": "O que é o TTFB?"
+      },
+      "3": {
+        "a": "Após um número de falhas seguidas que define para cada URL (3 por predefinição). Uma falha isolada não desencadeia nada. O incidente fecha-se ao primeiro pedido bem-sucedido.",
+        "q": "Quando é declarada uma falha?"
+      },
+      "4": {
+        "a": "A cada 5 minutos por predefinição, de 1 minuto a 1 hora à escolha para cada URL. Cada pedido é registado: o histórico completo permite compreender uma lentidão a posteriori.",
+        "q": "Com que frequência são os sites verificados?"
+      },
+      "5": {
+        "a": "Não. Quando um URL redireciona, as fases de cada etapa somam-se: a soma das fases dá sempre o tempo total.",
+        "q": "Os redirecionamentos falseiam as medições?"
+      },
+      "6": {
+        "a": "Serve apenas para enviar os alertas do domínio escolhido. Não recebe nada enquanto não clicar na ligação de confirmação, e cada e-mail contém uma ligação para cancelar a subscrição.",
+        "q": "O que acontece ao meu endereço de e-mail se subscrever os alertas?"
+      },
+      "7": {
+        "a": "Sim. O ntwrkperf é software livre (licença AGPL 3.0) que se lança com Docker Compose. Pode servir como ferramenta interna numa empresa, sem página de apresentação. Tudo está explicado na documentação.",
+        "q": "Posso instalá-lo no meu próprio servidor?"
+      }
+    },
+    "faqTitle": "Perguntas frequentes",
+    "h1": "O desempenho do seu site está a degradar-se? Veja em que etapa.",
+    "imageAlt": "Um pedido HTTP dividido em cinco fases: DNS, ligação, TLS, TTFB e transferência",
+    "inIntro": "O ntwrkperf é também uma ferramenta interna. Instala-o no seu servidor, as suas equipas monitorizam os seus sites e as suas APIs, e as medições ficam na sua base de dados.",
+    "inTitle": "Para empresas e PME: uma ferramenta para alojar em sua casa",
+    "installComment": "# preencha API_KEY, ADMIN_PATH e ADMIN_PASSWORD",
+    "installLabel": "Comandos de instalação",
+    "internalCta": "Empresa / PME: ferramenta interna",
+    "lead": "O ntwrkperf monitoriza a disponibilidade dos seus sites e das suas APIs. Cada pedido é dividido em cinco fases: DNS, ligação, TLS, TTFB (a espera do servidor) e Download (a transferência). Quando o desempenho se degrada ou o site cai, sabe onde procurar.",
+    "live": "Esta instância monitoriza {urls} em {domains} e registou {checks} pedidos.",
+    "mailDown": "Assunto: Falha: exemplo.pt\n\nFalha: exemplo.pt\n\n  Página inicial\n  https://exemplo.pt/\n  Em falha desde as 14:32 (3 falhas seguidas)\n  Causa: timeout, bloqueado na etapa DNS\n  Medições: DNS 10,0 s\n  Detalhe: https://ntwrkperf.exemplo/monitors/12",
+    "mailDownCap": "Quando cai (excerto)",
+    "mailTag": "Excertos de e-mails de exemplo",
+    "mailUp": "Assunto: Restabelecido: exemplo.pt\n\nRestabelecido: exemplo.pt\n\n  Página inicial\n  https://exemplo.pt/\n  De novo online às 14:51, após 19 min\n  de falha (desde as 14:32)",
+    "mailUpCap": "Quando volta (excerto)",
+    "metaDown": "3 falhas seguidas · disponibilidade em 24 h: 88,9 %",
+    "metaSlow": "DNS, ligação e TLS continuam normais",
+    "nowShort": "agora",
+    "outIntro": "Cada domínio tem a sua disponibilidade em 24 h e o seu histórico. Quando um URL cai ou abranda, abre-se um incidente: nele lê-se a duração, a fase responsável e o código recebido.",
+    "outTitle": "Uptime e downtime: saiba quando cai, e porquê",
+    "outageWord": "Falha",
+    "phaseConnect": "Abertura da ligação TCP com o servidor.",
+    "phaseConnectSlow": "Distância de rede, firewall, servidor saturado.",
+    "phaseDns": "O nome do site é convertido num endereço IP.",
+    "phaseDnsSlow": "Resolvedor lento ou inacessível, registo mal configurado.",
+    "phaseDownload": "A transferência: receção da resposta.",
+    "phaseDownloadSlow": "Página demasiado pesada, largura de banda limitada.",
+    "phaseTls": "Negociação da cifragem HTTPS.",
+    "phaseTlsSlow": "Certificado ou cadeia mal configurados, protocolo antigo. A data de expiração do certificado é acompanhada à parte.",
+    "phaseTtfb": "A espera do servidor: prepara a sua resposta, até ao primeiro byte.",
+    "phaseTtfbSlow": "Aplicação lenta, base de dados, cache ausente.",
+    "phasesP1": "O tempo total de um pedido não diz onde se perde. O ntwrkperf divide-o em cinco fases medidas uma após a outra. A sua soma dá sempre o tempo total, redirecionamentos incluídos.",
+    "phasesP2": "Quando um pedido não chega ao fim, a etapa em que parou é marcada como «bloqueado aqui»: experimente o estado Bloqueado no exemplo acima.",
+    "phasesTitle": "Cinco fases: cada uma aponta um suspeito",
+    "readDocs": "Ler a documentação",
+    "seoDescription": "Monitorize a disponibilidade dos seus sites e APIs. O ntwrkperf divide cada pedido em DNS, ligação, TLS, TTFB e transferência e mostra onde fica bloqueado.",
+    "seoTitle": "ntwrkperf: monitorização de sites, uptime e downtime",
+    "slownessWord": "Lentidão",
+    "sourceGithub": "Código-fonte no GitHub",
+    "stripDown": "Histórico de exemplo em 24 h: uma lentidão e depois uma falha de 8 troços",
+    "stripSlow": "Histórico de exemplo em 24 h: os últimos troços são lentos",
+    "tagDown": "Exemplo de falha",
+    "tagSlow": "Exemplo de lentidão",
+    "view": {
+      "favicons": {
+        "alt": "Mural de ícones: o favicon de cada site monitorizado, rodeado de vermelho quando está em falha",
+        "text": "O favicon de cada site, como um mural de ecrãs: vê-se de relance o que está em falha, sem ler um único nome."
+      },
+      "liste": {
+        "alt": "Lista dos domínios monitorizados: estado, disponibilidade em 24 h, tempo de resposta p95 e histórico de cada um",
+        "text": "Todos os domínios, ordenados: o que cai ou abranda passa para o topo. Disponibilidade e p95 em 24 h, histórico por troço de tempo e a causa de cada falha."
+      },
+      "ruche": {
+        "alt": "Vista em favo: uma célula por domínio, com contorno vermelho quando um dos seus URLs está em falha",
+        "text": "Um domínio, uma célula. O contorno acende-se assim que um dos seus URLs cai. O interior só fica vermelho se todos os seus URLs caírem."
+      }
+    },
+    "viewDashboard": "Ver o painel",
+    "viewsIntro": "Lista, favo ou mural de ícones (e uma grelha de cartões na aplicação): escolha a apresentação que lhe convém, o período (de 1 h a 30 dias) e o domínio que procura. São capturas reais da aplicação.",
+    "viewsLabel": "Vistas da aplicação",
+    "viewsTitle": "Uma vista para cada forma de monitorizar",
+    "whenLong": "Quando demora:"
+  },
+  "range": {
+    "day": "d"
+  },
+  "ring": {
+    "allGood": "tudo bem",
+    "none": "sem URLs",
+    "other": "sem dados ou em pausa",
+    "summary": "Distribuição dos URLs: {list}.",
+    "watch": "a vigiar"
+  },
+  "set": {
+    "all": "Todos os parâmetros",
+    "fromEnv": "definido em .env",
+    "fromUi": "escolhido aqui",
+    "help": "Ajuda",
+    "intro": "Tudo o que se pode definir no ntwrkperf, por tema. As definições vindas do ficheiro .env são apresentadas só de leitura: mudam no ficheiro e depois docker compose up -d.",
+    "menu": "Menu de parâmetros",
+    "reset": "Repor os valores originais",
+    "save": "Guardar",
+    "saved": "Guardado.",
+    "saving": "A guardar…",
+    "title": "Parâmetros"
+  },
+  "spark": {
+    "label": "Evolução da latência",
+    "none": "dados insuficientes"
+  },
+  "statusName": {
+    "degraded": "Lento",
+    "down": "Em falha",
+    "nodata": "Sem dados",
+    "paused": "Em pausa",
+    "up": "Online"
+  },
+  "statusWord": {
+    "down": "em falha",
+    "nodata": "sem dados",
+    "paused": "em pausa",
+    "slow": "lenta | lentas",
+    "up": "online"
+  },
+  "sub": {
+    "already": "{email} já recebe os alertas {what}.",
+    "button": "Subscrever",
+    "hintConfirm": "Primeiro é enviada uma ligação de confirmação.",
+    "hintDomain": "Um e-mail a cada falha de um URL, e outro no seu regresso.",
+    "hintGroup": "Um e-mail quando o grupo está em falha ou lento, e outro no seu regresso.",
+    "notConfigured": "Os alertas por e-mail não estão configurados neste servidor.",
+    "pending": "Acabou de ser enviado um e-mail de confirmação para {email}. Os alertas começarão após um clique na sua ligação.",
+    "pendingRecent": "Já foi enviado um e-mail de confirmação para {email} há menos de 10 minutos. Lembre-se de verificar o spam.",
+    "placeholder": "nome.apelido{'@'}empresa.pt",
+    "saved": "Pedido registado.",
+    "sending": "A enviar…",
+    "subscribed": "Feito: {email} receberá os alertas {what}. Um e-mail acabou de o confirmar.",
+    "thisDomain": "este domínio",
+    "whatAll": "de todos os domínios",
+    "whatDomain": "de {name}",
+    "whatGroup": "do grupo «{name}»"
+  },
+  "subscription": {
+    "languageSaved": "Idioma dos e-mails guardado.",
+    "mailLanguage": "Idioma dos e-mails"
+  },
+  "tile": {
+    "label": "{name}: {status}, disponibilidade {uptime}, {down} em falha, {slow} lenta(s)"
+  },
+  "time": {
+    "agoD": "há {n} d",
+    "agoH": "há {n} h",
+    "agoMin": "há {n} min",
+    "agoS": "há {n} s",
+    "never": "nunca"
+  },
+  "tip": {
+    "cert": "Certificado",
+    "down": "Em falha",
+    "history": "Histórico ({range})",
+    "noHome": "Nenhuma página inicial definida: média dos URLs.",
+    "slow": "Lentas",
+    "uptime": "Disponibilidade ({range})",
+    "urlsUp": "URLs online"
+  },
+  "toast": {
+    "close": "Fechar a notificação"
+  },
+  "trace": {
+    "close": "Fechar",
+    "colHeader": "Cabeçalho",
+    "colValue": "Valor",
+    "display": "Vista",
+    "frameTitle": "Pré-visualização da página recebida",
+    "gone": "Esta página já não é guardada ou não está acessível.",
+    "headers": "Cabeçalhos",
+    "notText": "Conteúdo que não é texto: não é apresentado.",
+    "ok": "Normal",
+    "preview": "Pré-visualização",
+    "req": "https://exemplo.pt/",
+    "sampleTag": "Exemplo de medição",
+    "sayOk": "Cinco fases, um total: 231 ms. Nada se acende, tudo bem.",
+    "saySlow": "O DNS, a ligação e o TLS são normais: é o servidor que demora 1,84 s a responder. O culpado fica identificado.",
+    "sayStuck": "O nome do site não foi resolvido em 10 s: o pedido pára no DNS, e o incidente di-lo.",
+    "slow": "Lenta",
+    "stateLabel": "Estado do pedido de exemplo",
+    "stuck": "Bloqueada",
+    "sub": "{time}, código {code}, {proto}, {size}",
+    "text": "Texto",
+    "title": "Página recebida",
+    "truncated": "A página é mais longa: apenas o primeiro megabyte é guardado."
+  },
+  "unit": {
+    "byte": "B",
+    "d": "d",
+    "h": "h",
+    "kb": "KB",
+    "mb": "MB",
+    "min": "min",
+    "s": "s"
+  },
+  "wf": {
+    "over": "acima de",
+    "stuck": "bloqueado aqui",
+    "threshold": "limiar"
+  }
+}

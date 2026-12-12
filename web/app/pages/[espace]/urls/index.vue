@@ -119,7 +119,7 @@ const added = computed(() => {
 })
 watch(added, (m) => {
   if (!m) return
-  toast({ id: `ajoutee-${m.id}`, kind: 'ok', title: 'URL ajoutée', text: `${m.name} · ${m.domain}`, to: `/monitors/${m.id}`, ms: 5000 })
+  toast({ id: `ajoutee-${m.id}`, kind: 'ok', title: tr('adx.urls.added'), text: `${m.name} · ${m.domain}`, to: `/monitors/${m.id}`, ms: 5000 })
   router.replace({ query: { ...route.query, ajoutee: undefined } })
 }, { immediate: true })
 const ALERTS = [{ key: 'alert_enabled', label: L.alerts.down }, { key: 'alert_slow', label: L.alerts.slow }] as const
@@ -128,10 +128,10 @@ const lastText = (m: Monitor) => {
   const c = m.last_check
   if (!m.enabled) return L.paused
   if (!c) return L.noReply
-  if (c.maintenance) return 'Maintenance'
+  if (c.maintenance) return tr('mon.maintenanceRow')
   if (c.status_code) return `${c.status_code} · ${fmtMs(c.total_ms)}`
   const stuck = stalledPhase(c)
-  return stuck ? `Bloquée à l'étape ${PHASES.find(p => p.key === stuck)!.label}` : 'Pas de réponse'
+  return stuck ? tr('adx.urls.stuckAt', { phase: PHASES.find(p => p.key === stuck)!.label }) : tr('fail.noResponse')
 }
 const lastTitle = (m: Monitor) => (m.enabled && m.last_check && !m.last_check.success ? failureCause(m.last_check) : undefined)
 </script>
@@ -154,7 +154,7 @@ const lastTitle = (m: Monitor) => (m.enabled && m.last_check && !m.last_check.su
     <template v-else>
       <div class="tools">
         <input v-model="search" type="search" class="search" :placeholder="L.search" :aria-label="L.search">
-        <div class="toggle" role="group" aria-label="Filtrer par état">
+        <div class="toggle" role="group" :aria-label="tr('adx.urls.filterState')">
           <button v-for="f in (['all', 'down', 'degraded', 'paused'] as const)" :key="f" type="button" :aria-pressed="filter === f" @click="setFilter(f)">
             {{ L.filters[f] }} <span class="c num">{{ counts[f] }}</span>
           </button>
@@ -183,7 +183,7 @@ const lastTitle = (m: Monitor) => (m.enabled && m.last_check && !m.last_check.su
                 <td class="c-state"><StatusDot :status="m.status" label /></td>
                 <td class="url c-url">
                   <NuxtLink :to="`${root}/urls/${m.id}`" class="name">{{ m.name }}</NuxtLink>
-                  <span v-if="m.is_home" class="home-tag" title="Page d'accueil du domaine : sa disponibilité est celle du site">{{ L.home }}</span>
+                  <span v-if="m.is_home" class="home-tag" :title="tr('adx.urls.homeTitle')">{{ L.home }}</span>
                   <div class="path muted"><span class="method">{{ m.method }}</span> {{ readableUrl(m.url) }}</div>
                 </td>
                 <td class="num nowrap c-every">{{ L.every(m.interval_seconds) }}</td>

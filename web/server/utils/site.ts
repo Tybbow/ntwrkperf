@@ -1,7 +1,7 @@
 // Mode du site (présentation ou liste des domaines) et adresse publique, pour robots.txt et sitemap.xml.
 import type { H3Event } from 'h3'
 
-interface SiteInfo { presentation: boolean; domains: number; monitors: number; checks: number }
+interface SiteInfo { presentation: boolean; domains: number; monitors: number; checks: number; language?: string }
 
 let cache: { at: number; info: SiteInfo | null } | undefined
 

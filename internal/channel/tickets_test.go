@@ -122,7 +122,7 @@ func TestJiraTickets(t *testing.T) {
 	// Data Center : sans e-mail, le jeton est un jeton personnel en Bearer. Le test d'accès ne crée rien.
 	pat := Config{URL: srv.URL, Token: "pat", Project: "OPS"}
 	before := len(*got)
-	if err := Send(ctx, "jira", pat, TestMessage()); err != nil {
+	if err := Send(ctx, "jira", pat, TestMessage("fr")); err != nil {
 		t.Fatalf("test d'accès : %v", err)
 	}
 	reqs := (*got)[before:]
@@ -194,7 +194,7 @@ func TestServiceNowTickets(t *testing.T) {
 	if len(last.Body) != 1 || last.Body["work_notes"] != "Rétabli" {
 		t.Errorf("note de travail seule attendue : %+v", last)
 	}
-	if err := Send(ctx, "servicenow", cfg, TestMessage()); err != nil {
+	if err := Send(ctx, "servicenow", cfg, TestMessage("fr")); err != nil {
 		t.Fatalf("test d'accès : %v", err)
 	}
 }

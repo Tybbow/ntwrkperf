@@ -243,6 +243,7 @@ export interface Subscriber {
   all_domains: boolean
   domains: { id: string; name: string }[]
   groups: { id: string; name: string }[]
+  language: string // langue de ses mails (« » : celle du site)
   created_at: string
 }
 
@@ -282,6 +283,7 @@ export interface SiteInfo {
   alerts: boolean // l'abonnement aux alertes par mail est disponible
   cert_warn_days: number // certificat en orange sous ce nombre de jours
   cert_crit_days: number // en rouge sous celui-ci
+  language: string // langue par défaut du site (fr, en, de, es, pt)
 }
 
 /** GET /<admin>/_api/admin/stats : le tableau de bord de l'administration. */

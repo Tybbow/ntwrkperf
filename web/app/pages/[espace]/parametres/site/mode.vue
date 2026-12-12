@@ -4,7 +4,7 @@ import type { SiteInfo } from '~/utils/types'
 
 const S = settingsLabels
 const L = adminLabels.settings
-useHead({ title: `Mode du site · ${S.title} · Administration · ntwrkperf` })
+useHead({ title: () => `${tr('menu.site.mode.label')} · ${S.title} · ${tr('adx.admin')} · ntwrkperf` })
 
 const { api } = useAdmin()
 const { refreshSite } = useSite()
@@ -39,11 +39,11 @@ const OPTIONS = [
 </script>
 
 <template>
-  <SettingsPanel title="Mode du site" :intro="L.siteIntro" :help="settingsHelp.mode">
+  <SettingsPanel :title="tr('menu.site.mode.label')" :intro="L.siteIntro" :help="settingsHelp.mode">
     <p v-if="error" class="sp-msg sp-bad" role="alert">{{ adminLabels.common.error }}</p>
     <LoadingSpinner v-else-if="!site" />
     <form v-else class="sp-card" @submit.prevent="save">
-      <div class="sp-card-head">Page d'accueil</div>
+      <div class="sp-card-head">{{ L.site }}</div>
       <div class="sp-card-body">
         <label v-for="o in OPTIONS" :key="o.value" class="sp-row opt">
           <input v-model="choice" type="radio" name="mode" :value="o.value">

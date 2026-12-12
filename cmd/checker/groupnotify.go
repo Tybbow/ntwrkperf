@@ -10,6 +10,7 @@ import (
 
 	"monitoring/internal/channel"
 	"monitoring/internal/db"
+	"monitoring/internal/i18n"
 	"monitoring/internal/mail"
 	"monitoring/internal/model"
 )
@@ -46,17 +47,20 @@ func groupIDs(ns []db.GroupNotice) []model.ID {
 // groupAlertBody : le texte d'une annonce de groupe, commun aux mails et aux canaux.
 func groupAlertBody(cfg mail.Config, opens, resolves []db.GroupNotice) string {
 	now := time.Now().In(cfg.Location)
+	lang := cfg.Lang
 	var b strings.Builder
 	detail := func(n db.GroupNotice) {
 		if cfg.PublicURL != "" {
-			fmt.Fprintf(&b, "  Détail : %s\n", cfg.Link("/domaines?groupe="+n.GroupID.String()))
+			b.WriteString("  " + i18n.T(lang, "detail", cfg.Link("/domaines?groupe="+n.GroupID.String())) + "\n")
 		}
 	}
 	for _, n := range opens {
 		if n.Kind == "slow" {
-			fmt.Fprintf(&b, "Lenteur du groupe : %s\n\n  %s\n  Lent depuis %s\n", n.Group, n.Detail, clock(n.StartedAt, now, cfg.Location))
+			fmt.Fprintf(&b, "%s\n\n  %s\n  %s\n", i18n.T(lang, "g.slow.head", n.Group), n.Detail,
+				i18n.T(lang, "g.slow.since", clock(lang, n.StartedAt, now, cfg.Location)))
 		} else {
-			fmt.Fprintf(&b, "Panne du groupe : %s\n\n  %s\n  En panne depuis %s\n", n.Group, n.Detail, clock(n.StartedAt, now, cfg.Location))
+			fmt.Fprintf(&b, "%s\n\n  %s\n  %s\n", i18n.T(lang, "g.down.head", n.Group), n.Detail,
+				i18n.T(lang, "g.down.since", clock(lang, n.StartedAt, now, cfg.Location)))
 		}
 		detail(n)
 		b.WriteString("\n")
@@ -66,11 +70,13 @@ func groupAlertBody(cfg mail.Config, opens, resolves []db.GroupNotice) string {
 			continue
 		}
 		if n.Kind == "slow" {
-			fmt.Fprintf(&b, "Temps de réponse normal : groupe %s\n\n  Revenu à la normale à %s, après %s de lenteur (depuis %s)\n", n.Group,
-				clock(*n.ResolvedAt, now, cfg.Location), duration(n.ResolvedAt.Sub(n.StartedAt)), clock(n.StartedAt, now, cfg.Location))
+			fmt.Fprintf(&b, "%s\n\n  %s\n", i18n.T(lang, "g.slowOk.head", n.Group),
+				i18n.T(lang, "slowOk.line", clock(lang, *n.ResolvedAt, now, cfg.Location), duration(lang, n.ResolvedAt.Sub(n.StartedAt)),
+					clock(lang, n.StartedAt, now, cfg.Location)))
 		} else {
-			fmt.Fprintf(&b, "Rétabli : groupe %s\n\n  De nouveau disponible à %s, après %s de panne (depuis %s)\n", n.Group,
-				clock(*n.ResolvedAt, now, cfg.Location), duration(n.ResolvedAt.Sub(n.StartedAt)), clock(n.StartedAt, now, cfg.Location))
+			fmt.Fprintf(&b, "%s\n\n  %s\n", i18n.T(lang, "g.restored.head", n.Group),
+				i18n.T(lang, "g.restored.line", clock(lang, *n.ResolvedAt, now, cfg.Location), duration(lang, n.ResolvedAt.Sub(n.StartedAt)),
+					clock(lang, n.StartedAt, now, cfg.Location)))
 		}
 		detail(n)
 		b.WriteString("\n")
@@ -78,8 +84,8 @@ func groupAlertBody(cfg mail.Config, opens, resolves []db.GroupNotice) string {
 	return b.String()
 }
 
-// groupSubject : « Panne du groupe Production », « Lenteur : groupes A, B », « Rétabli : groupe Production »…
-func groupSubject(opens, resolves []db.GroupNotice) string {
+// groupSubject : « Panne : groupe Production », « lenteur : groupes A, B », « rétabli : groupe Production »…
+func groupSubject(lang string, opens, resolves []db.GroupNotice) string {
 	label := func(ns []db.GroupNotice) string {
 		names := make([]string, 0, len(ns))
 		for _, n := range ns {
@@ -88,9 +94,9 @@ func groupSubject(opens, resolves []db.GroupNotice) string {
 			}
 		}
 		if len(names) == 1 {
-			return "groupe " + names[0]
+			return i18n.T(lang, "g.label1", names[0])
 		}
-		return "groupes " + strings.Join(names, ", ")
+		return i18n.T(lang, "g.labelN", strings.Join(names, ", "))
 	}
 	kinds := func(ns []db.GroupNotice, kind string) []db.GroupNotice {
 		var out []db.GroupNotice
@@ -107,14 +113,14 @@ func groupSubject(opens, resolves []db.GroupNotice) string {
 			return
 		}
 		if len(parts) > 0 {
-			prefix = strings.ToLower(prefix[:1]) + prefix[1:]
+			prefix = lowerFirst(lang, prefix)
 		}
-		parts = append(parts, prefix+" : "+label(ns))
+		parts = append(parts, i18n.T(lang, "head", prefix, label(ns)))
 	}
-	add("Panne", kinds(opens, "down"))
-	add("Lenteur", kinds(opens, "slow"))
-	add("Rétabli", kinds(resolves, "down"))
-	add("Temps de réponse normal", kinds(resolves, "slow"))
+	add(i18n.T(lang, "label.down"), kinds(opens, "down"))
+	add(i18n.T(lang, "label.slow"), kinds(opens, "slow"))
+	add(i18n.T(lang, "label.restored"), kinds(resolves, "down"))
+	add(i18n.T(lang, "label.slowOk"), kinds(resolves, "slow"))
 	return strings.Join(parts, " - ")
 }
 
@@ -160,22 +166,24 @@ func notifyGroups(ctx context.Context, store *db.Store, cfg mail.Config) error {
 		if len(o) == 0 && len(r) == 0 {
 			continue
 		}
+		sc := cfg
+		sc.Lang = i18n.Pick(sub.Language, cfg.Lang) // la langue choisie à l'abonnement, sinon celle du site
 		var b strings.Builder
-		b.WriteString(groupAlertBody(cfg, o, r))
+		b.WriteString(groupAlertBody(sc, o, r))
 		b.WriteString("-- \n")
 		if sub.AllDomains {
-			b.WriteString("Vous recevez ce mail car vous êtes abonné aux alertes de tous les domaines.\n")
+			b.WriteString(i18n.T(sc.Lang, "subscribed.all") + "\n")
 		} else {
 			names := make([]string, len(sub.Groups))
 			for i, g := range sub.Groups {
 				names[i] = g.Name
 			}
-			fmt.Fprintf(&b, "Vous recevez ce mail car vous êtes abonné aux alertes des groupes : %s.\n", strings.Join(names, ", "))
+			b.WriteString(i18n.T(sc.Lang, "subscribed.groups", strings.Join(names, ", ")) + "\n")
 		}
-		msg := mail.Message{To: sub.Email, Subject: groupSubject(o, r)}
+		msg := mail.Message{To: sub.Email, Subject: groupSubject(sc.Lang, o, r)}
 		if cfg.PublicURL != "" {
 			msg.Unsubscribe = cfg.Link("/abonnement?jeton=" + sub.Token)
-			fmt.Fprintf(&b, "Gérer ou arrêter ces alertes : %s\n", msg.Unsubscribe)
+			b.WriteString(i18n.T(sc.Lang, "manage", msg.Unsubscribe) + "\n")
 		}
 		msg.Body = b.String()
 		if err := cfg.Send(ctx, msg); err != nil {
@@ -225,7 +233,7 @@ func deliverGroups(ctx context.Context, store *db.Store, cfg mail.Config, job db
 // structuré pour les webhooks.
 func composeGroupChannel(cfg mail.Config, opens, resolves []db.GroupNotice) channel.Message {
 	msg := channel.Message{
-		Status: "resolved", Title: groupSubject(opens, resolves), SentAt: time.Now().UTC(),
+		Status: "resolved", Title: groupSubject(cfg.Lang, opens, resolves), SentAt: time.Now().UTC(),
 		Text: strings.TrimSpace(groupAlertBody(cfg, opens, resolves)),
 	}
 	link := func(n db.GroupNotice) string {

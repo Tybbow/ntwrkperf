@@ -4,7 +4,7 @@ import type { MailInput, MailSettings } from '~/utils/types'
 
 const S = settingsLabels
 const L = adminLabels.mail
-useHead({ title: `Envoi des mails · ${S.title} · Administration · ntwrkperf` })
+useHead({ title: () => `${tr('menu.notifications.mail.label')} · ${S.title} · ${tr('adx.admin')} · ntwrkperf` })
 
 const { api } = useAdmin()
 const { data: settings, error } = useAdminData<MailSettings>('settings/mail')
@@ -59,16 +59,16 @@ async function sendTest() {
 </script>
 
 <template>
-  <SettingsPanel title="Envoi des mails" :intro="L.intro" :help="settingsHelp.mail">
+  <SettingsPanel :title="tr('menu.notifications.mail.label')" :intro="L.intro" :help="settingsHelp.mail">
     <p v-if="error" class="sp-msg sp-bad" role="alert">{{ adminLabels.common.error }}</p>
     <LoadingSpinner v-else-if="!settings" />
     <template v-else>
       <div class="sp-card">
-        <div class="sp-card-head">En vigueur</div>
+        <div class="sp-card-head">{{ tr('adx.cur') }}</div>
         <div class="sp-card-body">
           <div class="sp-row"><span class="sp-label">{{ L.sending }}</span><span class="sp-value" :class="settings.configured ? 'sp-ok' : 'sp-warn'">{{ settings.configured ? L.on : L.off }}</span></div>
           <div class="sp-row"><span class="sp-label">{{ L.origin }}</span><span class="sp-value"><span class="sp-tag">{{ settings.source === 'database' ? S.fromUi : S.fromEnv }}</span><span v-if="settings.source === 'env'" class="sp-note">{{ L.envNote }}</span></span></div>
-          <div v-if="settings.error" class="sp-row"><span class="sp-label">État</span><span class="sp-value sp-bad" role="alert">{{ L.unreadable }}</span></div>
+          <div v-if="settings.error" class="sp-row"><span class="sp-label">{{ tr('adx.mail.state') }}</span><span class="sp-value sp-bad" role="alert">{{ L.unreadable }}</span></div>
         </div>
       </div>
 
@@ -85,7 +85,7 @@ async function sendTest() {
           </div>
           <div class="sp-row">
             <label class="sp-label" for="m-user">{{ L.login }}</label>
-            <div class="sp-value"><input id="m-user" v-model="draft.user" class="input" placeholder="notification@exemple.com" autocomplete="off" spellcheck="false"><span class="sp-note">{{ L.loginNote }}</span></div>
+            <div class="sp-value"><input id="m-user" v-model="draft.user" class="input" :placeholder="tr('adx.mail.phUser')" autocomplete="off" spellcheck="false"><span class="sp-note">{{ L.loginNote }}</span></div>
           </div>
           <div v-if="draft.user.trim()" class="sp-row">
             <label class="sp-label" for="m-pass">{{ L.password }}</label>
@@ -97,11 +97,11 @@ async function sendTest() {
           </div>
           <div class="sp-row">
             <label class="sp-label" for="m-from">{{ L.sender }}</label>
-            <div class="sp-value"><input id="m-from" v-model="draft.from" class="input" placeholder="ntwrkperf <notification@exemple.com>" autocomplete="off" spellcheck="false"><span class="sp-note">{{ L.senderNote }}</span></div>
+            <div class="sp-value"><input id="m-from" v-model="draft.from" class="input" :placeholder="tr('adx.mail.phFrom')" autocomplete="off" spellcheck="false"><span class="sp-note">{{ L.senderNote }}</span></div>
           </div>
           <div class="sp-row">
             <label class="sp-label" for="m-url">{{ L.publicUrl }}</label>
-            <div class="sp-value"><input id="m-url" v-model="draft.public_url" type="url" class="input" placeholder="https://monitoring.exemple.com" autocomplete="off" spellcheck="false"><span class="sp-note">{{ L.publicUrlNote }}</span></div>
+            <div class="sp-value"><input id="m-url" v-model="draft.public_url" type="url" class="input" :placeholder="tr('adx.mail.phUrl')" autocomplete="off" spellcheck="false"><span class="sp-note">{{ L.publicUrlNote }}</span></div>
           </div>
           <div class="sp-row">
             <label class="sp-label" for="m-tz">{{ L.timezone }}</label>
@@ -118,8 +118,8 @@ async function sendTest() {
         <div class="sp-card-head">{{ L.test }}</div>
         <div class="sp-card-body">
           <div class="sp-row">
-            <label class="sp-label" for="test-to">Destinataire</label>
-            <div class="sp-value"><input id="test-to" v-model="testTo" type="email" class="input" required placeholder="prenom.nom@entreprise.fr"><span class="sp-note">{{ L.testNote }}</span></div>
+            <label class="sp-label" for="test-to">{{ tr('adx.mail.recipient') }}</label>
+            <div class="sp-value"><input id="test-to" v-model="testTo" type="email" class="input" required :placeholder="tr('adx.mail.phTest')"><span class="sp-note">{{ L.testNote }}</span></div>
           </div>
         </div>
         <div class="sp-actions">

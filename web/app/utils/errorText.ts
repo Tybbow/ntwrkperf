@@ -1,0 +1,45 @@
+// Les messages d'erreur d'une mesure sont écrits par le checker (en français) et gardés tels quels dans la base : on les
+// traduit à l'affichage quand on les reconnaît. Les erreurs réseau de Go (« connection refused »…) restent telles quelles.
+const PATTERNS: Array<[RegExp, (m: RegExpMatchArray) => [string, Record<string, unknown>?]]> = [
+  [/^statut (\d+) \(attendu (.+)\)$/, m => ['err.statusExpected', { code: m[1], expected: m[2] }]],
+  [/^statut (\d+)$/, m => ['err.status', { code: m[1] }]],
+  [/^en-tête attendu absent : (.+)$/, m => ['err.headerMissing', { name: m[1] }]],
+  [/^en-tête (.+) : valeur différente de celle attendue$/, m => ['err.headerValue', { name: m[1] }]],
+  [/^texte attendu introuvable dans la réponse: (.+)$/, m => ['err.bodyMissing', { text: m[1] }]],
+  [/^texte interdit présent dans la réponse$/, () => ['err.bodyForbidden']],
+  [/^expression régulière sans correspondance dans la réponse$/, () => ['err.regex']],
+  [/^réponse JSON tronquée \(max_body_bytes trop petit\) : conditions JSON impossibles à vérifier$/, () => ['err.jsonTruncated']],
+  [/^la réponse n'est pas du JSON valide$/, () => ['err.jsonInvalid']],
+  [/^trop de redirections$/, () => ['err.redirects']],
+  [/^lecture du body: (.+)$/, m => ['err.bodyRead', { reason: m[1] }]],
+  [/^proxy : le proxy refuse les identifiants \(407\) : .+$/, () => ['err.proxy407']],
+  [/^proxy : le proxy interdit cette destination \(403\) : .+$/, () => ['err.proxy403']],
+  [/^proxy : le proxy n'a pas pu joindre la destination \((\d+)\)$/, m => ['err.proxyGateway', { code: m[1] }]],
+  [/^proxy : le proxy a répondu (\d+)$/, m => ['err.proxyAnswered', { code: m[1] }]],
+  // Les causes d'une lenteur : « Plus lent que d'habitude : 1,2 s au lieu de 300 ms en général ».
+  [/^Plus lent que d'habitude : (.+) au lieu de (.+) en général$/, m => ['err.slowUsual', { now: num(m[1] ?? ''), usual: num(m[2] ?? '') }]],
+  [/^Au-delà du seuil : ([^()]+?) \(le total est aussi plus lent que d'habitude : (.+) au lieu de (.+)\)$/,
+    m => ['err.slowOverTotal', { phases: phaseList(m[1] ?? ''), now: num(m[2] ?? ''), usual: num(m[3] ?? '') }]],
+  [/^Au-delà du seuil : (.+)$/, m => ['err.slowOver', { phases: phaseList(m[1] ?? '') }]],
+]
+
+/** « 1,2 s » est écrit avec la virgule du français dans la base : on remet le séparateur de la langue de la page. */
+function num(v: string): string {
+  return curLocale() === 'en' ? v.replace(',', '.') : v
+}
+
+/** Les noms de phase enregistrés en français (« Connexion, TTFB »), dans la langue de la page. */
+function phaseList(v: string): string {
+  const byName: Record<string, string> = { DNS: 'dns', Connexion: 'connect', TLS: 'tls', TTFB: 'ttfb', Download: 'download' }
+  return v.split(', ').map(n => (byName[n] ? tr(`phase.${byName[n]}.label`) : n)).join(', ')
+}
+
+/** Le message d'erreur d'une mesure, dans la langue de la page (tel quel s'il n'est pas reconnu). */
+export function errorText(error: string | null | undefined): string {
+  if (!error) return ''
+  for (const [re, make] of PATTERNS) {
+    const m = error.match(re)
+    if (m) { const [key, named] = make(m); return tr(key, named) }
+  }
+  return error
+}

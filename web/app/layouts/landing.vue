@@ -1,33 +1,35 @@
 <script setup lang="ts">
 // Mise en page de la présentation : un bandeau avec les ancres de la page, le contenu, un pied de page.
 // Pas de barre d'état ni de période : ce sont des outils du tableau de bord, pas de la présentation.
+const { t } = useI18n()
 const { home } = useSite()
 const LINKS = [
-  { href: '#mesure', label: 'Mesure par phase' },
-  { href: '#pannes', label: 'Pannes' },
-  { href: '#vues', label: 'Vues' },
-  { href: '#alertes', label: 'Alertes' },
-  { href: '#admin', label: 'Administration' },
-  { href: '#interne', label: 'En interne' },
-  { href: '#faq', label: 'Questions' },
+  { href: '#mesure', label: 'landing.nav.phases' },
+  { href: '#pannes', label: 'landing.nav.outages' },
+  { href: '#vues', label: 'landing.nav.views' },
+  { href: '#alertes', label: 'landing.nav.alerts' },
+  { href: '#admin', label: 'landing.nav.admin' },
+  { href: '#interne', label: 'landing.nav.internal' },
+  { href: '#faq', label: 'landing.nav.faq' },
 ]
 </script>
 
 <template>
   <div class="landing">
-    <a href="#contenu" class="skip">Aller au contenu</a>
+    <a href="#contenu" class="skip">{{ t('landing.skip') }}</a>
     <header class="bar">
       <div class="inner">
-        <NuxtLink to="/" class="brand" aria-label="ntwrkperf, accueil">
+        <NuxtLinkLocale to="/" class="brand" :aria-label="t('nav.homeLabel')">
           <PhaseMark />
           <span>ntwrkperf</span>
-        </NuxtLink>
-        <nav class="nav" aria-label="Sections de la page">
-          <a v-for="l in LINKS" :key="l.href" :href="l.href">{{ l.label }}</a>
+        </NuxtLinkLocale>
+        <nav class="nav" :aria-label="t('landing.sectionsLabel')">
+          <a v-for="l in LINKS" :key="l.href" :href="l.href">{{ t(l.label) }}</a>
         </nav>
         <div class="tools">
-          <NuxtLink to="/documentation" class="doc">Documentation</NuxtLink>
-          <NuxtLink :to="home" class="btn primary">Voir le tableau de bord</NuxtLink>
+          <LangSwitcher />
+          <NuxtLinkLocale to="/documentation" class="doc">{{ t('nav.documentation') }}</NuxtLinkLocale>
+          <NuxtLinkLocale :to="home" class="btn primary">{{ t('landing.viewDashboard') }}</NuxtLinkLocale>
         </div>
       </div>
     </header>

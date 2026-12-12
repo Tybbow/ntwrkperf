@@ -1,6 +1,20 @@
+import { DEFAULT_LOCALE, LOCALES } from './shared/locales'
+
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
   compatibilityDate: '2026-11-01',
+  modules: ['@nuxtjs/i18n'],
+  i18n: {
+    // Langue dans l'adresse (/fr/, /en/…) pour le site public. L'administration (adresse secrète) et l'API n'ont pas de
+    // préfixe. Les adresses sans langue sont redirigées par server/middleware/lang.ts, qui connaît la langue par défaut
+    // réglée dans l'administration.
+    strategy: 'prefix',
+    defaultLocale: DEFAULT_LOCALE,
+    locales: LOCALES.map(l => ({ ...l, file: `${l.code}.json` })),
+    // Le module ne devine rien et n'écrit pas le cookie : les adresses sans langue sont redirigées par le serveur, et le
+    // cookie est écrit seulement quand le visiteur choisit une langue (LangSwitcher), jamais en passant sur une page.
+    detectBrowserLanguage: false,
+  },
   devtools: { enabled: false },
   css: ['~/assets/css/main.css'],
   vite: {
@@ -21,7 +35,6 @@ export default defineNuxtConfig({
   },
   app: {
     head: {
-      htmlAttrs: { lang: 'fr' },
       title: 'ntwrkperf',
       link: [
         { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },

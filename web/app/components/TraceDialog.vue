@@ -6,6 +6,7 @@ import type { Check, TraceView } from '~/utils/types'
 
 const props = defineProps<{ monitorId: string; check: Check }>()
 const emit = defineEmits<{ close: [] }>()
+const { t: tl } = useI18n()
 
 const dialog = ref<HTMLDialogElement>()
 const view = ref<TraceView | null>(null)
@@ -39,9 +40,9 @@ const srcdoc = computed(() => {
 })
 
 const tabs = computed<{ key: Tab; label: string }[]>(() => [
-  ...(isHtml.value ? [{ key: 'preview' as const, label: 'Aperçu' }] : []),
-  ...(isText.value ? [{ key: 'text' as const, label: 'Texte' }] : []),
-  { key: 'headers', label: 'En-têtes' },
+  ...(isHtml.value ? [{ key: 'preview' as const, label: tl('trace.preview') }] : []),
+  ...(isText.value ? [{ key: 'text' as const, label: tl('trace.text') }] : []),
+  { key: 'headers', label: tl('trace.headers') },
 ])
 
 onMounted(async () => {
@@ -62,30 +63,30 @@ const outside = (e: MouseEvent) => { if (e.target === dialog.value) emit('close'
   <dialog ref="dialog" class="trace" aria-labelledby="trace-title" @close="emit('close')" @click="outside">
     <header class="top">
       <div>
-        <h2 id="trace-title" class="title">Page reçue</h2>
-        <p class="sub muted"><LocalTime :iso="check.checked_at" /><template v-if="view">, code {{ view.status_code }}, {{ view.proto }}, {{ fmtBytes(view.size_bytes) }}</template></p>
+        <h2 id="trace-title" class="title">{{ tl('trace.title') }}</h2>
+        <p class="sub muted"><LocalTime :iso="check.checked_at" /><template v-if="view">, {{ tl('trace.sub', { code: view.status_code, proto: view.proto, size: fmtBytes(view.size_bytes) }) }}</template></p>
       </div>
-      <button type="button" class="close" aria-label="Fermer" @click="dialog?.close()">Fermer</button>
+      <button type="button" class="close" :aria-label="tl('trace.close')" @click="dialog?.close()">{{ tl('trace.close') }}</button>
     </header>
 
-    <p v-if="check.error" class="err">{{ check.error }}</p>
-    <p v-if="failed" class="muted">Cette page n'est plus gardée ou n'est pas accessible.</p>
+    <p v-if="check.error" class="err">{{ errorText(check.error) }}</p>
+    <p v-if="failed" class="muted">{{ tl('trace.gone') }}</p>
     <LoadingSpinner v-else-if="!view" />
     <template v-else>
-      <p v-if="view.truncated" class="muted note">La page est plus longue : seul le premier mégaoctet est gardé.</p>
-      <div class="picker" role="group" aria-label="Affichage">
+      <p v-if="view.truncated" class="muted note">{{ tl('trace.truncated') }}</p>
+      <div class="picker" role="group" :aria-label="tl('trace.display')">
         <button v-for="t in tabs" :key="t.key" type="button" :aria-pressed="tab === t.key" @click="tab = t.key">{{ t.label }}</button>
       </div>
-      <iframe v-if="tab === 'preview'" class="frame" sandbox="" referrerpolicy="no-referrer" title="Aperçu de la page reçue" :srcdoc="srcdoc" />
+      <iframe v-if="tab === 'preview'" class="frame" sandbox="" referrerpolicy="no-referrer" :title="tl('trace.frameTitle')" :srcdoc="srcdoc" />
       <pre v-else-if="tab === 'text'" class="source">{{ text }}</pre>
       <div v-else class="table-scroll">
         <table class="grid-table">
-          <thead><tr><th scope="col">En-tête</th><th scope="col">Valeur</th></tr></thead>
+          <thead><tr><th scope="col">{{ tl('trace.colHeader') }}</th><th scope="col">{{ tl('trace.colValue') }}</th></tr></thead>
           <tbody>
             <tr v-for="(h, i) in view.headers" :key="i"><th scope="row" class="hname">{{ h.name }}</th><td class="hval">{{ h.value }}</td></tr>
           </tbody>
         </table>
-        <p v-if="!isText" class="muted note">Contenu qui n'est pas du texte : il n'est pas affiché.</p>
+        <p v-if="!isText" class="muted note">{{ tl('trace.notText') }}</p>
       </div>
     </template>
   </dialog>

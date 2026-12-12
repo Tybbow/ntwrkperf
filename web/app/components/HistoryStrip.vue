@@ -2,23 +2,24 @@
 // Historique façon page de statut : une barre par tranche de temps, colorée par état.
 import type { CountBucket } from '~/utils/types'
 const props = withDefaults(defineProps<{ buckets: CountBucket[]; height?: number; fit?: boolean }>(), { height: 22 })
+const { t } = useI18n()
 const mounted = useMounted() // infobulles en heure locale : calculées dans le navigateur
 
 const segments = computed(() => props.buckets.map(b => {
   const st = bucketStatus(b)
   const fails = b.checks - b.successes
-  let detail = 'aucun check'
+  let detail = t('hist.noCheck')
   if (b.checks) {
-    detail = `${plural(b.checks, 'check', 'checks')}`
-    if (fails) detail += `, ${plural(fails, 'échec', 'échecs')}`
-    if (b.violations) detail += `, ${b.violations} au-delà du seuil`
+    detail = t('hist.checks', { n: b.checks }, b.checks)
+    if (fails) detail += `, ${t('hist.fails', { n: fails }, fails)}`
+    if (b.violations) detail += `, ${t('hist.overLimit', { n: b.violations })}`
   }
   return { st, title: mounted.value ? `${fmtDateTime(b.t)} : ${detail}` : undefined }
 }))
 const summary = computed(() => {
   const c = { down: 0, degraded: 0 }
   for (const s of segments.value) if (s.st === 'down' || s.st === 'degraded') c[s.st]++
-  return `Historique : ${c.down} périodes avec échecs, ${c.degraded} périodes lentes sur ${segments.value.length}`
+  return t('hist.summary', { down: c.down, slow: c.degraded, total: segments.value.length })
 })
 </script>
 

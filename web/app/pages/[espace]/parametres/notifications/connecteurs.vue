@@ -1,10 +1,10 @@
 <script setup lang="ts">
 const S = settingsLabels
-useHead({ title: `Connecteurs · ${S.title} · Administration · ntwrkperf` })
+useHead({ title: () => `${tr('menu.notifications.connecteurs.label')} · ${S.title} · ${tr('adx.admin')} · ntwrkperf` })
 </script>
 
 <template>
-  <SettingsPanel title="Connecteurs d'alerte" :help="settingsHelp.connecteurs">
+  <SettingsPanel :title="tr('adx.connectors.title')" :help="settingsHelp.connecteurs">
     <AdminChannels />
   </SettingsPanel>
 </template>
