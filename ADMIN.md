@@ -163,7 +163,7 @@ Le réglage **Mode du site** choisit ce que voient les visiteurs :
 
 - **Interne** (par défaut) : `/` est la liste des domaines. Le site demande aux moteurs de recherche de ne pas l'indexer.
 - **Privé** : connexion obligatoire. Un visiteur anonyme ne voit que la page de connexion et les liens des mails d'abonnement, rien ne se référence, et chaque compte ne voit que les domaines des groupes ouverts à ses groupes d'utilisateurs. Demande les comptes (`PASSWORD_PEPPER`). Une installation existante ne change pas de mode.
-- **Public** : `/` est une page de présentation, avec ses balises de référencement et un `sitemap.xml` (les pages du site et celle de chaque domaine, pas celles des URL). La liste des domaines passe à `/domaines`. Le pied de page complet mène aux pages légales. Leur contenu (éditeur, contact, hébergeur) est dans `web/app/utils/legal.ts` : remplacez-le par le vôtre et faites relire les textes pour votre situation. Les textes existent en français et en anglais (l'allemand, l'espagnol et le portugais affichent l'anglais).
+- **Public** : `/` est une page de présentation, avec ses balises de référencement, un `sitemap.xml` (les pages du site et celle de chaque domaine, pas celles des URL) et un `llms.txt`, guide du site pour les assistants IA (en anglais, avec des liens absolus : il demande `PUBLIC_URL`). La liste des domaines passe à `/domaines`. Le pied de page complet mène aux pages légales. Leur contenu (éditeur, contact, hébergeur) est dans `web/app/utils/legal.ts` : remplacez-le par le vôtre et faites relire les textes pour votre situation. Les textes existent en français et en anglais (l'allemand, l'espagnol et le portugais affichent l'anglais).
 
 ### Langues
 
@@ -380,7 +380,7 @@ The **Mode du site** (site mode) setting chooses what visitors see:
 
 - **Internal** (default): `/` is the domain list. The site asks search engines not to index it.
 - **Private**: sign-in required. An anonymous visitor sees only the sign-in page and the subscription email links, nothing is indexed, and each account sees only the domains of the groups opened to its user groups. Requires accounts (`PASSWORD_PEPPER`). An existing installation does not change mode.
-- **Public**: `/` is a presentation page, with its search-engine tags and a `sitemap.xml` (the site's pages and each domain's page, not the URL pages). The domain list moves to `/domaines`. The full footer links to the legal pages, written in French and English (German, Spanish and Portuguese show the English). Their content (publisher, contact, host) is in `web/app/utils/legal.ts`: replace it with your own and have the texts reviewed for your situation.
+- **Public**: `/` is a presentation page, with its search-engine tags, a `sitemap.xml` (the site's pages and each domain's page, not the URL pages) and an `llms.txt`, a guide to the site for AI assistants (in English, with absolute links: it needs `PUBLIC_URL`). The domain list moves to `/domaines`. The full footer links to the legal pages, written in French and English (German, Spanish and Portuguese show the English). Their content (publisher, contact, host) is in `web/app/utils/legal.ts`: replace it with your own and have the texts reviewed for your situation.
 
 ### Languages
 

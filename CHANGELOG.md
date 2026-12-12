@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.2 (12 décembre 2026)
+
+- Mode Public : un `llms.txt` (`/llms.txt`), guide du site pour les assistants IA au format llmstxt.org : ce qu'est l'outil, les pages de documentation, du rapport et des domaines, le code source et les guides d'installation et d'administration. Il est en anglais, avec des liens absolus (il demande `PUBLIC_URL`), et n'existe qu'en mode Public, comme le `sitemap.xml`.
+- Paramètres > Données > Base de données : la liste des tables tient sur trois colonnes (nom, taille, lignes), une ligne par table au lieu de deux. Sur téléphone, le nombre de lignes passe sous le nom.
+
 ## 2.0.1 (12 décembre 2026)
 
 - Page Notifications (`/notifications`, lien « Voir toutes les notifications » de la cloche) : tous les incidents d'URL et de groupe, le nombre de non lues, un filtre par catégorie (toutes, pannes, lenteurs, groupes), « Tout marquer comme lu » et « Tout supprimer » sur la catégorie affichée, la suppression d'une seule notification, « Non lues seulement », et un affichage qui se déroule au fil du défilement (500 incidents par type au plus). L'état lu et supprimé est gardé dans le navigateur, partagé avec la cloche, qui ne montre plus ce qui a été supprimé.
