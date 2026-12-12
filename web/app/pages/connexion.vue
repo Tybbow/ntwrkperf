@@ -11,23 +11,6 @@ const oidcError = computed(() => {
   const k = String(route.query.oidc ?? '')
   return k === 'closed' || k === 'unverified' || k === 'failed' ? t(`acc.login.oidc.${k}`) : ''
 })
-// Inscription par adresse mail : un lien est envoyé, qui sert à choisir le mot de passe.
-const signupEmail = ref('')
-const signupBusy = ref(false)
-const signupDone = ref(false)
-const signupError = ref('')
-async function signup() {
-  signupBusy.value = true
-  signupError.value = ''
-  try {
-    await $fetch('/api/auth/register', { method: 'POST', body: { email: signupEmail.value } })
-    signupDone.value = true
-  } catch (e: any) {
-    signupError.value = e?.data?.statusMessage || e?.statusMessage || t('acc.login.failed')
-  } finally {
-    signupBusy.value = false
-  }
-}
 const oidcUrl = (p: string) => `/api/auth/oidc/${p}/start?next=${encodeURIComponent(String(route.query.suite ?? ''))}`
 const email = ref('')
 const password = ref('')
@@ -86,21 +69,12 @@ async function submit() {
       <p id="login-error" class="err" role="alert">{{ error }}</p>
       <button type="submit" class="btn primary" :disabled="busy || !email || !password">{{ busy ? t('acc.login.busy') : t('acc.login.submit') }}</button>
       <p class="muted small">{{ t('acc.login.forgot') }}</p>
+      <p v-if="site?.signup" class="muted small">{{ t('acc.login.noAccount') }} <NuxtLinkLocale to="/inscription">{{ t('acc.header.signup') }}</NuxtLinkLocale></p>
     </form>
     <section v-if="!user && (site?.google || site?.microsoft)" class="panel sso">
       <p v-if="oidcError" class="err" role="alert">{{ oidcError }}</p>
       <a v-if="site?.google" class="btn" :href="oidcUrl('google')">{{ t('acc.login.with', { name: 'Google' }) }}</a>
       <a v-if="site?.microsoft" class="btn" :href="oidcUrl('microsoft')">{{ t('acc.login.with', { name: 'Microsoft' }) }}</a>
-    </section>
-    <section v-if="!user && site?.signup" class="panel">
-      <h2 class="sub">{{ t('acc.login.createTitle') }}</h2>
-      <p v-if="signupDone" class="ok" role="status">{{ t('acc.login.createDone') }}</p>
-      <form v-else class="panel" @submit.prevent="signup">
-        <p class="muted small">{{ t('acc.login.createIntro') }}</p>
-        <label class="field"><span>{{ t('acc.login.email') }}</span><input v-model="signupEmail" type="email" required autocomplete="email" maxlength="254"></label>
-        <p class="err" role="alert">{{ signupError }}</p>
-        <button type="submit" class="btn primary" :disabled="signupBusy || !signupEmail">{{ t('acc.login.createSubmit') }}</button>
-      </form>
     </section>
   </main>
 </template>
@@ -117,7 +91,5 @@ async function submit() {
 .btn:disabled { opacity: 0.5; cursor: default; }
 .small { margin: 0; font-size: var(--step--1); }
 .sso { gap: 10px; }
-.sub { margin: 8px 0 0; font-size: var(--step-1); }
-.ok { margin: 0; color: var(--up); }
 .login { gap: 28px; }
 </style>

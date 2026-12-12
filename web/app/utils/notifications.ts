@@ -1,0 +1,49 @@
+// Les notifications du site : les incidents d'URL et de groupe, avec leur état lu / supprimé gardé dans ce navigateur (localStorage).
+// Partagé par la cloche et la page Notifications.
+import type { GroupIncident, Incident } from '~/utils/types'
+
+export const READ_KEY = 'monitoring-notifications-lues'
+export const GONE_KEY = 'monitoring-notifications-supprimees'
+export const BASE_KEY = 'monitoring-notifications-depuis' // première visite de la page : ce qui est résolu et plus ancien compte comme lu
+export const CHANGE_EVENT = 'monitoring-notifications-change' // une page a modifié l'état : les autres le relisent
+
+export type NotificationKind = 'down' | 'slow'
+
+/** Une notification : l'incident d'une URL ou celui d'un groupe entier. La clé des groupes est préfixée (leurs identifiants ne sont
+ *  pas ceux des incidents d'URL). */
+export interface NotificationEntry {
+  key: string
+  kind: NotificationKind
+  group: boolean
+  started_at: string
+  resolved_at: string | null
+  title: string // « Panne : Accueil », « Lenteur du groupe : Production »
+  detail: string
+  to: string
+  label: string // pour les lecteurs d'écran : ce que marque le bouton
+}
+
+export function buildNotifications(urls: Incident[], groups: GroupIncident[]): NotificationEntry[] {
+  const fromUrls = urls.map<NotificationEntry>(i => ({
+    key: i.id, kind: i.kind, group: false, started_at: i.started_at, resolved_at: i.resolved_at, to: `/monitors/${i.monitor_id}`, label: i.monitor_name,
+    title: tr(i.kind === 'slow' ? 'bell.titleSlow' : 'bell.titleDown', { name: i.monitor_name }), detail: `${i.domain}${i.last_error ? ` · ${errorText(i.last_error)}` : ''}`,
+  }))
+  const fromGroups = groups.map<NotificationEntry>(i => ({
+    key: `g${i.id}`, kind: i.kind, group: true, started_at: i.started_at, resolved_at: i.resolved_at, to: `/domaines?groupe=${i.group_id}&affichage=domaines`,
+    label: tr('bell.groupLabel', { name: i.group_name }), title: tr(i.kind === 'slow' ? 'bell.groupSlow' : 'bell.groupDown', { name: i.group_name }), detail: i.detail,
+  }))
+  return [...fromUrls, ...fromGroups]
+}
+
+/** Lit une liste d'identifiants gardée dans le navigateur ; null si elle n'a jamais été écrite. */
+export function loadKeys(storeKey: string): string[] | null {
+  try {
+    const raw = localStorage.getItem(storeKey)
+    return raw ? JSON.parse(raw) : null
+  } catch { return null }
+}
+
+export function saveKeys(storeKey: string, keys: Iterable<string>, keep: number) {
+  try { localStorage.setItem(storeKey, JSON.stringify([...keys].slice(-keep))) } catch { /* stockage indisponible */ }
+  window.dispatchEvent(new CustomEvent(CHANGE_EVENT))
+}

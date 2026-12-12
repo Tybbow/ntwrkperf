@@ -14,6 +14,7 @@ const RESERVED = new Set([
   'api', 'domains', 'domaines', 'monitors', 'incidents', 'documentation', 'abonnement', 'parametres',
   'fonts', 'captures', 'robots', 'sitemap', 'favicon', 'nuxt', 'a-propos', 'rapport',
   'cgu', 'confidentialite', 'mentions-legales',
+  'compte', 'connexion', 'inscription', 'invitation', 'mes-urls', 'notifications',
   'fr', 'en', 'de', 'es', 'pt', // les langues du site : /fr/, /en/…
 ])
 const PATH_RE = /^[a-z0-9][a-z0-9_-]{5,39}$/

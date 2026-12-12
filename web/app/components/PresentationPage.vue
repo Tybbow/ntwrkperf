@@ -231,8 +231,7 @@ const BENEFITS = computed(() => ['one', 'data', 'names', 'admin', 'noPres', 'mai
         </dl>
         <pre class="install" :aria-label="t('pres.installLabel')"><code>git clone https://github.com/Tybbow/ntwrkperf.git
 cd ntwrkperf
-cp .env.example .env     <span class="c">{{ t('pres.installComment') }}</span>
-docker compose up -d --build</code></pre>
+./install.sh             <span class="c">{{ t('pres.installComment') }}</span></code></pre>
         <div class="cta">
           <NuxtLinkLocale to="/documentation" class="btn primary big">{{ t('pres.readDocs') }}</NuxtLinkLocale>
           <a href="https://github.com/Tybbow/ntwrkperf" target="_blank" rel="noopener" class="btn big">{{ t('pres.sourceGithub') }}</a>

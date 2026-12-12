@@ -73,7 +73,7 @@ const READS = [
   { path: '/api/monitors/{id}/alert', params: '', role: 'Réglages d\'alerte de l\'URL.' },
   { path: '/api/incidents', params: 'status, domain_id, monitor_id, range, tz, limit', role: 'Incidents (panne ou lenteur).' },
   { path: '/api/site', params: '', role: 'Le mode du site (presentation : true en mode public, private : true en mode privé), la langue par défaut (language), le nombre de domaines, d\'URL et de requêtes enregistrées, et alerts (l\'abonnement par mail est disponible).' },
-  { path: '/api/settings/mail', params: '', role: 'Clé d\'API requise. Réglages d\'envoi des mails : configuré ou non, origine (base ou .env), serveur, port, identifiant, expéditeur, adresse de l\'interface, fuseau horaire, password_set. Jamais le mot de passe.' },
+  { path: '/api/settings/mail', params: '', role: 'Clé d\'API requise. Réglages d\'envoi des mails : configuré ou non, origine (base, ou aucun réglage), serveur, port, identifiant, expéditeur, adresse de l\'interface, fuseau horaire, password_set. Jamais le mot de passe.' },
   { path: '/api/subscribers', params: '', role: 'Clé d\'API requise. Les adresses abonnées aux alertes, confirmées ou non, avec leurs domaines.' },
   { path: '/api/admin/system', params: '', role: 'Clé d\'API requise. Version installée, version de Go, présence de SECRETS_KEY et de la configuration mail (jamais les valeurs), et checker : le dernier battement du checker (at, started, network_down_since), null s\'il n\'a jamais démarré.' },
   { path: '/api/admin/tables', params: '', role: 'Clé d\'API requise. La taille de chaque table de la base (name, rows, bytes, partitions), de la plus grosse à la plus petite. Les mesures brutes (checks) comptent pour une seule table, avec le nombre de ses partitions journalières.' },
@@ -115,7 +115,7 @@ const WRITES = [
   { call: 'POST /api/subscription/language', role: 'Change la langue des mails d\'un abonné. Corps JSON : token et language (fr, en, de, es ou pt).' },
   { call: 'POST /api/subscription/unsubscribe', role: 'Arrête les alertes d\'un domaine (token, domain_id) ou toutes (token seul). Réponse : l\'abonné, ou {"gone": true} s\'il ne suit plus rien.' },
   { call: 'DELETE /api/subscribers/{id}', role: 'Clé d\'API requise. Retire un abonné.' },
-  { call: 'PUT /api/settings/mail', role: 'Clé d\'API requise. Enregistre les réglages d\'envoi, qui l\'emportent sur le .env et s\'appliquent sans redémarrage. Corps JSON : host, port, user, password, from, public_url, timezone. Un password vide garde l\'ancien ; il est chiffré avec SECRETS_KEY. DELETE /api/settings/mail revient au .env.' },
+  { call: 'PUT /api/settings/mail', role: 'Clé d\'API requise. Enregistre les réglages d\'envoi, qui s\'appliquent sans redémarrage. Corps JSON : host, port, user, password, from, public_url, timezone. Un password vide garde l\'ancien. Il est chiffré avec SECRETS_KEY. DELETE /api/settings/mail efface les réglages : plus aucun mail ne part.' },
   { call: 'POST /api/settings/mail/test', role: 'Clé d\'API requise. Envoie un mail de test. Corps JSON : to, et config (mêmes champs que PUT) pour essayer des réglages sans les enregistrer. Un toutes les 20 secondes au plus ; en cas d\'échec, la raison donnée par le serveur.' },
   { call: 'PUT /api/settings/alerts', role: 'Clé d\'API requise. Enregistre ces réglages (un champ absent reprend sa valeur d\'origine). DELETE revient aux valeurs d\'origine.' },
   { call: 'POST /api/monitors/alerts', role: 'Clé d\'API requise. Règle les alertes de plusieurs URL à la fois. Corps JSON : ids, et alert_enabled (pannes) et/ou alert_slow (lenteurs). Réponse : updated, le nombre d\'URL modifiées.' },
@@ -573,7 +573,7 @@ const PARAMS = [
             fenêtre pendant 8 secondes : rouge pour une panne, jaune pour une lenteur. Elle se met en pause tant que la
             souris est dessus. Chaque notification se marque comme lue, une par une ou toutes ensemble. Cet état est
             gardé dans le navigateur utilisé, pas partagé entre les personnes ni entre les appareils.
-            « Voir toutes les notifications » ouvre la page Incidents.
+            « Voir toutes les notifications » ouvre la page <NuxtLinkLocale to="/notifications">Notifications</NuxtLinkLocale> : tous les incidents (pannes et lenteurs, d'URL et de groupes) avec le nombre de non lues, un filtre par catégorie, « Tout marquer comme lu » et « Tout supprimer » (sur la catégorie affichée), la suppression d'une seule notification, et un affichage qui se déroule au fil du défilement. L'état lu et supprimé est gardé dans ce navigateur.
           </p>
           <p>
             Les pannes peuvent aussi être envoyées par mail : voir Alertes par mail.
@@ -622,19 +622,14 @@ const PARAMS = [
           <p>
             Le serveur d'envoi se règle dans l'administration (Paramètres > Notifications > Envoi des mails) : serveur,
             port, identifiant, mot de passe, expéditeur. Le mot de passe est chiffré dans la base avec
-            <code>SECRETS_KEY</code> et ne s'affiche plus ensuite ; un bouton envoie un mail de test avec les valeurs du
-            formulaire, avant de les enregistrer. Les changements s'appliquent en quelques secondes. Tant que rien n'y
-            est enregistré, les variables du fichier <code>.env</code> ci-dessous s'appliquent (« Revenir au .env »
-            retire le réglage de l'administration). Sans serveur réglé,
-            aucun mail ne part, et les incidents ne sont pas gardés en attente.
+            <code>SECRETS_KEY</code> et ne s'affiche plus ensuite. Un bouton envoie un mail de test avec les valeurs du
+            formulaire, avant de les enregistrer. Les changements s'appliquent en quelques secondes. Sans serveur réglé,
+            aucun mail ne part, et les incidents ne sont pas gardés en attente. Les anciennes variables
+            <code>SMTP_*</code> d'un fichier <code>.env</code> existant sont copiées une seule fois dans l'administration
+            à la mise à jour, puis ignorées. Seule l'adresse du site reste dans le <code>.env</code>, elle sert aussi
+            quand l'adresse de l'interface est laissée vide dans l'administration :
           </p>
-          <pre class="inline-code" tabindex="0"><code>SMTP_HOST=ssl0.ovh.net             # serveur SMTP (exemple : OVH)
-SMTP_PORT=465                      # 465 : SSL dès la connexion, 587 : STARTTLS
-SMTP_USER=notification@exemple.com
-SMTP_PASSWORD=mot-de-passe
-SMTP_FROM="ntwrkperf &lt;notification@exemple.com&gt;"   # défaut : SMTP_USER
-PUBLIC_URL=https://monitoring.exemple.com           # adresse du site : liens des mails, balises SEO, sitemap.xml
-MAIL_TZ=Europe/Paris                                # fuseau des heures écrites dans les mails</code></pre>
+          <pre class="inline-code" tabindex="0"><code>PUBLIC_URL=https://monitoring.exemple.com           # adresse du site : liens des mails, balises SEO, sitemap.xml</code></pre>
           <p>
             Avec le fichier <code>.env</code>, relancez ensuite <code>docker compose up -d api checker</code>. Le mot de passe ne circule jamais en clair : sur le port
             587, un serveur qui ne propose pas STARTTLS est refusé. Si le serveur est injoignable, les mails attendent et

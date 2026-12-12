@@ -76,6 +76,7 @@ func main() {
 		slog.Error("clé des identifiants", "err", err)
 		os.Exit(1)
 	}
+	importLegacyMail(context.Background(), store)
 
 	api := httpapi.New(store, apiKey, *cors, mailCfg)
 	api.DNSEnv = *dns
@@ -148,5 +149,25 @@ func proxyLoop(ctx context.Context, store *db.Store) {
 			return
 		case <-t.C:
 		}
+	}
+}
+
+// importLegacyMail copie une seule fois les anciennes variables SMTP_* du .env dans les réglages de l'administration
+// (Paramètres > Notifications > Envoi des mails). Elles ne servent plus ensuite.
+func importLegacyMail(ctx context.Context, store *db.Store) {
+	legacy, ok, err := mail.Legacy()
+	if err != nil {
+		slog.Error("anciennes variables SMTP_* du .env ignorées", "err", err)
+		return
+	}
+	imported, err := store.ImportLegacyMail(ctx, legacy, ok)
+	switch {
+	case err != nil:
+		slog.Error("anciennes variables SMTP_* du .env non copiées dans l'administration : saisissez le serveur dans "+
+			"Paramètres > Notifications > Envoi des mails, ou définissez SECRETS_KEY puis redémarrez", "err", err)
+	case imported:
+		slog.Info("anciennes variables SMTP_* du .env copiées dans l'administration : vous pouvez retirer ces lignes du .env")
+	case ok:
+		slog.Info("variables SMTP_* du .env ignorées (les mails se règlent dans l'administration) : vous pouvez les retirer")
 	}
 }

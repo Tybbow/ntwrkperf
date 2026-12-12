@@ -69,8 +69,9 @@
     },
     "header": {
       "account": "Mon compte",
-      "login": "Connexion",
-      "mine": "Mes URL"
+      "login": "Se connecter",
+      "mine": "Mes URL",
+      "signup": "S'inscrire"
     },
     "invite": {
       "busy": "Activation…",
@@ -91,14 +92,14 @@
       "createDone": "Si l'adresse est valide, un mail vient de partir avec le lien. Il est valable 7 jours.",
       "createIntro": "Entrez votre adresse mail : un lien vous permettra de confirmer l'adresse et de choisir votre mot de passe.",
       "createSubmit": "Recevoir le lien",
-      "createTitle": "Créer un compte",
       "email": "Adresse mail",
       "failed": "Connexion impossible. Réessayez.",
       "forgot": "Mot de passe oublié ? Demandez à un administrateur de vous renvoyer une invitation.",
       "home": "Aller aux domaines",
       "intro": "Votre compte est créé par un administrateur : vous avez reçu un mail pour choisir votre mot de passe.",
-      "introOpen": "Connectez-vous, ou créez un compte ci-dessous.",
+      "introOpen": "Connectez-vous avec votre adresse mail et votre mot de passe.",
       "logout": "Se déconnecter",
+      "noAccount": "Pas encore de compte ?",
       "oidc": {
         "closed": "L'inscription est fermée : aucun compte n'existe pour cette adresse.",
         "failed": "La connexion a échoué. Réessayez.",
@@ -108,6 +109,12 @@
       "submit": "Se connecter",
       "title": "Connexion",
       "with": "Continuer avec {name}"
+    },
+    "signup": {
+      "closed": "L'inscription n'est pas ouverte sur ce site. Si vous avez déjà un compte, connectez-vous.",
+      "haveAccount": "Déjà un compte ?",
+      "title": "S'inscrire",
+      "with": "S'inscrire avec {name}"
     },
     "space": {
       "add": "Ajouter une URL",
@@ -627,8 +634,9 @@
     },
     "mail": {
       "allDomains": "tous les domaines",
-      "backToEnv": "Revenir au .env",
       "cancel": "Annuler",
+      "clear": "Effacer les réglages",
+      "clearAsk": "Effacer les réglages d'envoi ? Aucun mail ne partira ensuite.",
       "cols": {
         "address": "Adresse",
         "domains": "Domaines et groupes suivis",
@@ -636,7 +644,7 @@
         "state": "État"
       },
       "confirmed": "confirmé",
-      "envNote": "Aucun réglage enregistré ici : les variables SMTP_* du fichier .env s'appliquent. Enregistrer ce formulaire les remplace.",
+      "envNote": "Aucun réglage enregistré : aucun mail ne part. Remplissez le formulaire ci-dessous, puis enregistrez.",
       "form": "Serveur d'envoi",
       "groupWord": "groupe",
       "host": "Serveur SMTP",
@@ -646,6 +654,7 @@
       "loginNote": "En général l'adresse complète de la boîte. Vide : envoi sans authentification (relais interne).",
       "noKey": "SECRETS_KEY n'est pas définie dans le fichier .env : le mot de passe ne peut pas être enregistré ici.",
       "none": "Aucun abonné pour l'instant.",
+      "noneSaved": "aucun réglage",
       "off": "non configuré",
       "on": "configuré",
       "origin": "Origine",
@@ -658,7 +667,7 @@
       "port": "Port",
       "portNote": "465 : SSL dès la connexion. 587 : STARTTLS.",
       "publicUrl": "Adresse de l'interface",
-      "publicUrlNote": "Pour les liens des mails (confirmation, désabonnement, détail d'une panne). Sans elle, l'abonnement n'est pas proposé.",
+      "publicUrlNote": "Pour les liens des mails (confirmation, désabonnement, détail d'une panne). Vide : PUBLIC_URL du fichier .env. Sans adresse, l'abonnement n'est pas proposé.",
       "remove": "Retirer…",
       "removeConfirm": "Retirer",
       "sender": "Expéditeur",
@@ -1751,8 +1760,8 @@
         "text": "Le serveur d'envoi se règle ici : serveur, port, identifiant, mot de passe, expéditeur. Le mot de passe est chiffré dans la base avec SECRETS_KEY et n'est jamais affiché ensuite. Un champ vide à la modification le conserve."
       },
       "1": {
-        "term": "Fichier .env",
-        "text": "Tant que rien n'est enregistré ici, les variables SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD et SMTP_FROM s'appliquent. Ce qui est enregistré ici les remplace ; « Revenir au .env » le retire. Le changement s'applique en quelques secondes, sans redémarrage."
+        "term": "Effacer les réglages",
+        "text": "Ce qui est enregistré ici s'applique en quelques secondes, sans redémarrage. « Effacer les réglages » le retire : aucun mail ne part ensuite. Les anciennes variables SMTP_* du fichier .env ne servent plus. À la mise à jour, elles ont été copiées ici une seule fois si rien n'y était enregistré."
       },
       "2": {
         "term": "Mail de test",
@@ -1760,7 +1769,7 @@
       },
       "3": {
         "term": "Adresse de l'interface",
-        "text": "Sert aux liens des mails (confirmation, désabonnement, détail d'une panne). Sans elle, l'abonnement n'est pas proposé aux visiteurs."
+        "text": "Sert aux liens des mails (confirmation, désabonnement, détail d'une panne). Laissée vide, c'est PUBLIC_URL du fichier .env. Sans adresse, l'abonnement n'est pas proposé aux visiteurs."
       },
       "4": {
         "term": "Fuseau horaire",
@@ -2219,6 +2228,27 @@
     "report": "Rapport",
     "sections": "Sections"
   },
+  "notif": {
+    "allRead": "Tout est lu",
+    "cat": {
+      "all": "Toutes",
+      "down": "Pannes",
+      "groups": "Groupes",
+      "slow": "Lenteurs"
+    },
+    "category": "Catégorie",
+    "delete": "Supprimer",
+    "deleteAll": "Tout supprimer",
+    "deleteAsk": "Supprimer cette notification ? | Supprimer ces {n} notifications ?",
+    "deleteLabel": "Supprimer la notification : {label}",
+    "emptyFiltered": "Aucune notification dans cette catégorie.",
+    "end": "Une notification | {n} notifications",
+    "limit": "Seuls les {n} incidents les plus récents de chaque type sont chargés. L'état lu et supprimé est gardé dans ce navigateur.",
+    "more": "{shown} sur {total} : faites défiler pour en afficher plus",
+    "title": "Notifications",
+    "unread": "{n} non lue | {n} non lues",
+    "unreadOnly": "Non lues seulement"
+  },
   "outage": {
     "alertsOff": "Alertes de panne désactivées sur cette URL : ni incident ni mail.",
     "pending": "Pas encore d'incident : {streak} échec de suite sur {n}. L'incident et le mail partent au {n}e. | Pas encore d'incident : {streak} échecs de suite sur {n}. L'incident et le mail partent au {n}e."
@@ -2350,7 +2380,7 @@
     "imageAlt": "Une requête HTTP découpée en cinq phases : DNS, connexion, TLS, TTFB et téléchargement",
     "inIntro": "ntwrkperf est aussi un outil interne. Vous l'installez sur votre serveur, vos équipes surveillent leurs sites et leurs API, et les mesures restent dans votre base.",
     "inTitle": "Pour les entreprises et les PME : un outil à héberger chez vous",
-    "installComment": "# renseignez API_KEY, ADMIN_PATH et ADMIN_PASSWORD",
+    "installComment": "# mode du site, secrets aléatoires, démarrage",
     "installLabel": "Commandes d'installation",
     "internalCta": "Entreprise / PME : outil en interne",
     "lead": "ntwrkperf surveille la disponibilité de vos sites et de vos API. Chaque requête est découpée en cinq phases : DNS, connexion, TLS, TTFB (l'attente du serveur) et Download (le téléchargement). Quand les performances se dégradent ou que le site tombe, vous savez où chercher.",

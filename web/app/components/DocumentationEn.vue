@@ -72,7 +72,7 @@ const READS = [
   { path: '/api/monitors/{id}/alert', params: '', role: 'Alert settings of the URL.' },
   { path: '/api/incidents', params: 'status, domain_id, monitor_id, range, tz, limit', role: 'Incidents (outage or slowness).' },
   { path: '/api/site', params: '', role: 'The site mode (presentation: true in public mode, private: true in private mode), the default language (language), the number of domains, URLs and recorded requests, and alerts (email subscription is available).' },
-  { path: '/api/settings/mail', params: '', role: 'API key required. Mail sending settings: configured or not, origin (database or .env), server, port, user, sender, interface address, time zone, password_set. Never the password.' },
+  { path: '/api/settings/mail', params: '', role: 'API key required. Mail sending settings: configured or not, origin (database, or no settings), server, port, user, sender, interface address, time zone, password_set. Never the password.' },
   { path: '/api/subscribers', params: '', role: 'API key required. The addresses subscribed to alerts, confirmed or not, with their domains.' },
   { path: '/api/admin/system', params: '', role: 'API key required. Installed version, Go version, presence of SECRETS_KEY and of the mail configuration (never the values), and checker: the last checker heartbeat (at, started, network_down_since), null if it never started.' },
   { path: '/api/admin/tables', params: '', role: 'API key required. The size of each database table (name, rows, bytes, partitions), from largest to smallest. The raw measurements (checks) count as a single table, with the number of its daily partitions.' },
@@ -114,7 +114,7 @@ const WRITES = [
   { call: 'POST /api/subscription/language', role: 'Changes the language of a subscriber emails. JSON body: token and language (fr, en, de, es or pt).' },
   { call: 'POST /api/subscription/unsubscribe', role: 'Stops the alerts of one domain (token, domain_id) or all of them (token alone). Response: the subscriber, or {"gone": true} if they follow nothing any more.' },
   { call: 'DELETE /api/subscribers/{id}', role: 'API key required. Removes a subscriber.' },
-  { call: 'PUT /api/settings/mail', role: 'API key required. Saves the sending settings, which override the .env and apply without a restart. JSON body: host, port, user, password, from, public_url, timezone. An empty password keeps the old one; it is encrypted with SECRETS_KEY. DELETE /api/settings/mail goes back to the .env.' },
+  { call: 'PUT /api/settings/mail', role: 'API key required. Saves the sending settings, which apply without a restart. JSON body: host, port, user, password, from, public_url, timezone. An empty password keeps the old one. It is encrypted with SECRETS_KEY. DELETE /api/settings/mail clears the settings: no email is sent any more.' },
   { call: 'POST /api/settings/mail/test', role: 'API key required. Sends a test email. JSON body: to, and config (same fields as PUT) to try settings without saving them. One every 20 seconds at most; on failure, the reason given by the server.' },
   { call: 'PUT /api/settings/alerts', role: 'API key required. Saves these settings (a missing field takes its original value). DELETE goes back to the original values.' },
   { call: 'POST /api/monitors/alerts', role: 'API key required. Sets the alerts of several URLs at once. JSON body: ids, and alert_enabled (outages) and/or alert_slow (slowness). Response: updated, the number of URLs changed.' },
@@ -573,7 +573,7 @@ const PARAMS = [
             window appear for 8 seconds: red for an outage, yellow for slowness. It pauses while the
             mouse is over it. Each notification can be marked as read, one by one or all together. This state is
             kept in the browser used, not shared between people or between devices.
-            “See all notifications” opens the Incidents page.
+            “See all notifications” opens the <NuxtLinkLocale to="/notifications">Notifications</NuxtLinkLocale> page: all incidents (outages and slowness, of URLs and of groups) with the number of unread ones, a filter by category, “Mark all as read” and “Delete all” (on the category shown), deleting a single notification, and a display that unrolls as you scroll. The read and deleted state is kept in this browser.
           </p>
           <p>
             Outages can also be sent by email: see Email alerts.
@@ -622,19 +622,13 @@ const PARAMS = [
           <p>
             The sending server is set in the administration (Settings > Notifications > Email sending): server,
             port, user, password, sender. The password is encrypted in the database with
-            <code>SECRETS_KEY</code> and is not shown again afterwards; a button sends a test email with the values of the
-            form, before saving them. Changes apply within a few seconds. As long as nothing
-            is saved there, the variables of the <code>.env</code> file below apply (“Back to the .env”
-            removes the administration setting). Without a server set,
-            no email goes out, and incidents are not kept waiting.
+            <code>SECRETS_KEY</code> and is not shown again afterwards. A button sends a test email with the values of the
+            form, before saving them. Changes apply within a few seconds. Without a server set, no email goes out, and
+            incidents are not kept waiting. The old <code>SMTP_*</code> variables of an existing <code>.env</code> file
+            are copied once into the administration when updating, then ignored. Only the site address stays in the
+            <code>.env</code>, and it is also used when the interface address is left empty in the administration:
           </p>
-          <pre class="inline-code" tabindex="0"><code>SMTP_HOST=ssl0.ovh.net             # SMTP server (example: OVH)
-SMTP_PORT=465                      # 465: SSL from the start, 587: STARTTLS
-SMTP_USER=notification@exemple.com
-SMTP_PASSWORD=mot-de-passe
-SMTP_FROM="ntwrkperf &lt;notification@exemple.com&gt;"   # default: SMTP_USER
-PUBLIC_URL=https://monitoring.exemple.com           # site address: email links, SEO tags, sitemap.xml
-MAIL_TZ=Europe/Paris                                # time zone of the times written in emails</code></pre>
+          <pre class="inline-code" tabindex="0"><code>PUBLIC_URL=https://monitoring.exemple.com           # site address: email links, SEO tags, sitemap.xml</code></pre>
           <p>
             With the <code>.env</code> file, then restart with <code>docker compose up -d api checker</code>. The password never travels in clear: on port
             587, a server that does not offer STARTTLS is refused. If the server is unreachable, emails wait and

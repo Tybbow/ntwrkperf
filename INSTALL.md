@@ -4,7 +4,7 @@
 
 ## Français
 
-Une installation prend cinq minutes. Il faut une machine Linux avec Docker et Docker Compose.
+Une installation prend cinq minutes. Il faut Docker et Docker Compose : une machine Linux, ou Windows et macOS avec Docker Desktop.
 
 Ce guide va de l'installation à la mise en ligne. Chaque variable du fichier `.env` est décrite dans [Réglages du fichier .env](#réglages-du-fichier-env), et l'espace d'administration dans [ADMIN.md](ADMIN.md).
 
@@ -17,24 +17,36 @@ cd ntwrkperf
 
 ### 2. Créer le fichier de configuration
 
-Cette commande crée le fichier `.env` avec des valeurs aléatoires :
+**Avec le script (conseillé).** Il demande le mode du site (Interne, Public ou Privé), son adresse publique, et si vous voulez saisir vous-même l'adresse secrète et les mots de passe de l'administration et de la base. Il crée ensuite le fichier `.env` avec des secrets aléatoires de 32 caractères (`API_KEY`, `SECRETS_KEY`, `PASSWORD_PEPPER`, et ce que vous n'avez pas saisi), démarre les conteneurs et règle le mode du site :
 
 ```sh
-cat > .env <<EOF
-API_KEY=$(openssl rand -hex 24)
-ADMIN_PATH=gestion-$(openssl rand -hex 4)
-ADMIN_PASSWORD=$(openssl rand -hex 12)
-SECRETS_KEY=$(openssl rand -hex 32)
-POSTGRES_PASSWORD=$(openssl rand -hex 16)
-EOF
-cat .env
+./install.sh
 ```
 
-Notez `ADMIN_PATH` et `ADMIN_PASSWORD`, ils servent à entrer dans l'administration. Gardez une copie du fichier `.env` en lieu sûr, car `SECRETS_KEY` est indispensable pour relire les identifiants enregistrés.
+Sous Windows avec Docker Desktop, dans PowerShell :
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\install.ps1
+```
+
+À la fin, le script affiche l'adresse de l'administration et, s'il l'a tiré au hasard, son mot de passe. Le `.env` n'est lisible que par vous. Le script n'écrase jamais un `.env` existant : relancé sur une installation déjà faite, il propose seulement de compléter `SECRETS_KEY` et `PASSWORD_PEPPER` s'ils sont vides. Avec `--no-start` (`-NoStart` sous PowerShell), il crée le fichier sans rien démarrer.
+
+**À la main.** Copiez le modèle, puis remplissez les valeurs, toutes décrites dans le fichier :
+
+```sh
+cp .env.example .env
+chmod 600 .env
+```
+
+`API_KEY`, `ADMIN_PATH`, `ADMIN_PASSWORD` et `POSTGRES_PASSWORD` sont obligatoires : Docker Compose refuse de démarrer sans elles. Ajoutez aussi `SECRETS_KEY` et `PASSWORD_PEPPER`, ce dernier étant indispensable aux comptes et au mode privé. Pour tirer une valeur au hasard : `openssl rand -hex 16`. Le mode du site se choisit ensuite dans l'administration (**Paramètres > Site public > Mode**).
+
+Dans les deux cas, gardez une copie du fichier `.env` en lieu sûr : sans `SECRETS_KEY` et `PASSWORD_PEPPER`, les identifiants enregistrés et les mots de passe des comptes sont perdus.
 
 `POSTGRES_PASSWORD` est fixé au premier démarrage. Le changer ensuite dans `.env` ne change pas le mot de passe de la base.
 
 ### 3. Démarrer
+
+Le script l'a fait si vous avez accepté. Sinon :
 
 ```sh
 docker compose up -d --build
@@ -132,16 +144,7 @@ Avec Caddy à la place de nginx, `encode zstd gzip` et `reverse_proxy 127.0.0.1:
 
 ### 6. Alertes par mail (facultatif)
 
-Le plus simple : renseignez la boîte d'envoi dans l'administration, **Paramètres > Notifications > Envoi des mails** (le mot de passe y est chiffré, et un bouton envoie un mail de test). Sinon, dans `.env`. Exemple avec OVH :
-
-```sh
-SMTP_HOST=ssl0.ovh.net
-SMTP_PORT=465
-SMTP_USER=notification@exemple.com
-SMTP_PASSWORD=mot-de-passe-de-la-boite
-```
-
-Si vous passez par `.env`, relancez avec `docker compose up -d`, puis envoyez un mail de test depuis la même page de l'administration.
+Renseignez la boîte d'envoi dans l'administration, **Paramètres > Notifications > Envoi des mails** : serveur, port, identifiant, mot de passe (chiffré avec `SECRETS_KEY`) et expéditeur. Un bouton envoie un mail de test avant d'enregistrer. Le changement s'applique en quelques secondes, sans redémarrage.
 
 L'abonnement aux alertes, les connecteurs (Slack, Teams, webhook…) et les autres réglages sont décrits dans [ADMIN.md](ADMIN.md).
 
@@ -153,6 +156,10 @@ docker compose up -d --build
 ```
 
 Les données sont conservées. Les nouveautés de chaque version sont dans le [CHANGELOG](CHANGELOG.md).
+
+Si `git pull` refuse parce que vous avez modifié `docker-compose.yml` à la main : `git stash`, `git pull`, puis `git stash pop`.
+
+Les variables `SMTP_*` et `MAIL_TZ` du `.env` ne servent plus : les mails se règlent dans l'administration. Au premier démarrage après la mise à jour, l'API copie une seule fois ces variables dans l'administration si rien n'y est enregistré, puis le journal de l'API invite à retirer ces lignes du `.env`. Un mot de passe SMTP ne peut être copié qu'avec `SECRETS_KEY` : sans elle, la copie échoue et le journal le dit. Ajoutez alors `SECRETS_KEY` (par exemple en relançant `./install.sh`, qui ne complète que les secrets vides), puis `docker compose up -d`.
 
 À partir de la 1.8.3, `POSTGRES_PASSWORD` est obligatoire dans `.env` : Docker Compose refuse de démarrer sans lui. Si votre base a été créée avec l'ancien mot de passe par défaut, ajoutez simplement `POSTGRES_PASSWORD=monitoring` à `.env` : rien d'autre ne change. Pour en choisir un meilleur ensuite : `docker compose exec db psql -U monitoring -c "ALTER USER monitoring PASSWORD 'nouveau'"`, puis le même dans `.env` et `docker compose up -d`.
 
@@ -187,12 +194,7 @@ Les services écrivent aussi leurs journaux dans des fichiers (volume Docker `lo
 | `DNS_SERVER` | `cloudflare` | `cloudflare`, `google`, `systeme` (le DNS de la machine, pour les noms internes) ou une adresse IP (`10.0.0.53`). Une liste séparée par des virgules ajoute jusqu'à deux serveurs de secours (`systeme,cloudflare`), qui ne servent que si le principal ne répond pas. Réglable aussi dans l'administration. |
 | `DB_MEMORY` | `1g` | Mémoire de PostgreSQL : ses réglages s'adaptent tout seuls (voir ci-dessous). |
 | `CORS_ORIGIN` | `*` | Origine autorisée à appeler l'API directement. |
-| `SMTP_HOST` | *(vide)* | Serveur d'envoi des alertes par mail (OVH : `ssl0.ovh.net`). Vide : aucun mail. Les réglages `SMTP_*`, `PUBLIC_URL` et `MAIL_TZ` servent tant que rien n'est enregistré dans l'administration. |
-| `SMTP_PORT` | `465` | `465` (SSL dès la connexion) ou `587` (STARTTLS). |
-| `SMTP_USER`, `SMTP_PASSWORD` | *(vides)* | Identifiants de la boîte d'envoi. |
-| `SMTP_FROM` | `SMTP_USER` | Expéditeur, par exemple `ntwrkperf <notification@exemple.com>`. |
-| `PUBLIC_URL` | `http://localhost:3000` | Adresse du site : liens des mails, balises de référencement, `sitemap.xml`. |
-| `MAIL_TZ` | `Europe/Paris` | Fuseau horaire des heures écrites dans les mails. |
+| `PUBLIC_URL` | `http://localhost:3000` | Adresse du site : balises de référencement, `sitemap.xml`, et liens des mails tant que l'adresse de l'interface est laissée vide dans l'administration. |
 
 Après un changement du `.env`, relancez avec `docker compose up -d`.
 
@@ -216,7 +218,7 @@ Les valeurs retenues s'affichent avec `docker compose logs db | grep tune.sh` (u
 
 ## English
 
-Installing takes five minutes. You need a Linux machine with Docker and Docker Compose.
+Installing takes five minutes. You need Docker and Docker Compose: a Linux machine, or Windows and macOS with Docker Desktop.
 
 This guide goes from installation to going online. Every variable of the `.env` file is described in [.env settings](#env-settings), and the administration area in [ADMIN.md](ADMIN.md#english).
 
@@ -229,24 +231,36 @@ cd ntwrkperf
 
 ### 2. Create the configuration file
 
-This command creates the `.env` file with random values:
+**With the script (recommended).** It asks for the site mode (Internal, Public or Private), its public address, and whether you want to type the secret address and the passwords of the administration and the database yourself. It then creates the `.env` file with random 32-character secrets (`API_KEY`, `SECRETS_KEY`, `PASSWORD_PEPPER`, and whatever you did not type), starts the containers and sets the site mode:
 
 ```sh
-cat > .env <<EOF
-API_KEY=$(openssl rand -hex 24)
-ADMIN_PATH=admin-$(openssl rand -hex 4)
-ADMIN_PASSWORD=$(openssl rand -hex 12)
-SECRETS_KEY=$(openssl rand -hex 32)
-POSTGRES_PASSWORD=$(openssl rand -hex 16)
-EOF
-cat .env
+./install.sh
 ```
 
-Write down `ADMIN_PATH` and `ADMIN_PASSWORD`: you need them to enter the administration area. Keep a copy of the `.env` file somewhere safe, because `SECRETS_KEY` is required to read back saved credentials.
+On Windows with Docker Desktop, in PowerShell:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\install.ps1
+```
+
+At the end, the script shows the administration address and, if it drew it at random, its password. The `.env` file is readable by you only. The script never overwrites an existing `.env`: run again on an existing installation, it only offers to fill in `SECRETS_KEY` and `PASSWORD_PEPPER` if they are empty. With `--no-start` (`-NoStart` in PowerShell), it creates the file without starting anything.
+
+**By hand.** Copy the template, then fill in the values, all described in the file:
+
+```sh
+cp .env.example .env
+chmod 600 .env
+```
+
+`API_KEY`, `ADMIN_PATH`, `ADMIN_PASSWORD` and `POSTGRES_PASSWORD` are required: Docker Compose refuses to start without them. Also add `SECRETS_KEY` and `PASSWORD_PEPPER`, the latter being required for accounts and private mode. To draw a random value: `openssl rand -hex 16`. The site mode is then chosen in the administration area (**Paramètres > Site public > Mode**).
+
+Either way, keep a copy of the `.env` file somewhere safe: without `SECRETS_KEY` and `PASSWORD_PEPPER`, the saved credentials and the account passwords are lost.
 
 `POSTGRES_PASSWORD` is set on first start. Changing it later in `.env` does not change the database password.
 
 ### 3. Start
+
+The script did it if you said yes. Otherwise:
 
 ```sh
 docker compose up -d --build
@@ -344,16 +358,7 @@ With Caddy instead of nginx, `encode zstd gzip` and `reverse_proxy 127.0.0.1:300
 
 ### 6. Email alerts (optional)
 
-The easiest way: enter the sending mailbox in the administration area, **Paramètres > Notifications > Envoi des mails** (the password is encrypted there, and a button sends a test email). Otherwise, in `.env`. Example with OVH:
-
-```sh
-SMTP_HOST=ssl0.ovh.net
-SMTP_PORT=465
-SMTP_USER=notification@example.com
-SMTP_PASSWORD=mailbox-password
-```
-
-If you use `.env`, restart with `docker compose up -d`, then send a test email from the same administration page (Settings > Notifications > Sending emails).
+Enter the sending mailbox in the administration area, **Paramètres > Notifications > Envoi des mails** (sending emails): server, port, user, password (encrypted with `SECRETS_KEY`) and sender. A button sends a test email before saving. The change applies within a few seconds, without a restart.
 
 Alert subscriptions, connectors (Slack, Teams, webhook…) and the other settings are described in [ADMIN.md](ADMIN.md#english).
 
@@ -365,6 +370,10 @@ docker compose up -d --build
 ```
 
 Your data is kept. What's new in each version is in the [CHANGELOG](CHANGELOG.md).
+
+If `git pull` refuses because you edited `docker-compose.yml` by hand: `git stash`, `git pull`, then `git stash pop`.
+
+The `SMTP_*` and `MAIL_TZ` variables of `.env` are no longer used: email is set in the administration area. On the first start after the update, the API copies these variables once into the administration if nothing is saved there, then the API log suggests removing these lines from `.env`. An SMTP password can only be copied with `SECRETS_KEY`: without it, the copy fails and the log says so. Then add `SECRETS_KEY` (for example by running `./install.sh` again, which only fills in empty secrets), then `docker compose up -d`.
 
 From 1.8.3, `POSTGRES_PASSWORD` is required in `.env`: Docker Compose refuses to start without it. If your database was created with the old default password, just add `POSTGRES_PASSWORD=monitoring` to `.env`: nothing else changes. To pick a better one afterwards: `docker compose exec db psql -U monitoring -c "ALTER USER monitoring PASSWORD 'new'"`, then the same in `.env` and `docker compose up -d`.
 
@@ -399,12 +408,7 @@ The services also write their logs to files (Docker volume `logs`, folder `/var/
 | `DNS_SERVER` | `cloudflare` | `cloudflare`, `google`, `systeme` (the host's resolver, for internal names) or an IP address (`10.0.0.53`). A comma-separated list adds up to two fallback servers (`systeme,cloudflare`), only used when the primary does not answer. Also adjustable in the administration area. |
 | `DB_MEMORY` | `1g` | PostgreSQL memory: its settings adapt automatically (see below). |
 | `CORS_ORIGIN` | `*` | Origin allowed to call the API directly. |
-| `SMTP_HOST` | *(empty)* | Mail server for email alerts (OVH: `ssl0.ovh.net`). Empty: no email is sent. The `SMTP_*`, `PUBLIC_URL` and `MAIL_TZ` settings apply as long as nothing is saved in the administration area. |
-| `SMTP_PORT` | `465` | `465` (TLS from the start) or `587` (STARTTLS). |
-| `SMTP_USER`, `SMTP_PASSWORD` | *(empty)* | Credentials of the sending mailbox. |
-| `SMTP_FROM` | `SMTP_USER` | Sender, for example `ntwrkperf <notification@example.com>`. |
-| `PUBLIC_URL` | `http://localhost:3000` | Site address: links in emails, search-engine tags, `sitemap.xml`. |
-| `MAIL_TZ` | `Europe/Paris` | Time zone of the times written in emails. |
+| `PUBLIC_URL` | `http://localhost:3000` | Site address: search-engine tags, `sitemap.xml`, and links in emails as long as the interface address is left empty in the administration area. |
 
 After changing `.env`, restart with `docker compose up -d`.
 

@@ -1,13 +1,7 @@
-# Alertes par mail, communes à l'API (confirmations, mail de test) et au checker (alertes). Voir .env.example.
-# SMTP_HOST vide : aucun mail ne part.
+# Adresse publique du site, commune à l'API et au checker : liens des mails. Le serveur d'envoi des mails se règle
+# dans l'administration (Paramètres > Notifications > Envoi des mails).
 x-mail: &mail
-  SMTP_HOST: ${SMTP_HOST:-}
-  SMTP_PORT: ${SMTP_PORT:-465}
-  SMTP_USER: ${SMTP_USER:-}
-  SMTP_PASSWORD: ${SMTP_PASSWORD:-}
-  SMTP_FROM: ${SMTP_FROM:-}
   PUBLIC_URL: ${PUBLIC_URL:-http://localhost:3000}
-  MAIL_TZ: ${MAIL_TZ:-Europe/Paris}
 
 services:
   db:
@@ -45,6 +39,13 @@ services:
       SECRETS_KEY: ${SECRETS_KEY:-}           # chiffre les identifiants (le même que le checker)
       PASSWORD_PEPPER: ${PASSWORD_PEPPER:-}   # poivre des mots de passe des comptes (sans lui, les comptes sont désactivés)
       LOG_DIR: /var/log/ntwrkperf             # fichiers de journaux (Paramètres > Système > Journaux)
+      # Anciens réglages SMTP_* d'un .env existant : copiés une seule fois dans l'administration, puis ignorés.
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+      MAIL_TZ: ${MAIL_TZ:-}
     volumes:
       - logs:/var/log/ntwrkperf               # partagé avec le checker : les deux écrivent dans les mêmes fichiers
     ports:

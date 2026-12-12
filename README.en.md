@@ -84,11 +84,10 @@ You need Docker and Docker Compose.
 ```sh
 git clone https://github.com/Tybbow/ntwrkperf.git
 cd ntwrkperf
-cp .env.example .env     # then fill in API_KEY, ADMIN_PATH, ADMIN_PASSWORD and POSTGRES_PASSWORD
-docker compose up -d --build
+./install.sh             # Windows: powershell -ExecutionPolicy Bypass -File .\install.ps1
 ```
 
-The site answers on <http://localhost:3000>, and the administration area on `http://localhost:3000/<ADMIN_PATH>`. The [INSTALL.md](INSTALL.md#english) guide walks through every step, up to going online with HTTPS.
+The script asks for the site mode (Internal, Public or Private), creates the `.env` file with random secrets, starts the containers and shows the administration address. The site answers on <http://localhost:3000>. To set everything by hand, copy `.env.example` to `.env`. The [INSTALL.md](INSTALL.md#english) guide walks through every step, up to going online with HTTPS.
 
 ## Documentation
 

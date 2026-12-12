@@ -70,7 +70,8 @@
     "header": {
       "account": "Mein Konto",
       "login": "Anmelden",
-      "mine": "Meine URLs"
+      "mine": "Meine URLs",
+      "signup": "Registrieren"
     },
     "invite": {
       "busy": "Aktivierung …",
@@ -91,14 +92,14 @@
       "createDone": "Wenn die Adresse gültig ist, wurde soeben eine E-Mail mit dem Link gesendet. Er ist 7 Tage gültig.",
       "createIntro": "Geben Sie Ihre E-Mail-Adresse ein: Ein Link ermöglicht es Ihnen, sie zu bestätigen und Ihr Passwort zu wählen.",
       "createSubmit": "Link senden",
-      "createTitle": "Konto anlegen",
       "email": "E-Mail-Adresse",
       "failed": "Anmeldung fehlgeschlagen. Versuchen Sie es erneut.",
       "forgot": "Passwort vergessen? Bitten Sie einen Administrator, Ihnen eine neue Einladung zu senden.",
       "home": "Zu den Domänen",
       "intro": "Ihr Konto wird von einem Administrator angelegt: Sie haben eine E-Mail erhalten, um Ihr Passwort zu wählen.",
-      "introOpen": "Melden Sie sich an oder legen Sie unten ein Konto an.",
+      "introOpen": "Melden Sie sich mit Ihrer E-Mail-Adresse und Ihrem Passwort an.",
       "logout": "Abmelden",
+      "noAccount": "Noch kein Konto?",
       "oidc": {
         "closed": "Die Registrierung ist geschlossen: Für diese Adresse existiert kein Konto.",
         "failed": "Die Anmeldung ist fehlgeschlagen. Versuchen Sie es erneut.",
@@ -108,6 +109,12 @@
       "submit": "Anmelden",
       "title": "Anmelden",
       "with": "Weiter mit {name}"
+    },
+    "signup": {
+      "closed": "Die Registrierung ist auf dieser Website nicht geöffnet. Wenn Sie bereits ein Konto haben, melden Sie sich an.",
+      "haveAccount": "Sie haben bereits ein Konto?",
+      "title": "Registrieren",
+      "with": "Mit {name} registrieren"
     },
     "space": {
       "add": "URL hinzufügen",
@@ -627,8 +634,9 @@
     },
     "mail": {
       "allDomains": "alle Domänen",
-      "backToEnv": "Zurück zu .env",
       "cancel": "Abbrechen",
+      "clear": "Einstellungen löschen",
+      "clearAsk": "Versandeinstellungen löschen? Danach werden keine E-Mails mehr versendet.",
       "cols": {
         "address": "Adresse",
         "domains": "Verfolgte Domänen und Gruppen",
@@ -636,7 +644,7 @@
         "state": "Status"
       },
       "confirmed": "bestätigt",
-      "envNote": "Hier ist keine Einstellung gespeichert: Es gelten die SMTP_*-Variablen der .env-Datei. Das Speichern dieses Formulars ersetzt sie.",
+      "envNote": "Keine Einstellungen gespeichert: Es werden keine E-Mails versendet. Füllen Sie das Formular unten aus und speichern Sie.",
       "form": "Versandserver",
       "groupWord": "Gruppe",
       "host": "SMTP-Server",
@@ -646,6 +654,7 @@
       "loginNote": "In der Regel die vollständige Adresse des Postfachs. Leer: Versand ohne Authentifizierung (internes Relay).",
       "noKey": "SECRETS_KEY ist in der .env-Datei nicht gesetzt: Das Passwort kann hier nicht gespeichert werden.",
       "none": "Noch kein Abonnent.",
+      "noneSaved": "keine Einstellungen",
       "off": "nicht eingerichtet",
       "on": "eingerichtet",
       "origin": "Herkunft",
@@ -658,7 +667,7 @@
       "port": "Port",
       "portNote": "465: SSL ab Verbindungsaufbau. 587: STARTTLS.",
       "publicUrl": "Adresse der Oberfläche",
-      "publicUrlNote": "Für die Links in den E-Mails (Bestätigung, Abbestellen, Details eines Ausfalls). Ohne sie wird das Abonnement nicht angeboten.",
+      "publicUrlNote": "Für die Links in den E-Mails (Bestätigung, Abbestellen, Details eines Ausfalls). Leer: PUBLIC_URL aus der .env-Datei. Ohne Adresse wird das Abonnement nicht angeboten.",
       "remove": "Entfernen …",
       "removeConfirm": "Entfernen",
       "sender": "Absender",
@@ -1751,8 +1760,8 @@
         "text": "Der Versandserver wird hier eingestellt: Server, Port, Benutzername, Passwort, Absender. Das Passwort ist in der Datenbank mit SECRETS_KEY verschlüsselt und wird danach nie angezeigt. Ein leeres Feld beim Bearbeiten behält es bei."
       },
       "1": {
-        "term": ".env-Datei",
-        "text": "Solange hier nichts gespeichert ist, gelten die Variablen SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD und SMTP_FROM. Was hier gespeichert wird, ersetzt sie; „Zurück zu .env“ entfernt es. Die Änderung wird innerhalb weniger Sekunden wirksam, ohne Neustart."
+        "term": "Einstellungen löschen",
+        "text": "Was hier gespeichert ist, gilt nach wenigen Sekunden, ohne Neustart. „Einstellungen löschen“ entfernt es, danach werden keine E-Mails mehr versendet. Die alten SMTP_*-Variablen der .env-Datei werden nicht mehr verwendet. Beim Update wurden sie einmalig hierher übernommen, wenn hier nichts gespeichert war."
       },
       "2": {
         "term": "Test-E-Mail",
@@ -1760,7 +1769,7 @@
       },
       "3": {
         "term": "Adresse der Oberfläche",
-        "text": "Dient für die Links in den E-Mails (Bestätigung, Abbestellen, Details eines Ausfalls). Ohne sie wird Besuchern das Abonnement nicht angeboten."
+        "text": "Dient für die Links in den E-Mails (Bestätigung, Abbestellen, Details eines Ausfalls). Leer gelassen gilt PUBLIC_URL aus der .env-Datei. Ohne Adresse wird Besuchern das Abonnement nicht angeboten."
       },
       "4": {
         "term": "Zeitzone",
@@ -2219,6 +2228,27 @@
     "report": "Bericht",
     "sections": "Bereiche"
   },
+  "notif": {
+    "allRead": "Alles gelesen",
+    "cat": {
+      "all": "Alle",
+      "down": "Ausfälle",
+      "groups": "Gruppen",
+      "slow": "Verlangsamungen"
+    },
+    "category": "Kategorie",
+    "delete": "Löschen",
+    "deleteAll": "Alle löschen",
+    "deleteAsk": "Diese Benachrichtigung löschen? | Diese {n} Benachrichtigungen löschen?",
+    "deleteLabel": "Benachrichtigung löschen: {label}",
+    "emptyFiltered": "Keine Benachrichtigungen in dieser Kategorie.",
+    "end": "Eine Benachrichtigung | {n} Benachrichtigungen",
+    "limit": "Es werden nur die {n} neuesten Vorfälle jedes Typs geladen. Der Status gelesen und gelöscht wird in diesem Browser gespeichert.",
+    "more": "{shown} von {total}: nach unten scrollen, um mehr anzuzeigen",
+    "title": "Benachrichtigungen",
+    "unread": "{n} ungelesen | {n} ungelesen",
+    "unreadOnly": "Nur ungelesene"
+  },
   "outage": {
     "alertsOff": "Ausfallalarme sind für diese URL deaktiviert: weder Vorfall noch E-Mail.",
     "pending": "Noch kein Vorfall: {streak} Fehlschlag in Folge von {n}. Vorfall und E-Mail werden beim {n}. Fehlschlag ausgelöst. | Noch kein Vorfall: {streak} Fehlschläge in Folge von {n}. Vorfall und E-Mail werden beim {n}. Fehlschlag ausgelöst."
@@ -2350,7 +2380,7 @@
     "imageAlt": "Eine HTTP-Anfrage in fünf Phasen zerlegt: DNS, Verbindung, TLS, TTFB und Download",
     "inIntro": "ntwrkperf ist auch ein internes Werkzeug. Sie installieren es auf Ihrem Server, Ihre Teams überwachen ihre Websites und APIs, und die Messwerte bleiben in Ihrer Datenbank.",
     "inTitle": "Für Unternehmen und KMU: ein Werkzeug zum Selbsthosten",
-    "installComment": "# API_KEY, ADMIN_PATH und ADMIN_PASSWORD eintragen",
+    "installComment": "# Website-Modus, Zufallsschlüssel, Start",
     "installLabel": "Installationsbefehle",
     "internalCta": "Unternehmen / KMU: internes Werkzeug",
     "lead": "ntwrkperf überwacht die Verfügbarkeit Ihrer Websites und APIs. Jede Anfrage wird in fünf Phasen zerlegt: DNS, Verbindung, TLS, TTFB (die Serverwartezeit) und Download. Wenn die Leistung nachlässt oder die Website ausfällt, wissen Sie, wo Sie suchen müssen.",

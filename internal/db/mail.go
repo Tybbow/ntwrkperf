@@ -11,10 +11,15 @@ import (
 )
 
 // Envoi des mails : réglages choisis dans l'administration, rangés dans app_settings (clé « mail »). Le mot de passe est
-// chiffré avec SECRETS_KEY, comme les identifiants et les connecteurs. Tant que rien n'est enregistré, c'est le .env
-// qui s'applique (SMTP_HOST…).
+// chiffré avec SECRETS_KEY, comme les identifiants et les connecteurs. Tant que rien n'est enregistré, aucun mail ne
+// part. Une adresse publique laissée vide reprend PUBLIC_URL.
 
-const settingMail = "mail"
+const (
+	settingMail = "mail"
+	// settingMailImported : l'import unique des anciennes variables SMTP_* a eu lieu (ou n'avait rien à faire). Sans
+	// cette marque, « Effacer les réglages » serait annulé au redémarrage suivant par un .env encore rempli.
+	settingMailImported = "mail_env_imported"
+)
 
 // MailInput : les réglages d'envoi saisis dans l'administration.
 type MailInput struct {
@@ -33,9 +38,9 @@ type mailRecord struct {
 	Sealed string `json:"password_sealed,omitempty"`
 }
 
-// MailConfig renvoie les réglages d'envoi en vigueur : ceux de l'administration s'ils existent, sinon env (le .env).
-// fromDB dit d'où ils viennent. Une erreur (base illisible, mot de passe chiffré avec une autre clé) n'est jamais
-// masquée par les réglages du .env.
+// MailConfig renvoie les réglages d'envoi en vigueur : ceux de l'administration s'ils existent, sinon env (adresse
+// publique seule, aucun serveur). fromDB dit d'où ils viennent. Une erreur (base illisible, mot de passe chiffré avec
+// une autre clé) est renvoyée telle quelle.
 func (s *Store) MailConfig(ctx context.Context, env mail.Config) (cfg mail.Config, fromDB bool, err error) {
 	cfg, fromDB, err = s.mailConfig(ctx, env)
 	if lang, lerr := s.Language(ctx); lerr == nil {
@@ -65,8 +70,34 @@ func (s *Store) mailConfig(ctx context.Context, env mail.Config) (cfg mail.Confi
 		}
 		in.Password = string(plain)
 	}
+	if in.PublicURL == "" {
+		in.PublicURL = env.PublicURL
+	}
 	cfg, err = mail.New(mail.Input(in))
 	return cfg, true, err
+}
+
+// ImportLegacyMail copie une seule fois les anciennes variables SMTP_* (legacy, ok) dans les réglages de
+// l'administration, si rien n'y est encore enregistré. imported dit si une copie a eu lieu. La marque posée ensuite
+// empêche toute nouvelle copie, même si les réglages sont effacés plus tard.
+func (s *Store) ImportLegacyMail(ctx context.Context, legacy mail.Input, ok bool) (imported bool, err error) {
+	_, done, err := s.Setting(ctx, settingMailImported)
+	if err != nil || done {
+		return false, err
+	}
+	if ok {
+		_, saved, err := s.Setting(ctx, settingMail)
+		if err != nil {
+			return false, err
+		}
+		if !saved {
+			if err := s.SaveMail(ctx, MailInput(legacy)); err != nil {
+				return false, err // sans marque : un .env corrigé sera de nouveau proposé au démarrage suivant
+			}
+			imported = true
+		}
+	}
+	return imported, s.SetSetting(ctx, settingMailImported, "1")
 }
 
 // SaveMail enregistre les réglages d'envoi. Le mot de passe est donné en clair ici et chiffré avant l'écriture.
@@ -105,5 +136,5 @@ func (s *Store) SaveMail(ctx context.Context, in MailInput) error {
 	return s.SetSetting(ctx, settingMail, string(raw))
 }
 
-// ResetMail retire les réglages de l'administration : le .env s'applique de nouveau.
+// ResetMail retire les réglages de l'administration : aucun mail ne part ensuite.
 func (s *Store) ResetMail(ctx context.Context) error { return s.DeleteSetting(ctx, settingMail) }

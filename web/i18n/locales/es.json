@@ -69,8 +69,9 @@
     },
     "header": {
       "account": "Mi cuenta",
-      "login": "Conexión",
-      "mine": "Mis URL"
+      "login": "Iniciar sesión",
+      "mine": "Mis URL",
+      "signup": "Registrarse"
     },
     "invite": {
       "busy": "Activando…",
@@ -91,14 +92,14 @@
       "createDone": "Si la dirección es válida, acaba de salir un correo con el enlace. Es válido 7 días.",
       "createIntro": "Introduzca su dirección de correo: un enlace le permitirá confirmarla y elegir su contraseña.",
       "createSubmit": "Recibir el enlace",
-      "createTitle": "Crear una cuenta",
       "email": "Dirección de correo",
       "failed": "No se pudo conectar. Inténtelo de nuevo.",
       "forgot": "¿Olvidó su contraseña? Pida a un administrador que le reenvíe una invitación.",
       "home": "Ir a los dominios",
       "intro": "Su cuenta la crea un administrador: ha recibido un correo para elegir su contraseña.",
-      "introOpen": "Conéctese o cree una cuenta más abajo.",
+      "introOpen": "Inicie sesión con su dirección de correo y su contraseña.",
       "logout": "Desconectarse",
+      "noAccount": "¿Aún no tiene cuenta?",
       "oidc": {
         "closed": "El registro está cerrado: no existe ninguna cuenta para esta dirección.",
         "failed": "La conexión ha fallado. Inténtelo de nuevo.",
@@ -108,6 +109,12 @@
       "submit": "Conectarse",
       "title": "Conexión",
       "with": "Continuar con {name}"
+    },
+    "signup": {
+      "closed": "El registro no está abierto en este sitio. Si ya tiene una cuenta, inicie sesión.",
+      "haveAccount": "¿Ya tiene una cuenta?",
+      "title": "Registrarse",
+      "with": "Registrarse con {name}"
     },
     "space": {
       "add": "Añadir una URL",
@@ -627,8 +634,9 @@
     },
     "mail": {
       "allDomains": "todos los dominios",
-      "backToEnv": "Volver a .env",
       "cancel": "Cancelar",
+      "clear": "Borrar los ajustes",
+      "clearAsk": "¿Borrar los ajustes de envío? Después no se enviará ningún correo.",
       "cols": {
         "address": "Dirección",
         "domains": "Dominios y grupos seguidos",
@@ -636,7 +644,7 @@
         "state": "Estado"
       },
       "confirmed": "confirmado",
-      "envNote": "Aquí no hay ningún ajuste guardado: se aplican las variables SMTP_* del archivo .env. Guardar este formulario las sustituye.",
+      "envNote": "No hay ajustes guardados: no se envía ningún correo. Rellene el formulario de abajo y guárdelo.",
       "form": "Servidor de envío",
       "groupWord": "grupo",
       "host": "Servidor SMTP",
@@ -646,6 +654,7 @@
       "loginNote": "Normalmente la dirección completa del buzón. Vacío: envío sin autenticación (relé interno).",
       "noKey": "SECRETS_KEY no está definida en el archivo .env: la contraseña no se puede guardar aquí.",
       "none": "Todavía no hay ningún suscriptor.",
+      "noneSaved": "sin ajustes",
       "off": "no configurado",
       "on": "configurado",
       "origin": "Origen",
@@ -658,7 +667,7 @@
       "port": "Puerto",
       "portNote": "465: SSL desde la conexión. 587: STARTTLS.",
       "publicUrl": "Dirección de la interfaz",
-      "publicUrlNote": "Para los enlaces de los correos (confirmación, baja, detalle de una caída). Sin ella, no se ofrece la suscripción.",
+      "publicUrlNote": "Para los enlaces de los correos (confirmación, baja, detalle de una caída). Vacía: PUBLIC_URL del archivo .env. Sin dirección, no se ofrece la suscripción.",
       "remove": "Quitar…",
       "removeConfirm": "Quitar",
       "sender": "Remitente",
@@ -1751,8 +1760,8 @@
         "text": "El servidor de envío se ajusta aquí: servidor, puerto, identificador, contraseña, remitente. La contraseña se cifra en la base de datos con SECRETS_KEY y no se vuelve a mostrar. Un campo vacío al modificar la conserva."
       },
       "1": {
-        "term": "Archivo .env",
-        "text": "Mientras no haya nada guardado aquí, se aplican las variables SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD y SMTP_FROM. Lo que se guarda aquí las sustituye; «Volver a .env» lo retira. El cambio se aplica en pocos segundos, sin reiniciar."
+        "term": "Borrar los ajustes",
+        "text": "Lo que se guarda aquí se aplica en pocos segundos, sin reiniciar. «Borrar los ajustes» lo elimina y después no se envía ningún correo. Las antiguas variables SMTP_* del archivo .env ya no se usan. Al actualizar, se copiaron aquí una sola vez si no había nada guardado."
       },
       "2": {
         "term": "Correo de prueba",
@@ -1760,7 +1769,7 @@
       },
       "3": {
         "term": "Dirección de la interfaz",
-        "text": "Sirve para los enlaces de los correos (confirmación, baja, detalle de una caída). Sin ella, no se ofrece la suscripción a los visitantes."
+        "text": "Sirve para los enlaces de los correos (confirmación, baja, detalle de una caída). Si se deja vacía, se usa PUBLIC_URL del archivo .env. Sin dirección, no se ofrece la suscripción a los visitantes."
       },
       "4": {
         "term": "Zona horaria",
@@ -2219,6 +2228,27 @@
     "report": "Informe",
     "sections": "Secciones"
   },
+  "notif": {
+    "allRead": "Todo leído",
+    "cat": {
+      "all": "Todas",
+      "down": "Caídas",
+      "groups": "Grupos",
+      "slow": "Lentitudes"
+    },
+    "category": "Categoría",
+    "delete": "Eliminar",
+    "deleteAll": "Eliminar todo",
+    "deleteAsk": "¿Eliminar esta notificación? | ¿Eliminar estas {n} notificaciones?",
+    "deleteLabel": "Eliminar la notificación: {label}",
+    "emptyFiltered": "Ninguna notificación en esta categoría.",
+    "end": "Una notificación | {n} notificaciones",
+    "limit": "Solo se cargan los {n} incidentes más recientes de cada tipo. El estado leído y eliminado se guarda en este navegador.",
+    "more": "{shown} de {total}: desplácese para ver más",
+    "title": "Notificaciones",
+    "unread": "{n} sin leer | {n} sin leer",
+    "unreadOnly": "Solo sin leer"
+  },
   "outage": {
     "alertsOff": "Las alertas de caída están desactivadas en esta URL: ni incidente ni correo.",
     "pending": "Aún no hay incidente: {streak} fallo seguido de {n}. El incidente y el correo salen en el fallo {n}. | Aún no hay incidente: {streak} fallos seguidos de {n}. El incidente y el correo salen en el fallo {n}."
@@ -2350,7 +2380,7 @@
     "imageAlt": "Una solicitud HTTP dividida en cinco fases: DNS, conexión, TLS, TTFB y descarga",
     "inIntro": "ntwrkperf también es una herramienta interna. Lo instala en su servidor, sus equipos supervisan sus sitios y sus API, y las mediciones se quedan en su base de datos.",
     "inTitle": "Para empresas y pymes: una herramienta que puede alojar usted mismo",
-    "installComment": "# rellene API_KEY, ADMIN_PATH y ADMIN_PASSWORD",
+    "installComment": "# modo del sitio, secretos aleatorios, arranque",
     "installLabel": "Comandos de instalación",
     "internalCta": "Empresa / pyme: herramienta interna",
     "lead": "ntwrkperf supervisa la disponibilidad de sus sitios y de sus API. Cada solicitud se divide en cinco fases: DNS, conexión, TLS, TTFB (la espera del servidor) y Download (la descarga). Cuando el rendimiento se degrada o el sitio se cae, sabe dónde buscar.",

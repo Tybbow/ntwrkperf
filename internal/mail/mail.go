@@ -1,15 +1,9 @@
 // Package mail envoie les mails de l'application (alertes, confirmation d'abonnement, test) par SMTP.
 //
 // Réglages : choisis dans l'administration (Paramètres > Notifications > Envoi des mails, mot de passe chiffré en base
-// avec SECRETS_KEY), sinon lus dans l'environnement (fichier .env) :
-//
-//	SMTP_HOST      serveur (OVH : ssl0.ovh.net) ; vide = envoi désactivé
-//	SMTP_PORT      465 (SSL dès la connexion, défaut) ou 587 (STARTTLS)
-//	SMTP_USER      identifiant (en général l'adresse complète)
-//	SMTP_PASSWORD  mot de passe
-//	SMTP_FROM      expéditeur, « notification@exemple.com » ou « ntwrkperf <notification@exemple.com> » (défaut : SMTP_USER)
-//	PUBLIC_URL     adresse de l'application, pour les liens des mails (https://monitoring.exemple.com)
-//	MAIL_TZ        fuseau horaire des heures écrites dans les mails (défaut : Europe/Paris)
+// avec SECRETS_KEY). Seule PUBLIC_URL (adresse de l'application, pour les liens des mails) vient de l'environnement,
+// comme valeur par défaut. Les anciennes variables SMTP_* et MAIL_TZ ne servent plus qu'à un import unique dans
+// l'administration (voir Legacy).
 package mail
 
 import (
@@ -45,7 +39,7 @@ type Config struct {
 	Lang      string // langue des textes écrits pour les humains (fr, en, de, es, pt) ; vide = français
 }
 
-// Input : les réglages d'envoi tels qu'ils sont saisis (variables du .env ou formulaire de l'administration).
+// Input : les réglages d'envoi tels qu'ils sont saisis dans le formulaire de l'administration.
 // Valeurs vides = valeurs par défaut ; From vide = l'identifiant.
 type Input struct {
 	Host      string
@@ -97,29 +91,34 @@ func New(in Input) (Config, error) {
 	return c, nil
 }
 
-// FromEnv lit la configuration dans l'environnement. Une valeur invalide est signalée ; SMTP_HOST vide n'est pas
-// une erreur (envoi désactivé, voir Configured).
+// FromEnv donne la configuration par défaut : l'adresse publique (PUBLIC_URL), sans serveur d'envoi. Le serveur se
+// règle dans l'administration.
 func FromEnv() (Config, error) {
-	in := Input{
-		Host:      os.Getenv("SMTP_HOST"),
-		User:      os.Getenv("SMTP_USER"),
-		Password:  os.Getenv("SMTP_PASSWORD"),
-		From:      os.Getenv("SMTP_FROM"),
-		PublicURL: os.Getenv("PUBLIC_URL"),
-		Timezone:  os.Getenv("MAIL_TZ"),
+	return New(Input{PublicURL: os.Getenv("PUBLIC_URL")})
+}
+
+// Legacy lit les anciennes variables d'environnement SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM et
+// MAIL_TZ, pour les copier une seule fois dans l'administration. ok est faux quand SMTP_HOST est vide. L'adresse
+// publique n'en fait pas partie : elle reste lue dans PUBLIC_URL.
+func Legacy() (in Input, ok bool, err error) {
+	in = Input{
+		Host:     strings.TrimSpace(os.Getenv("SMTP_HOST")),
+		User:     os.Getenv("SMTP_USER"),
+		Password: os.Getenv("SMTP_PASSWORD"),
+		From:     os.Getenv("SMTP_FROM"),
+		Timezone: os.Getenv("MAIL_TZ"),
+	}
+	if in.Host == "" {
+		return Input{}, false, nil
 	}
 	if p := strings.TrimSpace(os.Getenv("SMTP_PORT")); p != "" {
 		n, err := strconv.Atoi(p)
 		if err != nil || n < 1 || n > 65535 {
-			return Config{}, fmt.Errorf("SMTP_PORT invalide : %q", p)
+			return Input{}, false, fmt.Errorf("SMTP_PORT invalide : %q", p)
 		}
 		in.Port = n
 	}
-	c, err := New(in)
-	if err != nil && strings.HasPrefix(err.Error(), "expéditeur") {
-		return c, fmt.Errorf("SMTP_FROM invalide : %q", strings.TrimSpace(in.From))
-	}
-	return c, err
+	return in, true, nil
 }
 
 // Configured dit si les mails peuvent partir : serveur et expéditeur connus.
@@ -155,7 +154,7 @@ func Permanent(err error) bool {
 // passe (il ne circule jamais en clair).
 func (c Config) Send(ctx context.Context, m Message) error {
 	if !c.Configured() {
-		return errors.New("envoi des mails non configuré (SMTP_HOST, SMTP_FROM)")
+		return errors.New("envoi des mails non configuré (Paramètres > Notifications > Envoi des mails)")
 	}
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()

@@ -62,6 +62,7 @@ const section = computed(() =>
           <NuxtLinkLocale v-if="user" to="/compte" class="account">{{ t('acc.header.account') }}</NuxtLinkLocale>
           <button v-if="user" type="button" class="account" :title="user.email" @click="signOut">{{ t('acc.login.logout') }}</button>
           <NuxtLinkLocale v-else-if="!isPrivate" to="/connexion" class="account">{{ t('acc.header.login') }}</NuxtLinkLocale>
+          <NuxtLinkLocale v-if="!user && !isPrivate && site?.signup" to="/inscription" class="account">{{ t('acc.header.signup') }}</NuxtLinkLocale>
         </template>
         <NotificationBell />
       </div>

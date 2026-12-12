@@ -69,8 +69,9 @@
     },
     "header": {
       "account": "My account",
-      "login": "Sign in",
-      "mine": "My URLs"
+      "login": "Log in",
+      "mine": "My URLs",
+      "signup": "Sign up"
     },
     "invite": {
       "busy": "Activating…",
@@ -91,14 +92,14 @@
       "createDone": "If the address is valid, an email with the link has just been sent. It is valid for 7 days.",
       "createIntro": "Enter your email address: a link will let you confirm it and choose your password.",
       "createSubmit": "Send me the link",
-      "createTitle": "Create an account",
       "email": "Email address",
       "failed": "Sign-in failed. Try again.",
       "forgot": "Forgotten your password? Ask an administrator to send you a new invitation.",
       "home": "Go to the domains",
       "intro": "Your account is created by an administrator: you received an email to choose your password.",
-      "introOpen": "Sign in, or create an account below.",
+      "introOpen": "Log in with your email address and your password.",
       "logout": "Sign out",
+      "noAccount": "No account yet?",
       "oidc": {
         "closed": "Sign-up is closed: no account exists for this address.",
         "failed": "Sign-in failed. Try again.",
@@ -108,6 +109,12 @@
       "submit": "Sign in",
       "title": "Sign in",
       "with": "Continue with {name}"
+    },
+    "signup": {
+      "closed": "Sign-up is not open on this site. If you already have an account, log in.",
+      "haveAccount": "Already have an account?",
+      "title": "Sign up",
+      "with": "Sign up with {name}"
     },
     "space": {
       "add": "Add a URL",
@@ -627,8 +634,9 @@
     },
     "mail": {
       "allDomains": "all domains",
-      "backToEnv": "Back to .env",
       "cancel": "Cancel",
+      "clear": "Clear settings",
+      "clearAsk": "Clear the sending settings? No email will be sent afterwards.",
       "cols": {
         "address": "Address",
         "domains": "Followed domains and groups",
@@ -636,7 +644,7 @@
         "state": "Status"
       },
       "confirmed": "confirmed",
-      "envNote": "No setting saved here: the SMTP_* variables of the .env file apply. Saving this form replaces them.",
+      "envNote": "No settings saved: no email is sent. Fill in the form below, then save.",
       "form": "Sending server",
       "groupWord": "group",
       "host": "SMTP server",
@@ -646,6 +654,7 @@
       "loginNote": "Usually the full address of the mailbox. Empty: sending without authentication (internal relay).",
       "noKey": "SECRETS_KEY is not set in the .env file: the password cannot be saved here.",
       "none": "No subscriber yet.",
+      "noneSaved": "no settings",
       "off": "not configured",
       "on": "configured",
       "origin": "Origin",
@@ -658,7 +667,7 @@
       "port": "Port",
       "portNote": "465: SSL from the connection. 587: STARTTLS.",
       "publicUrl": "Interface address",
-      "publicUrlNote": "For the links in emails (confirmation, unsubscribe, outage details). Without it, subscription is not offered.",
+      "publicUrlNote": "For the links in emails (confirmation, unsubscribe, outage details). Empty: PUBLIC_URL from the .env file. Without an address, subscription is not offered.",
       "remove": "Remove…",
       "removeConfirm": "Remove",
       "sender": "Sender",
@@ -1751,8 +1760,8 @@
         "text": "The sending server is set here: server, port, login, password, sender. The password is encrypted in the database with SECRETS_KEY and is never shown afterwards. An empty field when editing keeps it."
       },
       "1": {
-        "term": ".env file",
-        "text": "As long as nothing is saved here, the SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD and SMTP_FROM variables apply. What is saved here replaces them; “Back to .env” removes it. The change applies within seconds, without a restart."
+        "term": "Clear settings",
+        "text": "What is saved here applies within a few seconds, without a restart. “Clear settings” removes it, and no email is sent afterwards. The old SMTP_* variables of the .env file are no longer used. When updating, they were copied here once if nothing was saved here."
       },
       "2": {
         "term": "Test email",
@@ -1760,7 +1769,7 @@
       },
       "3": {
         "term": "Interface address",
-        "text": "Used for the links in emails (confirmation, unsubscribe, outage details). Without it, subscription is not offered to visitors."
+        "text": "Used for the links in emails (confirmation, unsubscribe, outage details). Left empty, PUBLIC_URL from the .env file is used. Without an address, subscription is not offered to visitors."
       },
       "4": {
         "term": "Time zone",
@@ -2219,6 +2228,27 @@
     "report": "Report",
     "sections": "Sections"
   },
+  "notif": {
+    "allRead": "All read",
+    "cat": {
+      "all": "All",
+      "down": "Outages",
+      "groups": "Groups",
+      "slow": "Slowness"
+    },
+    "category": "Category",
+    "delete": "Delete",
+    "deleteAll": "Delete all",
+    "deleteAsk": "Delete this notification? | Delete these {n} notifications?",
+    "deleteLabel": "Delete the notification: {label}",
+    "emptyFiltered": "No notifications in this category.",
+    "end": "One notification | {n} notifications",
+    "limit": "Only the {n} most recent incidents of each type are loaded. The read and deleted state is kept in this browser.",
+    "more": "{shown} of {total}: scroll down to show more",
+    "title": "Notifications",
+    "unread": "{n} unread | {n} unread",
+    "unreadOnly": "Unread only"
+  },
   "outage": {
     "alertsOff": "Outage alerts are off for this URL: no incident, no email.",
     "pending": "No incident yet: {streak} failure in a row out of {n}. The incident and the email go out at failure {n}. | No incident yet: {streak} failures in a row out of {n}. The incident and the email go out at failure {n}."
@@ -2350,7 +2380,7 @@
     "imageAlt": "An HTTP request split into five phases: DNS, connection, TLS, TTFB and download",
     "inIntro": "ntwrkperf is also an in-house tool. You install it on your server, your teams monitor their sites and APIs, and the measurements stay in your database.",
     "inTitle": "For companies and SMEs: a tool to host yourself",
-    "installComment": "# fill in API_KEY, ADMIN_PATH and ADMIN_PASSWORD",
+    "installComment": "# site mode, random secrets, start",
     "installLabel": "Installation commands",
     "internalCta": "Company / SME: in-house tool",
     "lead": "ntwrkperf monitors the availability of your sites and APIs. Each request is split into five phases: DNS, connection, TLS, TTFB (the server wait) and Download. When performance degrades or the site goes down, you know where to look.",

@@ -1,6 +1,6 @@
 // Mode privé : il faut être connecté pour voir les pages du site. Les pages de connexion, d'invitation et d'abonnement (liens des mails)
 // restent ouvertes. L'espace d'administration (adresse secrète) a sa propre connexion et n'est pas concerné.
-const OPEN = new Set(['connexion', 'invitation', 'abonnement'])
+const OPEN = new Set(['connexion', 'inscription', 'invitation', 'abonnement'])
 // (compte et mes-urls demandent une connexion : ils renvoient eux-mêmes à la page de connexion)
 
 export default defineNuxtRouteMiddleware(async (to) => {

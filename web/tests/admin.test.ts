@@ -1,5 +1,6 @@
 // Tests du cœur de sécurité de l'espace d'administration : `npm test` (node --test, aucune dépendance).
 import assert from 'node:assert/strict'
+import { readdirSync } from 'node:fs'
 import { test } from 'node:test'
 import {
   adminProblem, clientAddress, deriveSecret, FailureLimiter, isPrivateAddress, MIN_PASSWORD, safeEqual, Sessions, SESSION_SECONDS,
@@ -21,6 +22,13 @@ test('configuration : refuse un chemin vide, trop court, mal formé ou réservé
   assert.match(adminProblem('documentation', PASSWORD), /déjà pris/)
   assert.match(adminProblem('rapport', PASSWORD), /déjà pris/) // la page Rapport
   assert.match(adminProblem('api', PASSWORD), /6 à 40|déjà pris/)
+})
+
+test('configuration : chaque page du site est une adresse réservée', () => {
+  const pages = readdirSync(new URL('../app/pages', import.meta.url))
+    .map(f => f.replace(/\.vue$/, ''))
+    .filter(f => f !== 'index' && !f.startsWith('['))
+  for (const page of pages) assert.notEqual(adminProblem(page, PASSWORD), '', page)
 })
 
 test('configuration : refuse un mot de passe trop court', () => {

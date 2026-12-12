@@ -96,3 +96,37 @@ func TestNew(t *testing.T) {
 		t.Error("port invalide accepté")
 	}
 }
+
+// FromEnv ne lit plus que PUBLIC_URL ; Legacy lit les anciennes variables pour l'import unique.
+func TestFromEnvAndLegacy(t *testing.T) {
+	t.Setenv("PUBLIC_URL", "https://suivi.exemple.com/")
+	t.Setenv("SMTP_HOST", "")
+	cfg, err := FromEnv()
+	if err != nil || cfg.PublicURL != "https://suivi.exemple.com" || cfg.Configured() {
+		t.Fatalf("FromEnv : %+v %v", cfg, err)
+	}
+	if _, ok, err := Legacy(); ok || err != nil {
+		t.Fatalf("SMTP_HOST vide : %v %v", ok, err)
+	}
+
+	t.Setenv("SMTP_HOST", " smtp.exemple.com ")
+	t.Setenv("SMTP_PORT", "587")
+	t.Setenv("SMTP_USER", "alertes@exemple.com")
+	t.Setenv("SMTP_PASSWORD", "secret")
+	t.Setenv("SMTP_FROM", "ntwrkperf <alertes@exemple.com>")
+	t.Setenv("MAIL_TZ", "Europe/Brussels")
+	in, ok, err := Legacy()
+	if err != nil || !ok || in.Host != "smtp.exemple.com" || in.Port != 587 || in.User != "alertes@exemple.com" ||
+		in.Password != "secret" || in.From != "ntwrkperf <alertes@exemple.com>" || in.Timezone != "Europe/Brussels" ||
+		in.PublicURL != "" {
+		t.Fatalf("Legacy : %+v %v %v", in, ok, err)
+	}
+	if cfg, err := FromEnv(); err != nil || cfg.Configured() {
+		t.Fatalf("FromEnv ignore SMTP_* : %+v %v", cfg, err)
+	}
+
+	t.Setenv("SMTP_PORT", "abc")
+	if _, ok, err := Legacy(); ok || err == nil {
+		t.Fatalf("port invalide : %v %v", ok, err)
+	}
+}

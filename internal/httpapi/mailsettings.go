@@ -12,7 +12,7 @@ import (
 	"monitoring/internal/mail"
 )
 
-// Réglages d'envoi des mails : choisis ici (mot de passe chiffré en base avec SECRETS_KEY), sinon ceux du .env.
+// Réglages d'envoi des mails : choisis ici (mot de passe chiffré en base avec SECRETS_KEY). Sans eux, aucun mail ne part.
 // Le mot de passe n'est jamais renvoyé.
 
 // mailCfg : les réglages d'envoi en vigueur. Si la lecture échoue (base, mot de passe chiffré avec une autre clé),
@@ -47,7 +47,7 @@ func (s *Server) mailSettings(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, out)
 }
 
-// keepPassword : un mot de passe laissé vide reste celui en vigueur (réglages enregistrés ou .env).
+// keepPassword : un mot de passe laissé vide reste celui des réglages enregistrés.
 func (s *Server) keepPassword(ctx context.Context, in *db.MailInput) {
 	if in.Password == "" && strings.TrimSpace(in.User) != "" {
 		in.Password = s.mailCfg(ctx).Password
@@ -68,7 +68,7 @@ func (s *Server) putMail(w http.ResponseWriter, r *http.Request) {
 	s.mailSettings(w, r)
 }
 
-// deleteMail : DELETE /api/settings/mail : retour aux réglages du .env.
+// deleteMail : DELETE /api/settings/mail : efface les réglages enregistrés (plus aucun mail ne part).
 func (s *Server) deleteMail(w http.ResponseWriter, r *http.Request) {
 	if err := s.store.ResetMail(r.Context()); err != nil {
 		dbErr(w, err)

@@ -70,7 +70,8 @@
     "header": {
       "account": "A minha conta",
       "login": "Iniciar sessão",
-      "mine": "Os meus URL"
+      "mine": "Os meus URL",
+      "signup": "Registar"
     },
     "invite": {
       "busy": "A ativar…",
@@ -91,14 +92,14 @@
       "createDone": "Se o endereço for válido, acabou de ser enviado um e-mail com a ligação. É válida durante 7 dias.",
       "createIntro": "Introduza o seu endereço de e-mail: uma ligação permitir-lhe-á confirmá-lo e escolher a sua palavra-passe.",
       "createSubmit": "Receber a ligação",
-      "createTitle": "Criar uma conta",
       "email": "Endereço de e-mail",
       "failed": "Não foi possível iniciar sessão. Tente novamente.",
       "forgot": "Esqueceu-se da palavra-passe? Peça a um administrador que lhe reenvie um convite.",
       "home": "Ir para os domínios",
       "intro": "A sua conta é criada por um administrador: recebeu um e-mail para escolher a palavra-passe.",
-      "introOpen": "Inicie sessão ou crie uma conta abaixo.",
+      "introOpen": "Inicie sessão com o seu endereço de e-mail e a sua palavra-passe.",
       "logout": "Terminar sessão",
+      "noAccount": "Ainda não tem conta?",
       "oidc": {
         "closed": "O registo está fechado: não existe nenhuma conta para este endereço.",
         "failed": "O início de sessão falhou. Tente novamente.",
@@ -108,6 +109,12 @@
       "submit": "Iniciar sessão",
       "title": "Iniciar sessão",
       "with": "Continuar com {name}"
+    },
+    "signup": {
+      "closed": "O registo não está aberto neste site. Se já tem uma conta, inicie sessão.",
+      "haveAccount": "Já tem uma conta?",
+      "title": "Registar",
+      "with": "Registar com {name}"
     },
     "space": {
       "add": "Adicionar um URL",
@@ -627,8 +634,9 @@
     },
     "mail": {
       "allDomains": "todos os domínios",
-      "backToEnv": "Voltar ao .env",
       "cancel": "Cancelar",
+      "clear": "Apagar as definições",
+      "clearAsk": "Apagar as definições de envio? Depois nenhum e-mail será enviado.",
       "cols": {
         "address": "Endereço",
         "domains": "Domínios e grupos seguidos",
@@ -636,7 +644,7 @@
         "state": "Estado"
       },
       "confirmed": "confirmado",
-      "envNote": "Aqui não há nenhuma definição guardada: aplicam-se as variáveis SMTP_* do ficheiro .env. Guardar este formulário substitui-as.",
+      "envNote": "Nenhuma definição guardada: nenhum e-mail é enviado. Preencha o formulário abaixo e guarde.",
       "form": "Servidor de envio",
       "groupWord": "grupo",
       "host": "Servidor SMTP",
@@ -646,6 +654,7 @@
       "loginNote": "Normalmente o endereço completo da caixa de correio. Vazio: envio sem autenticação (relé interno).",
       "noKey": "SECRETS_KEY não está definida no ficheiro .env: a palavra-passe não pode ser guardada aqui.",
       "none": "Ainda não há nenhum subscritor.",
+      "noneSaved": "sem definições",
       "off": "não configurado",
       "on": "configurado",
       "origin": "Origem",
@@ -658,7 +667,7 @@
       "port": "Porta",
       "portNote": "465: SSL desde a ligação. 587: STARTTLS.",
       "publicUrl": "Endereço da interface",
-      "publicUrlNote": "Para as ligações dos e-mails (confirmação, cancelamento, detalhe de uma falha). Sem ela, a subscrição não é oferecida.",
+      "publicUrlNote": "Para as ligações dos e-mails (confirmação, cancelamento, detalhe de uma falha). Vazia: PUBLIC_URL do ficheiro .env. Sem endereço, a subscrição não é oferecida.",
       "remove": "Retirar…",
       "removeConfirm": "Retirar",
       "sender": "Remetente",
@@ -1751,8 +1760,8 @@
         "text": "O servidor de envio define-se aqui: servidor, porta, identificador, palavra-passe, remetente. A palavra-passe é cifrada na base de dados com SECRETS_KEY e nunca mais é apresentada. Um campo vazio ao alterar mantém-na."
       },
       "1": {
-        "term": "Ficheiro .env",
-        "text": "Enquanto nada estiver guardado aqui, aplicam-se as variáveis SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD e SMTP_FROM. O que é guardado aqui substitui-as; «Voltar ao .env» retira-o. A alteração aplica-se em alguns segundos, sem reiniciar."
+        "term": "Apagar as definições",
+        "text": "O que é guardado aqui aplica-se em poucos segundos, sem reiniciar. «Apagar as definições» remove-o e depois nenhum e-mail é enviado. As antigas variáveis SMTP_* do ficheiro .env já não são usadas. Na atualização, foram copiadas para aqui uma única vez se nada estivesse guardado."
       },
       "2": {
         "term": "E-mail de teste",
@@ -1760,7 +1769,7 @@
       },
       "3": {
         "term": "Endereço da interface",
-        "text": "Serve para as ligações dos e-mails (confirmação, cancelamento, detalhe de uma falha). Sem ela, a subscrição não é oferecida aos visitantes."
+        "text": "Serve para as ligações dos e-mails (confirmação, cancelamento, detalhe de uma falha). Deixada vazia, usa-se PUBLIC_URL do ficheiro .env. Sem endereço, a subscrição não é oferecida aos visitantes."
       },
       "4": {
         "term": "Fuso horário",
@@ -2219,6 +2228,27 @@
     "report": "Relatório",
     "sections": "Secções"
   },
+  "notif": {
+    "allRead": "Tudo lido",
+    "cat": {
+      "all": "Todas",
+      "down": "Falhas",
+      "groups": "Grupos",
+      "slow": "Lentidões"
+    },
+    "category": "Categoria",
+    "delete": "Eliminar",
+    "deleteAll": "Eliminar tudo",
+    "deleteAsk": "Eliminar esta notificação? | Eliminar estas {n} notificações?",
+    "deleteLabel": "Eliminar a notificação: {label}",
+    "emptyFiltered": "Nenhuma notificação nesta categoria.",
+    "end": "Uma notificação | {n} notificações",
+    "limit": "Só são carregados os {n} incidentes mais recentes de cada tipo. O estado lido e eliminado é guardado neste navegador.",
+    "more": "{shown} de {total}: desça para ver mais",
+    "title": "Notificações",
+    "unread": "{n} não lida | {n} não lidas",
+    "unreadOnly": "Só não lidas"
+  },
   "outage": {
     "alertsOff": "Os alertas de falha estão desativados neste URL: nem incidente nem e-mail.",
     "pending": "Ainda sem incidente: {streak} falha seguida de {n}. O incidente e o e-mail partem na falha {n}. | Ainda sem incidente: {streak} falhas seguidas de {n}. O incidente e o e-mail partem na falha {n}."
@@ -2350,7 +2380,7 @@
     "imageAlt": "Um pedido HTTP dividido em cinco fases: DNS, ligação, TLS, TTFB e transferência",
     "inIntro": "O ntwrkperf é também uma ferramenta interna. Instala-o no seu servidor, as suas equipas monitorizam os seus sites e as suas APIs, e as medições ficam na sua base de dados.",
     "inTitle": "Para empresas e PME: uma ferramenta para alojar em sua casa",
-    "installComment": "# preencha API_KEY, ADMIN_PATH e ADMIN_PASSWORD",
+    "installComment": "# modo do site, segredos aleatórios, arranque",
     "installLabel": "Comandos de instalação",
     "internalCta": "Empresa / PME: ferramenta interna",
     "lead": "O ntwrkperf monitoriza a disponibilidade dos seus sites e das suas APIs. Cada pedido é dividido em cinco fases: DNS, ligação, TLS, TTFB (a espera do servidor) e Download (a transferência). Quando o desempenho se degrada ou o site cai, sabe onde procurar.",

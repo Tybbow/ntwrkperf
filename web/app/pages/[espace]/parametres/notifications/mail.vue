@@ -24,6 +24,7 @@ const body = () => ({ ...draft, port: Number(draft.port) || 465 })
 const saving = ref(false)
 const { message, failed } = useFeedback() // le résultat s'affiche en notification
 async function send(method: 'PUT' | 'DELETE') {
+  if (method === 'DELETE' && !confirm(L.clearAsk)) return
   saving.value = true
   message.value = ''
   failed.value = false
@@ -67,7 +68,7 @@ async function sendTest() {
         <div class="sp-card-head">{{ tr('adx.cur') }}</div>
         <div class="sp-card-body">
           <div class="sp-row"><span class="sp-label">{{ L.sending }}</span><span class="sp-value" :class="settings.configured ? 'sp-ok' : 'sp-warn'">{{ settings.configured ? L.on : L.off }}</span></div>
-          <div class="sp-row"><span class="sp-label">{{ L.origin }}</span><span class="sp-value"><span class="sp-tag">{{ settings.source === 'database' ? S.fromUi : S.fromEnv }}</span><span v-if="settings.source === 'env'" class="sp-note">{{ L.envNote }}</span></span></div>
+          <div class="sp-row"><span class="sp-label">{{ L.origin }}</span><span class="sp-value"><span class="sp-tag">{{ settings.source === 'database' ? S.fromUi : L.noneSaved }}</span><span v-if="settings.source === 'env'" class="sp-note">{{ L.envNote }}</span></span></div>
           <div v-if="settings.error" class="sp-row"><span class="sp-label">{{ tr('adx.mail.state') }}</span><span class="sp-value sp-bad" role="alert">{{ L.unreadable }}</span></div>
         </div>
       </div>
@@ -110,7 +111,7 @@ async function sendTest() {
         </div>
         <div class="sp-actions">
           <button type="submit" class="btn primary" :disabled="saving || !dirty">{{ saving ? S.saving : S.save }}</button>
-          <button v-if="settings.source === 'database'" type="button" class="btn" :disabled="saving" @click="send('DELETE')">{{ L.backToEnv }}</button>
+          <button v-if="settings.source === 'database'" type="button" class="btn" :disabled="saving" @click="send('DELETE')">{{ L.clear }}</button>
         </div>
       </form>
 
