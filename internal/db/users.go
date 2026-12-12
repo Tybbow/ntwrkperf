@@ -4,9 +4,11 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"net/mail"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/jackc/pgx/v5/pgconn"
 
@@ -157,11 +159,11 @@ func (s *Store) DeleteUserGroup(ctx context.Context, id model.ID) error {
 // ---- utilisateurs ----
 
 const userCols = `u.id, u.email, u.password_hash IS NULL AND NOT EXISTS (SELECT 1 FROM user_identities i WHERE i.user_id = u.id), u.last_login_at, u.created_at,
-	COALESCE(bool_or(g.is_admin), false)`
+	COALESCE(bool_or(g.is_admin), false), u.display_name`
 
 func scanUser(sc interface{ Scan(...any) error }) (u model.User, err error) {
 	var last sql.NullTime
-	err = sc.Scan(&u.ID, &u.Email, &u.Pending, &last, &u.CreatedAt, &u.Admin)
+	err = sc.Scan(&u.ID, &u.Email, &u.Pending, &last, &u.CreatedAt, &u.Admin, &u.DisplayName)
 	if last.Valid {
 		u.LastLoginAt = &last.Time
 	}
@@ -437,5 +439,38 @@ func (s *Store) SessionUser(ctx context.Context, digest string) (model.User, err
 // CloseSession ferme une session (sans erreur si elle n'existe plus).
 func (s *Store) CloseSession(ctx context.Context, digest string) error {
 	_, err := s.DB.ExecContext(ctx, `DELETE FROM user_sessions WHERE token_digest = $1`, digest)
+	return err
+}
+
+// DisplayNameMax : longueur d'un pseudo, en caractères.
+const DisplayNameMax = 30
+
+// NormalizeDisplayName met un pseudo en forme (espaces rognés et réduits) et le vérifie : 2 à 30 caractères, des lettres,
+// des chiffres, des espaces et . _ ' -. Vide est permis : la personne n'en a pas.
+func NormalizeDisplayName(raw string) (string, error) {
+	name := strings.Join(strings.Fields(raw), " ")
+	if name == "" {
+		return "", nil
+	}
+	n := 0
+	for _, r := range name {
+		n++
+		if !unicode.IsLetter(r) && !unicode.IsDigit(r) && !strings.ContainsRune(" ._'-", r) {
+			return "", invalid("Le pseudo ne peut contenir que des lettres, des chiffres, des espaces et . _ ' -")
+		}
+	}
+	if n < 2 || n > DisplayNameMax {
+		return "", invalid(fmt.Sprintf("Le pseudo fait de 2 à %d caractères.", DisplayNameMax))
+	}
+	return name, nil
+}
+
+// SetDisplayName enregistre le pseudo d'un compte (vide : l'efface).
+func (s *Store) SetDisplayName(ctx context.Context, uid model.ID, raw string) error {
+	name, err := NormalizeDisplayName(raw)
+	if err != nil {
+		return err
+	}
+	_, err = s.DB.ExecContext(ctx, `UPDATE users SET display_name = $2 WHERE id = $1`, uid, name)
 	return err
 }

@@ -743,7 +743,7 @@ API_KEY=une-cle-longue                # pour les scripts (en-tête X-API-Key)</c
               Un groupe peut aussi alerter : le bouton « Alertes » de la liste ouvre une fenêtre avec deux règles ET / OU par type d'alerte (panne, lenteur) disent
               quand un domaine est touché (une ou toutes ses URL) et quand le groupe l'est (un ou tous ses domaines). L'incident
               du groupe est annoncé aux abonnés du groupe, à ceux de tous les domaines et aux connecteurs qui suivent le groupe. À côté de la
-              période, « Domaines / Groupes » affiche la liste par groupe, avec une entrée « Sans groupe ».
+              période, « Domaines / Groupes / Mes sites » change l'affichage : par groupe, avec une entrée « Sans groupe », ou seulement les domaines du compte connecté (« Mes sites »).
             </dd>
             <dt>Surveillance</dt>
             <dd>

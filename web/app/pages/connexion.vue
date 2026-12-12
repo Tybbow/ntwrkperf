@@ -6,7 +6,7 @@ useHead({ title: () => `${t('acc.login.title')} · ntwrkperf`, meta: [{ name: 'r
 
 const route = useRoute()
 const { user, loadUser, logout } = useUser()
-const { site } = useSite()
+const { site, home } = useSite()
 const oidcError = computed(() => {
   const k = String(route.query.oidc ?? '')
   return k === 'closed' || k === 'unverified' || k === 'failed' ? t(`acc.login.oidc.${k}`) : ''
@@ -21,7 +21,7 @@ const field = ref<HTMLInputElement>()
 // Après la connexion : la page demandée au départ, si c'est une page de ce site.
 const next = computed(() => {
   const s = String(route.query.suite ?? '')
-  return s.startsWith('/') && !s.startsWith('//') ? localePath(s) : localePath('/')
+  return s.startsWith('/') && !s.startsWith('//') ? localePath(s) : localePath(home.value)
 })
 
 onMounted(async () => {

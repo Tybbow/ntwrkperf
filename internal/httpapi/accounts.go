@@ -212,6 +212,28 @@ func (s *Server) setPreferences(w http.ResponseWriter, r *http.Request) {
 }
 
 // changePassword : POST /api/auth/password {current, password} : change le mot de passe (ou en choisit un pour un compte créé par un
+
+// setProfile : POST /api/auth/profile {display_name} : le pseudo du compte (vide : l'efface). Renvoie le compte à jour.
+func (s *Server) setProfile(w http.ResponseWriter, r *http.Request) {
+	u, ok := s.accountUser(w, r)
+	if !ok {
+		return
+	}
+	var in struct {
+		DisplayName string `json:"display_name"`
+	}
+	if !decodeBody(w, r, &in) {
+		return
+	}
+	if err := s.store.SetDisplayName(r.Context(), u.ID, in.DisplayName); err != nil {
+		dbErr(w, err)
+		return
+	}
+	name, _ := db.NormalizeDisplayName(in.DisplayName)
+	u.DisplayName = name
+	writeJSON(w, http.StatusOK, map[string]any{"user": u})
+}
+
 // fournisseur). Les autres sessions du compte se ferment.
 func (s *Server) changePassword(w http.ResponseWriter, r *http.Request) {
 	u, ok := s.accountUser(w, r)

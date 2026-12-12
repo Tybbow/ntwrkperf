@@ -60,6 +60,10 @@
       "mailLanguage": "Idioma de los correos",
       "noPassword": "Sin contraseña",
       "passwordSaved": "Contraseña guardada. Sus otras sesiones se han cerrado.",
+      "profile": "Apodo",
+      "profileHint": "Aparece en el menú de la cuenta, junto a su inicial. Déjelo vacío para mostrar solo la inicial de su dirección.",
+      "profileSave": "Guardar el apodo",
+      "profileSaved": "Apodo guardado.",
       "retype": "Vuelva a escribir su dirección de correo para confirmar",
       "save": "Guardar",
       "setPassword": "Elegir una contraseña",
@@ -76,6 +80,8 @@
     "invite": {
       "busy": "Activando…",
       "confirm": "Confirmar la contraseña",
+      "displayName": "Apodo (opcional)",
+      "displayNameHint": "De 2 a 30 caracteres. Solo se usa en su menú: nadie más lo ve.",
       "failed": "No se pudo activar la cuenta. Inténtelo de nuevo.",
       "hint": "Al menos {n} caracteres.",
       "intro": "Bienvenido. Elija la contraseña de la cuenta {email}.",
@@ -110,6 +116,9 @@
       "title": "Conexión",
       "with": "Continuar con {name}"
     },
+    "menu": {
+      "label": "Menú de la cuenta de {name}"
+    },
     "signup": {
       "closed": "El registro no está abierto en este sitio. Si ya tiene una cuenta, inicie sesión.",
       "haveAccount": "¿Ya tiene una cuenta?",
@@ -128,6 +137,8 @@
       "error": "Acción imposible.",
       "everyHour": "{n} h",
       "everyMin": "{n} min",
+      "fetchIcon": "Buscar el icono del sitio (favicon)",
+      "fetchIconHint": "El icono se muestra en la vista Favicons. La búsqueda solo contacta direcciones públicas.",
       "interval": "Frecuencia",
       "intro": "Supervise sus propios sitios. Sus URL son privadas mientras no las haga públicas: solo las personas de su espacio las ven.",
       "invite": "Invitar",
@@ -1182,6 +1193,7 @@
     "emptyText": "Las URL supervisadas se añaden desde el espacio de administración: su dominio aparecerá aquí en cuanto se haga la primera comprobación.",
     "emptyTitle": "Todavía no hay ningún dominio.",
     "fGroup": "en el grupo «{group}»",
+    "fMine": "entre sus sitios",
     "fNoGroup": "entre los que no tienen grupo",
     "fSearch": "con «{search}»",
     "filterGroup": "Filtrar por grupo",
@@ -1221,6 +1233,8 @@
     "incident": "Incidente",
     "incidentDown": "Caída",
     "incidentSlow": "Lentitud",
+    "mineAdd": "Añadir una URL",
+    "mineEmpty": "Todavía no ha añadido ningún sitio.",
     "nDomains": "{n} dominio | {n} dominios",
     "nUrls": "{n} URL",
     "noGroup": "Sin grupo",
@@ -1356,6 +1370,7 @@
   "header": {
     "displayBy": "Mostrar por",
     "groups": "Grupos",
+    "mine": "Mis sitios",
     "period": "Período mostrado"
   },
   "health": {

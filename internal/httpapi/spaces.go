@@ -40,7 +40,7 @@ func (s *Server) spaceRules(ctx context.Context, m *model.Monitor, creating bool
 	case m.CredentialID != nil, m.TargetIP != "", m.InsecureTLS, len(m.Headers) > 0:
 		return bad("Une URL d'espace n'a ni identifiant, ni en-tête, ni adresse IP imposée, ni certificat non vérifié.")
 	case strings.TrimSpace(m.IconURL) != "":
-		return bad("L'icône d'un domaine d'espace ne se saisit pas.")
+		return bad("L'icône d'un domaine d'espace ne se saisit pas : cochez la recherche automatique.")
 	}
 	u, err := url.Parse(m.URL)
 	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Hostname() == "" {

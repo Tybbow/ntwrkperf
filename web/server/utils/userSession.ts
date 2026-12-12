@@ -11,7 +11,7 @@ export const userLoginByIp = new FailureLimiter(5, QUARTER)
 export const userLoginByAccount = new FailureLimiter(10, QUARTER)
 export const userLoginAll = new FailureLimiter(50, QUARTER)
 
-export interface SessionUser { id: string; email: string; admin: boolean; pending: boolean; groups: { id: string; name: string }[] }
+export interface SessionUser { id: string; email: string; display_name: string; admin: boolean; pending: boolean; groups: { id: string; name: string }[] }
 
 /** Le compte connecté (jeton et compte), lu une fois par requête ; null sans session valide. */
 export async function currentUser(event: H3Event): Promise<{ token: string; user: SessionUser } | null> {

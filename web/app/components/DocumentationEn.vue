@@ -742,7 +742,7 @@ API_KEY=une-cle-longue                # for scripts (X-API-Key header)</code></p
               A group can also alert: the “Alerts” button of the list opens a window with two AND / OR rules per alert type (outage, slowness) that say
               when a domain is affected (one or all of its URLs) and when the group is (one or all of its domains). The group
               incident is announced to the group's subscribers, to those of all domains and to the connectors that follow the group. Next to the
-              period, “Domains / Groups” shows the list by group, with a “No group” entry.
+              period, “Domains / Groups / My sites” changes the display: by group, with a “No group” entry, or only the domains of the signed-in account (“My sites”).
             </dd>
             <dt>Monitoring</dt>
             <dd>

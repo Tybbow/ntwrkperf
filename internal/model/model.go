@@ -554,9 +554,10 @@ func (g AlertGlobals) SlowAfter(b Baseline) float64 {
 type User struct {
 	ID          ID          `json:"id"`
 	Email       string      `json:"email"`
-	Pending     bool        `json:"pending"` // invité, n'a pas encore choisi son mot de passe
-	Admin       bool        `json:"admin"`   // membre du groupe administrateur
-	Groups      []UserGroup `json:"groups"`  // ses groupes d'utilisateurs
+	DisplayName string      `json:"display_name"` // pseudo choisi ; vide : l'initiale de l'adresse
+	Pending     bool        `json:"pending"`      // invité, n'a pas encore choisi son mot de passe
+	Admin       bool        `json:"admin"`        // membre du groupe administrateur
+	Groups      []UserGroup `json:"groups"`       // ses groupes d'utilisateurs
 	LastLoginAt *time.Time  `json:"last_login_at,omitempty"`
 	CreatedAt   time.Time   `json:"created_at"`
 }

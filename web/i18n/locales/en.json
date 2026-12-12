@@ -60,6 +60,10 @@
       "mailLanguage": "Language of the emails",
       "noPassword": "No password",
       "passwordSaved": "Password saved. Your other sessions are closed.",
+      "profile": "Nickname",
+      "profileHint": "It appears in the account menu, next to your initial. Leave empty to show only the initial of your address.",
+      "profileSave": "Save the nickname",
+      "profileSaved": "Nickname saved.",
       "retype": "Retype your email address to confirm",
       "save": "Save",
       "setPassword": "Choose a password",
@@ -76,6 +80,8 @@
     "invite": {
       "busy": "Activating…",
       "confirm": "Confirm the password",
+      "displayName": "Nickname (optional)",
+      "displayNameHint": "2 to 30 characters. It is only used in your menu: nobody else sees it.",
       "failed": "Could not activate the account. Try again.",
       "hint": "At least {n} characters.",
       "intro": "Welcome. Choose the password for the account {email}.",
@@ -110,6 +116,9 @@
       "title": "Sign in",
       "with": "Continue with {name}"
     },
+    "menu": {
+      "label": "Account menu of {name}"
+    },
     "signup": {
       "closed": "Sign-up is not open on this site. If you already have an account, log in.",
       "haveAccount": "Already have an account?",
@@ -128,6 +137,8 @@
       "error": "Action not possible.",
       "everyHour": "{n} h",
       "everyMin": "{n} min",
+      "fetchIcon": "Look up the site icon (favicon)",
+      "fetchIconHint": "The icon is shown in the Favicons view. The lookup only contacts public addresses.",
       "interval": "Frequency",
       "intro": "Monitor your own sites. Your URLs are private until you make them public: only the people in your space see them.",
       "invite": "Invite",
@@ -1182,6 +1193,7 @@
     "emptyText": "Monitored URLs are added from the administration area: their domain will appear here as soon as the first check has run.",
     "emptyTitle": "No domain yet.",
     "fGroup": "in the group “{group}”",
+    "fMine": "among your sites",
     "fNoGroup": "among those without a group",
     "fSearch": "“{search}”",
     "filterGroup": "Filter by group",
@@ -1221,6 +1233,8 @@
     "incident": "Incident",
     "incidentDown": "Outage",
     "incidentSlow": "Slowness",
+    "mineAdd": "Add a URL",
+    "mineEmpty": "You have not added any site yet.",
     "nDomains": "{n} domain | {n} domains",
     "nUrls": "{n} URL | {n} URLs",
     "noGroup": "No group",
@@ -1356,6 +1370,7 @@
   "header": {
     "displayBy": "Display by",
     "groups": "Groups",
+    "mine": "My sites",
     "period": "Period shown"
   },
   "health": {

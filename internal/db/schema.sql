@@ -464,6 +464,8 @@ CREATE TABLE IF NOT EXISTS users (
     last_login_at TIMESTAMPTZ,
     created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+-- Pseudo choisi par la personne (vide : on montre l'initiale de son adresse). Il n'est montré qu'à elle.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS display_name TEXT NOT NULL DEFAULT '';
 
 -- Groupes d'utilisateurs. Le groupe administrateur (is_admin) voit et gère tout, il n'y en a qu'un.
 CREATE TABLE IF NOT EXISTS user_groups (

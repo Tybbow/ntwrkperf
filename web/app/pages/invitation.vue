@@ -6,11 +6,13 @@ useHead({ title: () => `${t('acc.invite.title')} · ntwrkperf`, meta: [{ name: '
 
 const route = useRoute()
 const { user } = useUser()
+const { home } = useSite()
 const token = computed(() => String(route.query.token ?? ''))
 const email = ref('')
 const invalid = ref(false)
 const password = ref('')
 const again = ref('')
+const displayName = ref('')
 const busy = ref(false)
 const error = ref('')
 const MIN = 12
@@ -34,9 +36,9 @@ async function submit() {
   busy.value = true
   error.value = ''
   try {
-    const res = await $fetch<{ user: User }>('/api/auth/invite/accept', { method: 'POST', body: { token: token.value, password: password.value } })
+    const res = await $fetch<{ user: User }>('/api/auth/invite/accept', { method: 'POST', body: { token: token.value, password: password.value, display_name: displayName.value } })
     user.value = res.user
-    await navigateTo(localePath('/'), { replace: true })
+    await navigateTo(localePath(home.value), { replace: true }) // la liste des domaines (/domaines en mode public)
   } catch (e: any) {
     error.value = e?.data?.statusMessage || e?.statusMessage || t('acc.invite.failed')
   } finally {
@@ -55,6 +57,11 @@ async function submit() {
     <form v-else class="panel" @submit.prevent="submit">
       <h1 class="headline">{{ t('acc.invite.title') }}</h1>
       <p class="muted">{{ email ? t('acc.invite.intro', { email }) : '…' }}</p>
+      <label class="field">
+        <span>{{ t('acc.invite.displayName') }}</span>
+        <input v-model="displayName" type="text" autocomplete="nickname" maxlength="30">
+        <small class="muted">{{ t('acc.invite.displayNameHint') }}</small>
+      </label>
       <label class="field">
         <span>{{ t('acc.invite.password') }}</span>
         <input v-model="password" type="password" required autocomplete="new-password" :minlength="MIN" maxlength="200">

@@ -168,6 +168,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/auth/oidc/callback", s.oidcCallback)
 	mux.HandleFunc("GET /api/auth/account", s.getAccount)
 	mux.HandleFunc("POST /api/auth/password", s.changePassword)
+	mux.HandleFunc("POST /api/auth/profile", s.setProfile)
 	mux.HandleFunc("POST /api/auth/preferences", s.setPreferences)
 	mux.HandleFunc("DELETE /api/auth/account", s.deleteAccount)
 	mux.HandleFunc("GET /api/settings/accounts", s.getAccountSettings)

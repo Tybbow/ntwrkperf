@@ -234,6 +234,8 @@ func (s *Server) createMonitor(w http.ResponseWriter, r *http.Request) {
 		GroupIDs []model.ID `json:"group_ids"`
 		SpaceID  model.ID   `json:"space_id"`  // l'espace où ajouter l'URL (par défaut, l'espace personnel d'un compte)
 		Public   *bool      `json:"is_public"` // espace seulement : le domaine est visible de tous (privé par défaut)
+		// FetchIcon : espace seulement, chercher l'icône du site. Une recherche qui ne touche que des adresses publiques.
+		FetchIcon *bool `json:"fetch_icon"`
 	}{Monitor: base}
 	if !decodeBody(w, r, &in) {
 		return
@@ -281,6 +283,9 @@ func (s *Server) createMonitor(w http.ResponseWriter, r *http.Request) {
 	if err := s.setIcon(r.Context(), m.DomainID, m.URL, icon); err != nil {
 		dbErr(w, err)
 		return
+	}
+	if m.SpaceID != 0 && in.FetchIcon != nil && *in.FetchIcon {
+		s.searchSpaceIcon(m.DomainID, m.URL)
 	}
 	if err := s.store.AddDomainToGroups(r.Context(), m.DomainID, in.GroupIDs); err != nil {
 		dbErr(w, err)

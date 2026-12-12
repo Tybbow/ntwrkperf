@@ -566,3 +566,35 @@ func TestFindReportsChallenge(t *testing.T) {
 		t.Fatalf("erreur %v (%+v), une page longue ne doit pas compter comme anti-robot", err, nf)
 	}
 }
+
+// Le site d'une URL créée par un compte ne joint jamais d'adresse interne : ici le serveur de test est sur 127.0.0.1,
+// la recherche restreinte ne le contacte pas, alors que la recherche ordinaire y trouve l'icône.
+func TestFindRestrictedRefusesInternal(t *testing.T) {
+	hit := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hit++
+		switch r.URL.Path {
+		case "/":
+			home(`<link rel="icon" href="/f.png">`)(w, r)
+		case "/f.png":
+			serve("image/png", pngOf(32))(w, r)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer srv.Close()
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	if _, err := Find(ctx, srv.URL); err != nil {
+		t.Fatalf("recherche ordinaire : %v", err)
+	}
+	hit = 0
+	_, err := FindRestricted(ctx, srv.URL)
+	var nf *NotFoundError
+	if !errors.As(err, &nf) || !nf.Unreachable {
+		t.Fatalf("recherche restreinte vers 127.0.0.1 : %v", err)
+	}
+	if hit != 0 {
+		t.Fatalf("le serveur interne a reçu %d requête(s)", hit)
+	}
+}

@@ -7,21 +7,18 @@ const { t } = useI18n()
 const { range, setRange } = useRange()
 const route = useRoute()
 const { home, isPrivate, site } = useSite()
-const { user, logout, loadUser } = useUser()
+const { user, loadUser } = useUser()
 onMounted(() => { if (site.value?.accounts) loadUser() }) // sans compte activé, personne n'a de session : rien à demander
-const localePath = useLocalePath()
-async function signOut() {
-  await logout()
-  await navigateTo(localePath('/connexion'))
-}
 const { data: o } = useApi<Overview>('/api/overview') // même donnée que la barre de gauche (relue par elle)
 
-// Domaines ou groupes : le sélecteur est sur la liste, à côté de la période, et seulement quand des groupes existent.
+// Domaines, groupes ou mes sites : le sélecteur est sur la liste, à côté de la période, et seulement quand des groupes existent
+// ou qu'un compte est connecté.
 const { mode, setMode } = useDisplayMode()
 const { data: groups } = useApi<Group[]>('/api/groups')
 const bare = useBarePath()
 const onList = computed(() => bare.value === '/' || bare.value === '/domaines')
-const showDisplay = computed(() => onList.value && (groups.value?.length ?? 0) > 0)
+useMySpaces() // lit les espaces du compte : « Mes sites » filtre la liste sur eux
+const showDisplay = computed(() => onList.value && ((groups.value?.length ?? 0) > 0 || !!user.value))
 
 const section = computed(() =>
   bare.value.startsWith('/incidents') ? 'incidents' : bare.value.startsWith('/documentation') ? 'doc'
@@ -47,7 +44,8 @@ const section = computed(() =>
       <div class="tools">
         <div v-if="showDisplay" class="range" role="group" :aria-label="t('header.displayBy')">
           <button type="button" :aria-pressed="mode === 'domaines'" @click="setMode('domaines')">{{ t('nav.domains') }}</button>
-          <button type="button" :aria-pressed="mode === 'groupes'" @click="setMode('groupes')">{{ t('header.groups') }}</button>
+          <button v-if="groups?.length" type="button" :aria-pressed="mode === 'groupes'" @click="setMode('groupes')">{{ t('header.groups') }}</button>
+          <button v-if="user" type="button" :aria-pressed="mode === 'mes'" @click="setMode('mes')">{{ t('header.mine') }}</button>
         </div>
         <div v-if="section !== 'doc' && section !== 'rapport' && section !== 'abonnement'" class="range" role="group" :aria-label="t('header.period')">
           <button
@@ -57,14 +55,14 @@ const section = computed(() =>
         </div>
         <LiveStatus class="live-small" />
         <LangSwitcher />
-        <template v-if="site?.accounts">
-          <NuxtLinkLocale v-if="user" to="/mes-urls" class="account">{{ t('acc.header.mine') }}</NuxtLinkLocale>
-          <NuxtLinkLocale v-if="user" to="/compte" class="account">{{ t('acc.header.account') }}</NuxtLinkLocale>
-          <button v-if="user" type="button" class="account" :title="user.email" @click="signOut">{{ t('acc.login.logout') }}</button>
-          <NuxtLinkLocale v-else-if="!isPrivate" to="/connexion" class="account">{{ t('acc.header.login') }}</NuxtLinkLocale>
-          <NuxtLinkLocale v-if="!user && !isPrivate && site?.signup" to="/inscription" class="account">{{ t('acc.header.signup') }}</NuxtLinkLocale>
-        </template>
         <NotificationBell />
+        <template v-if="site?.accounts">
+          <UserMenu v-if="user" />
+          <template v-else>
+            <NuxtLinkLocale v-if="!isPrivate" to="/connexion" class="account">{{ t('acc.header.login') }}</NuxtLinkLocale>
+            <NuxtLinkLocale v-if="!isPrivate && site?.signup" to="/inscription" class="account">{{ t('acc.header.signup') }}</NuxtLinkLocale>
+          </template>
+        </template>
       </div>
     </div>
   </header>

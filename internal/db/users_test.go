@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"strings"
 	"testing"
 
 	"monitoring/internal/auth"
@@ -109,5 +110,19 @@ func TestUsersAndGroups(t *testing.T) {
 	}
 	if err := st.DeleteUser(ctx, alice.ID); !errors.Is(err, sql.ErrNoRows) {
 		t.Error("suppression d'un compte inconnu")
+	}
+}
+
+func TestNormalizeDisplayName(t *testing.T) {
+	ok := map[string]string{"": "", "   ": "", "Ana": "Ana", "  Ana   la  Rapide ": "Ana la Rapide", "Zoé-Léa d'Été": "Zoé-Léa d'Été", "x_y.z 42": "x_y.z 42", "Ana\nBob": "Ana Bob"}
+	for in, want := range ok {
+		if got, err := NormalizeDisplayName(in); err != nil || got != want {
+			t.Errorf("%q : %q %v, attendu %q", in, got, err, want)
+		}
+	}
+	for _, bad := range []string{"a", strings.Repeat("é", DisplayNameMax+1), "<b>Ana</b>", "Ana@mail", "Ana;"} {
+		if _, err := NormalizeDisplayName(bad); !errors.Is(err, ErrInvalid) {
+			t.Errorf("%q accepté : %v", bad, err)
+		}
 	}
 }

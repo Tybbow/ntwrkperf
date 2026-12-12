@@ -134,12 +134,21 @@ func (s *Server) acceptInvite(w http.ResponseWriter, r *http.Request) {
 	if !s.accountsReady(w) {
 		return
 	}
-	var in struct{ Token, Password string }
+	var in struct {
+		Token       string `json:"token"`
+		Password    string `json:"password"`
+		DisplayName string `json:"display_name"` // facultatif
+	}
 	if !decodeBody(w, r, &in) {
 		return
 	}
 	if msg := auth.CheckStrength(in.Password); msg != "" {
 		writeErr(w, http.StatusBadRequest, msg)
+		return
+	}
+	name, err := db.NormalizeDisplayName(in.DisplayName) // vérifié avant d'utiliser le jeton
+	if err != nil {
+		dbErr(w, err)
 		return
 	}
 	hash, err := s.hasher.Hash(in.Password)
@@ -155,6 +164,11 @@ func (s *Server) acceptInvite(w http.ResponseWriter, r *http.Request) {
 		}
 		dbErr(w, err)
 		return
+	}
+	if name != "" {
+		if err := s.store.SetDisplayName(r.Context(), id, name); err != nil {
+			slog.Error("pseudo du nouveau compte", "err", err) // le compte est activé : on ne bloque pas la connexion
+		}
 	}
 	s.openSession(w, r, id)
 }

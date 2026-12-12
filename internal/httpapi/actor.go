@@ -62,7 +62,7 @@ var userWrites = regexp.MustCompile(`^POST /api/(auth/logout|subscriptions|subsc
 
 // Ce que seul un compte fait (jamais un visiteur) : ajouter une URL dans un espace, gérer les membres d'un espace. Les droits précis
 // (admin de l'espace) sont vérifiés par chaque appel.
-var accountWrites = regexp.MustCompile(`^(POST /api/monitors|POST /api/auth/(password|preferences)|DELETE /api/auth/account|POST /api/spaces/` + idRe + `/members|(PATCH|DELETE) /api/spaces/` + idRe + `/members/` + idRe + `)$`)
+var accountWrites = regexp.MustCompile(`^(POST /api/monitors|POST /api/auth/(password|preferences|profile)|DELETE /api/auth/account|POST /api/spaces/` + idRe + `/members|(PATCH|DELETE) /api/spaces/` + idRe + `/members/` + idRe + `)$`)
 
 // Gestion d'une URL : modifier, supprimer, interroger tout de suite. Le domaine de l'URL doit être ouvert en « manage ».
 var userManages = regexp.MustCompile(`^(PATCH|DELETE) /api/monitors/(` + idRe + `)$|^POST /api/monitors/(` + idRe + `)/poll$|^PATCH /api/domains/(` + idRe + `)$`)

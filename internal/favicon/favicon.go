@@ -24,6 +24,7 @@ import (
 	"time"
 
 	"monitoring/internal/model"
+	"monitoring/internal/netguard"
 	"monitoring/internal/probe"
 	"monitoring/internal/proxy"
 )
@@ -71,11 +72,21 @@ const (
 // Find cherche l'icône du site qui sert pageURL : sa page d'accueil, puis ses chemins d'usage. Un sous-domaine sans
 // icône (api.exemple.fr) prend celle de son domaine parent (exemple.fr).
 func Find(ctx context.Context, pageURL string) (*model.Icon, error) {
+	return findIcon(ctx, pageURL, false)
+}
+
+// FindRestricted : comme Find, pour le site d'une URL créée par un compte. Aucune connexion vers une adresse interne
+// (la page, ses redirections et l'image trouvée), et pas de proxy, dont on ne maîtrise pas la destination.
+func FindRestricted(ctx context.Context, pageURL string) (*model.Icon, error) {
+	return findIcon(ctx, pageURL, true)
+}
+
+func findIcon(ctx context.Context, pageURL string, restricted bool) (*model.Icon, error) {
 	u, err := url.Parse(strings.TrimSpace(pageURL))
 	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Hostname() == "" {
 		return nil, ErrNotFound
 	}
-	f := newFinder()
+	f := newFinder(restricted)
 	defer f.client.CloseIdleConnections()
 	ic, pageErr := f.site(ctx, &url.URL{Scheme: u.Scheme, Host: u.Host, Path: "/"})
 	if ic != nil {
@@ -115,13 +126,22 @@ func Refresh(ctx context.Context, s Saver, domainID model.ID, pageURL string) (*
 	return ic, s.SaveIcon(ctx, domainID, *ic, false)
 }
 
+// RefreshRestricted : Refresh pour un domaine d'espace (voir FindRestricted).
+func RefreshRestricted(ctx context.Context, s Saver, domainID model.ID, pageURL string) (*model.Icon, error) {
+	ic, err := FindRestricted(ctx, pageURL)
+	if err != nil {
+		return nil, s.IconNotFound(ctx, domainID)
+	}
+	return ic, s.SaveIcon(ctx, domainID, *ic, false)
+}
+
 // Fetch télécharge l'image dont l'adresse est donnée (saisie par l'utilisateur).
 func Fetch(ctx context.Context, rawURL string) (*model.Icon, error) {
 	u, err := url.Parse(strings.TrimSpace(rawURL))
 	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Hostname() == "" {
 		return nil, ErrNotImage
 	}
-	f := newFinder()
+	f := newFinder(false)
 	defer f.client.CloseIdleConnections()
 	body, _, err := f.fetch(ctx, u.String(), imageAccept, maxIcon)
 	var se StatusError
@@ -143,19 +163,25 @@ type finder struct {
 	challenge string // le service anti-robot rencontré sur une page d'accueil, s'il y en a un
 }
 
-func newFinder() *finder {
+func newFinder(restricted bool) *finder {
 	// Cookies gardés le temps d'une recherche : beaucoup de sites (salle d'attente, consentement, session) redirigent
 	// en boucle tant que le cookie qu'ils posent n'est pas renvoyé.
 	jar, _ := cookiejar.New(nil)
+	dialer := probe.Dialer() // même DNS que les checks
+	tr := &http.Transport{
+		Proxy:               proxy.For, // celui de l'administration, sinon celui de l'environnement
+		DialContext:         dialer.DialContext,
+		ForceAttemptHTTP2:   true,
+		TLSHandshakeTimeout: requestTimeout,
+	}
+	if restricted {
+		dialer.Control = netguard.Control // vérifié à chaque connexion : aussi après une redirection
+		tr.Proxy = nil
+	}
 	return &finder{client: &http.Client{
-		Jar:     jar,
-		Timeout: requestTimeout,
-		Transport: &http.Transport{
-			Proxy:               proxy.For,                  // celui de l'administration, sinon celui de l'environnement
-			DialContext:         probe.Dialer().DialContext, // même DNS que les checks
-			ForceAttemptHTTP2:   true,
-			TLSHandshakeTimeout: requestTimeout,
-		},
+		Jar:       jar,
+		Timeout:   requestTimeout,
+		Transport: tr,
 		CheckRedirect: func(_ *http.Request, via []*http.Request) error {
 			if len(via) >= 5 {
 				return errors.New("trop de redirections")

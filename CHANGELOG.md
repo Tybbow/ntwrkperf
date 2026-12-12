@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.0.5 (13 décembre 2026)
+
+- En-tête d'un compte connecté : « Mes URL / Mon compte / Se déconnecter » devient un rond avec la première lettre du pseudo (ou de l'adresse) et un menu déroulant (clavier : flèches, Échap, Début et Fin). La cloche des notifications passe à gauche du compte. Le pseudo s'affiche à côté du rond sur grand écran.
+- Pseudo : facultatif, demandé en choisissant son mot de passe à l'invitation et à l'inscription, modifiable dans « Mon compte » (2 à 30 caractères : lettres, chiffres, espaces et `. _ ' -`). Il n'est montré qu'à la personne. Nouvelle colonne `users.display_name`, ajoutée toute seule au démarrage.
+- Après avoir choisi son mot de passe, ou s'être connecté sans page demandée, on arrive sur la liste des domaines (`/domaines` en mode Public) et non sur la page d'accueil.
+- Liste des domaines : un troisième affichage, **Mes sites**, à côté de Domaines et Groupes, qui ne garde que les domaines des espaces dont on est propriétaire (`?affichage=mes`). Visible dès qu'un compte est connecté, même sans groupe.
+- Ajout d'une URL dans « Mes URL » : une case **Chercher l'icône du site (favicon)**, cochée par défaut. La recherche est restreinte : aucune adresse interne (la page, ses redirections et l'image), et pas de proxy. Les icônes des URL d'un espace ne se saisissent toujours pas.
+- API : `POST /api/auth/profile {display_name}` (compte connecté), `display_name` sur `POST /api/auth/invite/accept`, `fetch_icon` sur `POST /api/monitors` (URL d'espace).
+
 ## 2.0.4 (12 décembre 2026)
 
 - Mails : l'authentification SMTP suit ce que le serveur annonce, PLAIN de préférence, sinon LOGIN. Les serveurs Exchange (OVH Email Pro `pro1.mail.ovh.net`, Microsoft 365) ne proposent que LOGIN et refusaient PLAIN avec « 504 5.7.4 Unrecognized authentication type ». LOGIN n'envoie le mot de passe que sur une connexion chiffrée. Un serveur qui ne propose ni l'un ni l'autre est nommé dans le message d'erreur, avec ce qu'il propose.

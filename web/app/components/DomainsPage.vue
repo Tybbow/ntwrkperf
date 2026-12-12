@@ -19,6 +19,11 @@ const { data: series, refresh: r3 } = useApi<CountSeries[]>('/api/domains/series
 const { data: groups, refresh: r4 } = useApi<Group[]>('/api/groups')
 // Affichage par groupe : l'état de chaque groupe d'après ses règles ET / OU, et son historique (somme de ses domaines).
 const { mode } = useDisplayMode()
+const { ids: mySpaceIds } = useMySpaces()
+// Mes sites : les domaines des espaces dont on est propriétaire. Tant que les espaces ne sont pas lus, rien n'est montré (et la
+// phrase « aucun domaine » attend aussi : elle serait fausse un instant).
+const mine = computed(() => mode.value === 'mes')
+const mineLoading = computed(() => mine.value && mySpaceIds.value === null)
 const { data: groupsOv, refresh: r5 } = useApi<GroupOverview[]>('/api/groups/overview')
 const { data: groupSeries, refresh: r6 } = useApi<CountSeries[]>('/api/groups/series', {
   query: computed(() => ({ range: range.value, points: 48 })),
@@ -155,7 +160,8 @@ const shown = computed(() => {
   const q = search.value.trim().toLowerCase()
   const members = group.value ? new Set(group.value.domain_ids) : null
   const grouped = noGroup.value ? new Set((groups.value ?? []).flatMap(g => g.domain_ids)) : null
-  return (domains.value ?? []).filter(d => d.name.toLowerCase().includes(q) && (!members || members.has(d.id)) && (!grouped || !grouped.has(d.id)))
+  const spaces = mine.value ? new Set(mySpaceIds.value ?? []) : null
+  return (domains.value ?? []).filter(d => d.name.toLowerCase().includes(q) && (!members || members.has(d.id)) && (!grouped || !grouped.has(d.id)) && (!spaces || (!!d.space_id && spaces.has(d.space_id))))
 })
 
 // ---- affichage par groupe ----
@@ -206,6 +212,7 @@ const subline = computed(() => {
 const noMatch = computed(() => {
   const bits: string[] = []
   if (search.value) bits.push(t('dom.fSearch', { search: search.value }))
+  if (mine.value) bits.push(t('dom.fMine'))
   if (group.value) bits.push(t('dom.fGroup', { group: group.value.name }))
   else if (noGroup.value) bits.push(t('dom.fNoGroup'))
   return bits.length ? t('dom.noMatch', { filters: bits.join(' ') }) : t('dom.noMatchAny')
@@ -302,7 +309,11 @@ function tally(d: DomainSummary) {
           </div>
         </template>
         <template v-else>
-        <p v-if="!shown.length" class="muted">{{ noMatch }}</p>
+        <p v-if="!shown.length && mineLoading" class="muted">…</p>
+        <p v-else-if="!shown.length && mine && !search && !group && !noGroup" class="muted">
+          {{ t('dom.mineEmpty') }} <NuxtLinkLocale to="/mes-urls">{{ t('dom.mineAdd') }}</NuxtLinkLocale>
+        </p>
+        <p v-else-if="!shown.length" class="muted">{{ noMatch }}</p>
         <HoneycombView v-else-if="view === 'ruche'" :domains="shown" :query="carry" :series="seriesById" />
         <FaviconWall v-else-if="view === 'favicons'" :domains="shown" :query="carry" :series="seriesById" />
         <ul v-else-if="view === 'grille'" class="cards">

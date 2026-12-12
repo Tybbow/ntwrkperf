@@ -60,6 +60,10 @@
       "mailLanguage": "Langue des mails",
       "noPassword": "Pas de mot de passe",
       "passwordSaved": "Mot de passe enregistré. Vos autres sessions sont fermées.",
+      "profile": "Pseudo",
+      "profileHint": "Il apparaît dans le menu du compte, à côté de votre initiale. Laissez vide pour n’avoir que l’initiale de votre adresse.",
+      "profileSave": "Enregistrer le pseudo",
+      "profileSaved": "Pseudo enregistré.",
       "retype": "Retapez votre adresse mail pour confirmer",
       "save": "Enregistrer",
       "setPassword": "Choisir un mot de passe",
@@ -76,6 +80,8 @@
     "invite": {
       "busy": "Activation…",
       "confirm": "Confirmer le mot de passe",
+      "displayName": "Pseudo (facultatif)",
+      "displayNameHint": "2 à 30 caractères. Il ne sert que dans votre menu : personne d’autre ne le voit.",
       "failed": "Impossible d'activer le compte. Réessayez.",
       "hint": "{n} caractères au moins.",
       "intro": "Bienvenue. Choisissez le mot de passe du compte {email}.",
@@ -110,6 +116,9 @@
       "title": "Connexion",
       "with": "Continuer avec {name}"
     },
+    "menu": {
+      "label": "Menu du compte de {name}"
+    },
     "signup": {
       "closed": "L'inscription n'est pas ouverte sur ce site. Si vous avez déjà un compte, connectez-vous.",
       "haveAccount": "Déjà un compte ?",
@@ -128,6 +137,8 @@
       "error": "Action impossible.",
       "everyHour": "{n} h",
       "everyMin": "{n} min",
+      "fetchIcon": "Chercher l'icône du site (favicon)",
+      "fetchIconHint": "L'icône s'affiche dans la vue Favicons. La recherche ne contacte que des adresses publiques.",
       "interval": "Fréquence",
       "intro": "Surveillez vos propres sites. Vos URL sont privées tant que vous ne les rendez pas publiques : seules les personnes de votre espace les voient.",
       "invite": "Inviter",
@@ -1182,6 +1193,7 @@
     "emptyText": "Les URL surveillées s'ajoutent depuis l'espace d'administration : leur domaine apparaîtra ici dès le premier check.",
     "emptyTitle": "Aucun domaine pour l'instant.",
     "fGroup": "dans le groupe « {group} »",
+    "fMine": "parmi vos sites",
     "fNoGroup": "parmi ceux qui sont sans groupe",
     "fSearch": "à « {search} »",
     "filterGroup": "Filtrer par groupe",
@@ -1221,6 +1233,8 @@
     "incident": "Incident",
     "incidentDown": "Panne",
     "incidentSlow": "Lenteur",
+    "mineAdd": "Ajouter une URL",
+    "mineEmpty": "Vous n'avez pas encore ajouté de site.",
     "nDomains": "{n} domaine | {n} domaines",
     "nUrls": "{n} URL",
     "noGroup": "Sans groupe",
@@ -1356,6 +1370,7 @@
   "header": {
     "displayBy": "Afficher par",
     "groups": "Groupes",
+    "mine": "Mes sites",
     "period": "Période affichée"
   },
   "health": {

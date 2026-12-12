@@ -129,6 +129,27 @@ func (s *Server) setIcon(ctx context.Context, domainID model.ID, pageURL string,
 	return s.store.SaveIcon(ctx, domainID, *icon, true)
 }
 
+// searchSpaceIcon : la recherche d'icône d'un domaine d'espace, demandée à l'ajout de l'URL. Aucune adresse interne n'est
+// jointe (favicon.FindRestricted). Rien n'est fait si le domaine a déjà une icône.
+func (s *Server) searchSpaceIcon(domainID model.ID, pageURL string) {
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 40*time.Second)
+		defer cancel()
+		if none, err := s.store.HasNoIcon(ctx, domainID); err != nil || !none {
+			return
+		}
+		ic, err := favicon.RefreshRestricted(ctx, s.store, domainID, pageURL)
+		switch {
+		case err != nil:
+			slog.Error("icône du domaine d'espace", "domain", domainID, "err", err)
+		case ic != nil:
+			slog.Info("icône trouvée", "domain", domainID, "url", ic.URL, "octets", len(ic.Data))
+		default:
+			slog.Info("aucune icône trouvée", "domain", domainID, "page", pageURL)
+		}
+	}()
+}
+
 // searchIcon cherche l'icône d'un domaine sur son site, sans faire attendre la requête en cours. Rien n'est fait si le
 // domaine en a déjà une, ou si elle a été saisie à la main.
 func (s *Server) searchIcon(domainID model.ID, pageURL string) {

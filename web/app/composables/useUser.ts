@@ -1,5 +1,5 @@
 // Le compte connecté, lu une fois par chargement de page puis gardé.
-export interface User { id: string; email: string; admin: boolean; pending: boolean; groups: { id: string; name: string }[] }
+export interface User { id: string; email: string; display_name: string; admin: boolean; pending: boolean; groups: { id: string; name: string }[] }
 
 export function useUser() {
   const user = useState<User | null>('user', () => null)

@@ -20,7 +20,7 @@ const message = ref('')
 const failed = ref(false)
 const invite = ref<{ email: string; url?: string; sent?: boolean } | null>(null)
 
-const form = reactive({ url: '', name: '', interval: 300, isPublic: false })
+const form = reactive({ url: '', name: '', interval: 300, isPublic: false, fetchIcon: true })
 const guest = reactive({ email: '', role: 'user' as 'user' | 'admin' })
 const INTERVALS = [60, 120, 300, 600, 1800, 3600]
 const every = (s: number) => (s >= 3600 ? t('acc.space.everyHour', { n: s / 3600 }) : t('acc.space.everyMin', { n: s / 60 }))
@@ -66,7 +66,7 @@ onMounted(async () => {
 watch(space, () => { loadSpace().catch(fail) })
 
 const add = () => run(async () => {
-  await $fetch('/api/monitors', { method: 'POST', body: { url: form.url, name: form.name || undefined, interval_seconds: form.interval, is_public: form.isPublic, space_id: space.value } })
+  await $fetch('/api/monitors', { method: 'POST', body: { url: form.url, name: form.name || undefined, interval_seconds: form.interval, is_public: form.isPublic, fetch_icon: form.fetchIcon, space_id: space.value } })
   form.url = ''
   form.name = ''
   await load()
@@ -110,6 +110,8 @@ const removeMember = (m: SpaceMember) => { if (confirm(t('acc.space.removeAsk', 
             <select v-model.number="form.interval"><option v-for="s in INTERVALS.filter(i => i >= limits.min_interval)" :key="s" :value="s">{{ every(s) }}</option></select>
           </label>
           <label class="check"><input v-model="form.isPublic" type="checkbox">{{ t('acc.space.makePublicOnAdd') }}</label>
+          <label class="check"><input v-model="form.fetchIcon" type="checkbox" aria-describedby="fetch-icon-hint">{{ t('acc.space.fetchIcon') }}</label>
+          <small id="fetch-icon-hint" class="muted">{{ t('acc.space.fetchIconHint') }}</small>
           <button type="submit" class="btn primary" :disabled="busy || !form.url">{{ t('acc.space.addButton') }}</button>
         </form>
       </section>

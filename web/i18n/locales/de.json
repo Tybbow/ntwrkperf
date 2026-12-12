@@ -60,6 +60,10 @@
       "mailLanguage": "Sprache der E-Mails",
       "noPassword": "Kein Passwort",
       "passwordSaved": "Passwort gespeichert. Ihre anderen Sitzungen wurden beendet.",
+      "profile": "Anzeigename",
+      "profileHint": "Er erscheint im Kontomenü neben Ihrem Anfangsbuchstaben. Leer lassen, um nur den Anfangsbuchstaben Ihrer Adresse zu zeigen.",
+      "profileSave": "Anzeigenamen speichern",
+      "profileSaved": "Anzeigename gespeichert.",
       "retype": "Geben Sie zur Bestätigung Ihre E-Mail-Adresse erneut ein",
       "save": "Speichern",
       "setPassword": "Passwort wählen",
@@ -76,6 +80,8 @@
     "invite": {
       "busy": "Aktivierung …",
       "confirm": "Passwort bestätigen",
+      "displayName": "Anzeigename (optional)",
+      "displayNameHint": "2 bis 30 Zeichen. Er wird nur in Ihrem Menü verwendet: niemand sonst sieht ihn.",
       "failed": "Das Konto konnte nicht aktiviert werden. Versuchen Sie es erneut.",
       "hint": "Mindestens {n} Zeichen.",
       "intro": "Willkommen. Wählen Sie das Passwort für das Konto {email}.",
@@ -110,6 +116,9 @@
       "title": "Anmelden",
       "with": "Weiter mit {name}"
     },
+    "menu": {
+      "label": "Kontomenü von {name}"
+    },
     "signup": {
       "closed": "Die Registrierung ist auf dieser Website nicht geöffnet. Wenn Sie bereits ein Konto haben, melden Sie sich an.",
       "haveAccount": "Sie haben bereits ein Konto?",
@@ -128,6 +137,8 @@
       "error": "Aktion nicht möglich.",
       "everyHour": "{n} Std.",
       "everyMin": "{n} Min.",
+      "fetchIcon": "Das Website-Symbol suchen (Favicon)",
+      "fetchIconHint": "Das Symbol erscheint in der Favicon-Ansicht. Die Suche kontaktiert nur öffentliche Adressen.",
       "interval": "Häufigkeit",
       "intro": "Überwachen Sie Ihre eigenen Websites. Ihre URLs sind privat, bis Sie sie öffentlich machen: Nur die Personen in Ihrem Bereich sehen sie.",
       "invite": "Einladen",
@@ -1182,6 +1193,7 @@
     "emptyText": "Überwachte URLs werden im Verwaltungsbereich hinzugefügt: Ihre Domäne erscheint hier, sobald die erste Prüfung gelaufen ist.",
     "emptyTitle": "Noch keine Domäne.",
     "fGroup": "in der Gruppe „{group}“",
+    "fMine": "unter Ihren Seiten",
     "fNoGroup": "unter denen ohne Gruppe",
     "fSearch": "zu „{search}“",
     "filterGroup": "Nach Gruppe filtern",
@@ -1221,6 +1233,8 @@
     "incident": "Vorfall",
     "incidentDown": "Ausfall",
     "incidentSlow": "Verlangsamung",
+    "mineAdd": "URL hinzufügen",
+    "mineEmpty": "Sie haben noch keine Seite hinzugefügt.",
     "nDomains": "{n} Domäne | {n} Domänen",
     "nUrls": "{n} URL",
     "noGroup": "Ohne Gruppe",
@@ -1356,6 +1370,7 @@
   "header": {
     "displayBy": "Anzeigen nach",
     "groups": "Gruppen",
+    "mine": "Meine Seiten",
     "period": "Angezeigter Zeitraum"
   },
   "health": {

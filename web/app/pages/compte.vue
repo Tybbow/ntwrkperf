@@ -14,6 +14,7 @@ const msg = ref('')
 const failed = ref(false)
 const busy = ref(false)
 const pw = reactive({ current: '', next: '', again: '' })
+const nick = ref('')
 const del = reactive({ password: '', confirm: '' })
 
 const problem = computed(() => {
@@ -28,6 +29,7 @@ onMounted(async () => {
   await loadUser(true)
   if (!user.value) return navigateTo({ path: localePath('/connexion'), query: { suite: '/compte' } })
   await load().catch(() => {})
+  nick.value = user.value?.display_name ?? ''
   ready.value = true
 })
 
@@ -39,6 +41,22 @@ async function setPrefs(change: Partial<Prefs>) {
     failed.value = false
     msg.value = t('acc.space.saved')
     await load()
+  } catch (e) {
+    failed.value = true
+    msg.value = error(e)
+  } finally {
+    busy.value = false
+  }
+}
+async function saveNick() {
+  busy.value = true
+  msg.value = ''
+  try {
+    const r = await $fetch<{ user: User }>('/api/auth/profile', { method: 'POST', body: { display_name: nick.value } })
+    user.value = r.user
+    nick.value = r.user.display_name
+    failed.value = false
+    msg.value = t('acc.account.profileSaved')
   } catch (e) {
     failed.value = true
     msg.value = error(e)
@@ -95,6 +113,14 @@ const label = (p: string) => (p === 'google' ? 'Google' : p === 'microsoft' ? 'M
           <template v-if="info.identities.length"> · {{ info.identities.map(label).join(', ') }}</template>
         </p>
         <NuxtLinkLocale to="/mes-urls" class="btn">{{ t('acc.header.mine') }}</NuxtLinkLocale>
+      </section>
+      <section class="card">
+        <h2>{{ t('acc.account.profile') }}</h2>
+        <form class="col" @submit.prevent="saveNick">
+          <label class="field"><input v-model="nick" type="text" autocomplete="nickname" maxlength="30" :aria-label="t('acc.account.profile')"></label>
+          <p class="muted small">{{ t('acc.account.profileHint') }}</p>
+          <button type="submit" class="btn" :disabled="busy || nick === (user?.display_name ?? '')">{{ t('acc.account.profileSave') }}</button>
+        </form>
       </section>
       <section class="card">
         <h2>{{ t('acc.account.alerts') }}</h2>

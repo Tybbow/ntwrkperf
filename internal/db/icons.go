@@ -81,6 +81,13 @@ func (s *Store) NeedsIcon(ctx context.Context, domainID model.ID) (bool, error) 
 	return !has, err
 }
 
+// HasNoIcon : le domaine n'a encore aucune icône (trouvée ou saisie), qu'il soit du site ou d'un espace.
+func (s *Store) HasNoIcon(ctx context.Context, domainID model.ID) (bool, error) {
+	var has bool
+	err := s.DB.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM domain_icons WHERE domain_id = $1 AND (manual OR data IS NOT NULL))`, domainID).Scan(&has)
+	return !has, err
+}
+
 // IconTarget : un domaine dont l'icône est à (re)chercher, avec l'URL d'une de ses pages.
 type IconTarget struct {
 	DomainID model.ID
