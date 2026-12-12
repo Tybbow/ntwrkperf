@@ -1,6 +1,11 @@
 // Relais vers l'API Go : la clé est ajoutée côté serveur et n'atteint jamais le navigateur.
-// Deux niveaux d'accès :
-//  - public : lecture libre (sauf les données privées), et l'abonnement aux alertes par mail ;
+// Trois niveaux d'accès :
+//  - none : visiteur anonyme en mode privé : seulement le mode du site (la page de connexion en a besoin) et les liens des mails
+//    d'abonnement ;
+//  - public : lecture libre (sauf les données privées), et l'abonnement aux alertes par mail. Le visiteur sans compte est annoncé à l'API
+//    (X-Visitor) : elle ne lui montre que les domaines publics ;
+//  - user : un compte connecté : le niveau public, plus son espace (ajouter, modifier, mettre en pause ses URL, les rendre publiques,
+//    inviter). Son jeton de session (X-User-Token) est transmis : l'API limite tout à son périmètre ;
 //  - admin : tout le reste (ajouter, modifier, supprimer une URL, abonnés, mails, réglages). Réservé à la session de
 //    l'espace d'administration, ou à une requête portant la clé d'API (X-API-Key) pour les scripts.
 // Les messages d'erreur ne décrivent jamais le fonctionnement interne : introuvable, requête invalide ou
@@ -8,7 +13,7 @@
 import { FetchError } from 'ofetch'
 import type { H3Event } from 'h3'
 
-export type Access = 'public' | 'admin'
+export type Access = 'none' | 'public' | 'user' | 'admin'
 
 const SAFE_PATH = /^[a-z0-9/_-]+$/i
 const STREAMED = /(\/(export|icon)|^logs\/download)$/
@@ -19,19 +24,39 @@ const FORWARDED = ['content-type', 'content-disposition', 'cache-control', 'cont
 const PUBLIC_READS = /^(overview|site|domains|domains\/series|domains\/[0-9A-Za-z]{10}|domains\/[0-9A-Za-z]{10}\/(series|icon)|monitors|monitors\/[0-9A-Za-z]{10}|monitors\/[0-9A-Za-z]{10}\/(checks|export|stats|series|errors|codes|alert)|monitors\/[0-9A-Za-z]{10}\/checks\/[0-9A-Za-z]{10}\/trace|incidents|subscription|groups|groups\/(overview|series|incidents))$/
 // Données privées : adresses des abonnés, configuration du mail, statistiques de l'administration.
 // Les pages gardées (la réponse du serveur surveillé) se lisent comme le reste : tout visiteur, en mode public aussi (démonstration).
-const ADMIN_READS = /^(subscribers|settings\/(mail|dns|defaults|traces|alerts|retention|proxy|logs)|groups\/alerts|logs\/preview|logs\/download|admin\/(stats|system|tables)|credentials|channels)$/
+const ADMIN_READS = /^(subscribers|users|user-groups|settings\/(accounts|mail|dns|defaults|traces|alerts|retention|proxy|logs)|groups\/alerts|logs\/preview|logs\/download|admin\/(stats|system|tables)|credentials|channels)$/
 const WRITES: Record<string, { public?: RegExp; admin: RegExp }> = {
-  POST: { public: /^(subscriptions|subscription\/(confirm|unsubscribe|language))$/, admin: /^(probe|favicon|groups|monitors|monitors\/alerts|credentials|channels|channels\/test|monitors\/[0-9A-Za-z]{10}\/poll|settings\/(mail|proxy)\/test)$/ },
-  PATCH: { admin: /^(monitors|credentials|channels|groups)\/[0-9A-Za-z]{10}$/ },
-  PUT: { admin: /^(settings\/(site|dns|defaults|traces|mail|alerts|retention|proxy|logs)|groups\/[0-9A-Za-z]{10}\/(domains|alerts))$/ },
-  DELETE: { admin: /^((monitors|subscribers|credentials|channels|groups)\/[0-9A-Za-z]{10}|settings\/(defaults|mail|alerts|retention|proxy|logs))$/ },
+  POST: { public: /^(subscriptions|subscription\/(confirm|unsubscribe|language))$/, admin: /^(probe|favicon|groups|users|users\/[0-9A-Za-z]{10}\/invite|user-groups|monitors|monitors\/alerts|credentials|channels|channels\/test|monitors\/[0-9A-Za-z]{10}\/poll|settings\/(mail|proxy)\/test)$/ },
+  PATCH: { admin: /^(monitors|credentials|channels|groups|users|user-groups)\/[0-9A-Za-z]{10}$/ },
+  PUT: { admin: /^(settings\/(accounts|site|dns|defaults|traces|mail|alerts|retention|proxy|logs)|groups\/[0-9A-Za-z]{10}\/(domains|alerts))$/ },
+  DELETE: { admin: /^((monitors|subscribers|credentials|channels|groups|users|user-groups)\/[0-9A-Za-z]{10}|settings\/(defaults|mail|alerts|retention|proxy|logs))$/ },
+}
+
+// Ce que voit un visiteur anonyme en mode privé : le mode du site, et les liens des mails d'abonnement.
+const NONE_READS = /^(site|subscription)$/
+const NONE_WRITES = /^subscription\/(confirm|unsubscribe|language)$/
+
+const ID = '[0-9A-Za-z]{10}'
+// L'espace d'un compte connecté. L'API vérifie ses droits (admin de l'espace, plafond d'URL, restrictions des URL d'espace).
+const USER_READS = new RegExp(`^(spaces(/${ID}/members)?|auth/account)$`)
+const USER_WRITES: Record<string, RegExp> = {
+  POST: new RegExp(`^(monitors|monitors/${ID}/poll|spaces/${ID}/members|auth/password|auth/preferences)$`),
+  PATCH: new RegExp(`^(monitors|domains)/${ID}$|^spaces/${ID}/members/${ID}$`),
+  DELETE: new RegExp(`^monitors/${ID}$|^spaces/${ID}/members/${ID}$|^auth/account$`),
 }
 
 /** Cet appel existe-t-il pour ce niveau d'accès ? */
 export function allowed(method: string, path: string, access: Access): boolean {
+  if (access === 'user' && (method === 'GET' ? USER_READS.test(path) : !!USER_WRITES[method]?.test(path))) return true
+  if (access === 'none') return method === 'GET' ? NONE_READS.test(path) : method === 'POST' && NONE_WRITES.test(path)
   if (method === 'GET') return PUBLIC_READS.test(path) || (access === 'admin' && ADMIN_READS.test(path))
   const w = WRITES[method]
   return !!w && (!!w.public?.test(path) || (access === 'admin' && w.admin.test(path)))
+}
+
+/** Ce que le mode privé laisse voir d'un visiteur anonyme : le mode et la langue, rien sur le contenu. */
+function publicSite(data: any) {
+  return { presentation: false, private: !!data?.private, accounts: !!data?.accounts, signup: !!data?.signup, google: !!data?.google, microsoft: !!data?.microsoft, language: data?.language, alerts: false, domains: 0, monitors: 0, checks: 0 }
 }
 
 const notFound = () => createError({ statusCode: 404, statusMessage: 'Introuvable' })
@@ -42,6 +67,9 @@ function publicError(method: string, status: number, message: string | undefined
   if (status === 404) return notFound()
   // 400 et 409 sur une écriture : message de validation destiné à l'utilisateur (champ à corriger, doublon).
   if (method !== 'GET' && (status === 400 || status === 409) && message) return createError({ statusCode: status, statusMessage: message })
+  // 401 : la session d'un compte a expiré (l'API l'a refusée). 403 sur une écriture : hors des droits du compte.
+  if (status === 401 && message?.startsWith('session')) return createError({ statusCode: 401, statusMessage: 'Session expirée : reconnectez-vous.' })
+  if (method !== 'GET' && status === 403 && message) return createError({ statusCode: 403, statusMessage: message })
   // 502 sur une écriture : un mail qui n'a pas pu partir ; le message le dit sans rien révéler du serveur.
   // 429 : un des plafonds de l'API (mails par heure…).
   if (method !== 'GET' && (status === 502 || status === 429) && message) return createError({ statusCode: status, statusMessage: message })
@@ -63,7 +91,7 @@ function hideSecrets(path: string, data: any) {
   return data
 }
 
-export async function relay(event: H3Event, path: string, access: Access): Promise<unknown> {
+export async function relay(event: H3Event, path: string, access: Access, token?: string): Promise<unknown> {
   const method = event.method
   if (!SAFE_PATH.test(path) || path.includes('..')) throw notFound()
   if (!allowed(method, path, access)) {
@@ -72,11 +100,14 @@ export async function relay(event: H3Event, path: string, access: Access): Promi
     throw method === 'GET' ? notFound() : createError({ statusCode: 405, statusMessage: 'Méthode non autorisée' })
   }
   const { apiBase, apiKey } = useRuntimeConfig(event)
+  const headers: Record<string, string> = { 'X-API-Key': apiKey }
+  if (token) headers['X-User-Token'] = token
+  else if (access !== 'admin') headers['X-Visitor'] = '1' // sans compte : l'API ne montre que le public
   try {
     // Export (volumineux) et icône (image) : la réponse n'est pas du JSON, on la fait suivre au fil de l'eau.
     if (method === 'GET' && STREAMED.test(path)) {
       const res = await $fetch.raw(`/api/${path}`, {
-        baseURL: apiBase, query: getQuery(event), headers: { 'X-API-Key': apiKey },
+        baseURL: apiBase, query: getQuery(event), headers,
         responseType: 'stream', ignoreResponseError: true, timeout: 70000,
       })
       if (!res.ok) throw publicError(method, res.status, undefined)
@@ -91,10 +122,11 @@ export async function relay(event: H3Event, path: string, access: Access): Promi
       method,
       body: method === 'GET' ? undefined : await readBody(event),
       query: getQuery(event),
-      headers: { 'X-API-Key': apiKey },
+      headers,
       timeout: 70000, // un test peut durer jusqu'à 60 s
     })
-    return access === 'public' ? hideSecrets(path, data) : data
+    if (access === 'none' && path === 'site') return publicSite(data) // en mode privé, ni les nombres ni le reste
+    return access === 'admin' ? data : hideSecrets(path, data)
   } catch (err) {
     if (err && typeof err === 'object' && 'statusCode' in err && !(err instanceof FetchError)) throw err // erreur déjà formée ci-dessus
     if (err instanceof FetchError && err.statusCode) throw publicError(method, err.statusCode, err.data?.error)

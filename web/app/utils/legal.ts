@@ -14,5 +14,5 @@ export const LEGAL = {
     url: 'https://www.ovh.com/',
   },
   repo: 'https://github.com/Tybbow/ntwrkperf',
-  updated: '2026-12-06', // date de la dernière révision des trois pages légales (AAAA-MM-JJ)
+  updated: '2026-12-12', // date de la dernière révision des trois pages légales (AAAA-MM-JJ)
 } as const

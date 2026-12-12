@@ -75,7 +75,8 @@ func (s *Store) ClearIcon(ctx context.Context, domainID model.ID) error {
 // NeedsIcon dit si la recherche automatique doit tourner pour ce domaine : aucune recherche faite, ou rien trouvé.
 func (s *Store) NeedsIcon(ctx context.Context, domainID model.ID) (bool, error) {
 	var has bool
-	err := s.DB.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM domain_icons WHERE domain_id = $1 AND (manual OR data IS NOT NULL))`,
+	err := s.DB.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM domain_icons WHERE domain_id = $1 AND (manual OR data IS NOT NULL))
+		OR EXISTS (SELECT 1 FROM domains WHERE id = $1 AND space_id IS NOT NULL)`,
 		domainID).Scan(&has)
 	return !has, err
 }
@@ -99,8 +100,8 @@ func (s *Store) IconsToRefresh(ctx context.Context, limit int) ([]IconTarget, er
 		FROM domains d
 		JOIN LATERAL (SELECT url FROM monitors WHERE domain_id = d.id ORDER BY enabled DESC, id LIMIT 1) m ON true
 		LEFT JOIN domain_icons i ON i.domain_id = d.id
-		WHERE i.domain_id IS NULL
-		   OR (NOT i.manual AND i.checked_at < now() - CASE WHEN i.data IS NULL THEN interval '`+iconRefreshMissing+`' ELSE interval '`+iconRefreshFound+`' END)
+		WHERE d.space_id IS NULL AND (i.domain_id IS NULL
+		   OR (NOT i.manual AND i.checked_at < now() - CASE WHEN i.data IS NULL THEN interval '`+iconRefreshMissing+`' ELSE interval '`+iconRefreshFound+`' END))
 		ORDER BY i.checked_at NULLS FIRST, d.id
 		LIMIT $1`, limit)
 	if err != nil {

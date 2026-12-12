@@ -102,3 +102,61 @@ test('alertes par groupe : destinataires et abonnés réservés à l\'administra
   assert.equal(allowed('GET', 'groups/alerts', 'public'), false)
   assert.equal(allowed('GET', 'groups/alerts', 'admin'), true)
 })
+
+test('les comptes et leurs groupes sont réservés à l\'administration', () => {
+  const ID = 'AbCdEfGhIj'
+  for (const [method, path] of [
+    ['GET', 'users'], ['POST', 'users'], ['PATCH', `users/${ID}`], ['DELETE', `users/${ID}`], ['POST', `users/${ID}/invite`],
+    ['GET', 'user-groups'], ['POST', 'user-groups'], ['PATCH', `user-groups/${ID}`], ['DELETE', `user-groups/${ID}`],
+  ] as const) {
+    assert.equal(allowed(method, path, 'admin'), true, `${method} ${path} : admin`)
+    assert.equal(allowed(method, path, 'public'), false, `${method} ${path} : public`)
+  }
+  // La connexion n'est pas relayée : elle a ses propres routes (cookie, limite des essais).
+  for (const path of ['auth/login', 'auth/me', 'auth/invite']) assert.equal(allowed('GET', path, 'public'), false)
+  assert.equal(allowed('POST', 'auth/login', 'public'), false)
+})
+
+test('mode privé : un visiteur anonyme ne voit que le mode du site et les liens des mails', () => {
+  assert.equal(allowed('GET', 'site', 'none'), true)
+  assert.equal(allowed('GET', 'subscription', 'none'), true)
+  assert.equal(allowed('POST', 'subscription/confirm', 'none'), true)
+  for (const path of ['domains', 'overview', 'incidents', 'monitors', 'groups', `monitors/AbCdEfGhIj/stats`, `domains/AbCdEfGhIj/icon`]) {
+    assert.equal(allowed('GET', path, 'none'), false, path)
+  }
+  assert.equal(allowed('POST', 'subscriptions', 'none'), false) // créer un abonnement demande d'être connecté ou d'avoir accès
+  assert.equal(allowed('GET', 'users', 'none'), false)
+})
+
+test('espace d\'un compte : seul un compte connecté ajoute, modifie et invite', () => {
+  const ID = 'AbCdEfGhIj'
+  for (const [method, path] of [
+    ['POST', 'monitors'], ['PATCH', `monitors/${ID}`], ['DELETE', `monitors/${ID}`], ['POST', `monitors/${ID}/poll`],
+    ['PATCH', `domains/${ID}`], ['GET', 'spaces'], ['GET', `spaces/${ID}/members`], ['POST', `spaces/${ID}/members`],
+    ['PATCH', `spaces/${ID}/members/${ID}`], ['DELETE', `spaces/${ID}/members/${ID}`],
+  ] as const) {
+    assert.equal(allowed(method, path, 'user'), true, `${method} ${path} : user`)
+    assert.equal(allowed(method, path, 'public'), false, `${method} ${path} : public`)
+    assert.equal(allowed(method, path, 'none'), false, `${method} ${path} : none`)
+  }
+  assert.equal(allowed('GET', 'domains', 'user'), true) // un compte lit aussi comme un visiteur
+  assert.equal(allowed('POST', 'probe', 'user'), false) // le test d'URL et la recherche d'icône restent à l'administration
+  assert.equal(allowed('POST', 'favicon', 'user'), false)
+  assert.equal(allowed('GET', 'users', 'user'), false)
+})
+
+test('inscription et mon compte', () => {
+  const ID = 'AbCdEfGhIj'
+  assert.equal(allowed('GET', 'settings/accounts', 'admin'), true)
+  assert.equal(allowed('PUT', 'settings/accounts', 'admin'), true)
+  assert.equal(allowed('GET', 'settings/accounts', 'public'), false)
+  assert.equal(allowed('PUT', 'settings/accounts', 'user'), false) // les réglages restent à l'administration
+  assert.equal(allowed('GET', 'auth/account', 'user'), true)
+  assert.equal(allowed('POST', 'auth/password', 'user'), true)
+  assert.equal(allowed('POST', 'auth/preferences', 'user'), true)
+  assert.equal(allowed('POST', 'auth/preferences', 'public'), false)
+  assert.equal(allowed('DELETE', 'auth/account', 'user'), true)
+  for (const [m, p] of [['GET', 'auth/account'], ['POST', 'auth/password'], ['DELETE', 'auth/account']] as const) assert.equal(allowed(m, p, 'public'), false, p)
+  // L'inscription et la connexion par un fournisseur ont leurs propres routes (cookie, limites), pas le relais.
+  for (const p of ['auth/register', 'auth/oidc/start', 'auth/oidc/callback', `users/${ID}`]) assert.equal(allowed('POST', p, 'public'), false, p)
+})

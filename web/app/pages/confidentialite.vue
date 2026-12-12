@@ -30,6 +30,12 @@ useSeoPage({
           êtes abonné est gardée avec elle, pour écrire les mails dans cette langue.
         </li>
         <li>
+          <strong>Votre compte, si vous en créez un.</strong> Adresse mail, empreinte de votre mot de passe (jamais le mot de passe), date de dernière
+          connexion, et les URL que vous ajoutez dans votre espace avec leurs mesures. Si vous vous connectez avec Google ou Microsoft, nous recevons
+          seulement votre adresse, un identifiant propre à ce fournisseur et l'indication que l'adresse est vérifiée : le fournisseur sait que vous
+          vous connectez ici, et reste soumis à sa propre politique. Base légale : l'exécution du service que vous demandez.
+        </li>
+        <li>
           <strong>Des journaux techniques du serveur</strong> (adresse IP, date, page demandée), tenus par l'hébergement pour
           la sécurité et le bon fonctionnement du site. Base légale : l'intérêt légitime de l'éditeur à protéger son service.
           Ils sont conservés pour une durée limitée.
@@ -47,7 +53,7 @@ useSeoPage({
     <section>
       <h2 class="section-title">3. Durée de conservation</h2>
       <p>
-        Une adresse mail est conservée tant que l'abonnement existe. Chaque mail d'alerte contient un lien pour se
+        Votre compte, votre espace et ses mesures sont conservés jusqu'à ce que vous les supprimiez (« Mon compte » supprime tout, y compris vos abonnements aux alertes). Une adresse mail est conservée tant que l'abonnement existe. Chaque mail d'alerte contient un lien pour se
         désabonner. Le désabonnement supprime l'adresse. Vous pouvez aussi demander sa suppression par mail.
       </p>
     </section>
@@ -61,6 +67,7 @@ useSeoPage({
       <ul>
         <li>trois cookies de préférence, <code>monitoring-vue</code> (liste, grille, ruche ou favicons), <code>monitoring-par</code> (nombre de lignes par page) et <code>lang</code> (la langue choisie), conservés un an.</li>
         <li>dans le stockage local, la liste des notifications que vous avez déjà lues.</li>
+        <li>si vous avez un compte, un cookie de session (<code>ntwrkperf_session</code>) qui vous garde connecté 12 heures, et pendant une connexion Google ou Microsoft un cookie temporaire de 10 minutes qui lie le retour à votre navigateur. Ils sont nécessaires à la connexion.</li>
       </ul>
       <p>
         Ces données ne quittent pas votre navigateur pour être analysées et ne servent à aucun suivi : elles sont
@@ -73,7 +80,7 @@ useSeoPage({
       <h2 class="section-title">5. Destinataires</h2>
       <p>
         Vos données ne sont ni vendues, ni cédées. Elles sont traitées par l'éditeur et hébergées chez
-        {{ LEGAL.host.name }}. Les mails d'alerte sont envoyés depuis ce même hébergement.
+        {{ LEGAL.host.name }}. Les mails d'alerte sont envoyés depuis ce même hébergement. Les URL que vous rendez publiques, et leurs mesures, sont visibles de tous les visiteurs. Les autres ne sont vues que des personnes que vous invitez dans votre espace.
       </p>
     </section>
 
@@ -116,6 +123,12 @@ useSeoPage({
           subscribed in is kept with it, so that emails are written in that language.
         </li>
         <li>
+          <strong>Your account, if you create one.</strong> Email address, a fingerprint of your password (never the password), the date of your
+          last sign-in, and the URLs you add to your space with their measurements. If you sign in with Google or Microsoft, we only receive your
+          address, an identifier specific to that provider and the indication that the address is verified: the provider knows that you sign in
+          here, and remains subject to its own policy. Legal basis: performing the service you request.
+        </li>
+        <li>
           <strong>Technical server logs</strong> (IP address, date, page requested), kept by the host for
           the security and proper operation of the site. Legal basis: the publisher's legitimate interest in protecting its service.
           They are kept for a limited time.
@@ -133,7 +146,7 @@ useSeoPage({
     <section>
       <h2 class="section-title">3. Retention period</h2>
       <p>
-        An email address is kept as long as the subscription exists. Each alert email contains a link to
+        Your account, your space and its measurements are kept until you delete them (“My account” deletes everything, including your alert subscriptions). An email address is kept as long as the subscription exists. Each alert email contains a link to
         unsubscribe. Unsubscribing deletes the address. You can also ask for its deletion by email.
       </p>
     </section>
@@ -147,6 +160,7 @@ useSeoPage({
       <ul>
         <li>three preference cookies, <code>monitoring-vue</code> (list, grid, honeycomb or favicons), <code>monitoring-par</code> (number of rows per page) and <code>lang</code> (the language you chose), kept for one year.</li>
         <li>in local storage, the list of notifications you have already read.</li>
+        <li>if you have an account, a session cookie (<code>ntwrkperf_session</code>) that keeps you signed in for 12 hours, and during a Google or Microsoft sign-in a temporary 10-minute cookie that ties the return to your browser. They are necessary for signing in.</li>
       </ul>
       <p>
         This data does not leave your browser to be analysed and is not used for any tracking: it is
@@ -159,7 +173,7 @@ useSeoPage({
       <h2 class="section-title">5. Recipients</h2>
       <p>
         Your data is neither sold nor transferred. It is processed by the publisher and hosted at
-        {{ LEGAL.host.name }}. Alert emails are sent from this same host.
+        {{ LEGAL.host.name }}. Alert emails are sent from this same host. The URLs you make public, and their measurements, are visible to all visitors. The others are seen only by the people you invite to your space.
       </p>
     </section>
 

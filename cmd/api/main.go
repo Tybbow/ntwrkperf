@@ -14,6 +14,7 @@ import (
 	"syscall"
 	"time"
 
+	"monitoring/internal/auth"
 	"monitoring/internal/db"
 	"monitoring/internal/httpapi"
 	"monitoring/internal/logging"
@@ -79,6 +80,17 @@ func main() {
 	api := httpapi.New(store, apiKey, *cors, mailCfg)
 	api.DNSEnv = *dns
 	api.Logs = logs
+	// Les comptes demandent un poivre pour les empreintes de mots de passe. Sans lui, ils sont désactivés, le reste fonctionne.
+	if pepper := os.Getenv("PASSWORD_PEPPER"); pepper != "" {
+		h, err := auth.NewHasher(pepper)
+		if err != nil {
+			slog.Error("configuration", "err", err)
+			os.Exit(1)
+		}
+		api.SetHasher(h)
+	} else {
+		slog.Info("comptes utilisateurs désactivés : PASSWORD_PEPPER n'est pas définie")
+	}
 	// Le serveur DNS choisi dans Paramètres l'emporte sur DNS_SERVER.
 	if stored, err := store.DNSSetting(context.Background()); err != nil {
 		slog.Error("lecture du serveur DNS enregistré", "err", err)

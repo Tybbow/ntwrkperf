@@ -19,11 +19,16 @@ type querier interface {
 	QueryRowContext(ctx context.Context, q string, args ...any) *sql.Row
 }
 
-func upsertDomain(ctx context.Context, q querier, name string) (model.ID, error) {
+// upsertDomain : le domaine de ce nom dans cet espace (0 : les domaines du site). Un domaine d'espace est privé à sa création.
+func upsertDomain(ctx context.Context, q querier, name string, space model.ID) (model.ID, error) {
 	var id model.ID
+	var sp any
+	if space != 0 {
+		sp = int64(space)
+	}
 	// DO UPDATE (no-op) pour que RETURNING renvoie l'id même si le domaine existe.
-	err := q.QueryRowContext(ctx, `INSERT INTO domains(name) VALUES($1)
-		ON CONFLICT (name) DO UPDATE SET name = EXCLUDED.name RETURNING id`, name).Scan(&id)
+	err := q.QueryRowContext(ctx, `INSERT INTO domains(name, space_id, is_public) VALUES($1, $2, $2::bigint IS NULL)
+		ON CONFLICT ((COALESCE(space_id, 0)), name) DO UPDATE SET name = EXCLUDED.name RETURNING id`, name, sp).Scan(&id)
 	return id, err
 }
 
@@ -50,6 +55,9 @@ func (s *Store) ListMonitors(ctx context.Context, domainID model.ID, enabled *bo
 		if err != nil {
 			return nil, err
 		}
+		if p, ok := perimeterOf(ctx); ok && !p.Read[m.DomainID] {
+			continue
+		}
 		out = append(out, m)
 	}
 	return out, rows.Err()
@@ -71,7 +79,7 @@ func (s *Store) UpdateMonitor(ctx context.Context, m *model.Monitor) error {
 	}
 	defer tx.Rollback()
 
-	if m.DomainID, err = upsertDomain(ctx, tx, domain); err != nil {
+	if m.DomainID, err = upsertDomain(ctx, tx, domain, m.SpaceID); err != nil {
 		return err
 	}
 	m.Domain = domain
@@ -276,7 +284,7 @@ func (s *Store) ListDomains(ctx context.Context, id model.ID) ([]model.DomainSum
 		CASE WHEN `+hasHomeSQL+` THEN 'home' ELSE 'urls' END,
 		dm.urls, c.p95,
 		CASE WHEN ic.data IS NULL THEN 0 ELSE extract(epoch FROM ic.updated_at)::bigint END,
-		d.expires_at
+		d.expires_at, COALESCE(d.space_id, 0), d.is_public
 		FROM domains d
 		LEFT JOIN dm ON dm.domain_id = d.id
 		LEFT JOIN domain_icons ic ON ic.domain_id = d.id
@@ -294,8 +302,11 @@ func (s *Store) ListDomains(ctx context.Context, id model.ID) ([]model.DomainSum
 	for rows.Next() {
 		var d model.DomainSummary
 		if err := rows.Scan(&d.ID, &d.Name, &d.CreatedAt, &d.Monitors, &d.OpenIncidents,
-			&d.Uptime24h, &d.UptimeSource, &d.UptimeURLs24h, &d.P95Total24h, &d.IconV, &d.DomainExpiry); err != nil {
+			&d.Uptime24h, &d.UptimeSource, &d.UptimeURLs24h, &d.P95Total24h, &d.IconV, &d.DomainExpiry, &d.SpaceID, &d.Public); err != nil {
 			return nil, err
+		}
+		if p, ok := perimeterOf(ctx); ok && !p.Read[d.ID] {
+			continue // hors du périmètre du compte
 		}
 		out = append(out, d)
 	}
@@ -319,6 +330,11 @@ func (s *Store) GetDomain(ctx context.Context, id model.ID) (model.DomainSummary
 // since et until (facultatifs) : incidents actifs pendant [since, until[, c'est-à-dire commencés avant until
 // et encore ouverts ou résolus après since.
 func (s *Store) ListIncidents(ctx context.Context, status string, monitorID, domainID model.ID, since, until *time.Time, limit int) ([]model.Incident, error) {
+	p, limited := perimeterOf(ctx)
+	ids := []int64{}
+	for d := range p.Read {
+		ids = append(ids, int64(d))
+	}
 	rows, err := s.DB.QueryContext(ctx, `SELECT i.id, i.monitor_id, m.name, m.url, d.name,
 		i.started_at, i.resolved_at, i.last_error, i.kind
 		FROM incidents i JOIN monitors m ON m.id = i.monitor_id JOIN domains d ON d.id = m.domain_id
@@ -326,7 +342,8 @@ func (s *Store) ListIncidents(ctx context.Context, status string, monitorID, dom
 		AND ($2::bigint = 0 OR i.monitor_id = $2) AND ($3::bigint = 0 OR m.domain_id = $3)
 		AND ($5::timestamptz IS NULL OR i.resolved_at IS NULL OR i.resolved_at >= $5)
 		AND ($6::timestamptz IS NULL OR i.started_at < $6)
-		ORDER BY i.started_at DESC LIMIT $4`, status, monitorID, domainID, limit, since, until)
+		AND (NOT $7 OR m.domain_id = ANY($8))
+		ORDER BY i.started_at DESC LIMIT $4`, status, monitorID, domainID, limit, since, until, limited, ids)
 	if err != nil {
 		return nil, err
 	}
@@ -375,12 +392,19 @@ func (s *Store) SetAlert(ctx context.Context, monitorID model.ID, a model.AlertS
 // OverviewCounts retourne le nombre de domaines, d'incidents ouverts et la disponibilité 24 h :
 // moyenne des disponibilités des sites (chaque domaine pèse autant).
 func (s *Store) OverviewCounts(ctx context.Context) (domains, openIncidents int, uptime24h *float64, err error) {
+	// Avec un périmètre dans le contexte, seuls ses domaines comptent (une liste vide ne compte rien).
+	p, limited := perimeterOf(ctx)
+	ids := []int64{}
+	for d := range p.Read {
+		ids = append(ids, int64(d))
+	}
+	all := !limited
 	err = s.DB.QueryRowContext(ctx, uptimeCTE+`
 		SELECT
-		(SELECT COUNT(*) FROM domains),
-		(SELECT COUNT(*) FROM incidents WHERE resolved_at IS NULL),
-		(SELECT AVG(CASE WHEN `+hasHomeSQL+` THEN dm.home ELSE dm.urls END) FROM domains d JOIN dm ON dm.domain_id = d.id)`).
-		Scan(&domains, &openIncidents, &uptime24h)
+		(SELECT COUNT(*) FROM domains WHERE $1 OR id = ANY($2)),
+		(SELECT COUNT(*) FROM incidents i JOIN monitors mi ON mi.id = i.monitor_id WHERE i.resolved_at IS NULL AND ($1 OR mi.domain_id = ANY($2))),
+		(SELECT AVG(CASE WHEN `+hasHomeSQL+` THEN dm.home ELSE dm.urls END) FROM domains d JOIN dm ON dm.domain_id = d.id WHERE $1 OR d.id = ANY($2))`,
+		all, ids).Scan(&domains, &openIncidents, &uptime24h)
 	return
 }
 

@@ -29,7 +29,7 @@ type DomainDue struct {
 // une erreur, une semaine quand le registre ne publie rien), les plus anciens d'abord.
 func (s *Store) DomainsDueForExpiry(ctx context.Context, limit int) ([]DomainDue, error) {
 	rows, err := s.DB.QueryContext(ctx, `SELECT d.id, d.name FROM domains d
-		WHERE EXISTS (SELECT 1 FROM monitors m WHERE m.domain_id = d.id AND m.enabled)
+		WHERE d.space_id IS NULL AND EXISTS (SELECT 1 FROM monitors m WHERE m.domain_id = d.id AND m.enabled)
 		  AND (d.expiry_checked_at IS NULL OR d.expiry_checked_at < now() - CASE d.expiry_status
 			WHEN 'error' THEN interval '1 hour' WHEN '' THEN interval '1 day' ELSE interval '7 days' END)
 		ORDER BY d.expiry_checked_at NULLS FIRST, d.id LIMIT $1`, limit)
@@ -66,7 +66,7 @@ func (s *Store) AddDomainExpiryAlerts(ctx context.Context, g model.AlertGlobals)
 		SELECT 'domain', d.id, d.expires_at,
 			CASE WHEN d.expires_at <= now() + $1 * interval '1 day' THEN 'crit' ELSE 'warn' END
 		FROM domains d
-		WHERE d.expires_at IS NOT NULL AND d.expires_at <= now() + $2 * interval '1 day'
+		WHERE d.space_id IS NULL AND d.expires_at IS NOT NULL AND d.expires_at <= now() + $2 * interval '1 day'
 		  AND d.expires_at > now() - interval '30 days'
 		  AND EXISTS (SELECT 1 FROM monitors m WHERE m.domain_id = d.id AND m.enabled AND m.alert_enabled)
 		ON CONFLICT DO NOTHING`, g.DomainCritDays, g.DomainWarnDays)

@@ -26,7 +26,7 @@ const monitorCols = `m.id, m.domain_id, d.name, m.name, m.url, m.method, m.heade
 	m.created_at, m.updated_at, m.is_home,
 	m.body_type, m.browser_headers, m.target_ip, m.ip_version, m.insecure_tls, m.credential_id,
 	m.body_not_contains, m.body_regex, m.json_checks, m.expected_headers, m.trace_all,
-	m.alert_slow, m.maintenance_word`
+	m.alert_slow, m.maintenance_word, COALESCE(d.space_id, 0)`
 
 const monitorFrom = ` FROM monitors m JOIN domains d ON d.id = m.domain_id`
 
@@ -42,7 +42,7 @@ func scanMonitor(sc interface{ Scan(...any) error }) (model.Monitor, error) {
 		&m.CreatedAt, &m.UpdatedAt, &m.IsHome,
 		&m.BodyType, &m.BrowserHeaders, &m.TargetIP, &m.IPVersion, &m.InsecureTLS, &m.CredentialID,
 		&m.BodyNotContains, &m.BodyRegex, &m.JSONChecks, &m.ExpectedHeaders, &m.TraceAll,
-		&m.AlertSlow, &m.MaintenanceWord)
+		&m.AlertSlow, &m.MaintenanceWord, &m.SpaceID)
 	if err != nil {
 		return m, err
 	}
@@ -126,7 +126,7 @@ func (s *Store) FindDuplicate(ctx context.Context, m *model.Monitor) (id model.I
 	}
 	rows, err := s.DB.QueryContext(ctx, `SELECT mo.id, mo.name, mo.url FROM monitors mo JOIN domains d ON d.id = mo.domain_id
 		WHERE d.name = $1 AND mo.method = $2 AND mo.body = $3 AND mo.id <> $4
-		AND mo.target_ip = $5 AND mo.ip_version = $6`, domain, m.Method, m.Body, m.ID, m.TargetIP, m.IPVersion)
+		AND mo.target_ip = $5 AND mo.ip_version = $6 AND COALESCE(d.space_id, 0) = $7`, domain, m.Method, m.Body, m.ID, m.TargetIP, m.IPVersion, m.SpaceID)
 	if err != nil {
 		return 0, "", false, err
 	}
@@ -181,7 +181,7 @@ func (s *Store) CreateMonitor(ctx context.Context, m *model.Monitor) error {
 	}
 	defer tx.Rollback()
 
-	if m.DomainID, err = upsertDomain(ctx, tx, domain); err != nil {
+	if m.DomainID, err = upsertDomain(ctx, tx, domain, m.SpaceID); err != nil {
 		return err
 	}
 	m.Domain = domain

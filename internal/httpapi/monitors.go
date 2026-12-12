@@ -232,17 +232,32 @@ func (s *Server) createMonitor(w http.ResponseWriter, r *http.Request) {
 	in := struct {
 		model.Monitor
 		GroupIDs []model.ID `json:"group_ids"`
+		SpaceID  model.ID   `json:"space_id"`  // l'espace où ajouter l'URL (par défaut, l'espace personnel d'un compte)
+		Public   *bool      `json:"is_public"` // espace seulement : le domaine est visible de tous (privé par défaut)
 	}{Monitor: base}
 	if !decodeBody(w, r, &in) {
 		return
 	}
 	m := in.Monitor
+	space, ok := s.spaceOf(w, r, in.SpaceID)
+	if !ok {
+		return
+	}
+	if space != 0 && len(in.GroupIDs) > 0 {
+		writeErr(w, http.StatusBadRequest, "Un domaine d'espace ne rejoint pas les groupes du site.")
+		return
+	}
+	m.SpaceID = space
 	if err := s.store.GroupsExist(r.Context(), in.GroupIDs); err != nil {
 		dbErr(w, err)
 		return
 	}
 	m.ID = 0
 	if err := validateMonitor(&m); err != nil {
+		writeErr(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	if err := s.spaceRules(r.Context(), &m, true); err != nil {
 		writeErr(w, http.StatusBadRequest, err.Error())
 		return
 	}
@@ -256,6 +271,12 @@ func (s *Server) createMonitor(w http.ResponseWriter, r *http.Request) {
 	if err := s.store.CreateMonitor(r.Context(), &m); err != nil {
 		dbErr(w, err)
 		return
+	}
+	if m.SpaceID != 0 && in.Public != nil {
+		if err := s.store.SetDomainPublic(r.Context(), m.DomainID, *in.Public); err != nil {
+			dbErr(w, err)
+			return
+		}
 	}
 	if err := s.setIcon(r.Context(), m.DomainID, m.URL, icon); err != nil {
 		dbErr(w, err)
@@ -302,8 +323,12 @@ func (s *Server) patchMonitor(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	m.ID, m.DomainID, m.Domain, m.CreatedAt = orig.ID, orig.DomainID, orig.Domain, orig.CreatedAt
+	m.ID, m.DomainID, m.Domain, m.CreatedAt, m.SpaceID = orig.ID, orig.DomainID, orig.Domain, orig.CreatedAt, orig.SpaceID
 	if err := validateMonitor(&m); err != nil {
+		writeErr(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	if err := s.spaceRules(r.Context(), &m, false); err != nil {
 		writeErr(w, http.StatusBadRequest, err.Error())
 		return
 	}

@@ -245,7 +245,7 @@ func scanCerts(rows interface {
 
 // PendingCertAlerts : les alertes de certificat que les mails n'ont pas encore annoncées.
 func (s *Store) PendingCertAlerts(ctx context.Context) ([]CertNotice, error) {
-	rows, err := s.DB.QueryContext(ctx, `SELECT `+certCols+` WHERE a.notified_at IS NULL AND a.created_at > $1
+	rows, err := s.DB.QueryContext(ctx, `SELECT `+certCols+` WHERE d.space_id IS NULL AND a.notified_at IS NULL AND a.created_at > $1
 		ORDER BY d.name, m.name, a.id`, time.Now().Add(-certWindow))
 	if err != nil {
 		return nil, err
@@ -267,7 +267,7 @@ func (s *Store) MarkCertNotified(ctx context.Context, ids []model.ID) error {
 // alertes nées après sa création).
 func (s *Store) ChannelCertNotices(ctx context.Context, ch model.Channel) ([]CertNotice, error) {
 	rows, err := s.DB.QueryContext(ctx, `SELECT `+certCols+`
-		WHERE a.created_at >= $2 AND a.created_at > $3
+		WHERE d.space_id IS NULL AND a.created_at >= $2 AND a.created_at > $3
 		  AND ($4 OR d.id IN (SELECT domain_id FROM channel_domains WHERE channel_id = $1))
 		  AND NOT EXISTS (SELECT 1 FROM channel_cert_deliveries x WHERE x.channel_id = $1 AND x.cert_alert_id = a.id)
 		ORDER BY d.name, m.name, a.id`, ch.ID, ch.CreatedAt, time.Now().Add(-certWindow), ch.AllDomains)

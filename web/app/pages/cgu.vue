@@ -86,7 +86,23 @@ useSeoPage({
     </section>
 
     <section>
-      <h2 class="section-title">9. Modification des conditions</h2>
+      <h2 class="section-title">9. Comptes et espaces personnels</h2>
+      <p>
+        Le site peut proposer des comptes : création par adresse mail, ou connexion par un compte Google ou Microsoft. Vous restez responsable
+        de votre mot de passe et de ce que fait votre compte. Chaque compte dispose d'un espace où il ajoute ses propres URL, dans la limite
+        affichée dans « Mes URL ».
+      </p>
+      <ul>
+        <li>vous ne surveillez que des adresses publiques dont vous avez le droit d'interroger le service. Les adresses internes sont refusées.</li>
+        <li>une URL rendue publique est visible de tous les visiteurs, avec ses mesures : ne rendez publique que ce que vous acceptez de montrer.</li>
+        <li>les personnes que vous invitez dans votre espace y lisent vos URL, ou les gèrent si vous les faites admin. Vous en répondez.</li>
+        <li>l'éditeur peut masquer ou supprimer une URL, et suspendre ou supprimer un compte, en cas d'abus ou de contenu illicite.</li>
+      </ul>
+      <p>Vous pouvez supprimer votre compte à tout moment depuis « Mon compte » : l'espace, ses URL et leurs mesures sont alors effacés.</p>
+    </section>
+
+    <section>
+      <h2 class="section-title">10. Modification des conditions</h2>
       <p>
         L'éditeur peut modifier ces conditions. La version en vigueur est celle affichée sur cette page, avec sa date de
         dernière mise à jour.
@@ -94,7 +110,7 @@ useSeoPage({
     </section>
 
     <section>
-      <h2 class="section-title">10. Droit applicable et litiges</h2>
+      <h2 class="section-title">11. Droit applicable et litiges</h2>
       <p>
         Ces conditions sont soumises au droit français. En cas de litige, une solution amiable est recherchée d'abord, par
         mail à <a :href="`mailto:${LEGAL.email}`">{{ LEGAL.email }}</a>. À défaut, les tribunaux français sont compétents.
@@ -177,7 +193,23 @@ useSeoPage({
     </section>
 
     <section>
-      <h2 class="section-title">9. Changes to the terms</h2>
+      <h2 class="section-title">9. Accounts and personal spaces</h2>
+      <p>
+        The site may offer accounts: creation by email address, or sign-in with a Google or Microsoft account. You remain responsible for
+        your password and for what your account does. Each account has a space where it adds its own URLs, within the limit shown in
+        “My URLs”.
+      </p>
+      <ul>
+        <li>you only monitor public addresses whose service you have the right to query. Internal addresses are refused.</li>
+        <li>a URL made public is visible to all visitors, with its measurements: only make public what you accept to show.</li>
+        <li>the people you invite to your space read your URLs there, or manage them if you make them admin. You answer for them.</li>
+        <li>the publisher may hide or delete a URL, and suspend or delete an account, in case of abuse or unlawful content.</li>
+      </ul>
+      <p>You can delete your account at any time from “My account”: the space, its URLs and their measurements are then erased.</p>
+    </section>
+
+    <section>
+      <h2 class="section-title">10. Changes to the terms</h2>
       <p>
         The publisher may change these terms. The version in force is the one shown on this page, with its date of
         last update.
@@ -185,7 +217,7 @@ useSeoPage({
     </section>
 
     <section>
-      <h2 class="section-title">10. Governing law and disputes</h2>
+      <h2 class="section-title">11. Governing law and disputes</h2>
       <p>
         These terms are governed by French law. In case of dispute, an amicable solution is sought first, by
         email at <a :href="`mailto:${LEGAL.email}`">{{ LEGAL.email }}</a>. Failing that, the French courts have jurisdiction.

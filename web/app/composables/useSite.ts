@@ -8,6 +8,7 @@ import type { SiteInfo } from '~/utils/types'
 export function useSite() {
   const site = useState<SiteInfo | null>('site', () => null)
   const isPublic = computed(() => !!site.value?.presentation)
+  const isPrivate = computed(() => !!site.value?.private)
   const home = computed(() => (isPublic.value ? '/domaines' : '/'))
   async function refreshSite() {
     site.value = await $fetch<SiteInfo>('/api/site').catch(() => site.value) // API indisponible : on garde le dernier mode connu
@@ -15,5 +16,5 @@ export function useSite() {
   // Certificat : jours restants sous lesquels il passe en orange, puis en rouge (réglés dans l'administration).
   const certWarnDays = computed(() => site.value?.cert_warn_days || 30)
   const certCritDays = computed(() => site.value?.cert_crit_days || 7)
-  return { site, isPublic, home, refreshSite, certWarnDays, certCritDays }
+  return { site, isPublic, isPrivate, home, refreshSite, certWarnDays, certCritDays }
 }

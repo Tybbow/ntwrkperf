@@ -454,3 +454,115 @@ CREATE TABLE IF NOT EXISTS channel_tickets (
     created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
     PRIMARY KEY (channel_id, scope, incident_id)
 );
+
+-- Comptes : une adresse mail et une empreinte de mot de passe (argon2id + poivre du .env, jamais le mot de passe). Sans
+-- empreinte, le compte attend son invitation. Un compte peut appartenir à plusieurs groupes d'utilisateurs.
+CREATE TABLE IF NOT EXISTS users (
+    id            BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    email         TEXT        NOT NULL UNIQUE,              -- en minuscules
+    password_hash TEXT,
+    last_login_at TIMESTAMPTZ,
+    created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- Groupes d'utilisateurs. Le groupe administrateur (is_admin) voit et gère tout, il n'y en a qu'un.
+CREATE TABLE IF NOT EXISTS user_groups (
+    id          BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    name        TEXT        NOT NULL,
+    description TEXT        NOT NULL DEFAULT '',
+    is_admin    BOOLEAN     NOT NULL DEFAULT false,
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS user_groups_name_key ON user_groups (lower(name));
+CREATE UNIQUE INDEX IF NOT EXISTS user_groups_one_admin ON user_groups (is_admin) WHERE is_admin;
+INSERT INTO user_groups(name, description, is_admin) VALUES ('Administrateurs', 'Voient et gèrent tout', true) ON CONFLICT DO NOTHING;
+
+CREATE TABLE IF NOT EXISTS user_group_members (
+    user_id       BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    user_group_id BIGINT NOT NULL REFERENCES user_groups(id) ON DELETE CASCADE,
+    PRIMARY KEY (user_id, user_group_id)
+);
+CREATE INDEX IF NOT EXISTS idx_ugm_group ON user_group_members (user_group_id);
+
+-- Sessions et invitations : la base ne garde que l'empreinte (SHA-256) du jeton.
+CREATE TABLE IF NOT EXISTS user_sessions (
+    token_digest TEXT        PRIMARY KEY,
+    user_id      BIGINT      NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    expires_at   TIMESTAMPTZ NOT NULL,
+    created_at   TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_user_sessions_user ON user_sessions (user_id);
+CREATE TABLE IF NOT EXISTS user_invites (
+    token_digest TEXT        PRIMARY KEY,
+    user_id      BIGINT      NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    expires_at   TIMESTAMPTZ NOT NULL,
+    created_at   TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_user_invites_user ON user_invites (user_id);
+
+-- Quels groupes de domaines un groupe d'utilisateurs peut voir, et à quel niveau : « read » (lecture) ou « manage » (gérer les
+-- URL de ces domaines).
+CREATE TABLE IF NOT EXISTS user_group_access (
+    user_group_id BIGINT NOT NULL REFERENCES user_groups(id) ON DELETE CASCADE,
+    group_id      BIGINT NOT NULL REFERENCES domain_groups(id) ON DELETE CASCADE,
+    level         TEXT   NOT NULL DEFAULT 'read' CHECK (level IN ('read', 'manage')),
+    PRIMARY KEY (user_group_id, group_id)
+);
+CREATE INDEX IF NOT EXISTS idx_uga_group ON user_group_access (group_id);
+
+-- Espaces personnels : un espace est un groupe d'utilisateurs qui a un propriétaire (owner_id). Ses membres sont « user » (lisent) ou
+-- « admin » (gèrent les URL et invitent). Les domaines d'un espace (space_id) lui appartiennent : un domaine est unique par espace, pas
+-- sur tout le site. is_public : visible de tous les visiteurs ; sinon, des membres de l'espace seulement.
+ALTER TABLE user_groups ADD COLUMN IF NOT EXISTS owner_id BIGINT REFERENCES users(id) ON DELETE CASCADE;
+CREATE UNIQUE INDEX IF NOT EXISTS user_groups_one_space ON user_groups (owner_id) WHERE owner_id IS NOT NULL;
+ALTER TABLE user_group_members ADD COLUMN IF NOT EXISTS role TEXT NOT NULL DEFAULT 'user' CHECK (role IN ('user', 'admin'));
+ALTER TABLE domains ADD COLUMN IF NOT EXISTS space_id BIGINT REFERENCES user_groups(id) ON DELETE CASCADE;
+ALTER TABLE domains ADD COLUMN IF NOT EXISTS is_public BOOLEAN NOT NULL DEFAULT true;
+ALTER TABLE domains DROP CONSTRAINT IF EXISTS domains_name_key;
+CREATE UNIQUE INDEX IF NOT EXISTS domains_space_name_key ON domains (COALESCE(space_id, 0), name);
+CREATE INDEX IF NOT EXISTS idx_domains_space ON domains (space_id) WHERE space_id IS NOT NULL;
+
+-- Connexions par un fournisseur d'identité (Google, Microsoft) : un compte peut en avoir plusieurs. (provider, subject) est
+-- l'identifiant stable du fournisseur, l'adresse peut changer.
+CREATE TABLE IF NOT EXISTS user_identities (
+    provider   TEXT        NOT NULL,
+    subject    TEXT        NOT NULL,
+    user_id    BIGINT      NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    email      TEXT        NOT NULL DEFAULT '',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (provider, subject)
+);
+CREATE INDEX IF NOT EXISTS idx_user_identities_user ON user_identities (user_id);
+
+-- Alertes par mail d'un compte : les pannes et lenteurs des URL de ses espaces et des domaines des groupes ouverts à ses groupes
+-- d'utilisateurs (selon les cases Panne et Lenteur de chaque URL). Seuls comptent les incidents nés après l'activation.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS alert_mail BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS alert_mail_since TIMESTAMPTZ;
+CREATE TABLE IF NOT EXISTS user_incident_deliveries (
+    user_id     BIGINT      NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    incident_id BIGINT      NOT NULL REFERENCES incidents(id) ON DELETE CASCADE,
+    event       TEXT        NOT NULL,
+    sent_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (user_id, incident_id, event)
+);
+
+-- Préférences d'alertes d'un compte : quels types d'alertes il reçoit par mail (en plus de alert_mail), et la langue de ses mails
+-- ("" : celle du site).
+ALTER TABLE users ADD COLUMN IF NOT EXISTS language TEXT NOT NULL DEFAULT '';
+ALTER TABLE users ADD COLUMN IF NOT EXISTS alert_urls BOOLEAN NOT NULL DEFAULT true;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS alert_certs BOOLEAN NOT NULL DEFAULT true;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS alert_names BOOLEAN NOT NULL DEFAULT true;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS alert_groups BOOLEAN NOT NULL DEFAULT true;
+CREATE TABLE IF NOT EXISTS user_cert_deliveries (
+    user_id       BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    cert_alert_id BIGINT NOT NULL REFERENCES cert_alerts(id) ON DELETE CASCADE,
+    sent_at       TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (user_id, cert_alert_id)
+);
+CREATE TABLE IF NOT EXISTS user_group_deliveries (
+    user_id           BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    group_incident_id BIGINT NOT NULL REFERENCES group_incidents(id) ON DELETE CASCADE,
+    event             TEXT   NOT NULL,
+    sent_at           TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (user_id, group_incident_id, event)
+);

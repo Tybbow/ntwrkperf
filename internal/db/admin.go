@@ -14,6 +14,7 @@ import (
 
 const (
 	settingPresentation = "presentation"
+	settingPrivate      = "private"
 	settingLanguage     = "language"
 )
 
@@ -58,6 +59,32 @@ func (s *Store) SetPresentation(ctx context.Context, on bool) error {
 	return err
 }
 
+// Private : le site est-il en mode privé (connexion obligatoire, chacun ne voit que son périmètre) ? Faux par défaut.
+func (s *Store) Private(ctx context.Context) (bool, error) {
+	var v string
+	err := s.DB.QueryRowContext(ctx, `SELECT value FROM app_settings WHERE key = $1`, settingPrivate).Scan(&v)
+	if errors.Is(err, sql.ErrNoRows) {
+		return false, nil
+	}
+	return v == "true", err
+}
+
+// SetPrivate active ou désactive le mode privé. Le mode privé n'a pas de page de présentation.
+func (s *Store) SetPrivate(ctx context.Context, on bool) error {
+	v := "false"
+	if on {
+		v = "true"
+	}
+	if _, err := s.DB.ExecContext(ctx, `INSERT INTO app_settings (key, value) VALUES ($1, $2)
+		ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()`, settingPrivate, v); err != nil {
+		return err
+	}
+	if on {
+		return s.SetPresentation(ctx, false)
+	}
+	return nil
+}
+
 // estimatedChecks : nombre de mesures d'après les statistiques de PostgreSQL (instantané, même sur des millions de
 // lignes) ; jamais inférieur au nombre réel des dernières 24 h, pour une base trop récente pour avoir des statistiques.
 func (s *Store) estimatedChecks(ctx context.Context, last24h int64) (int64, error) {
@@ -78,6 +105,9 @@ func (s *Store) SiteInfo(ctx context.Context) (model.SiteInfo, error) {
 		return in, err
 	}
 	if in.Language, err = s.Language(ctx); err != nil {
+		return in, err
+	}
+	if in.Private, err = s.Private(ctx); err != nil {
 		return in, err
 	}
 	var last24h int64

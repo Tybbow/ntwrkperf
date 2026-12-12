@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"monitoring/internal/model"
+	"monitoring/internal/netguard"
 	"monitoring/internal/proxy"
 )
 
@@ -251,6 +252,12 @@ func run(ctx context.Context, m model.Monitor, out *Response, tr *Trace) model.C
 		},
 	}
 	dialer := &net.Dialer{Timeout: 30 * time.Second, Resolver: resolver}
+	// Une URL d'espace (créée par un compte) ne joint que des adresses publiques : vérifié à la connexion, donc aussi après une
+	// redirection ou un changement de DNS. Elle ne passe pas par le proxy, dont on ne maîtrise pas la destination.
+	restricted := m.SpaceID != 0
+	if restricted {
+		dialer.Control = netguard.Control
+	}
 	servers := DNSAddrs() // plus d'un : le principal puis ses secours, voir lookupWithFallback
 
 	// IP imposée : la connexion part vers cette adresse, mais l'URL garde son nom (Host et SNI), comme curl --resolve.
@@ -271,7 +278,7 @@ func run(ctx context.Context, m model.Monitor, out *Response, tr *Trace) model.C
 	}
 	// Le proxy : celui de l'administration (ou de l'environnement). L'IP imposée est celle du serveur, pas celle d'un proxy.
 	var viaProxyFunc func(*http.Request) (*url.URL, error)
-	if m.TargetIP == "" {
+	if m.TargetIP == "" && !restricted {
 		viaProxyFunc = func(r *http.Request) (*url.URL, error) {
 			u, err := proxy.For(r)
 			mu.Lock()

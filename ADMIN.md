@@ -30,7 +30,7 @@ L'espace d'administration est à l'adresse `/<ADMIN_PATH>`. Cette adresse n'est 
 | Notifications | Alertes, Envoi des mails, Connecteurs, Abonnés | Les réglages communs des alertes (voir plus bas), le serveur SMTP avec un mail de test, les connecteurs de messagerie et la liste des abonnés. |
 | Site public | Mode du site, Adresse et référencement | Le mode Public ou Interne (voir plus bas), l'adresse publique, `robots.txt` et `sitemap.xml`. |
 | Données | Base de données, Pages gardées | La taille de chaque table, la durée de conservation des mesures et celle des pages gardées (voir plus bas). |
-| Système et sécurité | Accès à l'administration, Clés et chiffrement, Version et état | La session et les essais de mot de passe, la présence des clés (jamais leur valeur), la version installée et l'état du checker (dernier battement, réseau). |
+| Système et sécurité | Accès à l'administration, Clés et chiffrement, Journaux, Comptes, Groupes d'utilisateurs, Version et état | La session et les essais de mot de passe, la présence des clés (jamais leur valeur), les comptes et leurs groupes (voir Comptes), la version installée et l'état du checker (dernier battement, réseau). |
 
 ### Groupes
 
@@ -162,11 +162,44 @@ Les mesures brutes sont rangées dans une table par jour (partitions PostgreSQL)
 Le réglage **Mode du site** choisit ce que voient les visiteurs :
 
 - **Interne** (par défaut) : `/` est la liste des domaines. Le site demande aux moteurs de recherche de ne pas l'indexer.
+- **Privé** : connexion obligatoire. Un visiteur anonyme ne voit que la page de connexion et les liens des mails d'abonnement, rien ne se référence, et chaque compte ne voit que les domaines des groupes ouverts à ses groupes d'utilisateurs. Demande les comptes (`PASSWORD_PEPPER`). Une installation existante ne change pas de mode.
 - **Public** : `/` est une page de présentation, avec ses balises de référencement et un `sitemap.xml` (les pages du site et celle de chaque domaine, pas celles des URL). La liste des domaines passe à `/domaines`. Le pied de page complet mène aux pages légales. Leur contenu (éditeur, contact, hébergeur) est dans `web/app/utils/legal.ts` : remplacez-le par le vôtre et faites relire les textes pour votre situation. Les textes existent en français et en anglais (l'allemand, l'espagnol et le portugais affichent l'anglais).
 
 ### Langues
 
 L'interface existe en français, anglais, allemand, espagnol et portugais. La langue est dans l'adresse de chaque page publique (`/fr/`, `/en/`, `/de/`, `/es/`, `/pt/`) et un sélecteur dans l'en-tête la change. Une adresse sans langue (`/` et les anciens liens) mène à la langue du navigateur, mémorisée dans un cookie `lang`, sinon à la langue par défaut du site, réglée dans **Paramètres > Site public > Langue du site**. Cette langue est aussi celle des alertes du système, des connecteurs et des tickets. Les abonnés reçoivent leurs mails dans la langue de la page où ils se sont abonnés, modifiable sur la page « Mon abonnement ». L'administration garde son adresse secrète sans préfixe : sa langue suit le sélecteur, sinon la langue du site. `ADMIN_PATH` ne peut pas être un code de langue. Restent en français les messages d'erreur de l'API et les résultats des essais (proxy, SMTP). Les traductions allemande, espagnole et portugaise n'ont pas été relues par une personne dont c'est la langue : les corrections sont les bienvenues.
+
+### Comptes
+
+**Paramètres > Système et sécurité > Comptes** crée un compte par adresse mail (l'inscription libre est dans « Inscription et connexion », ci-dessous), et **Groupes d'utilisateurs** les range. Un compte appartient à des groupes d'utilisateurs, et chaque groupe d'utilisateurs reçoit des **groupes de domaines** (onglet Groupes) avec un niveau : **Lecture** (voir) ou **Gestion** (modifier, mettre en pause, interroger et supprimer les URL de ces domaines). Un domaine qui n'est dans aucun groupe n'est visible que des administrateurs.
+
+- **Activation** : définir `PASSWORD_PEPPER` dans le `.env` (16 caractères au moins, `openssl rand -base64 32`), puis relancer l'API. Sans elle, les comptes sont désactivés et le reste fonctionne comme avant. À sauvegarder avec le `.env` : la changer rend tous les mots de passe inutilisables.
+- **Invitation** : la personne reçoit un lien, valable 7 jours et utilisable une fois, pour choisir son mot de passe (12 caractères au moins). Si l'envoi de mails n'est pas réglé, le lien s'affiche dans l'administration pour que vous le transmettiez vous-même.
+- **Mot de passe** : jamais gardé. Seule son empreinte l'est (argon2id, avec le poivre `PASSWORD_PEPPER`). Il ne peut pas être relu.
+- **Connexion** : la page `/connexion`, protégée par une limite d'essais par adresse IP, par compte et pour tout le site. Le message d'erreur ne dit jamais si l'adresse existe. La session dure 12 heures et se ferme avec « Se déconnecter ».
+- **Administrateurs** : le groupe « Administrateurs » existe toujours, il est unique, il ne se supprime pas et ne se renomme pas. Un compte de ce groupe a tous les droits de l'API. Le dernier administrateur actif ne peut être ni supprimé ni retiré du groupe.
+- **Ce qu'un compte ordinaire fait** : il lit (tout en modes Public et Interne, son périmètre seul en mode Privé) et gère les domaines ouverts en Gestion. Réglages, comptes, abonnés, connecteurs et journaux restent aux administrateurs. L'adresse directe d'une URL d'une autre équipe répond « introuvable ».
+- **Espaces** : un compte ajoute ses propres URL dans son espace (voir Espaces personnels).
+
+### Espaces personnels
+
+Avec les comptes, chaque personne a **son espace** (page **Mes URL**, lien dans l'en-tête). Elle y ajoute ses propres URL, privées par défaut, et invite d'autres personnes.
+
+- **Rôles** : le propriétaire est admin. Il invite par adresse mail comme **Utilisateur** (lit les URL de l'espace) ou **Admin** (gère les URL et invite à son tour). Un compte qui existe est ajouté tel quel, sinon un compte est créé et l'invitation part (le lien est rendu si le mail n'est pas parti). 20 invitations par espace et par jour.
+- **Public ou privé** : la visibilité se règle par domaine. Un domaine privé n'est vu que des membres de l'espace, en tous modes. Un domaine public est vu de tous les visiteurs (hors mode Privé). Un domaine est propre à son espace : deux espaces peuvent surveiller le même site sans rien partager.
+- **Restrictions** des URL d'espace : 10 URL au plus, une mesure par minute au plus, GET ou HEAD, ni identifiant, ni en-tête, ni IP imposée, ni certificat non vérifié, pas de recherche d'icône. **Aucune adresse interne** : le serveur refuse localhost, les réseaux privés, les adresses de métadonnées du cloud, y compris après une redirection ou un changement de DNS. Ces URL ne passent pas par le proxy de sortie.
+- **Alertes** : les URL d'espace ne déclenchent aucune alerte du site (abonnés, connecteurs, tickets, certificats, noms de domaine). Les incidents sont enregistrés et visibles. Chaque compte active ses **alertes par mail** dans « Mon compte » : il reçoit, en un mail par passage et regroupé par domaine, les pannes et lenteurs puis les retours à la normale des URL de ses espaces et des domaines des groupes ouverts à ses groupes d'utilisateurs, selon les cases Panne et Lenteur de chaque URL (« Mes URL »). Seuls comptent les incidents nés après l'activation, et ceux de moins de 24 h. Un compte reçoit aussi, s'il le choisit, les certificats et noms de domaine qui expirent et les alertes des groupes de domaines ouverts à ses groupes ; il choisit chaque type et la **langue de ses mails** dans « Mon compte ». L'envoi de mails doit être réglé.
+- **L'administrateur** voit tout, y compris les domaines privés des espaces, et peut les supprimer. Supprimer un compte supprime son espace.
+
+### Inscription libre, Google et Microsoft
+
+**Paramètres > Système et sécurité > Inscription et connexion** règle qui peut créer un compte sans invitation. Tout est éteint par défaut : une installation existante ne change pas.
+
+- **Inscription libre** : n'importe qui peut créer un compte. **Par adresse mail** : la personne entre son adresse sur la page de connexion et reçoit un lien (7 jours) qui confirme l'adresse et sert à choisir le mot de passe. Il faut l'envoi de mails réglé. La réponse ne dit jamais si l'adresse avait déjà un compte, et l'inscription est limitée (5 demandes par heure et par adresse IP, 60 par heure pour tout le site).
+- **Google et Microsoft** : la page de connexion propose « Continuer avec Google » et « Continuer avec Microsoft ». Il faut déclarer une application chez le fournisseur : console Google Cloud (ID client OAuth, « Application Web »), portail Microsoft Entra (inscription d'application, comptes personnels Microsoft, « Web »). Le formulaire affiche l'**adresse de retour** à y inscrire (`<adresse du site>/api/auth/oidc/google/callback`, ou `…/microsoft/callback`), puis on saisit l'identifiant et le secret du client. Le secret est chiffré avec `SECRETS_KEY` et n'est jamais réaffiché.
+- **Sécurité de la connexion** : flux « code d'autorisation » avec PKCE, état lié au navigateur par un cookie, `nonce`, et jeton d'identité vérifié (signature, émetteur, destinataire, expiration). On ne garde que l'adresse et l'identifiant du fournisseur. Un compte n'est créé ou lié que si le fournisseur **garantit l'adresse** (Google : adresse vérifiée ; Microsoft : compte personnel, hotmail, outlook, live). Un compte professionnel ou scolaire Microsoft est refusé. Sans inscription libre, un compte déjà lié se connecte, mais personne de nouveau n'est créé.
+- **Limites des espaces** : URL par espace (10), fréquence minimale (60 s), invitations par espace et par jour (20). Plus la fréquence minimale est basse, plus les URL des comptes chargent le serveur.
+- **Mon compte** (`/compte`) : changer ou choisir son mot de passe (les autres sessions se ferment), voir comment le compte se connecte, et le **supprimer** : l'espace, ses URL, leurs mesures et les abonnements aux alertes de l'adresse disparaissent. Le dernier administrateur ne peut pas supprimer le sien.
 
 ### Clé d'API et scripts
 
@@ -214,7 +247,7 @@ The administration area is at `/<ADMIN_PATH>`. That address is linked from no pa
 | Notifications | Alerts, Sending emails, Connectors, Subscribers | The shared alert settings (see below), the SMTP server with a test email, the messaging connectors and the subscriber list. |
 | Site public (public site) | Site mode, Address and search engines | Public or Internal mode (see below), the public address, `robots.txt` and `sitemap.xml`. |
 | Données (data) | Database, Kept pages | The size of each table, how long measurements are kept and how long kept pages are kept (see below). |
-| Système et sécurité (system and security) | Access, Keys and encryption, Version and status | Session and password attempts, whether keys are set (never their value), the installed version and the checker's state (last heartbeat, network). |
+| Système et sécurité (system and security) | Access, Keys and encryption, Logs, Accounts, User groups, Version and status | Session and password attempts, whether keys are set (never their value), accounts and their groups (see Accounts), the installed version and the checker's state (last heartbeat, network). |
 
 ### Groups
 
@@ -346,11 +379,44 @@ Raw measurements are stored in one table per day (PostgreSQL partitions): a 24-h
 The **Mode du site** (site mode) setting chooses what visitors see:
 
 - **Internal** (default): `/` is the domain list. The site asks search engines not to index it.
+- **Private**: sign-in required. An anonymous visitor sees only the sign-in page and the subscription email links, nothing is indexed, and each account sees only the domains of the groups opened to its user groups. Requires accounts (`PASSWORD_PEPPER`). An existing installation does not change mode.
 - **Public**: `/` is a presentation page, with its search-engine tags and a `sitemap.xml` (the site's pages and each domain's page, not the URL pages). The domain list moves to `/domaines`. The full footer links to the legal pages, written in French and English (German, Spanish and Portuguese show the English). Their content (publisher, contact, host) is in `web/app/utils/legal.ts`: replace it with your own and have the texts reviewed for your situation.
 
 ### Languages
 
 The interface exists in French, English, German, Spanish and Portuguese. The language is in the address of each public page (`/fr/`, `/en/`, `/de/`, `/es/`, `/pt/`) and a selector in the header changes it. An address without a language (`/` and old links) leads to the browser language, remembered in a `lang` cookie, otherwise to the site's default language, set in **Settings > Public site > Site language**. That language is also the one of the system alerts, the connectors and the tickets. Subscribers receive their emails in the language of the page where they subscribed, which they can change on the “My subscription” page. The administration keeps its secret address with no prefix: its language follows the selector, otherwise the site language. `ADMIN_PATH` cannot be a language code. The API error messages and the results of the tests (proxy, SMTP) stay in French. The German, Spanish and Portuguese translations have not been reviewed by a native speaker: corrections are welcome.
+
+### Accounts
+
+**Paramètres > Système et sécurité > Comptes** (Settings > System and security > Accounts) creates an account per email address, and **Groupes d'utilisateurs** (user groups) arranges them. An account belongs to user groups, and each user group is given **domain groups** (Groups tab) with a level: **Read** (see) or **Manage** (change, pause, poll and delete the URLs of those domains). A domain that is in no group is visible to administrators only.
+
+- **Enabling**: set `PASSWORD_PEPPER` in the `.env` (at least 16 characters, `openssl rand -base64 32`), then restart the API. Without it, accounts are disabled and everything else works as before. Back it up with the `.env`: changing it makes all passwords unusable.
+- **Invitation**: the person receives a link, valid for 7 days and usable once, to choose their password (at least 12 characters). If email sending is not set up, the link is shown in the administration for you to pass on yourself.
+- **Password**: never kept. Only its fingerprint is (argon2id, with the `PASSWORD_PEPPER` pepper). It cannot be read back.
+- **Sign-in**: the `/connexion` page, protected by a limit on attempts per IP address, per account and for the whole site. The error message never says whether the address exists. The session lasts 12 hours and ends with “Sign out”.
+- **Administrators**: the “Administrateurs” group always exists, it is unique, and it cannot be deleted or renamed. An account in this group has all the API rights. The last active administrator can neither be deleted nor removed from the group.
+- **What an ordinary account does**: it reads (everything in Public and Internal modes, only its perimeter in Private mode) and manages the domains opened as Manage. Settings, accounts, subscribers, connectors and logs stay with administrators. The direct address of another team's URL answers “not found”.
+- **Spaces**: an account adds its own URLs to its space (see Personal spaces).
+
+### Personal spaces
+
+With accounts, each person has **their own space** (**My URLs** page, link in the header). They add their own URLs there, private by default, and invite other people.
+
+- **Roles**: the owner is admin. They invite by email address as **User** (reads the URLs of the space) or **Admin** (manages the URLs and invites in turn). An existing account is added as it is, otherwise an account is created and the invitation goes out (the link is returned if the email did not go out). 20 invitations per space and per day.
+- **Public or private**: visibility is set per domain. A private domain is seen only by the members of the space, in every mode. A public domain is seen by all visitors (outside Private mode). A domain belongs to its space: two spaces can monitor the same site without sharing anything.
+- **Restrictions** on space URLs: 10 URLs at most, one measurement per minute at most, GET or HEAD, no credential, header, forced IP or unverified certificate, no icon search. **No internal address**: the server refuses localhost, private networks, cloud metadata addresses, including after a redirect or a DNS change. These URLs do not go through the outgoing proxy.
+- **Alerts**: space URLs trigger no site alert (subscribers, connectors, tickets, certificates, domain names). Incidents are recorded and visible. Each account turns on its **email alerts** in “My account”: it receives, as one email per pass grouped by domain, the outages and slowness then the recoveries of the URLs of its spaces and of the domains of the groups opened to its user groups, following the Outage and Slowness boxes of each URL (“My URLs”). Only incidents that started after the activation count, and those under 24 h old. An account also receives, if it chooses, the certificates and domain names about to expire and the alerts of the domain groups opened to its groups; it chooses each type and the **language of its emails** in “My account”. Mail sending must be set up.
+- **The administrator** sees everything, including the private domains of spaces, and can delete them. Deleting an account deletes its space.
+
+### Open sign-up, Google and Microsoft
+
+**Settings > System and security > Sign-up and sign-in** (Inscription et connexion) sets who can create an account without an invitation. Everything is off by default: an existing installation does not change.
+
+- **Open sign-up**: anyone can create an account. **By email address**: the person enters their address on the sign-in page and receives a link (7 days) that confirms the address and is used to choose the password. Mail sending must be set up. The response never says whether the address already had an account, and sign-up is limited (5 requests per hour per IP address, 60 per hour for the whole site).
+- **Google and Microsoft**: the sign-in page offers “Continue with Google” and “Continue with Microsoft”. An application must be registered with the provider: Google Cloud console (OAuth client ID, “Web application”), Microsoft Entra portal (app registration, personal Microsoft accounts, “Web”). The form shows the **redirect address** to enter there (`<site address>/api/auth/oidc/google/callback`, or `…/microsoft/callback`), then you enter the client ID and secret. The secret is encrypted with `SECRETS_KEY` and never shown again.
+- **Sign-in security**: “authorization code” flow with PKCE, a state tied to the browser by a cookie, a `nonce`, and an identity token that is verified (signature, issuer, audience, expiry). Only the address and the provider's identifier are kept. An account is created or linked only if the provider **vouches for the address** (Google: verified address; Microsoft: personal account, hotmail, outlook, live). A Microsoft work or school account is refused. Without open sign-up, an already linked account can sign in, but nobody new is created.
+- **Space limits**: URLs per space (10), minimum frequency (60 s), invitations per space and per day (20). The lower the minimum frequency, the more the accounts' URLs load the server.
+- **My account** (`/compte`): change or choose a password (other sessions are closed), see how the account signs in, and **delete** it: the space, its URLs, their measurements and the address's alert subscriptions disappear. The last administrator cannot delete theirs.
 
 ### API key and scripts
 

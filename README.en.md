@@ -64,6 +64,7 @@ Every request is broken down phase by phase (**DNS, TCP connection, TLS, server 
 - **Report** page: two scripts (Python and PowerShell) that fetch the availability and measurements of every domain through the API, for yesterday and last month, as CSV files for Power BI.
 
 **Administration**
+- Accounts (optional): invitations, user groups with rights per domain group, Private mode, personal spaces where everyone monitors their own sites (private or public), open sign-up, Google and Microsoft sign-in, per-account email alerts. See [ADMIN.md](ADMIN.md).
 
 - Administration area: dashboard, URL management, settings grouped by theme. 8-hour session, rate-limited password attempts.
 - Public mode: a presentation page with its search-engine tags (title, description, Open Graph, structured data, `sitemap.xml`).

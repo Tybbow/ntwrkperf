@@ -165,7 +165,8 @@ type systemInfo struct {
 	GoVersion      string        `json:"go_version"`
 	SecretsKey     bool          `json:"secrets_key"` // SECRETS_KEY valide : les identifiants peuvent être chiffrés
 	MailConfigured bool          `json:"mail_configured"`
-	Checker        *db.Heartbeat `json:"checker"` // dernier battement du checker, null s'il n'a jamais battu
+	Accounts       bool          `json:"accounts"` // PASSWORD_PEPPER valide : les comptes sont activés
+	Checker        *db.Heartbeat `json:"checker"`  // dernier battement du checker, null s'il n'a jamais battu
 }
 
 // systemInfo : GET /api/admin/system.
@@ -177,7 +178,7 @@ func (s *Server) systemInfo(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSON(w, http.StatusOK, systemInfo{
 		Version: version.Version, GoVersion: runtime.Version(),
-		SecretsKey: s.store.Secrets != nil, MailConfigured: s.mailCfg(r.Context()).Configured(), Checker: hb,
+		SecretsKey: s.store.Secrets != nil, MailConfigured: s.mailCfg(r.Context()).Configured(), Accounts: s.hasher != nil, Checker: hb,
 	})
 }
 

@@ -25,6 +25,9 @@ func (s *Store) OpenGroupIncidents(ctx context.Context) (map[model.ID]model.Grou
 		if err := rows.Scan(&i.ID, &i.GroupID, &i.GroupName, &i.Kind, &i.StartedAt, &i.Detail); err != nil {
 			return nil, err
 		}
+		if p, ok := perimeterOf(ctx); ok && !p.GroupsAll && !p.Groups[i.GroupID] {
+			continue
+		}
 		out[i.GroupID] = i
 	}
 	return out, rows.Err()
@@ -68,6 +71,9 @@ func (s *Store) ListGroupIncidents(ctx context.Context, status string, groupID m
 		var i model.GroupIncident
 		if err := rows.Scan(&i.ID, &i.GroupID, &i.GroupName, &i.Kind, &i.StartedAt, &i.ResolvedAt, &i.Detail); err != nil {
 			return nil, err
+		}
+		if p, ok := perimeterOf(ctx); ok && !p.GroupsAll && !p.Groups[i.GroupID] {
+			continue
 		}
 		out = append(out, i)
 	}

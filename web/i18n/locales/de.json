@@ -37,6 +37,126 @@
     "whoP": "ntwrkperf ist freie Software unter der AGPL-3.0-Lizenz, entwickelt von {author}. Der Quellcode ist öffentlich: Jeder kann ihn auf seinem eigenen Server installieren, zum Beispiel als internes Werkzeug eines Unternehmens. Eine veränderte, verbreitete oder online angebotene Version muss ihren Code unter derselben Lizenz veröffentlichen.",
     "whoTitle": "Wer ntwrkperf entwickelt"
   },
+  "acc": {
+    "account": {
+      "alertKinds": "Was ich erhalte",
+      "alerts": "E-Mail-Alarme",
+      "alertsHelp": "Eine E-Mail pro Durchgang, wenn eine URL in Ihren Bereichen oder in einer für Sie geöffneten Gruppe ausfällt oder langsam wird, und dann wieder, wenn sie wiederhergestellt ist. Jede URL wählt ihre Alarme (Kästchen Ausfall und Verlangsamung in „Meine URLs“). Es zählen nur Vorfälle, die nach der Aktivierung begonnen haben.",
+      "alertsNoMail": "Der E-Mail-Versand ist auf diesem Server nicht eingerichtet: Es wird keine E-Mail verschickt.",
+      "alertsOn": "Alarme meiner URLs und meiner Gruppen erhalten",
+      "changePassword": "Passwort ändern",
+      "current": "Aktuelles Passwort",
+      "deleteAsk": "Ihr Konto und alles darin endgültig löschen?",
+      "deleteButton": "Mein Konto löschen",
+      "deleteHelp": "Ihr Konto, Ihr Bereich (URLs, Messungen, Vorfälle) und Ihre Alarm-Abonnements werden endgültig gelöscht.",
+      "deleteTitle": "Mein Konto löschen",
+      "kind": {
+        "certs": "Ablaufende Zertifikate",
+        "groups": "Alarme meiner Domänengruppen",
+        "names": "Ablaufende Domainnamen",
+        "urls": "Ausfälle und Verlangsamungen meiner URLs"
+      },
+      "languageSite": "Die Sprache der Website",
+      "mailLanguage": "Sprache der E-Mails",
+      "noPassword": "Kein Passwort",
+      "passwordSaved": "Passwort gespeichert. Ihre anderen Sitzungen wurden beendet.",
+      "retype": "Geben Sie zur Bestätigung Ihre E-Mail-Adresse erneut ein",
+      "save": "Speichern",
+      "setPassword": "Passwort wählen",
+      "signIn": "Anmeldung",
+      "title": "Mein Konto",
+      "withPassword": "Anmeldung mit Passwort"
+    },
+    "header": {
+      "account": "Mein Konto",
+      "login": "Anmelden",
+      "mine": "Meine URLs"
+    },
+    "invite": {
+      "busy": "Aktivierung …",
+      "confirm": "Passwort bestätigen",
+      "failed": "Das Konto konnte nicht aktiviert werden. Versuchen Sie es erneut.",
+      "hint": "Mindestens {n} Zeichen.",
+      "intro": "Willkommen. Wählen Sie das Passwort für das Konto {email}.",
+      "invalid": "Dieser Einladungslink ist unbekannt oder abgelaufen. Bitten Sie einen Administrator, Ihnen einen neuen zu senden.",
+      "mismatch": "Die beiden Passwörter sind verschieden.",
+      "password": "Passwort",
+      "short": "Mindestens {n} Zeichen.",
+      "submit": "Mein Konto aktivieren",
+      "title": "Mein Passwort wählen"
+    },
+    "login": {
+      "as": "Angemeldet als {email}.",
+      "busy": "Anmeldung …",
+      "createDone": "Wenn die Adresse gültig ist, wurde soeben eine E-Mail mit dem Link gesendet. Er ist 7 Tage gültig.",
+      "createIntro": "Geben Sie Ihre E-Mail-Adresse ein: Ein Link ermöglicht es Ihnen, sie zu bestätigen und Ihr Passwort zu wählen.",
+      "createSubmit": "Link senden",
+      "createTitle": "Konto anlegen",
+      "email": "E-Mail-Adresse",
+      "failed": "Anmeldung fehlgeschlagen. Versuchen Sie es erneut.",
+      "forgot": "Passwort vergessen? Bitten Sie einen Administrator, Ihnen eine neue Einladung zu senden.",
+      "home": "Zu den Domänen",
+      "intro": "Ihr Konto wird von einem Administrator angelegt: Sie haben eine E-Mail erhalten, um Ihr Passwort zu wählen.",
+      "introOpen": "Melden Sie sich an oder legen Sie unten ein Konto an.",
+      "logout": "Abmelden",
+      "oidc": {
+        "closed": "Die Registrierung ist geschlossen: Für diese Adresse existiert kein Konto.",
+        "failed": "Die Anmeldung ist fehlgeschlagen. Versuchen Sie es erneut.",
+        "unverified": "Der Anbieter bürgt nicht für diese Adresse: Anmeldung abgelehnt. Verwenden Sie ein Konto mit verifizierter Adresse."
+      },
+      "password": "Passwort",
+      "submit": "Anmelden",
+      "title": "Anmelden",
+      "with": "Weiter mit {name}"
+    },
+    "space": {
+      "add": "URL hinzufügen",
+      "addButton": "Hinzufügen",
+      "added": "URL hinzugefügt.",
+      "alertDown": "Ausfall",
+      "alertSlow": "Verlangsamung",
+      "delete": "Löschen",
+      "deleteAsk": "Die URL {url} und ihren Verlauf löschen?",
+      "empty": "Noch keine URLs.",
+      "error": "Aktion nicht möglich.",
+      "everyHour": "{n} Std.",
+      "everyMin": "{n} Min.",
+      "interval": "Häufigkeit",
+      "intro": "Überwachen Sie Ihre eigenen Websites. Ihre URLs sind privat, bis Sie sie öffentlich machen: Nur die Personen in Ihrem Bereich sehen sie.",
+      "invite": "Einladen",
+      "inviteEmail": "E-Mail-Adresse",
+      "inviteLink": "Die E-Mail konnte nicht gesendet werden. Geben Sie diesen Link an {email} weiter:",
+      "inviteSent": "Einladung an {email} gesendet.",
+      "limits": "höchstens eine Messung alle {s} Sekunden",
+      "list": "Meine Domänen",
+      "makePrivate": "Privat machen",
+      "makePublic": "Öffentlich machen",
+      "makePublicOnAdd": "Für alle sichtbar (öffentlich)",
+      "memberAdded": "{email} gehört jetzt zum Bereich.",
+      "members": "Mitglieder",
+      "name": "Name (optional)",
+      "of": "Bereich von {name}",
+      "own": "Mein Bereich",
+      "owner": "Eigentümer",
+      "pause": "Pausieren",
+      "pending": "Einladung ausstehend",
+      "private": "Privat",
+      "public": "Öffentlich",
+      "quota": "{n} von {max} URLs",
+      "remove": "Entfernen",
+      "removeAsk": "{email} aus dem Bereich entfernen?",
+      "resume": "Fortsetzen",
+      "role": "Rolle",
+      "roleAdmin": "Admin (verwaltet die URLs und lädt ein)",
+      "roleAdminShort": "Admin",
+      "roleUser": "Benutzer (lesen)",
+      "roleUserShort": "Lesen",
+      "saved": "Gespeichert.",
+      "space": "Bereich",
+      "title": "Meine URLs",
+      "url": "Adresse"
+    }
+  },
   "adm": {
     "brand": "Verwaltung",
     "channels": {
@@ -862,6 +982,11 @@
       "recipient": "Empfänger",
       "state": "Status"
     },
+    "mode": {
+      "needAccounts": "Der private Modus erfordert Konten: Setzen Sie PASSWORD_PEPPER in der .env-Datei (mindestens 16 Zeichen) und starten Sie die API neu.",
+      "private": "Privat",
+      "privateHelp": "Anmeldung erforderlich: Ein anonymer Besucher sieht nur die Anmeldeseite, und jedes Konto sieht nur die Domänen der Gruppen, die seinen Benutzergruppen geöffnet sind. Erfordert Konten (PASSWORD_PEPPER)."
+    },
     "pages": {
       "count": "Gespeicherte Seiten",
       "diskSize": "Größe auf der Festplatte",
@@ -881,6 +1006,31 @@
       "phUrl": "http://proxy.firma.de:3128",
       "times": " (Verbindung {c}, Antwort {r})"
     },
+    "signup": {
+      "active": "Aktiviert",
+      "clientId": "Client-ID",
+      "clientSecret": "Client-Geheimnis",
+      "default": "Ursprünglicher Wert: {n}",
+      "enable": "Diesen Anbieter anbieten",
+      "googleHelp": "Anmeldung mit einem Google-Konto (Gmail). Google-Cloud-Konsole > APIs & Dienste > Anmeldedaten > OAuth-Client-ID, Typ „Webanwendung“.",
+      "intro": "Wer ein Konto anlegen darf, die Anmeldung mit Google und Microsoft und die Grenzen der persönlichen Bereiche.",
+      "invites": "Einladungen pro Bereich und Tag",
+      "limits": "Grenzen der persönlichen Bereiche",
+      "local": "Per E-Mail-Adresse",
+      "localHelp": "Die Person gibt ihre Adresse ein und erhält einen Link, um sie zu bestätigen und ihr Passwort zu wählen.",
+      "maxUrls": "URLs pro Bereich",
+      "microsoftHelp": "Anmeldung mit einem persönlichen Microsoft-Konto (hotmail, outlook, live). Microsoft-Entra-Portal > App-Registrierungen, persönliche Microsoft-Konten, Typ „Web“.",
+      "minInterval": "Minimale Häufigkeit (Sekunden zwischen zwei Messungen)",
+      "needMail": "Der E-Mail-Versand ist nicht eingerichtet: Die Registrierung per E-Mail-Adresse wird nicht angeboten.",
+      "open": "Offene Registrierung",
+      "openHelp": "Jeder kann ohne Einladung ein Konto anlegen, auf einem der unten aktivierten Wege.",
+      "redirect": "Rückgabeadresse",
+      "redirectHelp": "Genau so beim Anbieter eintragen. Sie folgt der Adresse der Website (PUBLIC_URL).",
+      "secretKept": "Gespeichert: leer lassen, um es zu behalten",
+      "secretMissing": "Kein Geheimnis gespeichert. SECRETS_KEY wird in der .env-Datei benötigt.",
+      "secretSet": "Ein Geheimnis ist gespeichert (verschlüsselt).",
+      "who": "Registrierung"
+    },
     "urls": {
       "added": "URL hinzugefügt",
       "filterState": "Nach Status filtern",
@@ -888,6 +1038,51 @@
       "pollDone": "{done}: Antwort {code} in {ms}.",
       "seePage": "Seite dieser URL ansehen",
       "stuckAt": "Bei Schritt {phase} hängen geblieben"
+    },
+    "userGroups": {
+      "access": "Sichtbare Domänengruppen",
+      "accessAll": "Alles: Die Gruppe der Administratoren sieht und verwaltet alles.",
+      "accessCount": "{n} Domänengruppe | {n} Domänengruppen",
+      "accessHelp": "Wählen Sie für jede Domänengruppe, was diese Benutzergruppe damit tun darf. Eine Domäne, die in keiner Gruppe ist, ist nur für Administratoren sichtbar.",
+      "add": "Gruppe hinzufügen",
+      "adminTag": "Administratoren",
+      "create": "Gruppe anlegen",
+      "deleteAsk": "Die Gruppe „{name}“ löschen? Ihre Konten bleiben bestehen, ohne diese Gruppe.",
+      "description": "Beschreibung",
+      "edit": "Bearbeiten",
+      "intro": "Eine Gruppe fasst Konten zusammen. Die Gruppe Administratoren sieht und verwaltet alles.",
+      "levelManage": "Verwalten",
+      "levelNone": "Kein Zugriff",
+      "levelRead": "Lesen",
+      "list": "Gruppen",
+      "members": "{n} Konto | {n} Konten",
+      "name": "Name",
+      "noDomainGroups": "Keine Domänengruppen: Legen Sie welche im Tab Gruppen an."
+    },
+    "users": {
+      "active": "Aktiv",
+      "add": "Konto hinzufügen",
+      "admin": "Administrator",
+      "cancel": "Abbrechen",
+      "copied": "Kopiert",
+      "copy": "Link kopieren",
+      "create": "Anlegen und einladen",
+      "delete": "Löschen",
+      "deleteAsk": "Das Konto {email} löschen? Es kann sich nicht mehr anmelden.",
+      "disabled": "Die Konten sind nicht aktiviert: Setzen Sie PASSWORD_PEPPER in der .env-Datei (mindestens 16 Zeichen) und starten Sie die API neu.",
+      "editGroups": "Gruppen",
+      "email": "E-Mail-Adresse",
+      "empty": "Keine Konten.",
+      "groups": "Benutzergruppen",
+      "intro": "Jede Person hat ein Konto, angelegt mit ihrer E-Mail-Adresse. Sie erhält einen Link, um ihr Passwort zu wählen. Was sie sieht und verwaltet, hängt von ihren Benutzergruppen ab.",
+      "inviteLink": "Die E-Mail konnte nicht gesendet werden. Kopieren Sie diesen Link und geben Sie ihn an {email} weiter:",
+      "inviteSent": "Einladung an {email} gesendet. Der Link ist 7 Tage gültig.",
+      "lastLogin": "Letzte Anmeldung: {date}",
+      "list": "Konten",
+      "never": "nie",
+      "noGroup": "Keine Gruppe",
+      "pending": "Einladung ausstehend",
+      "resend": "Einladung erneut senden"
     },
     "version": {
       "active": "Aktiv",
@@ -1327,6 +1522,20 @@
       }
     },
     "close": "Schließen",
+    "comptes": {
+      "0": {
+        "term": "Einladung",
+        "text": "Ein Konto wird mit einer E-Mail-Adresse angelegt. Die Person erhält einen 7 Tage gültigen Link, um ihr Passwort zu wählen. Ist kein E-Mail-Versand eingerichtet, wird der Link hier angezeigt: Geben Sie ihn selbst weiter."
+      },
+      "1": {
+        "term": "Passwort",
+        "text": "Das Passwort wird nie gespeichert: nur sein Fingerabdruck, berechnet mit PASSWORD_PEPPER (.env-Datei). Es kann nicht zurückgelesen werden."
+      },
+      "2": {
+        "term": "Administratoren",
+        "text": "Ein Konto der Gruppe Administratoren hat alle Rechte der API. Es muss immer mindestens eines aktiv sein: das letzte kann weder gelöscht werden noch die Gruppe verlassen."
+      }
+    },
     "connect": {
       "slow": "Netzwerkentfernung, Firewall, überlasteter Server.",
       "what": "Aufbau der TCP-Verbindung zum Server."
@@ -1401,6 +1610,16 @@
       "slow": "zu große Seite, begrenzte Bandbreite.",
       "what": "Vom ersten bis zum letzten Byte: der Empfang der Antwort."
     },
+    "groupesUtilisateurs": {
+      "0": {
+        "term": "Gruppe",
+        "text": "Eine Gruppe fasst Konten zusammen. Die Gruppe Administratoren gibt es immer: sie ist einmalig und kann weder gelöscht noch umbenannt werden."
+      },
+      "1": {
+        "term": "Löschen",
+        "text": "Das Löschen einer Gruppe löscht ihre Konten nicht: sie bleiben bestehen, ohne diese Gruppe."
+      }
+    },
     "i1": {
       "term": "Minimum, Durchschnitt, Maximum",
       "text": "Das Diagramm ist in Intervalle unterteilt. Durchschnitt stapelt die durchschnittlichen Phasen jedes Intervalls. Minimum und Maximum zeichnen die schnellste und die langsamste Anfrage des Intervalls."
@@ -1464,6 +1683,24 @@
       }
     },
     "ifSlow": "Wenn es langsam ist:",
+    "inscription": {
+      "0": {
+        "term": "Offene Registrierung",
+        "text": "Standardmäßig aus: Es gibt nur vom Administrator angelegte oder eingeladene Konten. Wenn offen, kann jeder ein Konto anlegen und seine URLs hinzufügen: Aktivieren Sie sie, wenn der E-Mail-Versand eingerichtet und die Grenzen gewählt sind."
+      },
+      "1": {
+        "term": "Google und Microsoft",
+        "text": "Sie müssen beim Anbieter eine Anwendung registrieren (Google-Cloud-Konsole; Microsoft-Entra-Portal, persönliche Konten), die hier angezeigte Rückgabeadresse eintragen und dann Client-ID und Geheimnis eingeben. Das Geheimnis wird mit SECRETS_KEY verschlüsselt und nie wieder angezeigt."
+      },
+      "2": {
+        "term": "Adresse eines Kontos",
+        "text": "Ein Konto wird nur dann von einem Anbieter angelegt oder verknüpft, wenn dieser für die Adresse bürgt (Google: verifizierte Adresse; Microsoft: persönliches Konto). Ein Microsoft-Geschäftskonto wird abgelehnt."
+      },
+      "3": {
+        "term": "Grenzen",
+        "text": "Sie gelten für persönliche Bereiche: Anzahl der URLs, minimale Messhäufigkeit (niedriger bedeutet mehr Last für den Server), Einladungen pro Tag. URLs von Bereichen erreichen nie eine interne Adresse."
+      }
+    },
     "journaux": {
       "0": {
         "term": "Stufen",
@@ -1823,6 +2060,18 @@
       "cles": {
         "label": "Schlüssel und Verschlüsselung",
         "summary": "API-Schlüssel, SECRETS_KEY"
+      },
+      "comptes": {
+        "label": "Konten",
+        "summary": "Konten anlegen, per E-Mail einladen"
+      },
+      "groupes-utilisateurs": {
+        "label": "Benutzergruppen",
+        "summary": "Konten zusammenfassen"
+      },
+      "inscription": {
+        "label": "Registrierung und Anmeldung",
+        "summary": "Offene Registrierung, Google, Microsoft, Grenzen der Bereiche"
       },
       "journaux": {
         "label": "Protokolle",

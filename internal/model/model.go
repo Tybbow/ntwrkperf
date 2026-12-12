@@ -8,6 +8,7 @@ import (
 )
 
 type Monitor struct {
+	SpaceID         ID                `json:"-"` // espace du domaine (0 : domaine du site) : l'URL d'un espace est « restreinte » (pas d'adresse interne)
 	ID              ID                `json:"id"`
 	DomainID        ID                `json:"domain_id"`
 	Domain          string            `json:"domain"`
@@ -148,6 +149,8 @@ type Icon struct {
 
 // DomainSummary résume l'état d'un domaine (agrégé sur ses monitors).
 type DomainSummary struct {
+	SpaceID       ID         `json:"space_id,omitempty"` // espace du domaine (absent : domaine du site)
+	Public        bool       `json:"is_public"`
 	ID            ID         `json:"id"`
 	Name          string     `json:"name"`
 	CreatedAt     time.Time  `json:"created_at"`
@@ -404,6 +407,11 @@ type Overview struct {
 // SiteInfo : ce que la page d'accueil publique a besoin de savoir (lisible sans clé : aucun détail privé).
 type SiteInfo struct {
 	Presentation bool  `json:"presentation"` // true : « / » affiche la présentation (mode public)
+	Private      bool  `json:"private"`      // true : connexion obligatoire, chacun ne voit que son périmètre (mode privé)
+	Accounts     bool  `json:"accounts"`     // les comptes sont activés (PASSWORD_PEPPER) : la connexion existe
+	Signup       bool  `json:"signup"`       // n'importe qui peut créer un compte par son adresse mail
+	Google       bool  `json:"google"`       // la connexion par Google est disponible
+	Microsoft    bool  `json:"microsoft"`    // la connexion par Microsoft est disponible
 	Domains      int   `json:"domains"`
 	Monitors     int   `json:"monitors"`
 	Checks       int64 `json:"checks"` // mesures enregistrées (estimation)
@@ -540,4 +548,32 @@ func DefaultAlertGlobals() AlertGlobals {
 // habituel (p95 - médiane) multiplié par la sensibilité, avec un plancher pour ne pas s'alarmer d'un écart de quelques ms.
 func (g AlertGlobals) SlowAfter(b Baseline) float64 {
 	return b.P50Ms + max(g.BaselineFloorMs, g.BaselineFactor*(b.P95Ms-b.P50Ms))
+}
+
+// User : un compte. L'empreinte du mot de passe ne sort jamais de la base.
+type User struct {
+	ID          ID          `json:"id"`
+	Email       string      `json:"email"`
+	Pending     bool        `json:"pending"` // invité, n'a pas encore choisi son mot de passe
+	Admin       bool        `json:"admin"`   // membre du groupe administrateur
+	Groups      []UserGroup `json:"groups"`  // ses groupes d'utilisateurs
+	LastLoginAt *time.Time  `json:"last_login_at,omitempty"`
+	CreatedAt   time.Time   `json:"created_at"`
+}
+
+// UserGroup : un groupe d'utilisateurs. Le groupe administrateur (Admin) voit et gère tout.
+type UserGroup struct {
+	ID          ID            `json:"id"`
+	Name        string        `json:"name"`
+	Description string        `json:"description"`
+	Admin       bool          `json:"is_admin"`
+	Members     int           `json:"members"`
+	Access      []GroupAccess `json:"access"` // les groupes de domaines qu'il voit (inutile pour le groupe administrateur)
+	CreatedAt   time.Time     `json:"created_at"`
+}
+
+// GroupAccess : l'accès d'un groupe d'utilisateurs à un groupe de domaines. Level : read (lecture) ou manage (gérer les URL).
+type GroupAccess struct {
+	GroupID ID     `json:"group_id"`
+	Level   string `json:"level"`
 }

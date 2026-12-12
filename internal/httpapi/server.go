@@ -15,6 +15,7 @@ import (
 	"sync"
 	"time"
 
+	"monitoring/internal/auth"
 	"monitoring/internal/db"
 	"monitoring/internal/logging"
 	"monitoring/internal/mail"
@@ -25,14 +26,29 @@ type Server struct {
 	store      *db.Store
 	apiKey     string
 	corsOrigin string
-	mailEnv    mail.Config // réglages du .env : repli tant que rien n'est enregistré dans l'administration
-	DNSEnv     string      // DNS_SERVER du .env : le réglage de repli quand rien n'est choisi dans Paramètres
+	hasher     *auth.Hasher // nil : PASSWORD_PEPPER n'est pas réglée, les comptes ne sont pas activés
+	mailEnv    mail.Config  // réglages du .env : repli tant que rien n'est enregistré dans l'administration
+	DNSEnv     string       // DNS_SERVER du .env : le réglage de repli quand rien n'est choisi dans Paramètres
 	budget     mailBudget
 	Logs       *logging.Controller // les journaux de l'API (nil dans les tests)
+
+	regMu sync.Mutex
+	regs  []time.Time // inscriptions récentes (plafond par heure)
+	oidc  oidcRuntime
+
+	inviteMu sync.Mutex
+	invites  map[model.ID][]time.Time // invitations récentes de chaque espace (plafond par jour)
+
+	modeMu      sync.Mutex
+	modeAt      time.Time // dernière lecture du mode du site
+	modePrivate bool      // le site est-il en mode privé (relu au plus toutes les 3 secondes)
 
 	pollMu   sync.Mutex
 	lastPoll map[model.ID]time.Time // dernier « Interroger maintenant » de chaque URL
 }
+
+// SetHasher active les comptes : il fabrique et vérifie les empreintes de mots de passe (variable PASSWORD_PEPPER).
+func (s *Server) SetHasher(h *auth.Hasher) { s.hasher = h }
 
 func New(store *db.Store, apiKey, corsOrigin string, mailCfg mail.Config) *Server {
 	return &Server{store: store, apiKey: apiKey, corsOrigin: corsOrigin, mailEnv: mailCfg}
@@ -140,7 +156,37 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("PUT /api/settings/defaults", s.putDefaults)
 	mux.HandleFunc("DELETE /api/settings/defaults", s.deleteDefaults)
 
-	return accessLog(s.cors(s.auth(mux)))
+	mux.HandleFunc("GET /api/spaces", s.listSpaces)
+	mux.HandleFunc("GET /api/spaces/{id}/members", s.spaceMembers)
+	mux.HandleFunc("POST /api/spaces/{id}/members", s.addSpaceMember)
+	mux.HandleFunc("PATCH /api/spaces/{id}/members/{user}", s.patchSpaceMember)
+	mux.HandleFunc("DELETE /api/spaces/{id}/members/{user}", s.deleteSpaceMember)
+	mux.HandleFunc("PATCH /api/domains/{id}", s.patchDomain)
+	mux.HandleFunc("POST /api/auth/login", s.login)
+	mux.HandleFunc("POST /api/auth/register", s.register)
+	mux.HandleFunc("POST /api/auth/oidc/start", s.oidcStart)
+	mux.HandleFunc("POST /api/auth/oidc/callback", s.oidcCallback)
+	mux.HandleFunc("GET /api/auth/account", s.getAccount)
+	mux.HandleFunc("POST /api/auth/password", s.changePassword)
+	mux.HandleFunc("POST /api/auth/preferences", s.setPreferences)
+	mux.HandleFunc("DELETE /api/auth/account", s.deleteAccount)
+	mux.HandleFunc("GET /api/settings/accounts", s.getAccountSettings)
+	mux.HandleFunc("PUT /api/settings/accounts", s.putAccountSettings)
+	mux.HandleFunc("POST /api/auth/logout", s.logout)
+	mux.HandleFunc("GET /api/auth/me", s.me)
+	mux.HandleFunc("GET /api/auth/invite", s.getInvite)
+	mux.HandleFunc("POST /api/auth/invite/accept", s.acceptInvite)
+	mux.HandleFunc("GET /api/users", s.listUsers)
+	mux.HandleFunc("POST /api/users", s.createUser)
+	mux.HandleFunc("PATCH /api/users/{id}", s.patchUser)
+	mux.HandleFunc("DELETE /api/users/{id}", s.deleteUser)
+	mux.HandleFunc("POST /api/users/{id}/invite", s.resendInvite)
+	mux.HandleFunc("GET /api/user-groups", s.listUserGroups)
+	mux.HandleFunc("POST /api/user-groups", s.createUserGroup)
+	mux.HandleFunc("PATCH /api/user-groups/{id}", s.patchUserGroup)
+	mux.HandleFunc("DELETE /api/user-groups/{id}", s.deleteUserGroup)
+
+	return accessLog(s.cors(s.auth(s.identify(mux))))
 }
 
 // ---------- middlewares ----------
@@ -163,7 +209,7 @@ func (s *Server) cors(next http.Handler) http.Handler {
 		if s.corsOrigin != "" {
 			h := w.Header()
 			h.Set("Access-Control-Allow-Origin", s.corsOrigin)
-			h.Set("Access-Control-Allow-Headers", "X-API-Key, Content-Type")
+			h.Set("Access-Control-Allow-Headers", "X-API-Key, X-User-Token, Content-Type")
 			h.Set("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
 			if r.Method == http.MethodOptions {
 				w.WriteHeader(http.StatusNoContent)

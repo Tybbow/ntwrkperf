@@ -179,6 +179,7 @@ Les services écrivent aussi leurs journaux dans des fichiers (volume Docker `lo
 | `ADMIN_PASSWORD` | *(obligatoire)* | Mot de passe de l'espace d'administration : 12 caractères au moins. |
 | `POSTGRES_PASSWORD` | *(obligatoire)* | Mot de passe de la base, fixé au premier démarrage. Une base créée avant la 1.8.3 avec l'ancien mot de passe par défaut : `POSTGRES_PASSWORD=monitoring`. |
 | `SECRETS_KEY` | *(vide)* | Chiffre les identifiants, les mots de passe et les jetons enregistrés dans l'administration : 16 caractères au moins (`openssl rand -base64 32`). Facultative tant que rien de tel n'est enregistré. À sauvegarder avec le `.env` : sans elle, ces valeurs sont illisibles. |
+| `PASSWORD_PEPPER` | *(vide)* | Active les comptes (Paramètres > Système > Comptes). Mêlé à chaque mot de passe avant son empreinte : 16 caractères au moins (`openssl rand -base64 32`). Sans lui, les comptes sont désactivés. À sauvegarder avec le `.env` : le changer rend tous les mots de passe des comptes inutilisables (il faut alors renvoyer les invitations). |
 | `WEB_PORT` | `3000` | Port de l'interface. |
 | `WEB_HOST` | `0.0.0.0` | Adresse d'écoute de l'interface. `127.0.0.1` derrière un serveur HTTPS placé sur la même machine. |
 | `API_PORT` | `8080` | Port de l'API. |
@@ -390,6 +391,7 @@ The services also write their logs to files (Docker volume `logs`, folder `/var/
 | `ADMIN_PASSWORD` | *(required)* | Administration password: at least 12 characters. |
 | `POSTGRES_PASSWORD` | *(required)* | Database password, set on the database's first start. A database created before 1.8.3 with the old default password: `POSTGRES_PASSWORD=monitoring`. |
 | `SECRETS_KEY` | *(empty)* | Encrypts the credentials, passwords and tokens saved in the administration area: at least 16 characters (`openssl rand -base64 32`). Optional until such a value is saved. Back it up with the `.env`: without it, those values are unreadable. |
+| `PASSWORD_PEPPER` | *(empty)* | Enables accounts (Settings > System and security > Accounts). Mixed into every password before it is fingerprinted: at least 16 characters (`openssl rand -base64 32`). Without it, accounts are disabled. Back it up with the `.env`: changing it makes all account passwords unusable (invitations must then be sent again). |
 | `WEB_PORT` | `3000` | Interface port. |
 | `WEB_HOST` | `0.0.0.0` | Interface listen address. `127.0.0.1` behind an HTTPS server on the same machine. |
 | `API_PORT` | `8080` | API port. |

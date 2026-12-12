@@ -37,6 +37,126 @@
     "whoP": "ntwrkperf is free software, under the AGPL 3.0 licence, developed by {author}. Its source code is public: anyone can install it on their own server, for example as a company’s internal tool. A modified version, distributed or offered online, must publish its code under the same licence.",
     "whoTitle": "Who makes ntwrkperf"
   },
+  "acc": {
+    "account": {
+      "alertKinds": "What I receive",
+      "alerts": "Email alerts",
+      "alertsHelp": "One email per pass, when a URL in your spaces or in a group opened to you goes down or slows, then when it is restored. Each URL chooses its alerts (Outage and Slowness boxes in “My URLs”). Only incidents that started after you turned it on count.",
+      "alertsNoMail": "Mail sending is not set up on this server: no email will go out.",
+      "alertsOn": "Receive the alerts of my URLs and my groups",
+      "changePassword": "Change the password",
+      "current": "Current password",
+      "deleteAsk": "Permanently delete your account and everything in it?",
+      "deleteButton": "Delete my account",
+      "deleteHelp": "Your account, your space (URLs, measurements, incidents) and your alert subscriptions are permanently deleted.",
+      "deleteTitle": "Delete my account",
+      "kind": {
+        "certs": "Certificates about to expire",
+        "groups": "Alerts of my domain groups",
+        "names": "Domain names about to expire",
+        "urls": "Outages and slowness of my URLs"
+      },
+      "languageSite": "The site's language",
+      "mailLanguage": "Language of the emails",
+      "noPassword": "No password",
+      "passwordSaved": "Password saved. Your other sessions are closed.",
+      "retype": "Retype your email address to confirm",
+      "save": "Save",
+      "setPassword": "Choose a password",
+      "signIn": "Sign-in",
+      "title": "My account",
+      "withPassword": "Password sign-in"
+    },
+    "header": {
+      "account": "My account",
+      "login": "Sign in",
+      "mine": "My URLs"
+    },
+    "invite": {
+      "busy": "Activating…",
+      "confirm": "Confirm the password",
+      "failed": "Could not activate the account. Try again.",
+      "hint": "At least {n} characters.",
+      "intro": "Welcome. Choose the password for the account {email}.",
+      "invalid": "This invitation link is unknown or has expired. Ask an administrator to send you a new one.",
+      "mismatch": "The two passwords are different.",
+      "password": "Password",
+      "short": "At least {n} characters.",
+      "submit": "Activate my account",
+      "title": "Choose my password"
+    },
+    "login": {
+      "as": "Signed in as {email}.",
+      "busy": "Signing in…",
+      "createDone": "If the address is valid, an email with the link has just been sent. It is valid for 7 days.",
+      "createIntro": "Enter your email address: a link will let you confirm it and choose your password.",
+      "createSubmit": "Send me the link",
+      "createTitle": "Create an account",
+      "email": "Email address",
+      "failed": "Sign-in failed. Try again.",
+      "forgot": "Forgotten your password? Ask an administrator to send you a new invitation.",
+      "home": "Go to the domains",
+      "intro": "Your account is created by an administrator: you received an email to choose your password.",
+      "introOpen": "Sign in, or create an account below.",
+      "logout": "Sign out",
+      "oidc": {
+        "closed": "Sign-up is closed: no account exists for this address.",
+        "failed": "Sign-in failed. Try again.",
+        "unverified": "The provider does not vouch for this address: sign-in refused. Use an account whose address is verified."
+      },
+      "password": "Password",
+      "submit": "Sign in",
+      "title": "Sign in",
+      "with": "Continue with {name}"
+    },
+    "space": {
+      "add": "Add a URL",
+      "addButton": "Add",
+      "added": "URL added.",
+      "alertDown": "Outage",
+      "alertSlow": "Slowness",
+      "delete": "Delete",
+      "deleteAsk": "Delete the URL {url} and its history?",
+      "empty": "No URLs yet.",
+      "error": "Action not possible.",
+      "everyHour": "{n} h",
+      "everyMin": "{n} min",
+      "interval": "Frequency",
+      "intro": "Monitor your own sites. Your URLs are private until you make them public: only the people in your space see them.",
+      "invite": "Invite",
+      "inviteEmail": "Email address",
+      "inviteLink": "The email could not be sent. Pass this link on to {email}:",
+      "inviteSent": "Invitation sent to {email}.",
+      "limits": "one measurement every {s} seconds at most",
+      "list": "My domains",
+      "makePrivate": "Make private",
+      "makePublic": "Make public",
+      "makePublicOnAdd": "Visible to everyone (public)",
+      "memberAdded": "{email} is now in the space.",
+      "members": "Members",
+      "name": "Name (optional)",
+      "of": "{name}'s space",
+      "own": "My space",
+      "owner": "Owner",
+      "pause": "Pause",
+      "pending": "Invitation pending",
+      "private": "Private",
+      "public": "Public",
+      "quota": "{n} of {max} URLs",
+      "remove": "Remove",
+      "removeAsk": "Remove {email} from the space?",
+      "resume": "Resume",
+      "role": "Role",
+      "roleAdmin": "Admin (manages the URLs and invites)",
+      "roleAdminShort": "Admin",
+      "roleUser": "User (read)",
+      "roleUserShort": "Read",
+      "saved": "Saved.",
+      "space": "Space",
+      "title": "My URLs",
+      "url": "Address"
+    }
+  },
   "adm": {
     "brand": "Administration",
     "channels": {
@@ -862,6 +982,11 @@
       "recipient": "Recipient",
       "state": "Status"
     },
+    "mode": {
+      "needAccounts": "Private mode requires accounts: set PASSWORD_PEPPER in the .env file (at least 16 characters), then restart the API.",
+      "private": "Private",
+      "privateHelp": "Sign-in required: an anonymous visitor sees only the sign-in page, and each account sees only the domains of the groups opened to its user groups. Requires accounts (PASSWORD_PEPPER)."
+    },
     "pages": {
       "count": "Saved pages",
       "diskSize": "Size on disk",
@@ -881,6 +1006,31 @@
       "phUrl": "http://proxy.company.com:3128",
       "times": " (connection {c}, response {r})"
     },
+    "signup": {
+      "active": "Enabled",
+      "clientId": "Client ID",
+      "clientSecret": "Client secret",
+      "default": "Original value: {n}",
+      "enable": "Offer this provider",
+      "googleHelp": "Sign-in with a Google (Gmail) account. Google Cloud console > APIs & Services > Credentials > OAuth client ID, type “Web application”.",
+      "intro": "Who can create an account, sign-in with Google and Microsoft, and the limits of personal spaces.",
+      "invites": "Invitations per space and per day",
+      "limits": "Personal space limits",
+      "local": "By email address",
+      "localHelp": "The person enters their address and receives a link to confirm it and choose their password.",
+      "maxUrls": "URLs per space",
+      "microsoftHelp": "Sign-in with a personal Microsoft account (hotmail, outlook, live). Microsoft Entra portal > App registrations, personal Microsoft accounts, type “Web”.",
+      "minInterval": "Minimum frequency (seconds between two measurements)",
+      "needMail": "Mail sending is not set up: sign-up by email address will not be offered.",
+      "open": "Open sign-up",
+      "openHelp": "Anyone can create an account, without an invitation, in one of the ways enabled below.",
+      "redirect": "Redirect address",
+      "redirectHelp": "To enter exactly as shown with the provider. It follows the site address (PUBLIC_URL).",
+      "secretKept": "Saved: leave empty to keep it",
+      "secretMissing": "No secret saved. SECRETS_KEY is needed in the .env file.",
+      "secretSet": "A secret is saved (encrypted).",
+      "who": "Sign-up"
+    },
     "urls": {
       "added": "URL added",
       "filterState": "Filter by status",
@@ -888,6 +1038,51 @@
       "pollDone": "{done}: response {code} in {ms}.",
       "seePage": "View this URL’s page",
       "stuckAt": "Stuck at the {phase} step"
+    },
+    "userGroups": {
+      "access": "Visible domain groups",
+      "accessAll": "Everything: the administrators group sees and manages everything.",
+      "accessCount": "{n} domain group | {n} domain groups",
+      "accessHelp": "Choose, for each domain group, what this user group can do with it. A domain that is in no group is visible to administrators only.",
+      "add": "Add a group",
+      "adminTag": "Administrators",
+      "create": "Create the group",
+      "deleteAsk": "Delete the group “{name}”? Its accounts stay, without that group.",
+      "description": "Description",
+      "edit": "Edit",
+      "intro": "A group gathers accounts. The Administrators group sees and manages everything.",
+      "levelManage": "Manage",
+      "levelNone": "No access",
+      "levelRead": "Read",
+      "list": "Groups",
+      "members": "{n} account | {n} accounts",
+      "name": "Name",
+      "noDomainGroups": "No domain groups: create some in the Groups tab."
+    },
+    "users": {
+      "active": "Active",
+      "add": "Add an account",
+      "admin": "Administrator",
+      "cancel": "Cancel",
+      "copied": "Copied",
+      "copy": "Copy the link",
+      "create": "Create and invite",
+      "delete": "Delete",
+      "deleteAsk": "Delete the account {email}? It will no longer be able to sign in.",
+      "disabled": "Accounts are not enabled: set PASSWORD_PEPPER in the .env file (at least 16 characters), then restart the API.",
+      "editGroups": "Groups",
+      "email": "Email address",
+      "empty": "No accounts.",
+      "groups": "User groups",
+      "intro": "Each person has an account, created with their email address. They receive a link to choose their password. What they see and manage depends on their user groups.",
+      "inviteLink": "The email could not be sent. Copy this link and pass it on to {email}:",
+      "inviteSent": "Invitation sent to {email}. The link is valid for 7 days.",
+      "lastLogin": "Last sign-in: {date}",
+      "list": "Accounts",
+      "never": "never",
+      "noGroup": "No group",
+      "pending": "Invitation pending",
+      "resend": "Resend the invitation"
     },
     "version": {
       "active": "Active",
@@ -1327,6 +1522,20 @@
       }
     },
     "close": "Close",
+    "comptes": {
+      "0": {
+        "term": "Invitation",
+        "text": "An account is created with an email address. The person receives a link, valid for 7 days, to choose their password. If email sending is not set up, the link is shown here: pass it on yourself."
+      },
+      "1": {
+        "term": "Password",
+        "text": "The password is never kept: only its fingerprint is, computed with PASSWORD_PEPPER (.env file). It cannot be read back."
+      },
+      "2": {
+        "term": "Administrators",
+        "text": "An account in the Administrators group has all the API rights. At least one active one is always needed: the last one can neither be deleted nor leave the group."
+      }
+    },
     "connect": {
       "slow": "network distance, firewall, overloaded server.",
       "what": "Opening the TCP link with the server."
@@ -1401,6 +1610,16 @@
       "slow": "page too heavy, limited bandwidth.",
       "what": "From the first to the last byte: receiving the response."
     },
+    "groupesUtilisateurs": {
+      "0": {
+        "term": "Group",
+        "text": "A group gathers accounts. The Administrators group always exists: it is unique, and it cannot be deleted or renamed."
+      },
+      "1": {
+        "term": "Deletion",
+        "text": "Deleting a group does not delete its accounts: they stay, without that group."
+      }
+    },
     "i1": {
       "term": "Minimum, Average, Maximum",
       "text": "The chart is split into intervals. Average stacks the average phases of each interval. Minimum and Maximum draw the fastest and the slowest request of the interval."
@@ -1464,6 +1683,24 @@
       }
     },
     "ifSlow": "If it is slow:",
+    "inscription": {
+      "0": {
+        "term": "Open sign-up",
+        "text": "Off by default: only accounts created by the administrator or invited exist. When open, anyone can create an account and add their URLs: turn it on once mail sending is set up and the limits are chosen."
+      },
+      "1": {
+        "term": "Google and Microsoft",
+        "text": "You must register an application with the provider (Google Cloud console; Microsoft Entra portal, personal accounts), enter the redirect address shown here, then enter its client ID and secret. The secret is encrypted with SECRETS_KEY and never shown again."
+      },
+      "2": {
+        "term": "A provider's address",
+        "text": "An account is created or linked by a provider only if it vouches for the address (Google: verified address; Microsoft: personal account). A Microsoft work account is refused."
+      },
+      "3": {
+        "term": "Limits",
+        "text": "They apply to personal spaces: number of URLs, minimum measurement frequency (lower means more load on the server), invitations per day. Space URLs never reach an internal address."
+      }
+    },
     "journaux": {
       "0": {
         "term": "Levels",
@@ -1823,6 +2060,18 @@
       "cles": {
         "label": "Keys and encryption",
         "summary": "API key, SECRETS_KEY"
+      },
+      "comptes": {
+        "label": "Accounts",
+        "summary": "Create accounts, invite by email"
+      },
+      "groupes-utilisateurs": {
+        "label": "User groups",
+        "summary": "Group accounts together"
+      },
+      "inscription": {
+        "label": "Sign-up and sign-in",
+        "summary": "Open sign-up, Google, Microsoft, space limits"
       },
       "journaux": {
         "label": "Logs",

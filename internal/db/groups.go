@@ -36,11 +36,17 @@ func (s *Store) ListGroups(ctx context.Context) ([]model.Group, error) {
 		if err := rows.Scan(&g.ID, &g.Name, &g.CreatedAt, &d, &a.Down, &a.Slow, &a.DownDomain, &a.DownGroup, &a.SlowDomain, &a.SlowGroup); err != nil {
 			return nil, err
 		}
+		if p, ok := perimeterOf(ctx); ok && !p.GroupsAll && !p.Groups[g.ID] {
+			continue // groupe hors du périmètre du compte
+		}
 		if n := len(out); n == 0 || out[n-1].ID != g.ID {
 			g.DomainIDs = []model.ID{}
 			out = append(out, g)
 		}
 		if d.Valid {
+			if p, ok := perimeterOf(ctx); ok && !p.Read[model.ID(d.Int64)] {
+				continue // un domaine du groupe que le compte ne voit pas
+			}
 			last := &out[len(out)-1]
 			last.DomainIDs = append(last.DomainIDs, model.ID(d.Int64))
 		}

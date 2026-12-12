@@ -37,6 +37,126 @@
     "whoP": "O ntwrkperf é software livre, sob licença AGPL 3.0, desenvolvido por {author}. O seu código-fonte é público: qualquer pessoa o pode instalar no seu próprio servidor, por exemplo como ferramenta interna de uma empresa. Uma versão modificada, distribuída ou oferecida online tem de publicar o seu código sob a mesma licença.",
     "whoTitle": "Quem faz o ntwrkperf"
   },
+  "acc": {
+    "account": {
+      "alertKinds": "O que recebo",
+      "alerts": "Alertas por e-mail",
+      "alertsHelp": "Um e-mail por passagem, quando um URL dos seus espaços ou de um grupo aberto para si falha ou abranda, e depois quando é restabelecido. Cada URL escolhe os seus alertas (caixas Falha e Lentidão em «Os meus URL»). Só contam os incidentes surgidos após a ativação.",
+      "alertsNoMail": "O envio de e-mails não está configurado neste servidor: nenhum e-mail será enviado.",
+      "alertsOn": "Receber os alertas dos meus URL e dos meus grupos",
+      "changePassword": "Alterar a palavra-passe",
+      "current": "Palavra-passe atual",
+      "deleteAsk": "Eliminar definitivamente a sua conta e tudo o que contém?",
+      "deleteButton": "Eliminar a minha conta",
+      "deleteHelp": "A sua conta, o seu espaço (URL, medições, incidentes) e as suas subscrições de alertas são eliminados definitivamente.",
+      "deleteTitle": "Eliminar a minha conta",
+      "kind": {
+        "certs": "Certificados prestes a expirar",
+        "groups": "Alertas dos meus grupos de domínios",
+        "names": "Nomes de domínio prestes a expirar",
+        "urls": "Falhas e lentidões dos meus URL"
+      },
+      "languageSite": "A do site",
+      "mailLanguage": "Idioma dos e-mails",
+      "noPassword": "Sem palavra-passe",
+      "passwordSaved": "Palavra-passe guardada. As suas outras sessões foram terminadas.",
+      "retype": "Volte a escrever o seu endereço de e-mail para confirmar",
+      "save": "Guardar",
+      "setPassword": "Escolher uma palavra-passe",
+      "signIn": "Início de sessão",
+      "title": "A minha conta",
+      "withPassword": "Início de sessão com palavra-passe"
+    },
+    "header": {
+      "account": "A minha conta",
+      "login": "Iniciar sessão",
+      "mine": "Os meus URL"
+    },
+    "invite": {
+      "busy": "A ativar…",
+      "confirm": "Confirmar a palavra-passe",
+      "failed": "Não foi possível ativar a conta. Tente novamente.",
+      "hint": "Pelo menos {n} caracteres.",
+      "intro": "Bem-vindo. Escolha a palavra-passe da conta {email}.",
+      "invalid": "Esta ligação de convite é desconhecida ou expirou. Peça a um administrador que lhe envie uma nova.",
+      "mismatch": "As duas palavras-passe são diferentes.",
+      "password": "Palavra-passe",
+      "short": "Pelo menos {n} caracteres.",
+      "submit": "Ativar a minha conta",
+      "title": "Escolher a minha palavra-passe"
+    },
+    "login": {
+      "as": "Sessão iniciada como {email}.",
+      "busy": "A iniciar sessão…",
+      "createDone": "Se o endereço for válido, acabou de ser enviado um e-mail com a ligação. É válida durante 7 dias.",
+      "createIntro": "Introduza o seu endereço de e-mail: uma ligação permitir-lhe-á confirmá-lo e escolher a sua palavra-passe.",
+      "createSubmit": "Receber a ligação",
+      "createTitle": "Criar uma conta",
+      "email": "Endereço de e-mail",
+      "failed": "Não foi possível iniciar sessão. Tente novamente.",
+      "forgot": "Esqueceu-se da palavra-passe? Peça a um administrador que lhe reenvie um convite.",
+      "home": "Ir para os domínios",
+      "intro": "A sua conta é criada por um administrador: recebeu um e-mail para escolher a palavra-passe.",
+      "introOpen": "Inicie sessão ou crie uma conta abaixo.",
+      "logout": "Terminar sessão",
+      "oidc": {
+        "closed": "O registo está fechado: não existe nenhuma conta para este endereço.",
+        "failed": "O início de sessão falhou. Tente novamente.",
+        "unverified": "O fornecedor não garante este endereço: início de sessão recusado. Use uma conta com o endereço verificado."
+      },
+      "password": "Palavra-passe",
+      "submit": "Iniciar sessão",
+      "title": "Iniciar sessão",
+      "with": "Continuar com {name}"
+    },
+    "space": {
+      "add": "Adicionar um URL",
+      "addButton": "Adicionar",
+      "added": "URL adicionado.",
+      "alertDown": "Falha",
+      "alertSlow": "Lentidão",
+      "delete": "Eliminar",
+      "deleteAsk": "Eliminar o URL {url} e o seu histórico?",
+      "empty": "Ainda não há URL.",
+      "error": "Ação impossível.",
+      "everyHour": "{n} h",
+      "everyMin": "{n} min",
+      "interval": "Frequência",
+      "intro": "Monitorize os seus próprios sites. Os seus URL são privados até os tornar públicos: só as pessoas do seu espaço os veem.",
+      "invite": "Convidar",
+      "inviteEmail": "Endereço de e-mail",
+      "inviteLink": "Não foi possível enviar o e-mail. Transmita esta ligação a {email}:",
+      "inviteSent": "Convite enviado para {email}.",
+      "limits": "no máximo uma medição a cada {s} segundos",
+      "list": "Os meus domínios",
+      "makePrivate": "Tornar privado",
+      "makePublic": "Tornar público",
+      "makePublicOnAdd": "Visível para todos (público)",
+      "memberAdded": "{email} faz agora parte do espaço.",
+      "members": "Membros",
+      "name": "Nome (opcional)",
+      "of": "Espaço de {name}",
+      "own": "O meu espaço",
+      "owner": "Proprietário",
+      "pause": "Pausa",
+      "pending": "Convite pendente",
+      "private": "Privado",
+      "public": "Público",
+      "quota": "{n} de {max} URL",
+      "remove": "Remover",
+      "removeAsk": "Remover {email} do espaço?",
+      "resume": "Retomar",
+      "role": "Função",
+      "roleAdmin": "Admin (gere os URL e convida)",
+      "roleAdminShort": "Admin",
+      "roleUser": "Utilizador (leitura)",
+      "roleUserShort": "Leitura",
+      "saved": "Guardado.",
+      "space": "Espaço",
+      "title": "Os meus URL",
+      "url": "Endereço"
+    }
+  },
   "adm": {
     "brand": "Administração",
     "channels": {
@@ -862,6 +982,11 @@
       "recipient": "Destinatário",
       "state": "Estado"
     },
+    "mode": {
+      "needAccounts": "O modo Privado requer contas: defina PASSWORD_PEPPER no ficheiro .env (pelo menos 16 caracteres) e reinicie a API.",
+      "private": "Privado",
+      "privateHelp": "Início de sessão obrigatório: um visitante anónimo só vê a página de início de sessão, e cada conta só vê os domínios dos grupos abertos aos seus grupos de utilizadores. Requer contas (PASSWORD_PEPPER)."
+    },
     "pages": {
       "count": "Páginas guardadas",
       "diskSize": "Tamanho no disco",
@@ -881,6 +1006,31 @@
       "phUrl": "http://proxy.empresa.pt:3128",
       "times": " (ligação {c}, resposta {r})"
     },
+    "signup": {
+      "active": "Ativado",
+      "clientId": "ID de cliente",
+      "clientSecret": "Segredo do cliente",
+      "default": "Valor de origem: {n}",
+      "enable": "Oferecer este fornecedor",
+      "googleHelp": "Início de sessão com uma conta Google (Gmail). Consola do Google Cloud > APIs e serviços > Credenciais > ID de cliente OAuth, tipo «Aplicação Web».",
+      "intro": "Quem pode criar uma conta, o início de sessão com Google e Microsoft e os limites dos espaços pessoais.",
+      "invites": "Convites por espaço e por dia",
+      "limits": "Limites dos espaços pessoais",
+      "local": "Por endereço de e-mail",
+      "localHelp": "A pessoa introduz o seu endereço e recebe uma ligação para o confirmar e escolher a palavra-passe.",
+      "maxUrls": "URL por espaço",
+      "microsoftHelp": "Início de sessão com uma conta Microsoft pessoal (hotmail, outlook, live). Portal Microsoft Entra > Registos de aplicações, contas Microsoft pessoais, tipo «Web».",
+      "minInterval": "Frequência mínima (segundos entre duas medições)",
+      "needMail": "O envio de e-mails não está configurado: o registo por endereço de e-mail não será oferecido.",
+      "open": "Registo livre",
+      "openHelp": "Qualquer pessoa pode criar uma conta, sem convite, de uma das formas ativadas abaixo.",
+      "redirect": "Endereço de retorno",
+      "redirectHelp": "A indicar tal como está no fornecedor. Segue o endereço do site (PUBLIC_URL).",
+      "secretKept": "Guardado: deixe vazio para o manter",
+      "secretMissing": "Nenhum segredo guardado. É preciso SECRETS_KEY no ficheiro .env.",
+      "secretSet": "Há um segredo guardado (cifrado).",
+      "who": "Registo"
+    },
     "urls": {
       "added": "URL adicionado",
       "filterState": "Filtrar por estado",
@@ -888,6 +1038,51 @@
       "pollDone": "{done}: resposta {code} em {ms}.",
       "seePage": "Ver a página deste URL",
       "stuckAt": "Bloqueado na etapa {phase}"
+    },
+    "userGroups": {
+      "access": "Grupos de domínios visíveis",
+      "accessAll": "Tudo: o grupo dos administradores vê e gere tudo.",
+      "accessCount": "{n} grupo de domínios | {n} grupos de domínios",
+      "accessHelp": "Escolha, para cada grupo de domínios, o que este grupo de utilizadores pode fazer com ele. Um domínio que não está em nenhum grupo só é visível para os administradores.",
+      "add": "Adicionar um grupo",
+      "adminTag": "Administradores",
+      "create": "Criar o grupo",
+      "deleteAsk": "Eliminar o grupo «{name}»? As suas contas ficam, sem esse grupo.",
+      "description": "Descrição",
+      "edit": "Modificar",
+      "intro": "Um grupo reúne contas. O grupo Administradores vê e gere tudo.",
+      "levelManage": "Gestão",
+      "levelNone": "Sem acesso",
+      "levelRead": "Leitura",
+      "list": "Grupos",
+      "members": "{n} conta | {n} contas",
+      "name": "Nome",
+      "noDomainGroups": "Nenhum grupo de domínios: crie alguns no separador Grupos."
+    },
+    "users": {
+      "active": "Ativa",
+      "add": "Adicionar uma conta",
+      "admin": "Administrador",
+      "cancel": "Cancelar",
+      "copied": "Copiado",
+      "copy": "Copiar a ligação",
+      "create": "Criar e convidar",
+      "delete": "Eliminar",
+      "deleteAsk": "Eliminar a conta {email}? Já não poderá iniciar sessão.",
+      "disabled": "As contas não estão ativadas: defina PASSWORD_PEPPER no ficheiro .env (pelo menos 16 caracteres) e reinicie a API.",
+      "editGroups": "Grupos",
+      "email": "Endereço de e-mail",
+      "empty": "Nenhuma conta.",
+      "groups": "Grupos de utilizadores",
+      "intro": "Cada pessoa tem a sua conta, criada com o seu endereço de e-mail. Recebe uma ligação para escolher a palavra-passe. O que vê e o que gere depende dos seus grupos de utilizadores.",
+      "inviteLink": "Não foi possível enviar o e-mail. Copie esta ligação e transmita-a a {email}:",
+      "inviteSent": "Convite enviado para {email}. A ligação é válida durante 7 dias.",
+      "lastLogin": "Última ligação: {date}",
+      "list": "Contas",
+      "never": "nunca",
+      "noGroup": "Nenhum grupo",
+      "pending": "Convite pendente",
+      "resend": "Reenviar o convite"
     },
     "version": {
       "active": "Ativo",
@@ -1327,6 +1522,20 @@
       }
     },
     "close": "Fechar",
+    "comptes": {
+      "0": {
+        "term": "Convite",
+        "text": "Uma conta cria-se com um endereço de e-mail. A pessoa recebe uma ligação, válida durante 7 dias, para escolher a sua palavra-passe. Sem envio de e-mail configurado, a ligação aparece aqui: transmita-a você mesmo."
+      },
+      "1": {
+        "term": "Palavra-passe",
+        "text": "A palavra-passe nunca é guardada: apenas a sua impressão, calculada com PASSWORD_PEPPER (ficheiro .env). Não pode ser relida."
+      },
+      "2": {
+        "term": "Administradores",
+        "text": "Uma conta do grupo Administradores tem todos os direitos da API. É preciso haver sempre pelo menos uma ativa: a última não pode ser eliminada nem sair do grupo."
+      }
+    },
     "connect": {
       "slow": "distância de rede, firewall, servidor saturado.",
       "what": "Abertura da ligação TCP com o servidor."
@@ -1401,6 +1610,16 @@
       "slow": "página demasiado pesada, largura de banda limitada.",
       "what": "Do primeiro ao último byte: a receção da resposta."
     },
+    "groupesUtilisateurs": {
+      "0": {
+        "term": "Grupo",
+        "text": "Um grupo reúne contas. O grupo Administradores existe sempre: é único e não pode ser eliminado nem renomeado."
+      },
+      "1": {
+        "term": "Eliminação",
+        "text": "Eliminar um grupo não elimina as suas contas: ficam, sem esse grupo."
+      }
+    },
     "i1": {
       "term": "Mínimo, Média, Máximo",
       "text": "O gráfico é dividido em intervalos. Média empilha as fases médias de cada intervalo. Mínimo e Máximo traçam o pedido mais rápido e o mais lento do intervalo."
@@ -1464,6 +1683,24 @@
       }
     },
     "ifSlow": "Se estiver lento:",
+    "inscription": {
+      "0": {
+        "term": "Registo livre",
+        "text": "Desligado por defeito: só existem as contas criadas pelo administrador ou convidadas. Aberto, qualquer pessoa pode criar uma conta e adicionar os seus URL: ative-o quando o envio de e-mails estiver configurado e os limites escolhidos."
+      },
+      "1": {
+        "term": "Google e Microsoft",
+        "text": "Tem de registar uma aplicação no fornecedor (consola do Google Cloud; portal Microsoft Entra, contas pessoais), indicar o endereço de retorno mostrado aqui e depois introduzir o identificador e o segredo. O segredo é cifrado com SECRETS_KEY e nunca volta a ser mostrado."
+      },
+      "2": {
+        "term": "Endereço de uma conta",
+        "text": "Uma conta só é criada ou associada por um fornecedor se este garantir o endereço (Google: endereço verificado; Microsoft: conta pessoal). Uma conta profissional Microsoft é recusada."
+      },
+      "3": {
+        "term": "Limites",
+        "text": "Aplicam-se aos espaços pessoais: número de URL, frequência mínima das medições (mais baixa, mais carga para o servidor), convites por dia. Os URL dos espaços nunca chegam a um endereço interno."
+      }
+    },
     "journaux": {
       "0": {
         "term": "Níveis",
@@ -1823,6 +2060,18 @@
       "cles": {
         "label": "Chaves e cifragem",
         "summary": "Chave de API, SECRETS_KEY"
+      },
+      "comptes": {
+        "label": "Contas",
+        "summary": "Criar contas, convidar por e-mail"
+      },
+      "groupes-utilisateurs": {
+        "label": "Grupos de utilizadores",
+        "summary": "Agrupar as contas"
+      },
+      "inscription": {
+        "label": "Registo e início de sessão",
+        "summary": "Registo livre, Google, Microsoft, limites dos espaços"
       },
       "journaux": {
         "label": "Registos",

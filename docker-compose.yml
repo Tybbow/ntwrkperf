@@ -43,6 +43,7 @@ services:
       CORS_ORIGIN: ${CORS_ORIGIN:-*}
       DNS_SERVER: ${DNS_SERVER:-cloudflare}   # le même que le checker, pour le bouton « Tester »
       SECRETS_KEY: ${SECRETS_KEY:-}           # chiffre les identifiants (le même que le checker)
+      PASSWORD_PEPPER: ${PASSWORD_PEPPER:-}   # poivre des mots de passe des comptes (sans lui, les comptes sont désactivés)
       LOG_DIR: /var/log/ntwrkperf             # fichiers de journaux (Paramètres > Système > Journaux)
     volumes:
       - logs:/var/log/ntwrkperf               # partagé avec le checker : les deux écrivent dans les mêmes fichiers

@@ -50,6 +50,9 @@ func notifyLoop(ctx context.Context, store *db.Store, env mail.Config) {
 		if err == nil {
 			err = notifyGroups(ctx, store, cfg)
 		}
+		if err == nil {
+			err = notifyAccounts(ctx, store, cfg)
+		}
 		if err != nil {
 			failures++
 			skip = min(1<<min(failures-1, 5), 30) - 1 // attente : 30 s, 1 min, 2 min, 4 min, 8 min, puis 15 min

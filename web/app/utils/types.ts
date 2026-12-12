@@ -144,6 +144,8 @@ export interface GroupIncident {
 
 export interface DomainSummary {
   id: string
+  space_id?: string // l'espace du domaine (absent : domaine du site)
+  is_public?: boolean
   name: string
   created_at: string
   monitors: number
@@ -277,6 +279,11 @@ export interface MailInput {
 /** GET /api/site : le mode du site et les compteurs de la page de présentation. */
 export interface SiteInfo {
   presentation: boolean // true : « / » affiche la présentation (mode public)
+  private?: boolean // true : connexion obligatoire, chacun ne voit que son périmètre (mode privé)
+  accounts?: boolean // les comptes sont activés : la connexion existe
+  signup?: boolean // n'importe qui peut créer un compte par son adresse mail
+  google?: boolean // connexion par Google disponible
+  microsoft?: boolean // connexion par Microsoft disponible
   domains: number
   monitors: number
   checks: number // mesures enregistrées (estimation)
@@ -355,7 +362,12 @@ export interface DnsSettings {
 /** GET /<admin>/_api/admin/system */
 /** Dernier battement du checker (il écrit toutes les 15 s). */
 export interface CheckerBeat { at: string; started: string; network_down_since?: string }
-export interface SystemInfo { version: string; go_version: string; secrets_key: boolean; mail_configured: boolean; checker: CheckerBeat | null }
+export interface SystemInfo { version: string; go_version: string; secrets_key: boolean; mail_configured: boolean; accounts: boolean; checker: CheckerBeat | null }
+
+/** Un compte (administration des comptes). `pending` : invité, n'a pas encore choisi son mot de passe. */
+export interface UserAccount { id: string; email: string; pending: boolean; admin: boolean; groups: { id: string; name: string; is_admin: boolean }[]; last_login_at?: string; created_at: string }
+/** Un groupe d'utilisateurs. Le groupe administrateur (`is_admin`) voit et gère tout. */
+export interface UserGroup { id: string; name: string; description: string; is_admin: boolean; members: number; access: { group_id: string; level: 'read' | 'manage' }[]; created_at: string }
 
 /** Canal d'alerte (webhook, Slack, Discord, Teams, Telegram, ntfy). L'adresse et les jetons ne sont jamais renvoyés : `hint` ne dit que le serveur. */
 export type ChannelKind = 'webhook' | 'slack' | 'discord' | 'teams' | 'telegram' | 'ntfy' | 'jira' | 'servicenow'
@@ -453,3 +465,7 @@ export interface AlertSettings {
   system_email: string // adresses prévenues quand le checker s'arrête
   stored: boolean // faux : valeurs d'origine
 }
+
+/** Un espace personnel vu par un de ses membres (GET /api/spaces). */
+export interface SpaceInfo { id: string; name: string; role: 'user' | 'admin'; owner: boolean; urls: number; members: number }
+export interface SpaceMember { user_id: string; email: string; role: 'user' | 'admin'; owner: boolean; pending: boolean }

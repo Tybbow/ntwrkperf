@@ -240,7 +240,7 @@ func (s *Store) PendingNotices(ctx context.Context) ([]Notice, error) {
 			i.last_error, m.failure_threshold, i.opened_notified_at IS NULL, i.resolved_at IS NOT NULL AND i.resolved_notified_at IS NULL,
 			m.alert_enabled, m.alert_slow
 		FROM incidents i JOIN monitors m ON m.id = i.monitor_id JOIN domains d ON d.id = m.domain_id
-		WHERE i.opened_notified_at IS NULL OR (i.resolved_at IS NOT NULL AND i.resolved_notified_at IS NULL)
+		WHERE (i.opened_notified_at IS NULL OR (i.resolved_at IS NOT NULL AND i.resolved_notified_at IS NULL)) AND d.space_id IS NULL
 		ORDER BY d.name, m.name, i.id`)
 	if err != nil {
 		return nil, err

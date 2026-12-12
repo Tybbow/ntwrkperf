@@ -1,0 +1,158 @@
+<script setup lang="ts">
+// Mon compte : l'adresse, les façons de se connecter, le mot de passe, et la suppression du compte.
+const { t, locales } = useI18n()
+const LANGUAGES = computed(() => locales.value.map(l => (typeof l === 'string' ? [l, l] : [l.code, l.name ?? l.code]) as [string, string]))
+const localePath = useLocalePath()
+useHead({ title: () => `${t('acc.account.title')} · ntwrkperf`, meta: [{ name: 'robots', content: 'noindex' }] })
+
+const { user, loadUser, logout } = useUser()
+interface Prefs { enabled: boolean; urls: boolean; certs: boolean; names: boolean; groups: boolean; language: string }
+interface Account { email: string; has_password: boolean; identities: string[]; admin: boolean; prefs: Prefs; mail_configured: boolean }
+const info = ref<Account | null>(null)
+const ready = ref(false)
+const msg = ref('')
+const failed = ref(false)
+const busy = ref(false)
+const pw = reactive({ current: '', next: '', again: '' })
+const del = reactive({ password: '', confirm: '' })
+
+const problem = computed(() => {
+  if (pw.next && [...pw.next].length < 12) return t('acc.invite.short', { n: 12 })
+  if (pw.again && pw.again !== pw.next) return t('acc.invite.mismatch')
+  return ''
+})
+const error = (e: any) => e?.data?.statusMessage || e?.statusMessage || t('acc.space.error')
+
+async function load() { info.value = await $fetch<Account>('/api/auth/account') }
+onMounted(async () => {
+  await loadUser(true)
+  if (!user.value) return navigateTo({ path: localePath('/connexion'), query: { suite: '/compte' } })
+  await load().catch(() => {})
+  ready.value = true
+})
+
+async function setPrefs(change: Partial<Prefs>) {
+  busy.value = true
+  msg.value = ''
+  try {
+    await $fetch('/api/auth/preferences', { method: 'POST', body: change })
+    failed.value = false
+    msg.value = t('acc.space.saved')
+    await load()
+  } catch (e) {
+    failed.value = true
+    msg.value = error(e)
+  } finally {
+    busy.value = false
+  }
+}
+async function changePassword() {
+  if (problem.value) return
+  busy.value = true
+  msg.value = ''
+  try {
+    await $fetch('/api/auth/password', { method: 'POST', body: { current: pw.current, password: pw.next } })
+    pw.current = pw.next = pw.again = ''
+    failed.value = false
+    msg.value = t('acc.account.passwordSaved')
+    await load()
+  } catch (e) {
+    failed.value = true
+    msg.value = error(e)
+  } finally {
+    busy.value = false
+  }
+}
+async function deleteAccount() {
+  if (!confirm(t('acc.account.deleteAsk'))) return
+  busy.value = true
+  msg.value = ''
+  try {
+    await $fetch('/api/auth/account', { method: 'DELETE', body: { password: del.password, confirm: del.confirm } })
+    await logout()
+    await navigateTo(localePath('/'))
+  } catch (e) {
+    failed.value = true
+    msg.value = error(e)
+  } finally {
+    busy.value = false
+  }
+}
+const label = (p: string) => (p === 'google' ? 'Google' : p === 'microsoft' ? 'Microsoft' : p)
+</script>
+
+<template>
+  <main class="acct">
+    <h1 class="headline">{{ t('acc.account.title') }}</h1>
+    <LoadingSpinner v-if="!ready" />
+    <template v-else-if="info">
+      <p v-if="msg" class="msg" :class="failed ? 'bad' : 'ok'" role="status">{{ msg }}</p>
+      <section class="card">
+        <h2>{{ t('acc.account.signIn') }}</h2>
+        <p><strong>{{ info.email }}</strong></p>
+        <p class="muted small">
+          {{ info.has_password ? t('acc.account.withPassword') : t('acc.account.noPassword') }}
+          <template v-if="info.identities.length"> · {{ info.identities.map(label).join(', ') }}</template>
+        </p>
+        <NuxtLinkLocale to="/mes-urls" class="btn">{{ t('acc.header.mine') }}</NuxtLinkLocale>
+      </section>
+      <section class="card">
+        <h2>{{ t('acc.account.alerts') }}</h2>
+        <label class="check"><input type="checkbox" :checked="info.prefs.enabled" :disabled="busy" @change="setPrefs({ enabled: ($event.target as HTMLInputElement).checked })">{{ t('acc.account.alertsOn') }}</label>
+        <p class="muted small">{{ t('acc.account.alertsHelp') }}</p>
+        <p v-if="info.prefs.enabled && !info.mail_configured" class="msg bad" role="status">{{ t('acc.account.alertsNoMail') }}</p>
+        <fieldset v-if="info.prefs.enabled" class="kinds">
+          <legend class="small muted">{{ t('acc.account.alertKinds') }}</legend>
+          <label v-for="k in (['urls', 'certs', 'names', 'groups'] as const)" :key="k" class="check"><input type="checkbox" :checked="info.prefs[k]" :disabled="busy" @change="setPrefs({ [k]: ($event.target as HTMLInputElement).checked })">{{ t(`acc.account.kind.${k}`) }}</label>
+        </fieldset>
+        <label class="field"><span>{{ t('acc.account.mailLanguage') }}</span>
+          <select :value="info.prefs.language" :disabled="busy" @change="setPrefs({ language: ($event.target as HTMLSelectElement).value })">
+            <option value="">{{ t('acc.account.languageSite') }}</option>
+            <option v-for="[code, name] in LANGUAGES" :key="code" :value="code">{{ name }}</option>
+          </select>
+        </label>
+      </section>
+      <section class="card">
+        <h2>{{ info.has_password ? t('acc.account.changePassword') : t('acc.account.setPassword') }}</h2>
+        <form class="col" @submit.prevent="changePassword">
+          <label v-if="info.has_password" class="field"><span>{{ t('acc.account.current') }}</span><input v-model="pw.current" type="password" autocomplete="current-password" required maxlength="200"></label>
+          <label class="field"><span>{{ t('acc.invite.password') }}</span><input v-model="pw.next" type="password" autocomplete="new-password" required maxlength="200"><small class="muted">{{ t('acc.invite.hint', { n: 12 }) }}</small></label>
+          <label class="field"><span>{{ t('acc.invite.confirm') }}</span><input v-model="pw.again" type="password" autocomplete="new-password" required maxlength="200"></label>
+          <p v-if="problem" class="msg bad" role="alert">{{ problem }}</p>
+          <button type="submit" class="btn primary" :disabled="busy || !pw.next || !pw.again || !!problem">{{ t('acc.account.save') }}</button>
+        </form>
+      </section>
+      <section class="card danger">
+        <h2>{{ t('acc.account.deleteTitle') }}</h2>
+        <p class="muted">{{ t('acc.account.deleteHelp') }}</p>
+        <form class="col" @submit.prevent="deleteAccount">
+          <label v-if="info.has_password" class="field"><span>{{ t('acc.invite.password') }}</span><input v-model="del.password" type="password" autocomplete="current-password" required maxlength="200"></label>
+          <label v-else class="field"><span>{{ t('acc.account.retype') }}</span><input v-model="del.confirm" type="email" required maxlength="254"></label>
+          <button type="submit" class="btn bad" :disabled="busy">{{ t('acc.account.deleteButton') }}</button>
+        </form>
+      </section>
+    </template>
+  </main>
+</template>
+
+<style scoped>
+.acct { display: grid; gap: 20px; max-width: 560px; }
+.card { display: grid; gap: 12px; padding: 18px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.card h2 { margin: 0; font-size: var(--step-1); }
+.card p { margin: 0; }
+.col { display: grid; gap: 12px; }
+.kinds { display: grid; gap: 8px; border: 0; padding: 0; margin: 0; }
+.field select { font: inherit; color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: 6px; padding: 9px 11px; }
+.check { display: inline-flex; align-items: center; gap: 8px; }
+.field { display: grid; gap: 6px; font-size: var(--step--1); color: var(--ink-2); }
+.field input { font: inherit; color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: 6px; padding: 9px 11px; }
+.btn { justify-self: start; font: inherit; cursor: pointer; padding: 8px 16px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); text-decoration: none; }
+.btn.primary { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.btn.bad { color: var(--down); border-color: var(--down); }
+.btn:disabled { opacity: 0.5; cursor: default; }
+.danger { border-color: var(--down); }
+.small { font-size: var(--step--1); }
+.msg { margin: 0; font-size: var(--step--1); }
+.ok { color: var(--up); }
+.bad { color: var(--down); }
+</style>

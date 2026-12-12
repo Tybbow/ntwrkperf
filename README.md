@@ -62,6 +62,7 @@ Chaque requête est découpée phase par phase (**DNS, connexion TCP, TLS, atten
 - Page **Rapport** : deux scripts (Python et PowerShell) qui relèvent par l'API la disponibilité et les mesures de tous les domaines, hier et le mois précédent, en CSV pour Power BI.
 
 **Administration**
+- Comptes (facultatifs) : invitations, groupes d'utilisateurs avec droits par groupe de domaines, mode Privé, espaces personnels où chacun surveille ses propres sites (privés ou publics), inscription libre, connexion Google et Microsoft, alertes par mail par compte. Voir [ADMIN.md](ADMIN.md).
 
 - Espace d'administration : tableau de bord, gestion des URL, paramètres rangés par thème. Session de 8 heures, essais de mot de passe limités.
 - Mode public : une page de présentation avec ses balises de référencement (titre, description, Open Graph, données structurées, `sitemap.xml`).

@@ -37,6 +37,126 @@
     "whoP": "ntwrkperf est un logiciel libre, sous licence AGPL 3.0, développé par {author}. Son code source est public : chacun peut l'installer sur son propre serveur, par exemple comme outil interne d'une entreprise. Une version modifiée, distribuée ou proposée en ligne, doit publier son code sous la même licence.",
     "whoTitle": "Qui fait ntwrkperf"
   },
+  "acc": {
+    "account": {
+      "alertKinds": "Ce que je reçois",
+      "alerts": "Alertes par mail",
+      "alertsHelp": "Un mail par passage, quand une URL de vos espaces ou d'un groupe qui vous est ouvert tombe en panne ou ralentit, puis quand elle est rétablie. Chaque URL choisit ses alertes (cases Panne et Lenteur de « Mes URL »). Seuls comptent les incidents nés après l'activation.",
+      "alertsNoMail": "L'envoi de mails n'est pas réglé sur ce serveur : aucun mail ne partira.",
+      "alertsOn": "Recevoir les alertes de mes URL et de mes groupes",
+      "changePassword": "Changer le mot de passe",
+      "current": "Mot de passe actuel",
+      "deleteAsk": "Supprimer définitivement votre compte et tout ce qu'il contient ?",
+      "deleteButton": "Supprimer mon compte",
+      "deleteHelp": "Votre compte, votre espace (URL, mesures, incidents) et vos abonnements aux alertes sont supprimés définitivement.",
+      "deleteTitle": "Supprimer mon compte",
+      "kind": {
+        "certs": "Certificats qui expirent",
+        "groups": "Alertes de mes groupes de domaines",
+        "names": "Noms de domaine qui expirent",
+        "urls": "Pannes et lenteurs de mes URL"
+      },
+      "languageSite": "Celle du site",
+      "mailLanguage": "Langue des mails",
+      "noPassword": "Pas de mot de passe",
+      "passwordSaved": "Mot de passe enregistré. Vos autres sessions sont fermées.",
+      "retype": "Retapez votre adresse mail pour confirmer",
+      "save": "Enregistrer",
+      "setPassword": "Choisir un mot de passe",
+      "signIn": "Connexion",
+      "title": "Mon compte",
+      "withPassword": "Connexion par mot de passe"
+    },
+    "header": {
+      "account": "Mon compte",
+      "login": "Connexion",
+      "mine": "Mes URL"
+    },
+    "invite": {
+      "busy": "Activation…",
+      "confirm": "Confirmer le mot de passe",
+      "failed": "Impossible d'activer le compte. Réessayez.",
+      "hint": "{n} caractères au moins.",
+      "intro": "Bienvenue. Choisissez le mot de passe du compte {email}.",
+      "invalid": "Ce lien d'invitation est inconnu ou périmé. Demandez à un administrateur de vous en envoyer un nouveau.",
+      "mismatch": "Les deux mots de passe sont différents.",
+      "password": "Mot de passe",
+      "short": "Au moins {n} caractères.",
+      "submit": "Activer mon compte",
+      "title": "Choisir mon mot de passe"
+    },
+    "login": {
+      "as": "Connecté en tant que {email}.",
+      "busy": "Connexion…",
+      "createDone": "Si l'adresse est valide, un mail vient de partir avec le lien. Il est valable 7 jours.",
+      "createIntro": "Entrez votre adresse mail : un lien vous permettra de confirmer l'adresse et de choisir votre mot de passe.",
+      "createSubmit": "Recevoir le lien",
+      "createTitle": "Créer un compte",
+      "email": "Adresse mail",
+      "failed": "Connexion impossible. Réessayez.",
+      "forgot": "Mot de passe oublié ? Demandez à un administrateur de vous renvoyer une invitation.",
+      "home": "Aller aux domaines",
+      "intro": "Votre compte est créé par un administrateur : vous avez reçu un mail pour choisir votre mot de passe.",
+      "introOpen": "Connectez-vous, ou créez un compte ci-dessous.",
+      "logout": "Se déconnecter",
+      "oidc": {
+        "closed": "L'inscription est fermée : aucun compte n'existe pour cette adresse.",
+        "failed": "La connexion a échoué. Réessayez.",
+        "unverified": "Le fournisseur ne garantit pas cette adresse : connexion refusée. Utilisez un compte dont l'adresse est vérifiée."
+      },
+      "password": "Mot de passe",
+      "submit": "Se connecter",
+      "title": "Connexion",
+      "with": "Continuer avec {name}"
+    },
+    "space": {
+      "add": "Ajouter une URL",
+      "addButton": "Ajouter",
+      "added": "URL ajoutée.",
+      "alertDown": "Panne",
+      "alertSlow": "Lenteur",
+      "delete": "Supprimer",
+      "deleteAsk": "Supprimer l'URL {url} et son historique ?",
+      "empty": "Aucune URL pour l'instant.",
+      "error": "Action impossible.",
+      "everyHour": "{n} h",
+      "everyMin": "{n} min",
+      "interval": "Fréquence",
+      "intro": "Surveillez vos propres sites. Vos URL sont privées tant que vous ne les rendez pas publiques : seules les personnes de votre espace les voient.",
+      "invite": "Inviter",
+      "inviteEmail": "Adresse mail",
+      "inviteLink": "Le mail n'a pas pu partir. Transmettez ce lien à {email} :",
+      "inviteSent": "Invitation envoyée à {email}.",
+      "limits": "une mesure toutes les {s} secondes au plus",
+      "list": "Mes domaines",
+      "makePrivate": "Rendre privé",
+      "makePublic": "Rendre public",
+      "makePublicOnAdd": "Visible de tous (public)",
+      "memberAdded": "{email} fait partie de l'espace.",
+      "members": "Membres",
+      "name": "Nom (facultatif)",
+      "of": "Espace de {name}",
+      "own": "Mon espace",
+      "owner": "Propriétaire",
+      "pause": "Pause",
+      "pending": "Invitation en attente",
+      "private": "Privé",
+      "public": "Public",
+      "quota": "{n} URL sur {max}",
+      "remove": "Retirer",
+      "removeAsk": "Retirer {email} de l'espace ?",
+      "resume": "Reprendre",
+      "role": "Rôle",
+      "roleAdmin": "Admin (gère les URL et invite)",
+      "roleAdminShort": "Admin",
+      "roleUser": "Utilisateur (lecture)",
+      "roleUserShort": "Lecture",
+      "saved": "Enregistré.",
+      "space": "Espace",
+      "title": "Mes URL",
+      "url": "Adresse"
+    }
+  },
   "adm": {
     "brand": "Administration",
     "channels": {
@@ -862,6 +982,11 @@
       "recipient": "Destinataire",
       "state": "État"
     },
+    "mode": {
+      "needAccounts": "Le mode Privé demande les comptes : définissez PASSWORD_PEPPER dans le fichier .env (16 caractères au moins), puis relancez l'API.",
+      "private": "Privé",
+      "privateHelp": "Connexion obligatoire : un visiteur anonyme ne voit que la page de connexion, et chaque compte ne voit que les domaines des groupes ouverts à ses groupes d'utilisateurs. Demande les comptes (PASSWORD_PEPPER)."
+    },
     "pages": {
       "count": "Pages gardées",
       "diskSize": "Taille sur le disque",
@@ -881,6 +1006,31 @@
       "phUrl": "http://proxy.entreprise.fr:3128",
       "times": " (connexion {c}, réponse {r})"
     },
+    "signup": {
+      "active": "Activé",
+      "clientId": "Identifiant du client",
+      "clientSecret": "Secret du client",
+      "default": "Valeur d'origine : {n}",
+      "enable": "Proposer ce fournisseur",
+      "googleHelp": "Connexion par un compte Google (Gmail). Console Google Cloud > API et services > Identifiants > ID client OAuth, type « Application Web ».",
+      "intro": "Qui peut créer un compte, la connexion par Google et Microsoft, et les limites des espaces personnels.",
+      "invites": "Invitations par espace et par jour",
+      "limits": "Limites des espaces personnels",
+      "local": "Par adresse mail",
+      "localHelp": "La personne entre son adresse et reçoit un lien pour la confirmer et choisir son mot de passe.",
+      "maxUrls": "URL par espace",
+      "microsoftHelp": "Connexion par un compte Microsoft personnel (hotmail, outlook, live). Portail Microsoft Entra > Inscriptions d'applications, comptes personnels Microsoft, type « Web ».",
+      "minInterval": "Fréquence minimale (secondes entre deux mesures)",
+      "needMail": "L'envoi de mails n'est pas réglé : l'inscription par adresse mail ne sera pas proposée.",
+      "open": "Inscription libre",
+      "openHelp": "N'importe qui peut créer un compte, sans invitation, par une des façons activées ci-dessous.",
+      "redirect": "Adresse de retour",
+      "redirectHelp": "À déclarer telle quelle chez le fournisseur. Elle suit l'adresse du site (PUBLIC_URL).",
+      "secretKept": "Enregistré : laissez vide pour le garder",
+      "secretMissing": "Aucun secret enregistré. Il faut SECRETS_KEY dans le fichier .env.",
+      "secretSet": "Un secret est enregistré (chiffré).",
+      "who": "Inscription"
+    },
     "urls": {
       "added": "URL ajoutée",
       "filterState": "Filtrer par état",
@@ -888,6 +1038,51 @@
       "pollDone": "{done} : réponse {code} en {ms}.",
       "seePage": "Voir la page de cette URL",
       "stuckAt": "Bloquée à l'étape {phase}"
+    },
+    "userGroups": {
+      "access": "Groupes de domaines visibles",
+      "accessAll": "Tout : le groupe des administrateurs voit et gère tout.",
+      "accessCount": "{n} groupe de domaines | {n} groupes de domaines",
+      "accessHelp": "Choisissez, pour chaque groupe de domaines, ce que ce groupe d'utilisateurs peut en faire. Un domaine qui n'est dans aucun groupe n'est visible que des administrateurs.",
+      "add": "Ajouter un groupe",
+      "adminTag": "Administrateurs",
+      "create": "Créer le groupe",
+      "deleteAsk": "Supprimer le groupe « {name} » ? Ses comptes restent, sans ce groupe.",
+      "description": "Description",
+      "edit": "Modifier",
+      "intro": "Un groupe réunit des comptes. Le groupe Administrateurs voit et gère tout.",
+      "levelManage": "Gestion",
+      "levelNone": "Aucun accès",
+      "levelRead": "Lecture",
+      "list": "Groupes",
+      "members": "{n} compte | {n} comptes",
+      "name": "Nom",
+      "noDomainGroups": "Aucun groupe de domaines : créez-en dans l'onglet Groupes."
+    },
+    "users": {
+      "active": "Actif",
+      "add": "Ajouter un compte",
+      "admin": "Administrateur",
+      "cancel": "Annuler",
+      "copied": "Copié",
+      "copy": "Copier le lien",
+      "create": "Créer et inviter",
+      "delete": "Supprimer",
+      "deleteAsk": "Supprimer le compte {email} ? Il ne pourra plus se connecter.",
+      "disabled": "Les comptes ne sont pas activés : définissez PASSWORD_PEPPER dans le fichier .env (16 caractères au moins), puis relancez l'API.",
+      "editGroups": "Groupes",
+      "email": "Adresse mail",
+      "empty": "Aucun compte.",
+      "groups": "Groupes d'utilisateurs",
+      "intro": "Chaque personne a son compte, créé avec son adresse mail. Elle reçoit un lien pour choisir son mot de passe. Ce qu'elle voit et ce qu'elle gère dépendent de ses groupes d'utilisateurs.",
+      "inviteLink": "Le mail n'a pas pu être envoyé. Copiez ce lien et transmettez-le à {email} :",
+      "inviteSent": "Invitation envoyée à {email}. Le lien est valable 7 jours.",
+      "lastLogin": "Dernière connexion : {date}",
+      "list": "Comptes",
+      "never": "jamais",
+      "noGroup": "Aucun groupe",
+      "pending": "Invitation en attente",
+      "resend": "Renvoyer l'invitation"
     },
     "version": {
       "active": "Actif",
@@ -1327,6 +1522,20 @@
       }
     },
     "close": "Fermer",
+    "comptes": {
+      "0": {
+        "term": "Invitation",
+        "text": "Un compte se crée avec une adresse mail. La personne reçoit un lien valable 7 jours pour choisir son mot de passe. Sans envoi de mail réglé, le lien s'affiche ici : transmettez-le vous-même."
+      },
+      "1": {
+        "term": "Mot de passe",
+        "text": "Le mot de passe n'est jamais gardé : seule son empreinte l'est, calculée avec PASSWORD_PEPPER (fichier .env). Il ne peut pas être relu."
+      },
+      "2": {
+        "term": "Administrateurs",
+        "text": "Un compte du groupe Administrateurs a tous les droits de l'API. Il en faut toujours au moins un actif : le dernier ne peut ni être supprimé ni quitter le groupe."
+      }
+    },
     "connect": {
       "slow": "distance réseau, pare-feu, serveur saturé.",
       "what": "Ouverture de la liaison TCP avec le serveur."
@@ -1401,6 +1610,16 @@
       "slow": "page trop lourde, bande passante limitée.",
       "what": "Du premier au dernier octet : la réception de la réponse."
     },
+    "groupesUtilisateurs": {
+      "0": {
+        "term": "Groupe",
+        "text": "Un groupe réunit des comptes. Le groupe Administrateurs existe toujours : il est unique, il ne se supprime pas et ne se renomme pas."
+      },
+      "1": {
+        "term": "Suppression",
+        "text": "Supprimer un groupe ne supprime pas ses comptes : ils restent, sans ce groupe."
+      }
+    },
     "i1": {
       "term": "Minimum, Moyenne, Maximum",
       "text": "Le graphique est découpé en intervalles. Moyenne empile les phases moyennes de chaque intervalle. Minimum et Maximum tracent la requête la plus rapide et la plus lente de l'intervalle."
@@ -1464,6 +1683,24 @@
       }
     },
     "ifSlow": "Si c'est lent :",
+    "inscription": {
+      "0": {
+        "term": "Inscription libre",
+        "text": "Éteinte par défaut : seuls les comptes créés par l'administrateur ou invités existent. Ouverte, n'importe qui peut créer un compte et ajouter ses URL : activez-la quand l'envoi de mails est réglé et les limites choisies."
+      },
+      "1": {
+        "term": "Google et Microsoft",
+        "text": "Il faut déclarer une application chez le fournisseur (console Google Cloud ; portail Microsoft Entra, comptes personnels), y inscrire l'adresse de retour affichée ici, puis saisir son identifiant et son secret. Le secret est chiffré avec SECRETS_KEY et n'est jamais réaffiché."
+      },
+      "2": {
+        "term": "Adresse d'un compte",
+        "text": "Un compte n'est créé ou lié par un fournisseur que si celui-ci garantit l'adresse (Google : adresse vérifiée ; Microsoft : compte personnel). Un compte professionnel Microsoft est refusé."
+      },
+      "3": {
+        "term": "Limites",
+        "text": "S'appliquent aux espaces personnels : nombre d'URL, fréquence minimale des mesures (plus basse, plus de charge pour le serveur), invitations par jour. Les URL des espaces ne joignent jamais d'adresse interne."
+      }
+    },
     "journaux": {
       "0": {
         "term": "Niveaux",
@@ -1823,6 +2060,18 @@
       "cles": {
         "label": "Clés et chiffrement",
         "summary": "Clé d'API, SECRETS_KEY"
+      },
+      "comptes": {
+        "label": "Comptes",
+        "summary": "Créer des comptes, inviter par mail"
+      },
+      "groupes-utilisateurs": {
+        "label": "Groupes d'utilisateurs",
+        "summary": "Regrouper les comptes"
+      },
+      "inscription": {
+        "label": "Inscription et connexion",
+        "summary": "Inscription libre, Google, Microsoft, limites des espaces"
       },
       "journaux": {
         "label": "Journaux",

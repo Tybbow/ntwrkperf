@@ -6,7 +6,14 @@ import type { Group, Overview } from '~/utils/types'
 const { t } = useI18n()
 const { range, setRange } = useRange()
 const route = useRoute()
-const { home } = useSite()
+const { home, isPrivate, site } = useSite()
+const { user, logout, loadUser } = useUser()
+onMounted(() => { if (site.value?.accounts) loadUser() }) // sans compte activé, personne n'a de session : rien à demander
+const localePath = useLocalePath()
+async function signOut() {
+  await logout()
+  await navigateTo(localePath('/connexion'))
+}
 const { data: o } = useApi<Overview>('/api/overview') // même donnée que la barre de gauche (relue par elle)
 
 // Domaines ou groupes : le sélecteur est sur la liste, à côté de la période, et seulement quand des groupes existent.
@@ -50,6 +57,12 @@ const section = computed(() =>
         </div>
         <LiveStatus class="live-small" />
         <LangSwitcher />
+        <template v-if="site?.accounts">
+          <NuxtLinkLocale v-if="user" to="/mes-urls" class="account">{{ t('acc.header.mine') }}</NuxtLinkLocale>
+          <NuxtLinkLocale v-if="user" to="/compte" class="account">{{ t('acc.header.account') }}</NuxtLinkLocale>
+          <button v-if="user" type="button" class="account" :title="user.email" @click="signOut">{{ t('acc.login.logout') }}</button>
+          <NuxtLinkLocale v-else-if="!isPrivate" to="/connexion" class="account">{{ t('acc.header.login') }}</NuxtLinkLocale>
+        </template>
         <NotificationBell />
       </div>
     </div>
@@ -92,4 +105,6 @@ const section = computed(() =>
   .nav { gap: 0; }
   .nav a { padding: 6px 8px; }
 }
+.account { text-decoration: none; font: inherit; font-size: var(--step--1); cursor: pointer; color: var(--ink-2); background: none; border: 1px solid var(--line); border-radius: 6px; padding: 5px 10px; }
+.account:hover { color: var(--ink); }
 </style>
