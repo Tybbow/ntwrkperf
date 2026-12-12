@@ -186,6 +186,7 @@ func (s *Server) setPreferences(w http.ResponseWriter, r *http.Request) {
 		Certs    *bool   `json:"certs"`
 		Names    *bool   `json:"names"`
 		Groups   *bool   `json:"groups"`
+		Public   *bool   `json:"public"`
 		Language *string `json:"language"`
 	}
 	if !decodeBody(w, r, &in) {
@@ -196,7 +197,7 @@ func (s *Server) setPreferences(w http.ResponseWriter, r *http.Request) {
 		dbErr(w, err)
 		return
 	}
-	for dst, src := range map[*bool]*bool{&p.Enabled: in.Enabled, &p.URLs: in.URLs, &p.Certs: in.Certs, &p.Names: in.Names, &p.Groups: in.Groups} {
+	for dst, src := range map[*bool]*bool{&p.Enabled: in.Enabled, &p.URLs: in.URLs, &p.Certs: in.Certs, &p.Names: in.Names, &p.Groups: in.Groups, &p.Public: in.Public} {
 		if src != nil {
 			*dst = *src
 		}

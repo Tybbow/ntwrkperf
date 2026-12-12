@@ -44,6 +44,10 @@
       "alertsHelp": "Un mail par passage, quand une URL de vos espaces ou d'un groupe qui vous est ouvert tombe en panne ou ralentit, puis quand elle est rétablie. Chaque URL choisit ses alertes (cases Panne et Lenteur de « Mes URL »). Seuls comptent les incidents nés après l'activation.",
       "alertsNoMail": "L'envoi de mails n'est pas réglé sur ce serveur : aucun mail ne partira.",
       "alertsOn": "Recevoir les alertes de mes URL et de mes groupes",
+      "alertsPublic": "Aussi tout ce qui est public",
+      "alertsPublicHint": "Les domaines du site et ceux que d'autres comptes ont rendus publics, en plus des vôtres. Cela peut faire beaucoup de mails. Sans effet en mode privé. Seuls les incidents qui commencent après l'activation sont annoncés.",
+      "alertsSave": "Enregistrer les alertes",
+      "alertsSaved": "Alertes enregistrées.",
       "changePassword": "Changer le mot de passe",
       "current": "Mot de passe actuel",
       "deleteAsk": "Supprimer définitivement votre compte et tout ce qu'il contient ?",
@@ -133,7 +137,12 @@
       "alertSlow": "Lenteur",
       "delete": "Supprimer",
       "deleteAsk": "Supprimer l'URL {url} et son historique ?",
+      "deleteDomain": "Supprimer le domaine",
+      "deleteDomainAsk": "Supprimer le domaine {name} et ses {n} URL ? Leurs mesures seront supprimées aussi.",
+      "domainDeleted": "Domaine supprimé.",
+      "domains": "Mes domaines",
       "empty": "Aucune URL pour l'instant.",
+      "emptyUrls": "Vous n'avez pas encore d'URL.",
       "error": "Action impossible.",
       "everyHour": "{n} h",
       "everyMin": "{n} min",
@@ -152,6 +161,7 @@
       "makePublicOnAdd": "Visible de tous (public)",
       "memberAdded": "{email} fait partie de l'espace.",
       "members": "Membres",
+      "nUrls": "Aucune URL | {n} URL | {n} URL",
       "name": "Nom (facultatif)",
       "of": "Espace de {name}",
       "own": "Mon espace",
@@ -172,7 +182,8 @@
       "saved": "Enregistré.",
       "space": "Espace",
       "title": "Mes URL",
-      "url": "Adresse"
+      "url": "Adresse",
+      "urlsTitle": "Mes URL"
     }
   },
   "adm": {

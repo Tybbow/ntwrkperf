@@ -20,8 +20,10 @@ const onList = computed(() => bare.value === '/' || bare.value === '/domaines')
 useMySpaces() // lit les espaces du compte : « Mes sites » filtre la liste sur eux
 const showDisplay = computed(() => onList.value && ((groups.value?.length ?? 0) > 0 || !!user.value))
 
+// Pages du compte et de la connexion : aucun onglet n'est actif (« Domaines » ne l'est pas parce qu'on n'est pas sur la liste).
+const ACCOUNT_PAGES = ['/mes-urls', '/compte', '/connexion', '/inscription', '/invitation', '/notifications']
 const section = computed(() =>
-  bare.value.startsWith('/incidents') ? 'incidents' : bare.value.startsWith('/documentation') ? 'doc'
+  ACCOUNT_PAGES.some(p => bare.value.startsWith(p)) ? 'compte' : bare.value.startsWith('/incidents') ? 'incidents' : bare.value.startsWith('/documentation') ? 'doc'
     : bare.value.startsWith('/rapport') ? 'rapport' : bare.value.startsWith('/abonnement') ? 'abonnement' : 'domaines')
 </script>
 
@@ -47,7 +49,7 @@ const section = computed(() =>
           <button v-if="groups?.length" type="button" :aria-pressed="mode === 'groupes'" @click="setMode('groupes')">{{ t('header.groups') }}</button>
           <button v-if="user" type="button" :aria-pressed="mode === 'mes'" @click="setMode('mes')">{{ t('header.mine') }}</button>
         </div>
-        <div v-if="section !== 'doc' && section !== 'rapport' && section !== 'abonnement'" class="range" role="group" :aria-label="t('header.period')">
+        <div v-if="section !== 'doc' && section !== 'rapport' && section !== 'abonnement' && section !== 'compte'" class="range" role="group" :aria-label="t('header.period')">
           <button
             v-for="r in RANGES" :key="r.value" type="button"
             :aria-pressed="range === r.value" @click="setRange(r.value)"

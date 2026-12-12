@@ -44,6 +44,10 @@
       "alertsHelp": "One email per pass, when a URL in your spaces or in a group opened to you goes down or slows, then when it is restored. Each URL chooses its alerts (Outage and Slowness boxes in “My URLs”). Only incidents that started after you turned it on count.",
       "alertsNoMail": "Mail sending is not set up on this server: no email will go out.",
       "alertsOn": "Receive the alerts of my URLs and my groups",
+      "alertsPublic": "Also everything that is public",
+      "alertsPublicHint": "The site’s domains and those other accounts made public, in addition to yours. This can mean a lot of emails. No effect in private mode. Only incidents that start after you turn it on are announced.",
+      "alertsSave": "Save the alerts",
+      "alertsSaved": "Alerts saved.",
       "changePassword": "Change the password",
       "current": "Current password",
       "deleteAsk": "Permanently delete your account and everything in it?",
@@ -133,7 +137,12 @@
       "alertSlow": "Slowness",
       "delete": "Delete",
       "deleteAsk": "Delete the URL {url} and its history?",
+      "deleteDomain": "Delete the domain",
+      "deleteDomainAsk": "Delete the domain {name} and its {n} URLs? Their measurements are deleted too.",
+      "domainDeleted": "Domain deleted.",
+      "domains": "My domains",
       "empty": "No URLs yet.",
+      "emptyUrls": "You have no URL yet.",
       "error": "Action not possible.",
       "everyHour": "{n} h",
       "everyMin": "{n} min",
@@ -152,6 +161,7 @@
       "makePublicOnAdd": "Visible to everyone (public)",
       "memberAdded": "{email} is now in the space.",
       "members": "Members",
+      "nUrls": "No URL | {n} URL | {n} URLs",
       "name": "Name (optional)",
       "of": "{name}'s space",
       "own": "My space",
@@ -172,7 +182,8 @@
       "saved": "Saved.",
       "space": "Space",
       "title": "My URLs",
-      "url": "Address"
+      "url": "Address",
+      "urlsTitle": "My URLs"
     }
   },
   "adm": {

@@ -81,6 +81,7 @@ services:
       NUXT_ADMIN_PATH: ${ADMIN_PATH:?Définir ADMIN_PATH dans le fichier .env (adresse secrète de l'espace d'administration)}
       NUXT_ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Définir ADMIN_PASSWORD dans le fichier .env (12 caractères au moins)}
       NUXT_PUBLIC_SITE_URL: ${PUBLIC_URL:-http://localhost:3000}   # balises SEO, robots.txt et sitemap.xml
+      NUXT_PUBLIC_I18N_BASE_URL: ${PUBLIC_URL:-http://localhost:3000}   # le module de langues en a besoin pour les liens canoniques et hreflang
     ports:
       # Derrière un serveur HTTPS placé sur la même machine : WEB_HOST=127.0.0.1 (voir l'étape « Mettre en ligne » d'INSTALL.md).
       - "${WEB_HOST:-0.0.0.0}:${WEB_PORT:-3000}:3000"

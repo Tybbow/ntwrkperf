@@ -6,15 +6,16 @@ const localePath = useLocalePath()
 useHead({ title: () => `${t('acc.account.title')} · ntwrkperf`, meta: [{ name: 'robots', content: 'noindex' }] })
 
 const { user, loadUser, logout } = useUser()
-interface Prefs { enabled: boolean; urls: boolean; certs: boolean; names: boolean; groups: boolean; language: string }
+interface Prefs { enabled: boolean; urls: boolean; certs: boolean; names: boolean; groups: boolean; public: boolean; language: string }
 interface Account { email: string; has_password: boolean; identities: string[]; admin: boolean; prefs: Prefs; mail_configured: boolean }
 const info = ref<Account | null>(null)
 const ready = ref(false)
-const msg = ref('')
-const failed = ref(false)
+const { message: msg, failed } = useFeedback() // les résultats s'affichent en notification (haut à droite)
 const busy = ref(false)
 const pw = reactive({ current: '', next: '', again: '' })
 const nick = ref('')
+const alerts = reactive<Prefs>({ enabled: false, urls: true, certs: true, names: true, groups: true, public: false, language: '' })
+const alertsDirty = computed(() => !!info.value && (Object.keys(alerts) as (keyof Prefs)[]).some(k => alerts[k] !== info.value!.prefs[k]))
 const del = reactive({ password: '', confirm: '' })
 
 const problem = computed(() => {
@@ -24,7 +25,10 @@ const problem = computed(() => {
 })
 const error = (e: any) => e?.data?.statusMessage || e?.statusMessage || t('acc.space.error')
 
-async function load() { info.value = await $fetch<Account>('/api/auth/account') }
+async function load() {
+  info.value = await $fetch<Account>('/api/auth/account')
+  Object.assign(alerts, info.value.prefs)
+}
 onMounted(async () => {
   await loadUser(true)
   if (!user.value) return navigateTo({ path: localePath('/connexion'), query: { suite: '/compte' } })
@@ -33,13 +37,13 @@ onMounted(async () => {
   ready.value = true
 })
 
-async function setPrefs(change: Partial<Prefs>) {
+async function saveAlerts() {
   busy.value = true
   msg.value = ''
   try {
-    await $fetch('/api/auth/preferences', { method: 'POST', body: change })
+    await $fetch('/api/auth/preferences', { method: 'POST', body: { ...alerts } })
     failed.value = false
-    msg.value = t('acc.space.saved')
+    msg.value = t('acc.account.alertsSaved')
     await load()
   } catch (e) {
     failed.value = true
@@ -104,7 +108,6 @@ const label = (p: string) => (p === 'google' ? 'Google' : p === 'microsoft' ? 'M
     <h1 class="headline">{{ t('acc.account.title') }}</h1>
     <LoadingSpinner v-if="!ready" />
     <template v-else-if="info">
-      <p v-if="msg" class="msg" :class="failed ? 'bad' : 'ok'" role="status">{{ msg }}</p>
       <section class="card">
         <h2>{{ t('acc.account.signIn') }}</h2>
         <p><strong>{{ info.email }}</strong></p>
@@ -124,19 +127,24 @@ const label = (p: string) => (p === 'google' ? 'Google' : p === 'microsoft' ? 'M
       </section>
       <section class="card">
         <h2>{{ t('acc.account.alerts') }}</h2>
-        <label class="check"><input type="checkbox" :checked="info.prefs.enabled" :disabled="busy" @change="setPrefs({ enabled: ($event.target as HTMLInputElement).checked })">{{ t('acc.account.alertsOn') }}</label>
-        <p class="muted small">{{ t('acc.account.alertsHelp') }}</p>
-        <p v-if="info.prefs.enabled && !info.mail_configured" class="msg bad" role="status">{{ t('acc.account.alertsNoMail') }}</p>
-        <fieldset v-if="info.prefs.enabled" class="kinds">
-          <legend class="small muted">{{ t('acc.account.alertKinds') }}</legend>
-          <label v-for="k in (['urls', 'certs', 'names', 'groups'] as const)" :key="k" class="check"><input type="checkbox" :checked="info.prefs[k]" :disabled="busy" @change="setPrefs({ [k]: ($event.target as HTMLInputElement).checked })">{{ t(`acc.account.kind.${k}`) }}</label>
-        </fieldset>
-        <label class="field"><span>{{ t('acc.account.mailLanguage') }}</span>
-          <select :value="info.prefs.language" :disabled="busy" @change="setPrefs({ language: ($event.target as HTMLSelectElement).value })">
-            <option value="">{{ t('acc.account.languageSite') }}</option>
-            <option v-for="[code, name] in LANGUAGES" :key="code" :value="code">{{ name }}</option>
-          </select>
-        </label>
+        <form class="col" @submit.prevent="saveAlerts">
+          <label class="check"><input v-model="alerts.enabled" type="checkbox">{{ t('acc.account.alertsOn') }}</label>
+          <p class="muted small">{{ t('acc.account.alertsHelp') }}</p>
+          <p v-if="alerts.enabled && !info.mail_configured" class="msg bad" role="status">{{ t('acc.account.alertsNoMail') }}</p>
+          <fieldset v-if="alerts.enabled" class="kinds">
+            <legend class="small muted">{{ t('acc.account.alertKinds') }}</legend>
+            <label v-for="k in (['urls', 'certs', 'names', 'groups'] as const)" :key="k" class="check"><input v-model="alerts[k]" type="checkbox">{{ t(`acc.account.kind.${k}`) }}</label>
+            <label class="check"><input v-model="alerts.public" type="checkbox" aria-describedby="alerts-public-hint">{{ t('acc.account.alertsPublic') }}</label>
+            <small id="alerts-public-hint" class="muted">{{ t('acc.account.alertsPublicHint') }}</small>
+          </fieldset>
+          <label class="field"><span>{{ t('acc.account.mailLanguage') }}</span>
+            <select v-model="alerts.language">
+              <option value="">{{ t('acc.account.languageSite') }}</option>
+              <option v-for="[code, name] in LANGUAGES" :key="code" :value="code">{{ name }}</option>
+            </select>
+          </label>
+          <button type="submit" class="btn primary" :disabled="busy || !alertsDirty">{{ t('acc.account.alertsSave') }}</button>
+        </form>
       </section>
       <section class="card">
         <h2>{{ info.has_password ? t('acc.account.changePassword') : t('acc.account.setPassword') }}</h2>

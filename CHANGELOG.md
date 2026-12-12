@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.0.6 (13 décembre 2026)
+
+- En-tête : sur « Mes URL », « Mon compte », la connexion, l'inscription, l'invitation et les notifications, aucun onglet n'est plus souligné (« Domaines » l'était à tort), et le sélecteur de période, sans objet là, disparaît.
+- Page « Mes URL » : « Mes domaines » (public ou privé, nombre d'URL, **suppression du domaine** avec toutes ses URL, après confirmation) et « Mes URL » (une liste plate : alertes Panne et Lenteur, pause, **suppression**). Les résultats s'affichent en notification.
+- « Mon compte » > Alertes par mail : un bouton **Enregistrer les alertes** (actif seulement s'il y a un changement) et une notification quand c'est fait ; plus d'enregistrement à chaque case cochée. Les autres résultats de la page (pseudo, mot de passe) passent aussi en notification.
+- Alertes par mail d'un compte : la case **Aussi tout ce qui est public** (éteinte par défaut) ajoute les domaines du site, ceux que d'autres comptes ont rendus publics et les groupes. Sans effet en mode privé. À l'activation, les incidents déjà en cours ne sont pas annoncés (nouvelles colonnes `users.alert_public` et `users.alert_public_since`, ajoutées toutes seules).
+- Console du navigateur : l'avertissement « I18n `baseUrl` is required to generate valid SEO tag links » disparaît. `docker-compose.yml` transmet `NUXT_PUBLIC_I18N_BASE_URL` (la valeur de `PUBLIC_URL`) au service web : si vous l'avez modifié à la main, `git stash`, `git pull`, `git stash pop`.
+
 ## 2.0.5 (13 décembre 2026)
 
 - En-tête d'un compte connecté : « Mes URL / Mon compte / Se déconnecter » devient un rond avec la première lettre du pseudo (ou de l'adresse) et un menu déroulant (clavier : flèches, Échap, Début et Fin). La cloche des notifications passe à gauche du compte. Le pseudo s'affiche à côté du rond sur grand écran.

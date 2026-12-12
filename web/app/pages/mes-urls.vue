@@ -16,8 +16,7 @@ const monitors = ref<Monitor[]>([])
 const members = ref<SpaceMember[]>([])
 const ready = ref(false)
 const busy = ref(false)
-const message = ref('')
-const failed = ref(false)
+const { message, failed } = useFeedback() // le résultat s'affiche en notification (haut à droite)
 const invite = ref<{ email: string; url?: string; sent?: boolean } | null>(null)
 
 const form = reactive({ url: '', name: '', interval: 300, isPublic: false, fetchIcon: true })
@@ -74,6 +73,15 @@ const add = () => run(async () => {
 const setPublic = (d: DomainSummary, on: boolean) => run(async () => { await $fetch(`/api/domains/${d.id}`, { method: 'PATCH', body: { is_public: on } }); await loadSpace() }, t('acc.space.saved'))
 const setEnabled = (m: Monitor, on: boolean) => run(async () => { await $fetch(`/api/monitors/${m.id}`, { method: 'PATCH', body: { enabled: on } }); await loadSpace() })
 const setAlert = (m: Monitor, field: 'alert_enabled' | 'alert_slow', on: boolean) => run(async () => { await $fetch(`/api/monitors/${m.id}`, { method: 'PATCH', body: { [field]: on } }); await loadSpace() })
+// Un domaine disparaît avec sa dernière URL : le supprimer, c'est supprimer toutes ses URL (et leurs mesures).
+const removeDomain = (d: DomainSummary) => {
+  const urls = urlsOf(d.id)
+  if (!confirm(t('acc.space.deleteDomainAsk', { name: d.name, n: urls.length }))) return
+  run(async () => {
+    for (const m of urls) await $fetch(`/api/monitors/${m.id}`, { method: 'DELETE' })
+    await load()
+  }, t('acc.space.domainDeleted'))
+}
 const removeUrl = (m: Monitor) => { if (confirm(t('acc.space.deleteAsk', { url: m.url }))) run(async () => { await $fetch(`/api/monitors/${m.id}`, { method: 'DELETE' }); await load() }) }
 
 const inviteGuest = () => run(async () => {
@@ -92,7 +100,6 @@ const removeMember = (m: SpaceMember) => { if (confirm(t('acc.space.removeAsk', 
       <h1 class="headline">{{ t('acc.space.title') }}</h1>
       <p class="muted">{{ t('acc.space.intro') }}</p>
     </header>
-    <p v-if="message" class="msg" :class="failed ? 'bad' : 'ok'" role="status">{{ message }}</p>
     <LoadingSpinner v-if="!ready" />
     <template v-else-if="mine">
       <label v-if="spaces.length > 1" class="field inline">
@@ -117,28 +124,37 @@ const removeMember = (m: SpaceMember) => { if (confirm(t('acc.space.removeAsk', 
       </section>
 
       <section class="card">
-        <h2>{{ t('acc.space.list') }}</h2>
+        <h2>{{ t('acc.space.domains') }}</h2>
         <p v-if="!domains.length" class="muted">{{ t('acc.space.empty') }}</p>
-        <div v-for="d in domains" :key="d.id" class="dom">
-          <div class="dhead">
-            <strong>{{ d.name }}</strong>
+        <ul class="urls">
+          <li v-for="d in domains" :key="d.id">
+            <NuxtLinkLocale :to="`/domains/${d.id}`" class="u"><strong>{{ d.name }}</strong></NuxtLinkLocale>
             <span class="tag" :class="d.is_public ? 'pub' : ''">{{ d.is_public ? t('acc.space.public') : t('acc.space.private') }}</span>
-            <button v-if="isAdmin" type="button" class="btn" :disabled="busy" @click="setPublic(d, !d.is_public)">{{ d.is_public ? t('acc.space.makePrivate') : t('acc.space.makePublic') }}</button>
-          </div>
-          <ul class="urls">
-            <li v-for="m in urlsOf(d.id)" :key="m.id">
-              <StatusDot :status="m.enabled ? (m.status ?? 'nodata') : 'paused'" />
-              <NuxtLinkLocale :to="`/monitors/${m.id}`" class="u">{{ m.name && m.name !== m.url ? m.name : m.url }}</NuxtLinkLocale>
-              <span class="muted small">{{ every(m.interval_seconds) }}</span>
-              <span v-if="isAdmin" class="acts">
-                <label class="check"><input type="checkbox" :checked="m.alert_enabled" :disabled="busy" @change="setAlert(m, 'alert_enabled', ($event.target as HTMLInputElement).checked)">{{ t('acc.space.alertDown') }}</label>
-                <label class="check"><input type="checkbox" :checked="m.alert_slow" :disabled="busy" @change="setAlert(m, 'alert_slow', ($event.target as HTMLInputElement).checked)">{{ t('acc.space.alertSlow') }}</label>
-                <button type="button" class="btn" :disabled="busy" @click="setEnabled(m, !m.enabled)">{{ m.enabled ? t('acc.space.pause') : t('acc.space.resume') }}</button>
-                <button type="button" class="btn" :disabled="busy" @click="removeUrl(m)">{{ t('acc.space.delete') }}</button>
-              </span>
-            </li>
-          </ul>
-        </div>
+            <span class="muted small">{{ t('acc.space.nUrls', urlsOf(d.id).length) }}</span>
+            <span v-if="isAdmin" class="acts">
+              <button type="button" class="btn" :disabled="busy" @click="setPublic(d, !d.is_public)">{{ d.is_public ? t('acc.space.makePrivate') : t('acc.space.makePublic') }}</button>
+              <button type="button" class="btn bad" :disabled="busy" @click="removeDomain(d)">{{ t('acc.space.deleteDomain') }}</button>
+            </span>
+          </li>
+        </ul>
+      </section>
+
+      <section class="card">
+        <h2>{{ t('acc.space.urlsTitle') }}</h2>
+        <p v-if="!monitors.length" class="muted">{{ t('acc.space.emptyUrls') }}</p>
+        <ul class="urls">
+          <li v-for="m in monitors" :key="m.id">
+            <StatusDot :status="m.enabled ? (m.status ?? 'nodata') : 'paused'" />
+            <NuxtLinkLocale :to="`/monitors/${m.id}`" class="u">{{ m.name && m.name !== m.url ? m.name : m.url }}</NuxtLinkLocale>
+            <span class="muted small">{{ every(m.interval_seconds) }}</span>
+            <span v-if="isAdmin" class="acts">
+              <label class="check"><input type="checkbox" :checked="m.alert_enabled" :disabled="busy" @change="setAlert(m, 'alert_enabled', ($event.target as HTMLInputElement).checked)">{{ t('acc.space.alertDown') }}</label>
+              <label class="check"><input type="checkbox" :checked="m.alert_slow" :disabled="busy" @change="setAlert(m, 'alert_slow', ($event.target as HTMLInputElement).checked)">{{ t('acc.space.alertSlow') }}</label>
+              <button type="button" class="btn" :disabled="busy" @click="setEnabled(m, !m.enabled)">{{ m.enabled ? t('acc.space.pause') : t('acc.space.resume') }}</button>
+              <button type="button" class="btn bad" :disabled="busy" @click="removeUrl(m)">{{ t('acc.space.delete') }}</button>
+            </span>
+          </li>
+        </ul>
       </section>
 
       <section class="card">
@@ -184,6 +200,7 @@ const removeMember = (m: SpaceMember) => { if (confirm(t('acc.space.removeAsk', 
 .check { display: inline-flex; align-items: center; gap: 6px; font-size: var(--step--1); }
 .btn { font: inherit; font-size: var(--step--1); cursor: pointer; padding: 6px 12px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
 .btn.primary { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.btn.bad { color: var(--down); border-color: var(--down); }
 .btn:disabled { opacity: 0.5; cursor: default; }
 .dom + .dom { border-top: 1px solid var(--line-soft); padding-top: 12px; }
 .dhead { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }

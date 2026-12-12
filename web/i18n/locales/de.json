@@ -44,6 +44,10 @@
       "alertsHelp": "Eine E-Mail pro Durchgang, wenn eine URL in Ihren Bereichen oder in einer für Sie geöffneten Gruppe ausfällt oder langsam wird, und dann wieder, wenn sie wiederhergestellt ist. Jede URL wählt ihre Alarme (Kästchen Ausfall und Verlangsamung in „Meine URLs“). Es zählen nur Vorfälle, die nach der Aktivierung begonnen haben.",
       "alertsNoMail": "Der E-Mail-Versand ist auf diesem Server nicht eingerichtet: Es wird keine E-Mail verschickt.",
       "alertsOn": "Alarme meiner URLs und meiner Gruppen erhalten",
+      "alertsPublic": "Auch alles, was öffentlich ist",
+      "alertsPublicHint": "Die Domains der Website und die, die andere Konten öffentlich gemacht haben, zusätzlich zu Ihren eigenen. Das kann viele E-Mails bedeuten. Im privaten Modus ohne Wirkung. Angekündigt werden nur Vorfälle, die nach dem Einschalten beginnen.",
+      "alertsSave": "Benachrichtigungen speichern",
+      "alertsSaved": "Benachrichtigungen gespeichert.",
       "changePassword": "Passwort ändern",
       "current": "Aktuelles Passwort",
       "deleteAsk": "Ihr Konto und alles darin endgültig löschen?",
@@ -133,7 +137,12 @@
       "alertSlow": "Verlangsamung",
       "delete": "Löschen",
       "deleteAsk": "Die URL {url} und ihren Verlauf löschen?",
+      "deleteDomain": "Domain löschen",
+      "deleteDomainAsk": "Die Domain {name} und ihre {n} URLs löschen? Deren Messungen werden ebenfalls gelöscht.",
+      "domainDeleted": "Domain gelöscht.",
+      "domains": "Meine Domains",
       "empty": "Noch keine URLs.",
+      "emptyUrls": "Sie haben noch keine URL.",
       "error": "Aktion nicht möglich.",
       "everyHour": "{n} Std.",
       "everyMin": "{n} Min.",
@@ -152,6 +161,7 @@
       "makePublicOnAdd": "Für alle sichtbar (öffentlich)",
       "memberAdded": "{email} gehört jetzt zum Bereich.",
       "members": "Mitglieder",
+      "nUrls": "Keine URL | {n} URL | {n} URLs",
       "name": "Name (optional)",
       "of": "Bereich von {name}",
       "own": "Mein Bereich",
@@ -172,7 +182,8 @@
       "saved": "Gespeichert.",
       "space": "Bereich",
       "title": "Meine URLs",
-      "url": "Adresse"
+      "url": "Adresse",
+      "urlsTitle": "Meine URLs"
     }
   },
   "adm": {

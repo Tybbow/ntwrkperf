@@ -555,6 +555,10 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS alert_urls BOOLEAN NOT NULL DEFAULT t
 ALTER TABLE users ADD COLUMN IF NOT EXISTS alert_certs BOOLEAN NOT NULL DEFAULT true;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS alert_names BOOLEAN NOT NULL DEFAULT true;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS alert_groups BOOLEAN NOT NULL DEFAULT true;
+-- Alertes de tout ce qui est public (domaines du site, domaines d'espace rendus publics, groupes), en plus du périmètre du
+-- compte. Éteint par défaut. alert_public_since : à l'activation, les incidents déjà en cours ne sont pas annoncés.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS alert_public BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS alert_public_since TIMESTAMPTZ;
 CREATE TABLE IF NOT EXISTS user_cert_deliveries (
     user_id       BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     cert_alert_id BIGINT NOT NULL REFERENCES cert_alerts(id) ON DELETE CASCADE,

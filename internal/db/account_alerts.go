@@ -19,6 +19,7 @@ type AlertPrefs struct {
 	Certs    bool   `json:"certs"`    // certificats
 	Names    bool   `json:"names"`    // noms de domaine
 	Groups   bool   `json:"groups"`   // alertes des groupes de domaines
+	Public   bool   `json:"public"`   // aussi tout ce qui est public (hors mode privé), pas seulement son périmètre
 	Language string `json:"language"` // langue des mails ("" : celle du site)
 }
 
@@ -35,21 +36,22 @@ func (s *Store) SetAlertPrefs(ctx context.Context, uid model.ID, p AlertPrefs) e
 		return invalid("Langue inconnue.")
 	}
 	_, err := s.DB.ExecContext(ctx, `UPDATE users SET alert_mail_since = CASE WHEN $2 AND NOT alert_mail THEN now() ELSE alert_mail_since END,
-		alert_mail = $2, alert_urls = $3, alert_certs = $4, alert_names = $5, alert_groups = $6, language = $7 WHERE id = $1`,
-		uid, p.Enabled, p.URLs, p.Certs, p.Names, p.Groups, p.Language)
+		alert_public_since = CASE WHEN $8 AND NOT alert_public THEN now() ELSE alert_public_since END,
+		alert_mail = $2, alert_urls = $3, alert_certs = $4, alert_names = $5, alert_groups = $6, language = $7, alert_public = $8 WHERE id = $1`,
+		uid, p.Enabled, p.URLs, p.Certs, p.Names, p.Groups, p.Language, p.Public)
 	return err
 }
 
 // GetAlertPrefs : les préférences d'alertes d'un compte.
 func (s *Store) GetAlertPrefs(ctx context.Context, uid model.ID) (p AlertPrefs, err error) {
-	err = s.DB.QueryRowContext(ctx, `SELECT alert_mail, alert_urls, alert_certs, alert_names, alert_groups, language FROM users WHERE id = $1`, uid).
-		Scan(&p.Enabled, &p.URLs, &p.Certs, &p.Names, &p.Groups, &p.Language)
+	err = s.DB.QueryRowContext(ctx, `SELECT alert_mail, alert_urls, alert_certs, alert_names, alert_groups, language, alert_public FROM users WHERE id = $1`, uid).
+		Scan(&p.Enabled, &p.URLs, &p.Certs, &p.Names, &p.Groups, &p.Language, &p.Public)
 	return
 }
 
 // AlertUsers : les comptes actifs qui ont activé leurs alertes.
 func (s *Store) AlertUsers(ctx context.Context) ([]AlertUser, error) {
-	rows, err := s.DB.QueryContext(ctx, `SELECT id, email, alert_urls, alert_certs, alert_names, alert_groups, language FROM users WHERE alert_mail AND
+	rows, err := s.DB.QueryContext(ctx, `SELECT id, email, alert_urls, alert_certs, alert_names, alert_groups, language, alert_public FROM users WHERE alert_mail AND
 		(password_hash IS NOT NULL OR EXISTS (SELECT 1 FROM user_identities i WHERE i.user_id = users.id)) ORDER BY id`)
 	if err != nil {
 		return nil, err
@@ -58,7 +60,7 @@ func (s *Store) AlertUsers(ctx context.Context) ([]AlertUser, error) {
 	var out []AlertUser
 	for rows.Next() {
 		u := AlertUser{AlertPrefs: AlertPrefs{Enabled: true}}
-		if err := rows.Scan(&u.ID, &u.Email, &u.URLs, &u.Certs, &u.Names, &u.Groups, &u.Language); err != nil {
+		if err := rows.Scan(&u.ID, &u.Email, &u.URLs, &u.Certs, &u.Names, &u.Groups, &u.Language, &u.Public); err != nil {
 			return nil, err
 		}
 		out = append(out, u)
@@ -78,7 +80,7 @@ func (s *Store) AccountNotices(ctx context.Context, uid model.ID) ([]Notice, err
 		FROM users u, incidents i JOIN monitors m ON m.id = i.monitor_id JOIN domains d ON d.id = m.domain_id
 		WHERE u.id = $1 AND u.alert_mail AND i.started_at >= COALESCE(u.alert_mail_since, now()) AND i.started_at > $2
 		  AND ((i.kind = 'down' AND m.alert_enabled) OR (i.kind = 'slow' AND m.alert_slow))
-		  AND d.id IN `+userDomains+`
+		  AND (d.id IN `+userDomains+` OR (u.alert_public AND i.started_at >= COALESCE(u.alert_public_since, now()) AND `+publicDomain+`))
 		  AND (NOT EXISTS (SELECT 1 FROM user_incident_deliveries x WHERE x.user_id = $1 AND x.incident_id = i.id AND x.event = 'open')
 		       OR (i.resolved_at IS NOT NULL AND NOT EXISTS (SELECT 1 FROM user_incident_deliveries x WHERE x.user_id = $1 AND x.incident_id = i.id AND x.event = 'resolve')))
 		ORDER BY d.name, m.name, i.id`, uid, time.Now().Add(-accountWindow))
@@ -117,11 +119,17 @@ const userDomains = `(SELECT d2.id FROM domains d2 JOIN user_group_members um ON
 	UNION SELECT dgm.domain_id FROM domain_group_members dgm JOIN user_group_access a ON a.group_id = dgm.group_id
 	JOIN user_group_members um ON um.user_group_id = a.user_group_id WHERE um.user_id = $1)`
 
+// publicSite : le site n'est pas en mode privé (sous-requête). Hors mode privé, tout ce qui est public se lit sans compte.
+const publicSite = `NOT EXISTS (SELECT 1 FROM app_settings ps WHERE ps.key = 'private' AND ps.value = 'true')`
+
+// publicDomain : le domaine d (alias d) se lit sans compte : un domaine du site, ou d'un espace rendu public.
+const publicDomain = `(d.space_id IS NULL OR d.is_public) AND ` + publicSite
+
 // AccountCerts : les alertes de certificat (names faux) ou de nom de domaine (names vrai) que ce compte n'a pas encore reçues.
 func (s *Store) AccountCerts(ctx context.Context, uid model.ID, names bool) ([]CertNotice, error) {
 	rows, err := s.DB.QueryContext(ctx, `SELECT `+certCols+`, users u
 		WHERE u.id = $1 AND u.alert_mail AND (a.kind = 'domain') = $3 AND a.created_at >= COALESCE(u.alert_mail_since, now()) AND a.created_at > $2
-		  AND d.id IN `+userDomains+`
+		  AND (d.id IN `+userDomains+` OR (u.alert_public AND a.created_at >= COALESCE(u.alert_public_since, now()) AND `+publicDomain+`))
 		  AND NOT EXISTS (SELECT 1 FROM user_cert_deliveries x WHERE x.user_id = $1 AND x.cert_alert_id = a.id)
 		ORDER BY d.name, m.name, a.id`, uid, time.Now().Add(-certWindow), names)
 	if err != nil {
@@ -150,7 +158,8 @@ func (s *Store) AccountGroupNotices(ctx context.Context, uid model.ID) ([]GroupN
 		FROM users u, group_incidents i JOIN domain_groups g ON g.id = i.group_id
 		WHERE u.id = $1 AND u.alert_mail AND ((i.kind = 'down' AND g.alert_down) OR (i.kind = 'slow' AND g.alert_slow))
 		  AND i.started_at >= COALESCE(u.alert_mail_since, now()) AND i.started_at > $2
-		  AND g.id IN (SELECT a.group_id FROM user_group_access a JOIN user_group_members um ON um.user_group_id = a.user_group_id WHERE um.user_id = $1)
+		  AND (g.id IN (SELECT a.group_id FROM user_group_access a JOIN user_group_members um ON um.user_group_id = a.user_group_id WHERE um.user_id = $1)
+		       OR (u.alert_public AND i.started_at >= COALESCE(u.alert_public_since, now()) AND `+publicSite+`))
 		  AND (NOT EXISTS (SELECT 1 FROM user_group_deliveries x WHERE x.user_id = $1 AND x.group_incident_id = i.id AND x.event = 'open')
 		       OR (i.resolved_at IS NOT NULL AND NOT EXISTS (SELECT 1 FROM user_group_deliveries x WHERE x.user_id = $1 AND x.group_incident_id = i.id AND x.event = 'resolve')))
 		ORDER BY lower(g.name), i.id`, uid, time.Now().Add(-accountWindow))
