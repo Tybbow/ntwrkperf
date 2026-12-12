@@ -36,6 +36,7 @@ Chaque requête est découpée phase par phase (**DNS, connexion TCP, TLS, atten
 - Bouton « Tester » pour essayer une URL avant de l'enregistrer, et « Interroger maintenant » pour la mesurer tout de suite. Fréquence libre, en secondes (5 au minimum).
 
 **Lecture**
+- Cinq langues (français, anglais, allemand, espagnol, portugais) : la langue est dans l'adresse (`/fr/`, `/en/`…), avec un sélecteur dans l'en-tête et une langue par défaut réglée dans l'administration. Les mails partent dans la langue de l'abonné.
 
 - Disponibilité par site (page d'accueil) et par URL, médiane, moyenne tronquée, p95 et p99.
 - Graphiques de latence par phase, sur 1 h, 6 h, 24 h, 7 jours ou 30 jours, en moyennes ou en données brutes (une requête, un point). Au survol, un point marque la mesure et l'infobulle donne la date et toutes les valeurs. Un bouton « ? » explique le graphique.

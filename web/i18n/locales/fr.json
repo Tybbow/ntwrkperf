@@ -958,6 +958,9 @@
   "dns": {
     "docker": "résolveur de Docker"
   },
+  "doc": {
+    "englishOnly": "Cette page n'existe qu'en français et en anglais. La version anglaise est affichée."
+  },
   "dom": {
     "allGroups": "Tous les groupes",
     "colDomain": "Domaine",

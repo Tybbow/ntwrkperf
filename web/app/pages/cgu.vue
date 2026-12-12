@@ -1,14 +1,16 @@
 <script setup lang="ts">
 // Conditions générales d'utilisation du site public.
+const { locale } = useI18n()
+const french = computed(() => locale.value === 'fr')
 useSeoPage({
-  title: 'Conditions générales d\'utilisation · ntwrkperf',
-  description: 'Les règles d\'utilisation du site ntwrkperf : accès gratuit, usage de l\'API, abonnement aux alertes, responsabilité et droit applicable.',
+  title: () => (french.value ? 'Conditions générales d\'utilisation · ntwrkperf' : 'Terms of use · ntwrkperf'),
+  description: () => (french.value ? 'Les règles d\'utilisation du site ntwrkperf : accès gratuit, usage de l\'API, abonnement aux alertes, responsabilité et droit applicable.' : 'The rules for using the ntwrkperf site: free access, use of the API, alert subscription, liability and governing law.'),
   path: '/cgu',
 })
 </script>
 
 <template>
-  <LegalDoc title="Conditions générales d'utilisation" intro="Les règles à respecter pour utiliser ce site et son API publique.">
+  <LegalDoc v-if="french" title="Conditions générales d'utilisation" intro="Les règles à respecter pour utiliser ce site et son API publique.">
     <section>
       <h2 class="section-title">1. Objet</h2>
       <p>
@@ -96,6 +98,97 @@ useSeoPage({
       <p>
         Ces conditions sont soumises au droit français. En cas de litige, une solution amiable est recherchée d'abord, par
         mail à <a :href="`mailto:${LEGAL.email}`">{{ LEGAL.email }}</a>. À défaut, les tribunaux français sont compétents.
+      </p>
+    </section>
+  </LegalDoc>
+  <LegalDoc v-else title="Terms of use" intro="The rules to follow to use this site and its public API.">
+    <section>
+      <h2 class="section-title">1. Purpose</h2>
+      <p>
+        These terms govern the use of the ntwrkperf site, which continuously shows the availability and response times
+        of websites and APIs, and offers to warn you by email when they go down. Using the site means accepting these
+        terms.
+      </p>
+    </section>
+
+    <section>
+      <h2 class="section-title">2. Access to the site</h2>
+      <p>
+        Browsing is free and open, with no account. Subscribing to alerts requires a valid email address, which you
+        must confirm. The publisher may change, suspend or stop all or part of the site at any time, without
+        notice, in particular for maintenance.
+      </p>
+    </section>
+
+    <section>
+      <h2 class="section-title">3. What you agree to do, or not to do</h2>
+      <ul>
+        <li>not to disrupt the operation of the site, nor try to access what is not public (administration area, other people's data).</li>
+        <li>not to query the API excessively: one call per page displayed is enough, the site updates every 30 seconds.</li>
+        <li>not to register another person's email address.</li>
+        <li>not to use the site for an unlawful purpose or one that infringes the rights of a third party.</li>
+      </ul>
+      <p>The publisher may block access for anyone who does not follow these rules.</p>
+    </section>
+
+    <section>
+      <h2 class="section-title">4. The measurements</h2>
+      <p>
+        The measurements come from a single point of the network, the server that hosts this site, and therefore do not
+        necessarily reflect what a visitor located elsewhere experiences. An outage is declared after several failures in a row: it
+        may therefore be reported with a slight delay, or a brief interruption may go unnoticed. This information is
+        indicative. It replaces neither a monitoring contract nor a service level commitment.
+      </p>
+    </section>
+
+    <section>
+      <h2 class="section-title">5. Liability</h2>
+      <p>
+        The site is provided “as is”, with no guarantee of availability or accuracy. The publisher cannot be held
+        liable for damage resulting from the use of the site or the inability to use it, nor for an alert that
+        was not sent or received (email not delivered, filtered as spam, mail service outage).
+        Do not rely on this site as the only way to monitor a critical service.
+      </p>
+    </section>
+
+    <section>
+      <h2 class="section-title">6. Intellectual property</h2>
+      <p>
+        The software code is published under the GNU AGPL 3.0 licence (<a :href="LEGAL.repo" target="_blank" rel="noopener">source code</a>): a modified version, distributed or offered online, must publish its source code under the same licence.
+        The texts, the logo and the presentation of this site remain the property of their author. The names and trademarks of the monitored
+        sites belong to their owners.
+      </p>
+    </section>
+
+    <section>
+      <h2 class="section-title">7. Personal data</h2>
+      <p>
+        The processing of personal data is described on the
+        <NuxtLinkLocale to="/confidentialite">Privacy</NuxtLinkLocale> page.
+      </p>
+    </section>
+
+    <section>
+      <h2 class="section-title">8. Removing a monitored site</h2>
+      <p>
+        The person in charge of a site monitored here who wants it to stop being monitored can ask by email at
+        <a :href="`mailto:${LEGAL.email}`">{{ LEGAL.email }}</a>: the address is removed as soon as possible.
+      </p>
+    </section>
+
+    <section>
+      <h2 class="section-title">9. Changes to the terms</h2>
+      <p>
+        The publisher may change these terms. The version in force is the one shown on this page, with its date of
+        last update.
+      </p>
+    </section>
+
+    <section>
+      <h2 class="section-title">10. Governing law and disputes</h2>
+      <p>
+        These terms are governed by French law. In case of dispute, an amicable solution is sought first, by
+        email at <a :href="`mailto:${LEGAL.email}`">{{ LEGAL.email }}</a>. Failing that, the French courts have jurisdiction.
       </p>
     </section>
   </LegalDoc>

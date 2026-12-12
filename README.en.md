@@ -38,6 +38,7 @@ Every request is broken down phase by phase (**DNS, TCP connection, TLS, server 
 - "Test" button to try a URL before saving it, and "Interroger maintenant" (poll now) to measure it right away. Free interval, in seconds (5 at least).
 
 **Reading**
+- Five languages (French, English, German, Spanish, Portuguese): the language is in the address (`/fr/`, `/en/`…), with a selector in the header and a default language set in the administration. Emails go out in the subscriber's language.
 
 - Availability per site (home page) and per URL, median, trimmed mean, p95 and p99.
 - Per-phase latency charts over 1 h, 6 h, 24 h, 7 days or 30 days, averaged or as raw data (one request, one point). On hover, a dot marks the measurement and the tooltip gives the date and every value. A "?" button explains the chart.

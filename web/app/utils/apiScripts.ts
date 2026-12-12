@@ -8,13 +8,15 @@ export const LANGS: { value: Lang; label: string }[] = [
   { value: 'powershell', label: 'PowerShell' },
 ]
 
-export interface ApiScript { id: string; title: string; intro: string; code: Record<Lang, string> }
+export interface ApiScript { id: string; title: string; intro: string; titleEn: string; introEn: string; code: Record<Lang, string> }
 
 export const API_SCRIPTS: ApiScript[] = [
   {
     id: 'etat',
     title: 'État des domaines',
     intro: "Une ligne par domaine : état, disponibilité sur 24 h, nombre d'URL en panne et lentes.",
+    titleEn: 'Domain states',
+    introEn: 'One line per domain: state, 24 h availability, number of URLs down and slow.',
     code: {
       curl: String.raw`BASE=http://localhost:3000
 curl -s "$BASE/api/domains" | jq -r '.[] | "\(.status)\t\(.name)\t\(.uptime_24h // "-")\t\(.counts.down) en panne\t\(.counts.degraded) lente(s)"'
@@ -50,6 +52,8 @@ $domaines |
     id: 'alerte',
     title: 'URL en panne ou lentes, incidents en cours',
     intro: "Liste les URL à problème et les incidents ouverts. Le code de sortie vaut 1 s'il y a un problème, 0 sinon : à brancher sur une tâche planifiée (cron, planificateur de tâches) ou une supervision.",
+    titleEn: 'URLs down or slow, open incidents',
+    introEn: 'Lists the URLs with a problem and the open incidents. The exit code is 1 if there is a problem, 0 otherwise: to be plugged into a scheduled task (cron, task scheduler) or a monitoring tool.',
     code: {
       curl: String.raw`BASE=http://localhost:3000
 bad=$(curl -s "$BASE/api/monitors" | jq -r '.[] | select(.status == "down" or .status == "degraded") | "\(.status)\t\(.domain)\t\(.name)\t\(.url)"')
@@ -104,6 +108,8 @@ if ($problemes.Count -gt 0) { exit 1 }   # code 1 : utilisable par une tâche pl
     id: 'export',
     title: "Exporter les requêtes d'une URL en CSV",
     intro: "Récupère en un seul appel toutes les requêtes d'une période (remplacer l'identifiant, visible dans l'adresse de la page de l'URL). C'est l'API qui parcourt la base : le script n'a rien à paginer.",
+    titleEn: 'Export the requests of a URL as CSV',
+    introEn: 'Fetches all the requests of a period in a single call (replace the identifier, visible in the address of the URL page). The API walks through the database: the script has nothing to paginate.',
     code: {
       curl: String.raw`BASE=http://localhost:3000
 ID=34

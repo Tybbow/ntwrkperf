@@ -162,7 +162,11 @@ Les mesures brutes sont rangées dans une table par jour (partitions PostgreSQL)
 Le réglage **Mode du site** choisit ce que voient les visiteurs :
 
 - **Interne** (par défaut) : `/` est la liste des domaines. Le site demande aux moteurs de recherche de ne pas l'indexer.
-- **Public** : `/` est une page de présentation, avec ses balises de référencement et un `sitemap.xml` (les pages du site et celle de chaque domaine, pas celles des URL). La liste des domaines passe à `/domaines`. Le pied de page complet mène aux pages légales. Leur contenu (éditeur, contact, hébergeur) est dans `web/app/utils/legal.ts` : remplacez-le par le vôtre et faites relire les textes pour votre situation.
+- **Public** : `/` est une page de présentation, avec ses balises de référencement et un `sitemap.xml` (les pages du site et celle de chaque domaine, pas celles des URL). La liste des domaines passe à `/domaines`. Le pied de page complet mène aux pages légales. Leur contenu (éditeur, contact, hébergeur) est dans `web/app/utils/legal.ts` : remplacez-le par le vôtre et faites relire les textes pour votre situation. Les textes existent en français et en anglais (l'allemand, l'espagnol et le portugais affichent l'anglais).
+
+### Langues
+
+L'interface existe en français, anglais, allemand, espagnol et portugais. La langue est dans l'adresse de chaque page publique (`/fr/`, `/en/`, `/de/`, `/es/`, `/pt/`) et un sélecteur dans l'en-tête la change. Une adresse sans langue (`/` et les anciens liens) mène à la langue du navigateur, mémorisée dans un cookie `lang`, sinon à la langue par défaut du site, réglée dans **Paramètres > Site public > Langue du site**. Cette langue est aussi celle des alertes du système, des connecteurs et des tickets. Les abonnés reçoivent leurs mails dans la langue de la page où ils se sont abonnés, modifiable sur la page « Mon abonnement ». L'administration garde son adresse secrète sans préfixe : sa langue suit le sélecteur, sinon la langue du site. `ADMIN_PATH` ne peut pas être un code de langue. Restent en français les messages d'erreur de l'API et les résultats des essais (proxy, SMTP). Les traductions allemande, espagnole et portugaise n'ont pas été relues par une personne dont c'est la langue : les corrections sont les bienvenues.
 
 ### Clé d'API et scripts
 
@@ -342,7 +346,11 @@ Raw measurements are stored in one table per day (PostgreSQL partitions): a 24-h
 The **Mode du site** (site mode) setting chooses what visitors see:
 
 - **Internal** (default): `/` is the domain list. The site asks search engines not to index it.
-- **Public**: `/` is a presentation page, with its search-engine tags and a `sitemap.xml` (the site's pages and each domain's page, not the URL pages). The domain list moves to `/domaines`. The full footer links to the legal pages, written in French for a French site. Their content (publisher, contact, host) is in `web/app/utils/legal.ts`: replace it with your own and have the texts reviewed for your situation.
+- **Public**: `/` is a presentation page, with its search-engine tags and a `sitemap.xml` (the site's pages and each domain's page, not the URL pages). The domain list moves to `/domaines`. The full footer links to the legal pages, written in French and English (German, Spanish and Portuguese show the English). Their content (publisher, contact, host) is in `web/app/utils/legal.ts`: replace it with your own and have the texts reviewed for your situation.
+
+### Languages
+
+The interface exists in French, English, German, Spanish and Portuguese. The language is in the address of each public page (`/fr/`, `/en/`, `/de/`, `/es/`, `/pt/`) and a selector in the header changes it. An address without a language (`/` and old links) leads to the browser language, remembered in a `lang` cookie, otherwise to the site's default language, set in **Settings > Public site > Site language**. That language is also the one of the system alerts, the connectors and the tickets. Subscribers receive their emails in the language of the page where they subscribed, which they can change on the “My subscription” page. The administration keeps its secret address with no prefix: its language follows the selector, otherwise the site language. `ADMIN_PATH` cannot be a language code. The API error messages and the results of the tests (proxy, SMTP) stay in French. The German, Spanish and Portuguese translations have not been reviewed by a native speaker: corrections are welcome.
 
 ### API key and scripts
 

@@ -1,14 +1,16 @@
 <script setup lang="ts">
 // Politique de confidentialité : ce que le site collecte, pourquoi, combien de temps, et comment exercer ses droits.
+const { locale } = useI18n()
+const french = computed(() => locale.value === 'fr')
 useSeoPage({
-  title: 'Politique de confidentialité · ntwrkperf',
-  description: 'Les données personnelles que ntwrkperf traite (adresse mail des alertes, journaux techniques, préférences d\'affichage), leur durée de conservation et vos droits.',
+  title: () => (french.value ? 'Politique de confidentialité · ntwrkperf' : 'Privacy policy · ntwrkperf'),
+  description: () => (french.value ? 'Les données personnelles que ntwrkperf traite (adresse mail des alertes, journaux techniques, préférences d\'affichage), leur durée de conservation et vos droits.' : 'The personal data ntwrkperf processes (alert email address, technical logs, display preferences), how long it is kept and your rights.'),
   path: '/confidentialite',
 })
 </script>
 
 <template>
-  <LegalDoc title="Confidentialité" intro="Ce que ce site sait de vous, pourquoi, pendant combien de temps, et comment le faire corriger ou effacer.">
+  <LegalDoc v-if="french" title="Confidentialité" intro="Ce que ce site sait de vous, pourquoi, pendant combien de temps, et comment le faire corriger ou effacer.">
     <section>
       <h2 class="section-title">1. Responsable du traitement</h2>
       <p>
@@ -24,7 +26,8 @@ useSeoPage({
         <li>
           <strong>Votre adresse mail, si vous vous abonnez aux alertes.</strong> Elle sert uniquement à vous envoyer un mail
           quand un domaine suivi tombe en panne, puis quand il est rétabli. Base légale : votre consentement. Rien n'est
-          envoyé tant que vous n'avez pas confirmé l'abonnement par le lien reçu par mail.
+          envoyé tant que vous n'avez pas confirmé l'abonnement par le lien reçu par mail. La langue dans laquelle vous vous
+          êtes abonné est gardée avec elle, pour écrire les mails dans cette langue.
         </li>
         <li>
           <strong>Des journaux techniques du serveur</strong> (adresse IP, date, page demandée), tenus par l'hébergement pour
@@ -56,7 +59,7 @@ useSeoPage({
         servis par le site lui-même. Il enregistre seulement, dans votre navigateur :
       </p>
       <ul>
-        <li>deux cookies de préférence, <code>monitoring-vue</code> (liste, grille, ruche ou favicons) et <code>monitoring-par</code> (nombre de lignes par page), conservés un an.</li>
+        <li>trois cookies de préférence, <code>monitoring-vue</code> (liste, grille, ruche ou favicons), <code>monitoring-par</code> (nombre de lignes par page) et <code>lang</code> (la langue choisie), conservés un an.</li>
         <li>dans le stockage local, la liste des notifications que vous avez déjà lues.</li>
       </ul>
       <p>
@@ -90,6 +93,92 @@ useSeoPage({
       <p>
         Cette page peut évoluer, par exemple si une fonction du site traite de nouvelles données. La date de dernière mise
         à jour est indiquée en haut de page.
+      </p>
+    </section>
+  </LegalDoc>
+  <LegalDoc v-else title="Privacy" intro="What this site knows about you, why, for how long, and how to have it corrected or erased.">
+    <section>
+      <h2 class="section-title">1. Data controller</h2>
+      <p>
+        The data controller is {{ LEGAL.publisher }}, publisher of the site (see the
+        <NuxtLinkLocale to="/mentions-legales">legal notice</NuxtLinkLocale>). Contact:
+        <a :href="`mailto:${LEGAL.email}`">{{ LEGAL.email }}</a>.
+      </p>
+    </section>
+
+    <section>
+      <h2 class="section-title">2. What is processed, and why</h2>
+      <ul>
+        <li>
+          <strong>Your email address, if you subscribe to alerts.</strong> It is used only to send you an email
+          when a followed domain goes down, then when it is restored. Legal basis: your consent. Nothing is
+          sent until you have confirmed the subscription through the link received by email. The language you
+          subscribed in is kept with it, so that emails are written in that language.
+        </li>
+        <li>
+          <strong>Technical server logs</strong> (IP address, date, page requested), kept by the host for
+          the security and proper operation of the site. Legal basis: the publisher's legitimate interest in protecting its service.
+          They are kept for a limited time.
+        </li>
+        <li>
+          <strong>Display preferences in your browser</strong> (see point 4), unrelated to your identity.
+        </li>
+      </ul>
+      <p>
+        The availability and response time measurements concern websites, not people: they
+        contain no personal data of visitors.
+      </p>
+    </section>
+
+    <section>
+      <h2 class="section-title">3. Retention period</h2>
+      <p>
+        An email address is kept as long as the subscription exists. Each alert email contains a link to
+        unsubscribe. Unsubscribing deletes the address. You can also ask for its deletion by email.
+      </p>
+    </section>
+
+    <section>
+      <h2 class="section-title">4. Cookies and browser storage</h2>
+      <p>
+        The site uses no tracker, no audience measurement, no advertising and no third-party service: fonts and scripts are
+        served by the site itself. It only stores, in your browser:
+      </p>
+      <ul>
+        <li>three preference cookies, <code>monitoring-vue</code> (list, grid, honeycomb or favicons), <code>monitoring-par</code> (number of rows per page) and <code>lang</code> (the language you chose), kept for one year.</li>
+        <li>in local storage, the list of notifications you have already read.</li>
+      </ul>
+      <p>
+        This data does not leave your browser to be analysed and is not used for any tracking: it is
+        strictly necessary for the display comfort you chose, and therefore does not require a consent banner.
+        You can erase it at any time from your browser settings.
+      </p>
+    </section>
+
+    <section>
+      <h2 class="section-title">5. Recipients</h2>
+      <p>
+        Your data is neither sold nor transferred. It is processed by the publisher and hosted at
+        {{ LEGAL.host.name }}. Alert emails are sent from this same host.
+      </p>
+    </section>
+
+    <section>
+      <h2 class="section-title">6. Your rights</h2>
+      <p>
+        You can ask for access to your data, its rectification, its erasure, the restriction of its processing,
+        object to it, and withdraw your consent at any time. Write to
+        <a :href="`mailto:${LEGAL.email}`">{{ LEGAL.email }}</a>: you will get an answer within one month.
+        If you believe your rights are not respected, you can lodge a complaint with the
+        <a href="https://www.cnil.fr/" target="_blank" rel="noopener">CNIL</a>.
+      </p>
+    </section>
+
+    <section>
+      <h2 class="section-title">7. Changes</h2>
+      <p>
+        This page may change, for example if a function of the site processes new data. The date of the last
+        update is shown at the top of the page.
       </p>
     </section>
   </LegalDoc>

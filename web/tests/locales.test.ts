@@ -81,7 +81,7 @@ test('traductions : toutes les clés citées dans le code existent', () => {
 // de la liste ci-dessous n'ont pas encore été traduits (documentation, rapport, pages juridiques) ou portent du français par nature (motifs
 // des erreurs de mesure) ; elle ne doit que raccourcir.
 const NOT_YET = [
-  /apiScripts\.ts$/, /utils\/legal\.ts$/, /utils\/errorText\.ts$/, /pages\/(documentation|rapport|cgu|confidentialite|mentions-legales)\.vue$/,
+  /apiScripts\.ts$/, /utils\/legal\.ts$/, /utils\/errorText\.ts$/, /pages\/(documentation|rapport|cgu|confidentialite|mentions-legales)\.vue$/, /components\/(Documentation|Rapport)(Fr|En)\.vue$/,
   /utils\/types\.ts$/, /utils\/highlight\.ts$/, /server\//,
 ]
 test('traductions : aucun texte français en dur dans l\'interface publique', () => {

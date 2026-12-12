@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.10.1 (12 décembre 2026)
+
+- Langues : la documentation, la page Rapport et les trois pages légales (CGU, confidentialité, mentions légales) existent en français et en anglais. L'allemand, l'espagnol et le portugais affichent la version anglaise avec une phrase qui le dit. Les pages légales gardent la version française comme référence. Les scripts de rapport et les noms de leurs fichiers restent en français, c'est le format que lit Power BI.
+- Documentation : `POST /api/subscription/language`, `language` à l'abonnement et sur `PUT /api/settings/site`, et un chapitre sur les langues.
+- Confidentialité : le cookie `lang` et la langue des mails d'un abonné sont indiqués.
+
 ## 1.10.0 (12 décembre 2026)
 
 - Langues : l'interface existe en français, anglais, allemand, espagnol et portugais. La langue est dans l'adresse (`/fr/`, `/en/`, `/de/`, `/es/`, `/pt/`), avec un sélecteur dans l'en-tête et dans l'administration. Une adresse sans langue (`/` et les anciens liens) mène à la langue du navigateur, mémorisée dans un cookie, sinon à la langue par défaut du site. Les balises `lang`, `canonical` et `hreflang` et le plan du site suivent la langue.
@@ -7,7 +13,7 @@
 - Langues : l'administration est traduite en entier (menus, formulaires, 18 pages de paramètres, fenêtres, notifications).
 - Langues : les mails d'alerte partent dans la langue de l'abonné, choisie sur la page où il s'abonne et modifiable sur la page « Mon abonnement ». Les alertes du système, les connecteurs et les tickets utilisent la langue du site. Dates, durées, décimales et pluriels suivent la langue.
 - Langues : la cause d'une lenteur, enregistrée en français, est traduite à l'affichage et dans les mails.
-- Langues : restent en français les messages de validation et d'erreur de l'API, les erreurs des connecteurs et les résultats des essais (proxy, SMTP). La documentation, le rapport et le corps des pages juridiques ne sont pas encore traduits.
+- Langues : restent en français les messages de validation et d'erreur de l'API, les erreurs des connecteurs et les résultats des essais (proxy, SMTP).
 - Langues : l'allemand, l'espagnol et le portugais sont écrits sans relecture par une personne dont c'est la langue.
 - Icône d'un domaine : un site protégé par une page anti-robot (Imperva, Cloudflare, DataDome, HUMAN, Sucuri, Akamai) qui répond 200 avec cette page au lieu de la sienne est reconnu, et le message le dit au lieu de « Aucune icône trouvée sur ce site ».
 - Icône d'un domaine : une adresse d'image saisie à la main se vérifie avec le bouton « Vérifier l'icône » (aperçu, ou la raison du refus) au lieu de relancer la recherche sur le site. `POST /api/favicon` accepte `icon_url`.

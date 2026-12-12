@@ -958,6 +958,9 @@
   "dns": {
     "docker": "resolvedor de Docker"
   },
+  "doc": {
+    "englishOnly": "Esta página solo existe en francés e inglés. Se muestra la versión en inglés."
+  },
   "dom": {
     "allGroups": "Todos los grupos",
     "colDomain": "Dominio",
@@ -1715,7 +1718,7 @@
     "label": "Idioma"
   },
   "legal": {
-    "frenchOnly": "Este documento está redactado en francés, que es el idioma que hace fe.",
+    "frenchOnly": "Este documento solo existe en francés e inglés. Se muestra la versión en inglés. En caso de diferencia, prevalece la versión francesa.",
     "updated": "Última actualización: {date}"
   },
   "legend": {
