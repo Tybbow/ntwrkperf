@@ -884,7 +884,6 @@
       "incidentsOpen": "{open} offen",
       "intro": "Was PostgreSQL enthält und wie lange die Messungen aufbewahrt werden.",
       "original": "Ursprüngliche Werte",
-      "partitions": "{n} Partitionen (eine pro Tag)",
       "raw": "Rohmessungen",
       "rawNote": "Standardmäßig {n} Tage. Mindestens 2.",
       "retention": "Aufbewahrung",

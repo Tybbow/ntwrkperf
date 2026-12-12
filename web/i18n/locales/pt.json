@@ -884,7 +884,6 @@
       "incidentsOpen": "{open} em curso",
       "intro": "O que o PostgreSQL contém e durante quanto tempo as medições são guardadas.",
       "original": "Valores originais",
-      "partitions": "{n} partições (uma por dia)",
       "raw": "Medições brutas",
       "rawNote": "{n} dias por predefinição. Pelo menos 2.",
       "retention": "Conservação",

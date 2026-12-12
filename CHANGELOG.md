@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.3 (12 décembre 2026)
+
+- Paramètres > Données > Base de données : les trois colonnes des tables (nom, taille, lignes) ont des largeurs fixes et s'alignent à droite, et le nombre de partitions n'est plus affiché.
+
 ## 2.0.2 (12 décembre 2026)
 
 - Mode Public : un `llms.txt` (`/llms.txt`), guide du site pour les assistants IA au format llmstxt.org : ce qu'est l'outil, les pages de documentation, du rapport et des domaines, le code source et les guides d'installation et d'administration. Il est en anglais, avec des liens absolus (il demande `PUBLIC_URL`), et n'existe qu'en mode Public, comme le `sitemap.xml`.

@@ -99,7 +99,7 @@ const since = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString(la
           <div v-for="t in tables" :key="t.name" class="sp-row tbl">
             <span class="sp-label"><code>{{ t.name }}</code></span>
             <span class="sp-value size">{{ fmtBytes(t.bytes) }}</span>
-            <span class="sp-value sp-note">{{ tl('adx.base.rows', { n: n(t.rows) }) }}<template v-if="t.partitions"> · {{ tl('adx.base.partitions', { n: n(t.partitions) }) }}</template></span>
+            <span class="sp-value sp-note">{{ tl('adx.base.rows', { n: n(t.rows) }) }}</span>
           </div>
         </div>
       </div>
@@ -119,8 +119,7 @@ const since = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString(la
 
 <style scoped>
 /* Tables : nom, taille, lignes sur une seule ligne (trois colonnes), pour aplatir la carte. */
-.tbl { grid-template-columns: minmax(0, 1fr) 76px auto; padding: 7px 0; }
-.tbl .sp-note { white-space: nowrap; text-align: right; }
-.tbl .size { font-variant-numeric: tabular-nums; }
-@media (max-width: 640px) { .tbl { grid-template-columns: minmax(0, 1fr) auto; } .tbl .sp-note { grid-column: 1 / -1; white-space: normal; text-align: left; } }
+.tbl { grid-template-columns: minmax(0, 1fr) 90px 130px; padding: 7px 0; }
+.tbl .sp-value { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+@media (max-width: 640px) { .tbl { grid-template-columns: minmax(0, 1fr) auto; } .tbl .sp-note { grid-column: 1 / -1; text-align: left; } }
 </style>
