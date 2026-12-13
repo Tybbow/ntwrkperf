@@ -27,6 +27,14 @@ const every = (s: number) => (s >= 3600 ? t('acc.space.everyHour', { n: s / 3600
 const mine = computed(() => spaces.value.find(s => s.id === space.value))
 const isAdmin = computed(() => mine.value?.role === 'admin')
 const spaceLabel = (s: SpaceInfo) => (s.owner ? t('acc.space.own') : t('acc.space.of', { name: s.name }))
+// Domaines dont on voit les URL (la flèche à côté du nom). Un seul domaine : ses URL sont montrées d'emblée.
+const opened = ref<Set<string>>(new Set())
+const isOpen = (id: string) => opened.value.has(id)
+function toggle(id: string) {
+  const next = new Set(opened.value)
+  if (!next.delete(id)) next.add(id)
+  opened.value = next
+}
 const urlsOf = (domainId: string) => monitors.value.filter(m => m.domain_id === domainId)
 
 function fail(e: any) {
@@ -44,6 +52,7 @@ async function loadSpace() {
   if (!space.value) return
   const [ds, ms] = await Promise.all([$fetch<DomainSummary[]>('/api/domains'), $fetch<Monitor[]>('/api/monitors')])
   domains.value = ds.filter(d => d.space_id === space.value)
+  if (domains.value.length === 1 && !opened.value.size) opened.value = new Set([domains.value[0]!.id])
   const ids = new Set(domains.value.map(d => d.id))
   monitors.value = ms.filter(m => ids.has(m.domain_id))
   members.value = isAdmin.value || mine.value ? await $fetch<SpaceMember[]>(`/api/spaces/${space.value}/members`).catch(() => []) : []
@@ -126,35 +135,37 @@ const removeMember = (m: SpaceMember) => { if (confirm(t('acc.space.removeAsk', 
       <section class="card">
         <h2>{{ t('acc.space.domains') }}</h2>
         <p v-if="!domains.length" class="muted">{{ t('acc.space.empty') }}</p>
-        <ul class="urls">
-          <li v-for="d in domains" :key="d.id">
-            <NuxtLinkLocale :to="`/domains/${d.id}`" class="u"><strong>{{ d.name }}</strong></NuxtLinkLocale>
+        <div v-for="d in domains" :key="d.id" class="dom">
+          <div class="dhead">
+            <button
+              type="button" class="toggle" :aria-expanded="isOpen(d.id)" :aria-controls="`urls-${d.id}`"
+              :aria-label="t('acc.space.toggleUrls', { name: d.name })" @click="toggle(d.id)"
+            >
+              <svg class="chev" :class="{ open: isOpen(d.id) }" width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+              <strong>{{ d.name }}</strong>
+            </button>
             <span class="tag" :class="d.is_public ? 'pub' : ''">{{ d.is_public ? t('acc.space.public') : t('acc.space.private') }}</span>
             <span class="muted small">{{ t('acc.space.nUrls', urlsOf(d.id).length) }}</span>
+            <NuxtLinkLocale :to="`/domains/${d.id}`" class="small">{{ t('acc.space.openDomain') }}</NuxtLinkLocale>
             <span v-if="isAdmin" class="acts">
               <button type="button" class="btn" :disabled="busy" @click="setPublic(d, !d.is_public)">{{ d.is_public ? t('acc.space.makePrivate') : t('acc.space.makePublic') }}</button>
               <button type="button" class="btn bad" :disabled="busy" @click="removeDomain(d)">{{ t('acc.space.deleteDomain') }}</button>
             </span>
-          </li>
-        </ul>
-      </section>
-
-      <section class="card">
-        <h2>{{ t('acc.space.urlsTitle') }}</h2>
-        <p v-if="!monitors.length" class="muted">{{ t('acc.space.emptyUrls') }}</p>
-        <ul class="urls">
-          <li v-for="m in monitors" :key="m.id">
-            <StatusDot :status="m.enabled ? (m.status ?? 'nodata') : 'paused'" />
-            <NuxtLinkLocale :to="`/monitors/${m.id}`" class="u">{{ m.name && m.name !== m.url ? m.name : m.url }}</NuxtLinkLocale>
-            <span class="muted small">{{ every(m.interval_seconds) }}</span>
-            <span v-if="isAdmin" class="acts">
-              <label class="check"><input type="checkbox" :checked="m.alert_enabled" :disabled="busy" @change="setAlert(m, 'alert_enabled', ($event.target as HTMLInputElement).checked)">{{ t('acc.space.alertDown') }}</label>
-              <label class="check"><input type="checkbox" :checked="m.alert_slow" :disabled="busy" @change="setAlert(m, 'alert_slow', ($event.target as HTMLInputElement).checked)">{{ t('acc.space.alertSlow') }}</label>
-              <button type="button" class="btn" :disabled="busy" @click="setEnabled(m, !m.enabled)">{{ m.enabled ? t('acc.space.pause') : t('acc.space.resume') }}</button>
-              <button type="button" class="btn bad" :disabled="busy" @click="removeUrl(m)">{{ t('acc.space.delete') }}</button>
-            </span>
-          </li>
-        </ul>
+          </div>
+          <ul v-show="isOpen(d.id)" :id="`urls-${d.id}`" class="urls">
+            <li v-for="m in urlsOf(d.id)" :key="m.id">
+              <StatusDot :status="m.enabled ? (m.status ?? 'nodata') : 'paused'" />
+              <NuxtLinkLocale :to="`/monitors/${m.id}`" class="u">{{ m.name && m.name !== m.url ? m.name : m.url }}</NuxtLinkLocale>
+              <span class="muted small">{{ every(m.interval_seconds) }}</span>
+              <span v-if="isAdmin" class="acts">
+                <label class="check"><input type="checkbox" :checked="m.alert_enabled" :disabled="busy" @change="setAlert(m, 'alert_enabled', ($event.target as HTMLInputElement).checked)">{{ t('acc.space.alertDown') }}</label>
+                <label class="check"><input type="checkbox" :checked="m.alert_slow" :disabled="busy" @change="setAlert(m, 'alert_slow', ($event.target as HTMLInputElement).checked)">{{ t('acc.space.alertSlow') }}</label>
+                <button type="button" class="btn" :disabled="busy" @click="setEnabled(m, !m.enabled)">{{ m.enabled ? t('acc.space.pause') : t('acc.space.resume') }}</button>
+                <button type="button" class="btn bad" :disabled="busy" @click="removeUrl(m)">{{ t('acc.space.delete') }}</button>
+              </span>
+            </li>
+          </ul>
+        </div>
       </section>
 
       <section class="card">
@@ -204,7 +215,13 @@ const removeMember = (m: SpaceMember) => { if (confirm(t('acc.space.removeAsk', 
 .btn:disabled { opacity: 0.5; cursor: default; }
 .dom + .dom { border-top: 1px solid var(--line-soft); padding-top: 12px; }
 .dhead { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-.urls { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
+.toggle { display: inline-flex; align-items: center; gap: 8px; font: inherit; color: var(--ink); background: none; border: 0; padding: 4px 6px; margin-left: -6px; border-radius: 6px; cursor: pointer; }
+.toggle:hover { background: var(--surface-2); }
+.toggle:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.chev { transition: transform 150ms; color: var(--ink-2); }
+.chev.open { transform: rotate(90deg); }
+@media (prefers-reduced-motion: reduce) { .chev { transition: none; } }
+.urls { list-style: none; margin: 10px 0 2px 22px; padding: 0 0 0 12px; border-left: 1px solid var(--line-soft); display: grid; gap: 8px; }
 .urls li { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .u { color: var(--ink); overflow-wrap: anywhere; }
 .acts { display: inline-flex; gap: 8px; margin-left: auto; }

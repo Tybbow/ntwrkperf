@@ -142,7 +142,6 @@
       "domainDeleted": "Domain gelöscht.",
       "domains": "Meine Domains",
       "empty": "Noch keine URLs.",
-      "emptyUrls": "Sie haben noch keine URL.",
       "error": "Aktion nicht möglich.",
       "everyHour": "{n} Std.",
       "everyMin": "{n} Min.",
@@ -164,6 +163,7 @@
       "nUrls": "Keine URL | {n} URL | {n} URLs",
       "name": "Name (optional)",
       "of": "Bereich von {name}",
+      "openDomain": "Domain ansehen",
       "own": "Mein Bereich",
       "owner": "Eigentümer",
       "pause": "Pausieren",
@@ -182,8 +182,8 @@
       "saved": "Gespeichert.",
       "space": "Bereich",
       "title": "Meine URLs",
-      "url": "Adresse",
-      "urlsTitle": "Meine URLs"
+      "toggleUrls": "URLs von {name} ein- oder ausblenden",
+      "url": "Adresse"
     }
   },
   "adm": {

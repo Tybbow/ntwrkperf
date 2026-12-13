@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.7 (13 décembre 2026)
+
+- Page « Mes URL » : une seule liste, **Mes domaines**. Chaque domaine se déplie avec une flèche (ou au clavier) sur ses URL, avec leurs cases Panne et Lenteur, Pause et Supprimer. Les boutons du domaine (rendre public ou privé, supprimer le domaine) restent sur sa ligne, avec un lien « Voir le domaine ». Avec un seul domaine, ses URL sont montrées d'emblée.
+
 ## 2.0.6 (13 décembre 2026)
 
 - En-tête : sur « Mes URL », « Mon compte », la connexion, l'inscription, l'invitation et les notifications, aucun onglet n'est plus souligné (« Domaines » l'était à tort), et le sélecteur de période, sans objet là, disparaît.

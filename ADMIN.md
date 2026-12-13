@@ -183,7 +183,7 @@ L'interface existe en français, anglais, allemand, espagnol et portugais. La la
 
 ### Espaces personnels
 
-Avec les comptes, chaque personne a **son espace** (page **Mes URL**, avec ses domaines et ses URL en deux listes : chaque URL ou chaque domaine peut être supprimé). Une fois connecté, l'en-tête montre un rond avec la première lettre du pseudo (ou de l'adresse) : son menu mène à **Mes URL**, **Mon compte** et **Se déconnecter**, et la cloche des notifications est à sa gauche. Elle y ajoute ses propres URL, privées par défaut, et invite d'autres personnes.
+Avec les comptes, chaque personne a **son espace** (page **Mes URL**, une liste de **Mes domaines** dont chaque ligne se déplie, avec une flèche, sur ses URL : chaque URL ou chaque domaine peut être supprimé). Une fois connecté, l'en-tête montre un rond avec la première lettre du pseudo (ou de l'adresse) : son menu mène à **Mes URL**, **Mon compte** et **Se déconnecter**, et la cloche des notifications est à sa gauche. Elle y ajoute ses propres URL, privées par défaut, et invite d'autres personnes.
 
 - **Rôles** : le propriétaire est admin. Il invite par adresse mail comme **Utilisateur** (lit les URL de l'espace) ou **Admin** (gère les URL et invite à son tour). Un compte qui existe est ajouté tel quel, sinon un compte est créé et l'invitation part (le lien est rendu si le mail n'est pas parti). 20 invitations par espace et par jour.
 - **Public ou privé** : la visibilité se règle par domaine. Un domaine privé n'est vu que des membres de l'espace, en tous modes. Un domaine public est vu de tous les visiteurs (hors mode Privé). Un domaine est propre à son espace : deux espaces peuvent surveiller le même site sans rien partager.
@@ -400,7 +400,7 @@ The interface exists in French, English, German, Spanish and Portuguese. The lan
 
 ### Personal spaces
 
-With accounts, each person has **their own space** (**My URLs** page, with its domains and its URLs in two lists: each URL or domain can be deleted). Once signed in, the header shows a circle with the first letter of the nickname (or of the address): its menu leads to **My URLs**, **My account** and **Sign out**, and the notification bell sits to its left. They add their own URLs there, private by default, and invite other people.
+With accounts, each person has **their own space** (**My URLs** page, a list of **My domains** where each row unfolds, with an arrow, onto its URLs: each URL or domain can be deleted). Once signed in, the header shows a circle with the first letter of the nickname (or of the address): its menu leads to **My URLs**, **My account** and **Sign out**, and the notification bell sits to its left. They add their own URLs there, private by default, and invite other people.
 
 - **Roles**: the owner is admin. They invite by email address as **User** (reads the URLs of the space) or **Admin** (manages the URLs and invites in turn). An existing account is added as it is, otherwise an account is created and the invitation goes out (the link is returned if the email did not go out). 20 invitations per space and per day.
 - **Public or private**: visibility is set per domain. A private domain is seen only by the members of the space, in every mode. A public domain is seen by all visitors (outside Private mode). A domain belongs to its space: two spaces can monitor the same site without sharing anything.

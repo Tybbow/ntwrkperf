@@ -142,7 +142,6 @@
       "domainDeleted": "Domínio eliminado.",
       "domains": "Os meus domínios",
       "empty": "Ainda não há URL.",
-      "emptyUrls": "Ainda não tem nenhum URL.",
       "error": "Ação impossível.",
       "everyHour": "{n} h",
       "everyMin": "{n} min",
@@ -164,6 +163,7 @@
       "nUrls": "Nenhum URL | {n} URL | {n} URLs",
       "name": "Nome (opcional)",
       "of": "Espaço de {name}",
+      "openDomain": "Ver o domínio",
       "own": "O meu espaço",
       "owner": "Proprietário",
       "pause": "Pausa",
@@ -182,8 +182,8 @@
       "saved": "Guardado.",
       "space": "Espaço",
       "title": "Os meus URL",
-      "url": "Endereço",
-      "urlsTitle": "Os meus URL"
+      "toggleUrls": "Mostrar ou ocultar os URL de {name}",
+      "url": "Endereço"
     }
   },
   "adm": {
