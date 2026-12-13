@@ -1205,6 +1205,7 @@
     "emptyTitle": "No domain yet.",
     "fGroup": "in the group “{group}”",
     "fMine": "among your sites",
+    "fMineSubs": "among your sites and your subscriptions",
     "fNoGroup": "among those without a group",
     "fSearch": "“{search}”",
     "filterGroup": "Filter by group",
@@ -1246,6 +1247,8 @@
     "incidentSlow": "Slowness",
     "mineAdd": "Add a URL",
     "mineEmpty": "You have not added any site yet.",
+    "mineEmptySubs": "No site of yours, and no subscription.",
+    "mineSubsLink": "Manage my subscriptions",
     "nDomains": "{n} domain | {n} domains",
     "nUrls": "{n} URL | {n} URLs",
     "noGroup": "No group",
@@ -1268,7 +1271,8 @@
     },
     "tallyOnline": "{tally} online",
     "titleDomain": "Monitoring by domain",
-    "titleGroup": "Monitoring by group"
+    "titleGroup": "Monitoring by group",
+    "withSubs": "Including my subscriptions"
   },
   "dp": {
     "chartTitle": "p95 latency by URL ({range})",

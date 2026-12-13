@@ -58,7 +58,7 @@ La page **Paramètres > Notifications > Alertes par groupe** montre, en lecture 
 
 #### Affichage par groupe
 
-À côté du sélecteur de période, **Domaines / Groupes / Mes sites** (visible quand des groupes existent ou qu'un compte est connecté) change l'affichage. **Mes sites** ne garde que les domaines des espaces dont le compte connecté est propriétaire (`?affichage=mes`). **Groupes** fait passer la liste en mode groupes : une entrée par groupe dans les quatre affichages (liste, grille, ruche, favicons), avec son état, ses décomptes, sa disponibilité sur la période et son historique. En ET, un groupe peut rester en ligne alors qu'un domaine est en panne : les décomptes le montrent toujours. L'entrée **Sans groupe** réunit les domaines qui ne sont dans aucun groupe (`?groupe=aucun`). Un clic ouvre la liste des domaines du groupe.
+À côté du sélecteur de période, **Domaines / Groupes / Mes sites** (visible quand des groupes existent ou qu'un compte est connecté) change l'affichage. **Mes sites** (`?affichage=perso`) ne garde que les domaines des espaces dont le compte connecté est propriétaire ; la case **Y compris mes abonnements** (`&abonnements=1`, retenue par le navigateur) y ajoute les domaines auxquels il est abonné, directement ou par un groupe suivi. Un ancien lien en `?affichage=mes` marche encore. **Groupes** fait passer la liste en mode groupes : une entrée par groupe dans les quatre affichages (liste, grille, ruche, favicons), avec son état, ses décomptes, sa disponibilité sur la période et son historique. En ET, un groupe peut rester en ligne alors qu'un domaine est en panne : les décomptes le montrent toujours. L'entrée **Sans groupe** réunit les domaines qui ne sont dans aucun groupe (`?groupe=aucun`). Un clic ouvre la liste des domaines du groupe.
 
 ### Alertes
 
@@ -277,7 +277,7 @@ The **Paramètres > Notifications > Alertes par groupe** page shows, read-only, 
 
 #### Display by group
 
-Next to the period selector, **Domains / Groups / My sites** (shown when groups exist or an account is signed in) changes the display. **My sites** keeps only the domains of the spaces the signed-in account owns (`?affichage=mes`). **Groups** switches the list to groups: one entry per group in the four views (list, grid, honeycomb, favicons), with its state, counts, availability over the period and history. With AND, a group can stay online while a domain is down: the counts always show it. The **Sans groupe** entry gathers domains that are in no group (`?groupe=aucun`). A click opens the group's domains.
+Next to the period selector, **Domains / Groups / My sites** (shown when groups exist or an account is signed in) changes the display. **My sites** (`?affichage=perso`) keeps only the domains of the spaces the signed-in account owns; the **Including my subscriptions** box (`&abonnements=1`, remembered by the browser) adds the domains it is subscribed to, directly or through a followed group. An old `?affichage=mes` link still works. **Groups** switches the list to groups: one entry per group in the four views (list, grid, honeycomb, favicons), with its state, counts, availability over the period and history. With AND, a group can stay online while a domain is down: the counts always show it. The **Sans groupe** entry gathers domains that are in no group (`?groupe=aucun`). A click opens the group's domains.
 
 ### Alerts
 

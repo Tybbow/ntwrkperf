@@ -1205,6 +1205,7 @@
     "emptyTitle": "Aucun domaine pour l'instant.",
     "fGroup": "dans le groupe « {group} »",
     "fMine": "parmi vos sites",
+    "fMineSubs": "parmi vos sites et vos abonnements",
     "fNoGroup": "parmi ceux qui sont sans groupe",
     "fSearch": "à « {search} »",
     "filterGroup": "Filtrer par groupe",
@@ -1246,6 +1247,8 @@
     "incidentSlow": "Lenteur",
     "mineAdd": "Ajouter une URL",
     "mineEmpty": "Vous n'avez pas encore ajouté de site.",
+    "mineEmptySubs": "Aucun site à vous, et aucun abonnement.",
+    "mineSubsLink": "Gérer mes abonnements",
     "nDomains": "{n} domaine | {n} domaines",
     "nUrls": "{n} URL",
     "noGroup": "Sans groupe",
@@ -1268,7 +1271,8 @@
     },
     "tallyOnline": "{tally} en ligne",
     "titleDomain": "Monitoring par domaine",
-    "titleGroup": "Monitoring par groupe"
+    "titleGroup": "Monitoring par groupe",
+    "withSubs": "Y compris mes abonnements"
   },
   "dp": {
     "chartTitle": "Latence p95 par URL ({range})",

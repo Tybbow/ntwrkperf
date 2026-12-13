@@ -18,13 +18,14 @@ const { data: series, refresh: r3 } = useApi<CountSeries[]>('/api/domains/series
 // Les groupes : un sélecteur ne garde que les domaines d'un groupe. Aucun groupe, aucun sélecteur.
 const { data: groups, refresh: r4 } = useApi<Group[]>('/api/groups')
 // Affichage par groupe : l'état de chaque groupe d'après ses règles ET / OU, et son historique (somme de ses domaines).
-const { mode } = useDisplayMode()
+const { mode, withSubs, setWithSubs } = useDisplayMode()
 const { ids: mySpaceIds } = useMySpaces()
 // Mes sites : les domaines des espaces dont on est propriétaire. Tant que les espaces ne sont pas lus, rien n'est montré (et la
 // phrase « aucun domaine » attend aussi : elle serait fausse un instant).
-const mine = computed(() => mode.value === 'mes')
-const mineLoading = computed(() => mine.value && mySpaceIds.value === null)
-const { data: groupsOv, refresh: r5 } = useApi<GroupOverview[]>('/api/groups/overview')
+const mine = computed(() => mode.value === 'perso')
+const { subs: mySubs } = useMySubscriptions(computed(() => mine.value && withSubs.value))
+const mineLoading = computed(() => mine.value && (mySpaceIds.value === null || (withSubs.value && mySubs.value === null)))
+const { data: groupsOv, error: gOvErr, refresh: r5 } = useApi<GroupOverview[]>('/api/groups/overview')
 const { data: groupSeries, refresh: r6 } = useApi<CountSeries[]>('/api/groups/series', {
   query: computed(() => ({ range: range.value, points: 48 })),
 })
@@ -161,13 +162,22 @@ const shown = computed(() => {
   const members = group.value ? new Set(group.value.domain_ids) : null
   const grouped = noGroup.value ? new Set((groups.value ?? []).flatMap(g => g.domain_ids)) : null
   const spaces = mine.value ? new Set(mySpaceIds.value ?? []) : null
-  return (domains.value ?? []).filter(d => d.name.toLowerCase().includes(q) && (!members || members.has(d.id)) && (!grouped || !grouped.has(d.id)) && (!spaces || (!!d.space_id && spaces.has(d.space_id))))
+  // Y compris mes abonnements : les domaines suivis directement, et ceux des groupes suivis.
+  const followed = new Set<string>()
+  if (mine.value && withSubs.value && mySubs.value) {
+    for (const id of mySubs.value.domains) followed.add(id)
+    for (const g of groups.value ?? []) if (mySubs.value.groups.includes(g.id)) for (const id of g.domain_ids) followed.add(id)
+  }
+  return (domains.value ?? []).filter(d => d.name.toLowerCase().includes(q) && (!members || members.has(d.id)) && (!grouped || !grouped.has(d.id)) && (!spaces || (!!d.space_id && spaces.has(d.space_id)) || followed.has(d.id)))
 })
 
 // ---- affichage par groupe ----
 // Chaque groupe se lit comme un domaine : un état, des décomptes, une disponibilité sur la période et un historique.
 interface GroupRow extends GroupOverview { uptime: number | null }
 const byGroup = computed(() => mode.value === 'groupes' && (groupsOv.value?.length ?? 0) > 0)
+// Les groupes arrivent après la page : tant qu'ils ne sont pas lus, la page attend au lieu d'afficher les domaines un instant.
+const groupsPending = computed(() => mode.value === 'groupes' && !groupsOv.value && !gOvErr.value)
+const groupMode = computed(() => byGroup.value || groupsPending.value)
 const groupRows = computed<GroupRow[]>(() => {
   const q = search.value.trim().toLowerCase()
   return (groupsOv.value ?? [])
@@ -212,7 +222,7 @@ const subline = computed(() => {
 const noMatch = computed(() => {
   const bits: string[] = []
   if (search.value) bits.push(t('dom.fSearch', { search: search.value }))
-  if (mine.value) bits.push(t('dom.fMine'))
+  if (mine.value) bits.push(t(withSubs.value ? 'dom.fMineSubs' : 'dom.fMine'))
   if (group.value) bits.push(t('dom.fGroup', { group: group.value.name }))
   else if (noGroup.value) bits.push(t('dom.fNoGroup'))
   return bits.length ? t('dom.noMatch', { filters: bits.join(' ') }) : t('dom.noMatchAny')
@@ -230,14 +240,15 @@ function tally(d: DomainSummary) {
     <template v-else>
       <section class="hero" aria-live="polite">
         <StatusDot v-if="overview" :status="overview.status" size="md" class="hero-dot" />
-        <h1 class="headline">{{ t(byGroup ? 'dom.titleGroup' : 'dom.titleDomain') }}</h1>
+        <h1 class="headline">{{ t(groupMode ? 'dom.titleGroup' : 'dom.titleDomain') }}</h1>
         <p class="muted sub">{{ subline }}</p>
       </section>
 
       <section v-if="domains?.length" ref="listTop" class="domains">
         <div class="tools">
-          <input v-model="search" type="search" class="search" :placeholder="t(byGroup ? 'dom.searchGroup' : 'dom.searchDomain')" :aria-label="t(byGroup ? 'dom.searchGroup' : 'dom.searchDomain')">
-          <select v-if="groups?.length && !byGroup" v-model="groupId" class="group-select" :aria-label="t('dom.filterGroup')">
+          <input v-model="search" type="search" class="search" :placeholder="t(groupMode ? 'dom.searchGroup' : 'dom.searchDomain')" :aria-label="t(groupMode ? 'dom.searchGroup' : 'dom.searchDomain')">
+          <label v-if="mine" class="subs-opt"><input type="checkbox" :checked="withSubs" @change="setWithSubs(($event.target as HTMLInputElement).checked)">{{ t('dom.withSubs') }}</label>
+          <select v-if="groups?.length && !groupMode" v-model="groupId" class="group-select" :aria-label="t('dom.filterGroup')">
             <option value="">{{ t('dom.allGroups') }}</option>
             <option value="aucun">{{ t('dom.noGroup') }}</option>
             <option v-for="g in groups" :key="g.id" :value="g.id">{{ g.name }} ({{ g.domain_ids.length }})</option>
@@ -250,7 +261,8 @@ function tally(d: DomainSummary) {
           </div>
         </div>
         <!-- Affichage par groupe : une entrée par groupe, dans les mêmes quatre vues. Un clic ouvre la liste de ses domaines. -->
-        <template v-if="byGroup">
+        <p v-if="groupsPending" class="muted">…</p>
+        <template v-else-if="byGroup">
           <p v-if="!groupRows.length" class="muted">{{ search ? t('dom.noGroupMatchSearch', { search }) : t('dom.noGroupMatch') }}</p>
           <HoneycombView v-else-if="view === 'ruche'" :domains="groupsAsDomains" :query="carry" :series="groupSeriesById" group :to="groupTo" />
           <FaviconWall v-else-if="view === 'favicons'" :domains="groupsAsDomains" :query="carry" :series="groupSeriesById" group :to="groupTo" :icons="groupIcons" />
@@ -311,7 +323,7 @@ function tally(d: DomainSummary) {
         <template v-else>
         <p v-if="!shown.length && mineLoading" class="muted">…</p>
         <p v-else-if="!shown.length && mine && !search && !group && !noGroup" class="muted">
-          {{ t('dom.mineEmpty') }} <NuxtLinkLocale to="/mes-urls">{{ t('dom.mineAdd') }}</NuxtLinkLocale>
+          {{ t(withSubs ? 'dom.mineEmptySubs' : 'dom.mineEmpty') }} <NuxtLinkLocale to="/mes-urls">{{ t('dom.mineAdd') }}</NuxtLinkLocale><template v-if="withSubs"> · <NuxtLinkLocale to="/mes-abonnements">{{ t('dom.mineSubsLink') }}</NuxtLinkLocale></template>
         </p>
         <p v-else-if="!shown.length" class="muted">{{ noMatch }}</p>
         <HoneycombView v-else-if="view === 'ruche'" :domains="shown" :query="carry" :series="seriesById" />
@@ -410,6 +422,7 @@ function tally(d: DomainSummary) {
   font: inherit; max-width: min(100%, 260px); margin: 0; padding: 9px 12px; color: var(--ink);
   background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
 }
+.subs-opt { display: inline-flex; align-items: center; gap: 8px; font-size: var(--step--1); color: var(--ink-2); white-space: nowrap; }
 .group-select:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 .search:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 .toggle { display: flex; gap: 2px; margin-left: auto; border: 1px solid var(--line); border-radius: var(--radius); padding: 2px; background: var(--surface); }

@@ -1205,6 +1205,7 @@
     "emptyTitle": "Noch keine Domäne.",
     "fGroup": "in der Gruppe „{group}“",
     "fMine": "unter Ihren Seiten",
+    "fMineSubs": "unter Ihren Seiten und Abonnements",
     "fNoGroup": "unter denen ohne Gruppe",
     "fSearch": "zu „{search}“",
     "filterGroup": "Nach Gruppe filtern",
@@ -1246,6 +1247,8 @@
     "incidentSlow": "Verlangsamung",
     "mineAdd": "URL hinzufügen",
     "mineEmpty": "Sie haben noch keine Seite hinzugefügt.",
+    "mineEmptySubs": "Keine eigene Seite und kein Abonnement.",
+    "mineSubsLink": "Meine Abonnements verwalten",
     "nDomains": "{n} Domäne | {n} Domänen",
     "nUrls": "{n} URL",
     "noGroup": "Ohne Gruppe",
@@ -1268,7 +1271,8 @@
     },
     "tallyOnline": "{tally} online",
     "titleDomain": "Monitoring pro Domäne",
-    "titleGroup": "Monitoring pro Gruppe"
+    "titleGroup": "Monitoring pro Gruppe",
+    "withSubs": "Einschließlich meiner Abonnements"
   },
   "dp": {
     "chartTitle": "p95-Latenz pro URL ({range})",

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.9 (13 décembre 2026)
+
+- Liste des domaines, affichage **Mes sites** : une case **Y compris mes abonnements** ajoute les domaines auxquels le compte est abonné, directement ou par un groupe auquel il est abonné. Elle est dans l'adresse (`&abonnements=1`) et retenue par le navigateur.
+- L'adresse de l'affichage devient `?affichage=perso` au lieu de `?affichage=mes`. Les anciens liens en `mes` continuent de marcher.
+- Correction : en rafraîchissant la page sur « Mes sites » ou « Groupes », la liste des domaines s'affichait un instant avant de basculer. La page attend maintenant ce qu'elle doit montrer (« … »), le bon bouton est enfoncé dès le départ et le titre ne change plus. Sans comptes activés, ou une fois connue l'absence de compte connecté, « Mes sites » retombe sur les domaines.
+
 ## 2.0.8 (13 décembre 2026)
 
 - Nouvelle page **Mes abonnements** (`/mes-abonnements`, dans le menu du compte) : deux rectangles et des flèches, comme la composition d'un groupe, pour choisir les domaines et les groupes dont on reçoit les alertes par mail. L'adresse du compte étant vérifiée, l'abonnement est confirmé d'emblée. La sélection reste affichée quand la recherche change, « Tout sélectionner » ne touche que les résultats de la recherche, un bouton enregistre et une notification le confirme, et une sortie de page avec des changements non enregistrés demande confirmation. Composant réutilisable `ItemShuttle`.

@@ -22,5 +22,5 @@ export function useUser() {
     await $fetch('/api/auth/logout', { method: 'POST' }).catch(() => null)
     user.value = null
   }
-  return { user, unavailable, loadUser, logout }
+  return { user, loaded, unavailable, loadUser, logout }
 }

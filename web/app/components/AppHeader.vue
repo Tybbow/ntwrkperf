@@ -18,7 +18,8 @@ const { data: groups } = useApi<Group[]>('/api/groups')
 const bare = useBarePath()
 const onList = computed(() => bare.value === '/' || bare.value === '/domaines')
 useMySpaces() // lit les espaces du compte : « Mes sites » filtre la liste sur eux
-const showDisplay = computed(() => onList.value && ((groups.value?.length ?? 0) > 0 || !!user.value))
+// Le choix déjà fait (adresse ou cookie) garde son bouton pendant que les groupes et le compte se chargent : pas de saut.
+const showDisplay = computed(() => onList.value && ((groups.value?.length ?? 0) > 0 || !!user.value || mode.value !== 'domaines'))
 
 // Pages du compte et de la connexion : aucun onglet n'est actif (« Domaines » ne l'est pas parce qu'on n'est pas sur la liste).
 const ACCOUNT_PAGES = ['/mes-urls', '/mes-abonnements', '/compte', '/connexion', '/inscription', '/invitation', '/notifications']
@@ -46,8 +47,8 @@ const section = computed(() =>
       <div class="tools">
         <div v-if="showDisplay" class="range" role="group" :aria-label="t('header.displayBy')">
           <button type="button" :aria-pressed="mode === 'domaines'" @click="setMode('domaines')">{{ t('nav.domains') }}</button>
-          <button v-if="groups?.length" type="button" :aria-pressed="mode === 'groupes'" @click="setMode('groupes')">{{ t('header.groups') }}</button>
-          <button v-if="user" type="button" :aria-pressed="mode === 'mes'" @click="setMode('mes')">{{ t('header.mine') }}</button>
+          <button v-if="groups?.length || mode === 'groupes'" type="button" :aria-pressed="mode === 'groupes'" @click="setMode('groupes')">{{ t('header.groups') }}</button>
+          <button v-if="user || mode === 'perso'" type="button" :aria-pressed="mode === 'perso'" @click="setMode('perso')">{{ t('header.mine') }}</button>
         </div>
         <div v-if="section !== 'doc' && section !== 'rapport' && section !== 'abonnement' && section !== 'compte'" class="range" role="group" :aria-label="t('header.period')">
           <button
