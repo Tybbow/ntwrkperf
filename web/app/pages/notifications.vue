@@ -14,6 +14,7 @@ const { now, lastUpdate } = useLiveState()
 const { data: urls, error: urlError, refresh } = useApi<Incident[]>('/api/incidents', { query: { limit: LIMIT } })
 const { data: groups, refresh: refreshGroups } = useApi<GroupIncident[]>('/api/groups/incidents', { query: { limit: LIMIT } })
 watch(lastUpdate, () => { refresh(); refreshGroups() })
+const scoped = useNotificationScope() // « Aussi tout ce qui est public » (compte connecté)
 
 // ---- lu / supprimé ----
 const read = ref<Set<string>>(new Set())
@@ -24,7 +25,7 @@ function reload() {
   read.value = new Set(loadKeys(READ_KEY) ?? [])
   gone.value = new Set(loadKeys(GONE_KEY) ?? [])
 }
-const all = computed<NotificationEntry[]>(() => (urls.value ? buildNotifications(urls.value, groups.value ?? []) : []).filter(i => !gone.value.has(i.key))
+const all = computed<NotificationEntry[]>(() => scoped.scope(urls.value ? buildNotifications(urls.value, groups.value ?? []) : []).filter(i => !gone.value.has(i.key))
   .sort((a, b) => b.started_at.localeCompare(a.started_at)))
 
 // ---- catégories ----
@@ -116,7 +117,10 @@ onBeforeUnmount(() => {
           <span v-if="unreadIn(c)" class="dotu" :title="t('notif.unread', { n: unreadIn(c) }, unreadIn(c))" />
         </button>
       </div>
-      <label class="check"><input v-model="unreadOnly" type="checkbox">{{ t('notif.unreadOnly') }}</label>
+      <div class="opts">
+        <label class="check"><input v-model="unreadOnly" type="checkbox">{{ t('notif.unreadOnly') }}</label>
+        <label v-if="scoped.offered.value" class="check" :title="t('notif.publicHint')"><input type="checkbox" :checked="scoped.includePublic.value" @change="scoped.setPublic(($event.target as HTMLInputElement).checked)">{{ t('notif.public') }}</label>
+      </div>
     </div>
 
     <p v-if="urlError" class="muted" role="alert">{{ t('load.failed') }}</p>
@@ -157,6 +161,7 @@ onBeforeUnmount(() => {
 .btn { font: inherit; font-size: var(--step--1); cursor: pointer; padding: 7px 14px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
 .btn.danger { color: var(--down); border-color: var(--down); }
 .btn:disabled { opacity: 0.45; cursor: default; }
+.opts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; }
 .filters { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 .tabs { display: inline-flex; flex-wrap: wrap; gap: 2px; border: 1px solid var(--line); border-radius: 8px; padding: 2px; background: var(--surface); }
 .tabs button { font: inherit; font-size: var(--step--1); cursor: pointer; border: 0; background: none; color: var(--ink-2); padding: 6px 12px; border-radius: 6px; display: inline-flex; align-items: center; gap: 6px; }

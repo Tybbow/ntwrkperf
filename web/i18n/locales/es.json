@@ -2270,6 +2270,8 @@
     "end": "Una notificación | {n} notificaciones",
     "limit": "Solo se cargan los {n} incidentes más recientes de cada tipo. El estado leído y eliminado se guarda en este navegador.",
     "more": "{shown} de {total}: desplácese para ver más",
+    "public": "También todo lo que es público",
+    "publicHint": "Desmarque para ver solo los incidentes de los dominios de sus espacios.",
     "title": "Notificaciones",
     "unread": "{n} sin leer | {n} sin leer",
     "unreadOnly": "Solo sin leer"
@@ -2521,6 +2523,40 @@
     "whatAll": "de todos los dominios",
     "whatDomain": "de {name}",
     "whatGroup": "del grupo «{name}»"
+  },
+  "subs": {
+    "add": "Seguir los elementos seleccionados",
+    "all": "También está suscrito a todos los dominios (ajuste aparte: se quita desde el enlace de uno de sus correos).",
+    "cancel": "Cancelar los cambios",
+    "chosen": "Mis suscripciones",
+    "count": "{n} elemento | {n} elementos",
+    "deselectAll": "Deseleccionar todo",
+    "domains": {
+      "available": "Dominios disponibles",
+      "emptyAvailable": "Todos los dominios ya están seguidos."
+    },
+    "emptyChosen": "Ninguna suscripción. Seleccione a la izquierda y pulse la flecha.",
+    "groups": {
+      "available": "Grupos disponibles",
+      "emptyAvailable": "Todos los grupos ya están seguidos."
+    },
+    "intro": "Elija los dominios y grupos cuyas alertas quiere recibir por correo, en la dirección de su cuenta ({email}). Ya está verificada: no hay correo de confirmación.",
+    "leave": "Hay cambios sin guardar. ¿Salir de la página igualmente?",
+    "noGroups": "Todavía no existe ningún grupo.",
+    "noMail": "El envío de correos no está configurado en este servidor: no saldrá ninguna alerta.",
+    "noMatch": "Sin resultados.",
+    "save": "Guardar mis suscripciones",
+    "saved": "Suscripciones guardadas.",
+    "saving": "Guardando…",
+    "search": "Buscar",
+    "selectAll": "Seleccionar todo",
+    "selected": "{n} seleccionado | {n} seleccionados",
+    "shownOf": "{shown} de {total}",
+    "tabDomains": "Dominios",
+    "tabGroups": "Grupos",
+    "take": "Dejar de seguir los elementos seleccionados",
+    "title": "Mis suscripciones",
+    "unsaved": "Cambios sin guardar."
   },
   "subscription": {
     "languageSaved": "Idioma de los correos guardado.",

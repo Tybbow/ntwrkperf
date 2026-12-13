@@ -63,6 +63,7 @@ async function signOut() {
     <div v-if="open" ref="menu" class="menu" role="menu" @keydown="onMenuKey">
       <p class="mail" role="none">{{ user.email }}</p>
       <NuxtLinkLocale to="/mes-urls" role="menuitem" tabindex="-1">{{ t('acc.header.mine') }}</NuxtLinkLocale>
+      <NuxtLinkLocale to="/mes-abonnements" role="menuitem" tabindex="-1">{{ t('subs.title') }}</NuxtLinkLocale>
       <NuxtLinkLocale to="/compte" role="menuitem" tabindex="-1">{{ t('acc.header.account') }}</NuxtLinkLocale>
       <button type="button" role="menuitem" tabindex="-1" @click="signOut">{{ t('acc.login.logout') }}</button>
     </div>

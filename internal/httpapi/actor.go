@@ -55,14 +55,14 @@ const idRe = `[0-9A-Za-z]{10}`
 // Ce qu'un compte ordinaire peut lire : le reste (réglages, abonnés, connecteurs, journaux, comptes…) est réservé aux administrateurs.
 var userReads = regexp.MustCompile(`^/api/(overview|site|domains|domains/series|domains/` + idRe + `|domains/` + idRe + `/(series|icon)` +
 	`|monitors|monitors/` + idRe + `|monitors/` + idRe + `/(checks|checks/` + idRe + `/trace|export|stats|series|errors|codes|alert)` +
-	`|groups|groups/(overview|series|incidents)|incidents|subscription|auth/me|auth/account|spaces|spaces/` + idRe + `/members)$`)
+	`|groups|groups/(overview|series|incidents)|incidents|subscription|auth/me|auth/account|auth/subscriptions|spaces|spaces/` + idRe + `/members)$`)
 
 // Ce qu'un compte ordinaire peut écrire, hors gestion d'une URL : fermer sa session et gérer son propre abonnement aux alertes.
 var userWrites = regexp.MustCompile(`^POST /api/(auth/logout|subscriptions|subscription/(confirm|unsubscribe|language))$`)
 
 // Ce que seul un compte fait (jamais un visiteur) : ajouter une URL dans un espace, gérer les membres d'un espace. Les droits précis
 // (admin de l'espace) sont vérifiés par chaque appel.
-var accountWrites = regexp.MustCompile(`^(POST /api/monitors|POST /api/auth/(password|preferences|profile)|DELETE /api/auth/account|POST /api/spaces/` + idRe + `/members|(PATCH|DELETE) /api/spaces/` + idRe + `/members/` + idRe + `)$`)
+var accountWrites = regexp.MustCompile(`^(POST /api/monitors|POST /api/auth/(password|preferences|profile)|PUT /api/auth/subscriptions|DELETE /api/auth/account|POST /api/spaces/` + idRe + `/members|(PATCH|DELETE) /api/spaces/` + idRe + `/members/` + idRe + `)$`)
 
 // Gestion d'une URL : modifier, supprimer, interroger tout de suite. Le domaine de l'URL doit être ouvert en « manage ».
 var userManages = regexp.MustCompile(`^(PATCH|DELETE) /api/monitors/(` + idRe + `)$|^POST /api/monitors/(` + idRe + `)/poll$|^PATCH /api/domains/(` + idRe + `)$`)

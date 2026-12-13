@@ -231,6 +231,7 @@ export interface Incident {
   monitor_name: string
   url: string
   domain: string
+  domain_id: string
   started_at: string
   resolved_at: string | null
   last_error: string

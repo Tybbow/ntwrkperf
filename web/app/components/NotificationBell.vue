@@ -10,13 +10,14 @@ const { t } = useI18n()
 const SHOWN = 10 // notifications listées dans la cloche
 
 const { lastUpdate, now } = useLiveState()
+const scoped = useNotificationScope() // « Aussi tout ce qui est public » (compte connecté)
 type Entry = NotificationEntry
 const { data: urls, refresh } = useApi<Incident[]>('/api/incidents', { query: { limit: 30 } })
 const { data: groupIncidents, error: groupError, refresh: refreshGroups } = useApi<GroupIncident[]>('/api/groups/incidents', { query: { limit: 30 } })
 // Rien ne s'affiche avant que les deux listes soient là : sinon les incidents de groupe, qui arrivent un instant après, passeraient pour nouveaux.
 const data = computed<Entry[] | null>(() => {
   if (!urls.value || (!groupIncidents.value && !groupError.value)) return null
-  return buildNotifications(urls.value, groupIncidents.value ?? []).filter(i => !gone.value.has(i.key)) // sans celles que la page Notifications a supprimées
+  return scoped.scope(buildNotifications(urls.value, groupIncidents.value ?? [])).filter(i => !gone.value.has(i.key)) // sans celles que la page Notifications a supprimées
 })
 watch(lastUpdate, () => { refresh(); refreshGroups() }) // relues à chaque actualisation automatique
 
@@ -114,6 +115,7 @@ function open1(i: Entry) { markRead(i.key); close() }
         <h2>{{ t('bell.label') }}</h2>
         <button type="button" class="link" :disabled="!unread" @click="markAll">{{ t('bell.markAll') }}</button>
       </header>
+      <label v-if="scoped.offered.value" class="scope"><input type="checkbox" :checked="scoped.includePublic.value" @change="scoped.setPublic(($event.target as HTMLInputElement).checked)">{{ t('notif.public') }}</label>
       <ul v-if="list.length" class="items">
         <li v-for="i in list" :key="i.key" :class="[i.kind, { unread: !read.has(i.key) }]">
           <NuxtLinkLocale :to="i.to" class="item" @click="open1(i)">
@@ -142,6 +144,7 @@ function open1(i: Entry) { markRead(i.key); close() }
 </template>
 
 <style scoped>
+.scope { display: flex; align-items: center; gap: 8px; padding: 8px 14px; font-size: var(--step--1); color: var(--ink-2); border-bottom: 1px solid var(--line-soft); cursor: pointer; }
 .bell { position: relative; }
 .bell-btn {
   position: relative; display: grid; place-items: center; width: 38px; height: 34px; padding: 0; cursor: pointer;

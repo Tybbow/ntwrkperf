@@ -335,7 +335,7 @@ func (s *Store) ListIncidents(ctx context.Context, status string, monitorID, dom
 	for d := range p.Read {
 		ids = append(ids, int64(d))
 	}
-	rows, err := s.DB.QueryContext(ctx, `SELECT i.id, i.monitor_id, m.name, m.url, d.name,
+	rows, err := s.DB.QueryContext(ctx, `SELECT i.id, i.monitor_id, m.name, m.url, d.name, d.id,
 		i.started_at, i.resolved_at, i.last_error, i.kind
 		FROM incidents i JOIN monitors m ON m.id = i.monitor_id JOIN domains d ON d.id = m.domain_id
 		WHERE ($1::text = '' OR ($1 = 'open' AND i.resolved_at IS NULL) OR ($1 = 'resolved' AND i.resolved_at IS NOT NULL))
@@ -351,7 +351,7 @@ func (s *Store) ListIncidents(ctx context.Context, status string, monitorID, dom
 	out := []model.Incident{}
 	for rows.Next() {
 		var i model.Incident
-		if err := rows.Scan(&i.ID, &i.MonitorID, &i.MonitorName, &i.URL, &i.Domain,
+		if err := rows.Scan(&i.ID, &i.MonitorID, &i.MonitorName, &i.URL, &i.Domain, &i.DomainID,
 			&i.StartedAt, &i.ResolvedAt, &i.LastError, &i.Kind); err != nil {
 			return nil, err
 		}

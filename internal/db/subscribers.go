@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"time"
 
 	"monitoring/internal/model"
@@ -275,4 +276,85 @@ func (s *Store) ActiveDomains(ctx context.Context) (int, error) {
 	var n int
 	err := s.DB.QueryRowContext(ctx, `SELECT COUNT(DISTINCT domain_id) FROM monitors WHERE enabled AND alert_enabled`).Scan(&n)
 	return n, err
+}
+
+// AccountSubscriptions : les abonnements par mail d'un compte, ceux de son adresse. found est faux sans abonné à cette adresse.
+func (s *Store) AccountSubscriptions(ctx context.Context, email string) (domains, groups []model.ID, all, found bool, err error) {
+	var id model.ID
+	err = s.DB.QueryRowContext(ctx, `SELECT id, all_domains FROM subscribers WHERE email = $1`, email).Scan(&id, &all)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil, false, false, nil
+	}
+	if err != nil {
+		return nil, nil, false, false, err
+	}
+	collect := func(q string) ([]model.ID, error) {
+		rows, err := s.DB.QueryContext(ctx, q, id)
+		if err != nil {
+			return nil, err
+		}
+		defer rows.Close()
+		out := []model.ID{}
+		for rows.Next() {
+			var x model.ID
+			if err := rows.Scan(&x); err != nil {
+				return nil, err
+			}
+			out = append(out, x)
+		}
+		return out, rows.Err()
+	}
+	if domains, err = collect(`SELECT domain_id FROM subscriptions WHERE subscriber_id = $1 ORDER BY domain_id`); err != nil {
+		return nil, nil, false, false, err
+	}
+	if groups, err = collect(`SELECT group_id FROM subscriber_groups WHERE subscriber_id = $1 ORDER BY group_id`); err != nil {
+		return nil, nil, false, false, err
+	}
+	return domains, groups, all, true, nil
+}
+
+// SetAccountSubscriptions remplace les abonnements d'un compte parmi ce qu'il peut voir (visibleDomains, visibleGroups) : les
+// domaines et groupes choisis sont suivis, les autres de ce périmètre ne le sont plus, et un abonnement à ce qu'il ne voit pas
+// (posé par l'adresse seule, ou par l'administrateur) n'est pas touché. L'adresse d'un compte est vérifiée : l'abonné est
+// confirmé d'emblée. Sans plus aucun abonnement, l'abonné disparaît.
+func (s *Store) SetAccountSubscriptions(ctx context.Context, email, token, lang string, chosenDomains, chosenGroups, visibleDomains, visibleGroups []model.ID) error {
+	tx, err := s.DB.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	ints := func(ids []model.ID) []int64 {
+		out := make([]int64, len(ids))
+		for i, id := range ids {
+			out[i] = int64(id)
+		}
+		return out
+	}
+	var id model.ID
+	if err = tx.QueryRowContext(ctx, `INSERT INTO subscribers(email, token, confirmed_at, language) VALUES($1, $2, now(), $3)
+		ON CONFLICT (email) DO UPDATE SET confirmed_at = COALESCE(subscribers.confirmed_at, now()) RETURNING id`, email, token, lang).Scan(&id); err != nil {
+		return err
+	}
+	for _, q := range []struct {
+		del, ins        string
+		chosen, visible []model.ID
+	}{
+		{`DELETE FROM subscriptions WHERE subscriber_id = $1 AND domain_id = ANY($3) AND domain_id <> ALL($2)`,
+			`INSERT INTO subscriptions(subscriber_id, domain_id) SELECT $1, d.id FROM domains d WHERE d.id = ANY($2) ON CONFLICT DO NOTHING`, chosenDomains, visibleDomains},
+		{`DELETE FROM subscriber_groups WHERE subscriber_id = $1 AND group_id = ANY($3) AND group_id <> ALL($2)`,
+			`INSERT INTO subscriber_groups(subscriber_id, group_id) SELECT $1, g.id FROM domain_groups g WHERE g.id = ANY($2) ON CONFLICT DO NOTHING`, chosenGroups, visibleGroups},
+	} {
+		if _, err = tx.ExecContext(ctx, q.del, id, ints(q.chosen), ints(q.visible)); err != nil {
+			return err
+		}
+		if _, err = tx.ExecContext(ctx, q.ins, id, ints(q.chosen)); err != nil {
+			return err
+		}
+	}
+	if _, err = tx.ExecContext(ctx, `DELETE FROM subscribers s WHERE s.id = $1 AND NOT s.all_domains
+		AND NOT EXISTS (SELECT 1 FROM subscriptions sc WHERE sc.subscriber_id = s.id)
+		AND NOT EXISTS (SELECT 1 FROM subscriber_groups sg WHERE sg.subscriber_id = s.id)`, id); err != nil {
+		return err
+	}
+	return tx.Commit()
 }

@@ -38,10 +38,11 @@ const NONE_WRITES = /^subscription\/(confirm|unsubscribe|language)$/
 
 const ID = '[0-9A-Za-z]{10}'
 // L'espace d'un compte connecté. L'API vérifie ses droits (admin de l'espace, plafond d'URL, restrictions des URL d'espace).
-const USER_READS = new RegExp(`^(spaces(/${ID}/members)?|auth/account)$`)
+const USER_READS = new RegExp(`^(spaces(/${ID}/members)?|auth/account|auth/subscriptions)$`)
 const USER_WRITES: Record<string, RegExp> = {
   POST: new RegExp(`^(monitors|monitors/${ID}/poll|spaces/${ID}/members|auth/password|auth/preferences|auth/profile)$`),
   PATCH: new RegExp(`^(monitors|domains)/${ID}$|^spaces/${ID}/members/${ID}$`),
+  PUT: new RegExp('^auth/subscriptions$'),
   DELETE: new RegExp(`^monitors/${ID}$|^spaces/${ID}/members/${ID}$|^auth/account$`),
 }
 

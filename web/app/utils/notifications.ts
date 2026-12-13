@@ -5,6 +5,7 @@ import type { GroupIncident, Incident } from '~/utils/types'
 export const READ_KEY = 'monitoring-notifications-lues'
 export const GONE_KEY = 'monitoring-notifications-supprimees'
 export const BASE_KEY = 'monitoring-notifications-depuis' // première visite de la page : ce qui est résolu et plus ancien compte comme lu
+export const PUBLIC_KEY = 'monitoring-notifications-public' // « Aussi tout ce qui est public » : oui par défaut
 export const CHANGE_EVENT = 'monitoring-notifications-change' // une page a modifié l'état : les autres le relisent
 
 export type NotificationKind = 'down' | 'slow'
@@ -15,6 +16,7 @@ export interface NotificationEntry {
   key: string
   kind: NotificationKind
   group: boolean
+  domain_id: string | null // le domaine de l'URL ; null pour un groupe
   started_at: string
   resolved_at: string | null
   title: string // « Panne : Accueil », « Lenteur du groupe : Production »
@@ -25,11 +27,11 @@ export interface NotificationEntry {
 
 export function buildNotifications(urls: Incident[], groups: GroupIncident[]): NotificationEntry[] {
   const fromUrls = urls.map<NotificationEntry>(i => ({
-    key: i.id, kind: i.kind, group: false, started_at: i.started_at, resolved_at: i.resolved_at, to: `/monitors/${i.monitor_id}`, label: i.monitor_name,
+    key: i.id, kind: i.kind, group: false, domain_id: i.domain_id, started_at: i.started_at, resolved_at: i.resolved_at, to: `/monitors/${i.monitor_id}`, label: i.monitor_name,
     title: tr(i.kind === 'slow' ? 'bell.titleSlow' : 'bell.titleDown', { name: i.monitor_name }), detail: `${i.domain}${i.last_error ? ` · ${errorText(i.last_error)}` : ''}`,
   }))
   const fromGroups = groups.map<NotificationEntry>(i => ({
-    key: `g${i.id}`, kind: i.kind, group: true, started_at: i.started_at, resolved_at: i.resolved_at, to: `/domaines?groupe=${i.group_id}&affichage=domaines`,
+    key: `g${i.id}`, kind: i.kind, group: true, domain_id: null, started_at: i.started_at, resolved_at: i.resolved_at, to: `/domaines?groupe=${i.group_id}&affichage=domaines`,
     label: tr('bell.groupLabel', { name: i.group_name }), title: tr(i.kind === 'slow' ? 'bell.groupSlow' : 'bell.groupDown', { name: i.group_name }), detail: i.detail,
   }))
   return [...fromUrls, ...fromGroups]
@@ -45,5 +47,13 @@ export function loadKeys(storeKey: string): string[] | null {
 
 export function saveKeys(storeKey: string, keys: Iterable<string>, keep: number) {
   try { localStorage.setItem(storeKey, JSON.stringify([...keys].slice(-keep))) } catch { /* stockage indisponible */ }
+  window.dispatchEvent(new CustomEvent(CHANGE_EVENT))
+}
+
+export function loadPublicPref(): boolean {
+  try { return localStorage.getItem(PUBLIC_KEY) !== '0' } catch { return true }
+}
+export function savePublicPref(on: boolean) {
+  try { localStorage.setItem(PUBLIC_KEY, on ? '1' : '0') } catch { /* stockage indisponible */ }
   window.dispatchEvent(new CustomEvent(CHANGE_EVENT))
 }

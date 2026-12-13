@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.0.8 (13 décembre 2026)
+
+- Nouvelle page **Mes abonnements** (`/mes-abonnements`, dans le menu du compte) : deux rectangles et des flèches, comme la composition d'un groupe, pour choisir les domaines et les groupes dont on reçoit les alertes par mail. L'adresse du compte étant vérifiée, l'abonnement est confirmé d'emblée. La sélection reste affichée quand la recherche change, « Tout sélectionner » ne touche que les résultats de la recherche, un bouton enregistre et une notification le confirme, et une sortie de page avec des changements non enregistrés demande confirmation. Composant réutilisable `ItemShuttle`.
+- API : `GET` et `PUT /api/auth/subscriptions` (compte connecté) : le compte ne voit et ne choisit que ce qui est dans son périmètre, et un abonnement à ce qu'il ne voit pas (posé par l'adresse seule) n'est pas touché. Un abonné sans plus aucun abonnement disparaît. `domain_id` est ajouté aux incidents de `GET /api/incidents`.
+- Notifications du site (cloche et page Notifications) : une case **Aussi tout ce qui est public** pour un compte connecté, hors mode privé, cochée par défaut. Décochée, seuls les incidents des domaines de ses espaces restent, sans les groupes. Le choix est gardé dans le navigateur.
+- `mes-abonnements` est une adresse réservée (`ADMIN_PATH` ne peut pas la prendre), dans les deux scripts d'installation aussi.
+
 ## 2.0.7 (13 décembre 2026)
 
 - Page « Mes URL » : une seule liste, **Mes domaines**. Chaque domaine se déplie avec une flèche (ou au clavier) sur ses URL, avec leurs cases Panne et Lenteur, Pause et Supprimer. Les boutons du domaine (rendre public ou privé, supprimer le domaine) restent sur sa ligne, avec un lien « Voir le domaine ». Avec un seul domaine, ses URL sont montrées d'emblée.

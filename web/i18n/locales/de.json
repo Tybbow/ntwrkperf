@@ -2270,6 +2270,8 @@
     "end": "Eine Benachrichtigung | {n} Benachrichtigungen",
     "limit": "Es werden nur die {n} neuesten Vorfälle jedes Typs geladen. Der Status gelesen und gelöscht wird in diesem Browser gespeichert.",
     "more": "{shown} von {total}: nach unten scrollen, um mehr anzuzeigen",
+    "public": "Auch alles, was öffentlich ist",
+    "publicHint": "Abwählen, um nur die Vorfälle der Domains Ihrer Bereiche zu sehen.",
     "title": "Benachrichtigungen",
     "unread": "{n} ungelesen | {n} ungelesen",
     "unreadOnly": "Nur ungelesene"
@@ -2521,6 +2523,40 @@
     "whatAll": "für alle Domänen",
     "whatDomain": "für {name}",
     "whatGroup": "für die Gruppe „{name}“"
+  },
+  "subs": {
+    "add": "Ausgewählte Einträge verfolgen",
+    "all": "Sie haben außerdem alle Domains abonniert (eine eigene Einstellung: über den Link in einer Ihrer E-Mails entfernen).",
+    "cancel": "Änderungen verwerfen",
+    "chosen": "Meine Abonnements",
+    "count": "{n} Eintrag | {n} Einträge",
+    "deselectAll": "Alle abwählen",
+    "domains": {
+      "available": "Verfügbare Domains",
+      "emptyAvailable": "Alle Domains werden bereits verfolgt."
+    },
+    "emptyChosen": "Kein Abonnement. Links auswählen, dann auf den Pfeil klicken.",
+    "groups": {
+      "available": "Verfügbare Gruppen",
+      "emptyAvailable": "Alle Gruppen werden bereits verfolgt."
+    },
+    "intro": "Wählen Sie die Domains und Gruppen, deren Benachrichtigungen Sie per E-Mail erhalten möchten, an die Adresse Ihres Kontos ({email}). Sie ist bereits bestätigt: keine Bestätigungs-E-Mail.",
+    "leave": "Einige Änderungen sind nicht gespeichert. Die Seite trotzdem verlassen?",
+    "noGroups": "Es gibt noch keine Gruppe.",
+    "noMail": "Der E-Mail-Versand ist auf diesem Server nicht eingerichtet: Es werden keine Benachrichtigungen gesendet.",
+    "noMatch": "Kein Ergebnis.",
+    "save": "Meine Abonnements speichern",
+    "saved": "Abonnements gespeichert.",
+    "saving": "Speichern …",
+    "search": "Suchen",
+    "selectAll": "Alle auswählen",
+    "selected": "{n} ausgewählt | {n} ausgewählt",
+    "shownOf": "{shown} von {total}",
+    "tabDomains": "Domains",
+    "tabGroups": "Gruppen",
+    "take": "Ausgewählte Einträge nicht mehr verfolgen",
+    "title": "Meine Abonnements",
+    "unsaved": "Nicht gespeicherte Änderungen."
   },
   "subscription": {
     "languageSaved": "Sprache der E-Mails gespeichert.",

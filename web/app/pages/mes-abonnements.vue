@@ -1,0 +1,137 @@
+<script setup lang="ts">
+// Mes abonnements : les domaines et les groupes dont le compte reçoit les alertes par mail, à son adresse (déjà vérifiée : pas de
+// mail de confirmation). Deux rectangles et des flèches, comme la composition d'un groupe. Les flèches préparent le choix, le
+// bouton l'enregistre, et une notification le confirme.
+import type { DomainSummary, Group } from '~/utils/types'
+import type { ShuttleLabels } from '~/components/ItemShuttle.vue'
+
+const { t } = useI18n()
+const localePath = useLocalePath()
+useHead({ title: () => `${t('subs.title')} · ntwrkperf`, meta: [{ name: 'robots', content: 'noindex' }] })
+
+interface Subs { domain_ids: string[]; group_ids: string[]; all: boolean; mail_configured: boolean }
+const { user, loadUser } = useUser()
+const domains = ref<DomainSummary[]>([])
+const groups = ref<Group[]>([])
+const saved = ref<Subs | null>(null)
+const chosenDomains = ref<string[]>([])
+const chosenGroups = ref<string[]>([])
+const ready = ref(false)
+const busy = ref(false)
+const { message, failed } = useFeedback() // le résultat s'affiche en notification
+const tab = ref<'domains' | 'groups'>('domains')
+
+const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every(x => b.includes(x))
+const dirty = computed(() => !!saved.value && (!sameSet(chosenDomains.value, saved.value.domain_ids) || !sameSet(chosenGroups.value, saved.value.group_ids)))
+
+async function load() {
+  const [ds, gs, subs] = await Promise.all([$fetch<DomainSummary[]>('/api/domains'), $fetch<Group[]>('/api/groups'), $fetch<Subs>('/api/auth/subscriptions')])
+  domains.value = ds
+  groups.value = gs
+  saved.value = subs
+  // Un abonnement à un domaine ou groupe que la liste ne montre plus (supprimé) n'est pas proposé.
+  chosenDomains.value = subs.domain_ids.filter(id => ds.some(d => d.id === id))
+  chosenGroups.value = subs.group_ids.filter(id => gs.some(g => g.id === id))
+}
+onMounted(async () => {
+  await loadUser(true)
+  if (!user.value) return navigateTo({ path: localePath('/connexion'), query: { suite: '/mes-abonnements' } })
+  await load().catch(() => { failed.value = true; message.value = t('acc.space.error') })
+  ready.value = true
+})
+
+async function save() {
+  busy.value = true
+  message.value = ''
+  try {
+    saved.value = await $fetch<Subs>('/api/auth/subscriptions', { method: 'PUT', body: { domain_ids: chosenDomains.value, group_ids: chosenGroups.value } })
+    failed.value = false
+    message.value = t('subs.saved')
+  } catch (e: any) {
+    failed.value = true
+    message.value = e?.data?.statusMessage || e?.statusMessage || t('acc.space.error')
+  } finally {
+    busy.value = false
+  }
+}
+function cancel() {
+  if (!saved.value) return
+  chosenDomains.value = saved.value.domain_ids.filter(id => domains.value.some(d => d.id === id))
+  chosenGroups.value = saved.value.group_ids.filter(id => groups.value.some(g => g.id === id))
+}
+
+const labels = (kind: 'domains' | 'groups'): ShuttleLabels => ({
+  available: t(`subs.${kind}.available`),
+  chosen: t('subs.chosen'),
+  search: t('subs.search'),
+  selectAll: t('subs.selectAll'),
+  deselectAll: t('subs.deselectAll'),
+  noMatch: t('subs.noMatch'),
+  emptyAvailable: t(`subs.${kind}.emptyAvailable`),
+  emptyChosen: t('subs.emptyChosen'),
+  add: t('subs.add'),
+  take: t('subs.take'),
+  count: n => t('subs.count', n),
+  shownOf: (shown, total) => t('subs.shownOf', { shown, total }),
+  selected: n => t('subs.selected', n),
+})
+const domainItems = computed(() => domains.value.map(d => ({ id: d.id, name: d.name })))
+const groupItems = computed(() => groups.value.map(g => ({ id: g.id, name: g.name })))
+
+// Des modifications non enregistrées ne se perdent pas sans prévenir.
+onBeforeRouteLeave(() => !dirty.value || window.confirm(t('subs.leave')))
+const warnUnload = (e: BeforeUnloadEvent) => { if (dirty.value) e.preventDefault() }
+onMounted(() => window.addEventListener('beforeunload', warnUnload))
+onBeforeUnmount(() => window.removeEventListener('beforeunload', warnUnload))
+</script>
+
+<template>
+  <main class="subs">
+    <h1 class="headline">{{ t('subs.title') }}</h1>
+    <p class="muted">{{ t('subs.intro', { email: user?.email ?? '' }) }}</p>
+    <LoadingSpinner v-if="!ready" />
+    <template v-else>
+      <p v-if="saved && !saved.mail_configured" class="warn" role="status">{{ t('subs.noMail') }}</p>
+      <p v-if="saved?.all" class="muted small">{{ t('subs.all') }}</p>
+
+      <div class="tabs" role="tablist" :aria-label="t('subs.title')">
+        <button id="tab-domains" type="button" role="tab" :aria-selected="tab === 'domains'" aria-controls="panel-domains" @click="tab = 'domains'">
+          {{ t('subs.tabDomains') }} <span class="n">{{ chosenDomains.length }}</span>
+        </button>
+        <button id="tab-groups" type="button" role="tab" :aria-selected="tab === 'groups'" aria-controls="panel-groups" @click="tab = 'groups'">
+          {{ t('subs.tabGroups') }} <span class="n">{{ chosenGroups.length }}</span>
+        </button>
+      </div>
+      <section v-show="tab === 'domains'" id="panel-domains" role="tabpanel" aria-labelledby="tab-domains">
+        <ItemShuttle v-model="chosenDomains" :items="domainItems" :labels="labels('domains')" :disabled="busy" />
+      </section>
+      <section v-show="tab === 'groups'" id="panel-groups" role="tabpanel" aria-labelledby="tab-groups">
+        <p v-if="!groups.length" class="muted">{{ t('subs.noGroups') }}</p>
+        <ItemShuttle v-else v-model="chosenGroups" :items="groupItems" :labels="labels('groups')" :disabled="busy" />
+      </section>
+
+      <div class="save-row">
+        <button type="button" class="btn primary" :disabled="busy || !dirty" @click="save">{{ busy ? t('subs.saving') : t('subs.save') }}</button>
+        <button v-if="dirty" type="button" class="btn" :disabled="busy" @click="cancel">{{ t('subs.cancel') }}</button>
+        <span v-if="dirty" class="unsaved">{{ t('subs.unsaved') }}</span>
+      </div>
+    </template>
+  </main>
+</template>
+
+<style scoped>
+.subs { display: grid; gap: 16px; max-width: 980px; }
+.small { margin: 0; font-size: var(--step--1); }
+.warn { margin: 0; color: var(--degraded); font-size: var(--step--1); }
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); }
+.tabs button { font: inherit; color: var(--ink-2); background: none; border: 0; border-bottom: 2px solid transparent; padding: 8px 14px; cursor: pointer; margin-bottom: -1px; }
+.tabs button:hover { color: var(--ink); }
+.tabs button[aria-selected='true'] { color: var(--ink); border-bottom-color: var(--ink); }
+.tabs button:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.n { font-family: var(--font-mono); font-size: var(--step--1); color: var(--ink-3); margin-left: 4px; }
+.save-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; }
+.btn { font: inherit; cursor: pointer; padding: 8px 16px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+.btn.primary { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.btn:disabled { opacity: 0.5; cursor: default; }
+.unsaved { font-size: var(--step--1); color: var(--degraded); }
+</style>

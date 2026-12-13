@@ -21,7 +21,7 @@ useMySpaces() // lit les espaces du compte : « Mes sites » filtre la liste sur
 const showDisplay = computed(() => onList.value && ((groups.value?.length ?? 0) > 0 || !!user.value))
 
 // Pages du compte et de la connexion : aucun onglet n'est actif (« Domaines » ne l'est pas parce qu'on n'est pas sur la liste).
-const ACCOUNT_PAGES = ['/mes-urls', '/compte', '/connexion', '/inscription', '/invitation', '/notifications']
+const ACCOUNT_PAGES = ['/mes-urls', '/mes-abonnements', '/compte', '/connexion', '/inscription', '/invitation', '/notifications']
 const section = computed(() =>
   ACCOUNT_PAGES.some(p => bare.value.startsWith(p)) ? 'compte' : bare.value.startsWith('/incidents') ? 'incidents' : bare.value.startsWith('/documentation') ? 'doc'
     : bare.value.startsWith('/rapport') ? 'rapport' : bare.value.startsWith('/abonnement') ? 'abonnement' : 'domaines')

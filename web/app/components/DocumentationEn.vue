@@ -573,10 +573,10 @@ const PARAMS = [
             window appear for 8 seconds: red for an outage, yellow for slowness. It pauses while the
             mouse is over it. Each notification can be marked as read, one by one or all together. This state is
             kept in the browser used, not shared between people or between devices.
-            “See all notifications” opens the <NuxtLinkLocale to="/notifications">Notifications</NuxtLinkLocale> page: all incidents (outages and slowness, of URLs and of groups) with the number of unread ones, a filter by category, “Mark all as read” and “Delete all” (on the category shown), deleting a single notification, and a display that unrolls as you scroll. The read and deleted state is kept in this browser.
+            “See all notifications” opens the <NuxtLinkLocale to="/notifications">Notifications</NuxtLinkLocale> page: all incidents (outages and slowness, of URLs and of groups) with the number of unread ones, a filter by category, “Mark all as read” and “Delete all” (on the category shown), deleting a single notification, and a display that unrolls as you scroll. The read and deleted state is kept in this browser. Signed in, the “Also everything that is public” box (on the page and in the bell) limits the notifications to the incidents of the domains of your spaces when you untick it.
           </p>
           <p>
-            Outages can also be sent by email: see Email alerts.
+            Outages can also be sent by email: see Email alerts. Signed in, the “My subscriptions” page (in the account menu) chooses the followed domains and groups, with two rectangles and arrows.
           </p>
         </section>
 

@@ -199,6 +199,7 @@ type Incident struct {
 	MonitorName string     `json:"monitor_name"`
 	URL         string     `json:"url"`
 	Domain      string     `json:"domain"`
+	DomainID    ID         `json:"domain_id"`
 	StartedAt   time.Time  `json:"started_at"`
 	ResolvedAt  *time.Time `json:"resolved_at"`
 	LastError   string     `json:"last_error"`

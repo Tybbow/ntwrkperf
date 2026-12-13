@@ -2270,6 +2270,8 @@
     "end": "Uma notificação | {n} notificações",
     "limit": "Só são carregados os {n} incidentes mais recentes de cada tipo. O estado lido e eliminado é guardado neste navegador.",
     "more": "{shown} de {total}: desça para ver mais",
+    "public": "Também tudo o que é público",
+    "publicHint": "Desmarque para ver apenas os incidentes dos domínios dos seus espaços.",
     "title": "Notificações",
     "unread": "{n} não lida | {n} não lidas",
     "unreadOnly": "Só não lidas"
@@ -2521,6 +2523,40 @@
     "whatAll": "de todos os domínios",
     "whatDomain": "de {name}",
     "whatGroup": "do grupo «{name}»"
+  },
+  "subs": {
+    "add": "Seguir os itens selecionados",
+    "all": "Também está subscrito a todos os domínios (definição à parte: remove-se a partir da ligação de um dos seus e-mails).",
+    "cancel": "Cancelar as alterações",
+    "chosen": "As minhas subscrições",
+    "count": "{n} item | {n} itens",
+    "deselectAll": "Desselecionar tudo",
+    "domains": {
+      "available": "Domínios disponíveis",
+      "emptyAvailable": "Todos os domínios já são seguidos."
+    },
+    "emptyChosen": "Nenhuma subscrição. Selecione à esquerda e clique na seta.",
+    "groups": {
+      "available": "Grupos disponíveis",
+      "emptyAvailable": "Todos os grupos já são seguidos."
+    },
+    "intro": "Escolha os domínios e grupos cujos alertas quer receber por e-mail, no endereço da sua conta ({email}). Já está verificado: sem e-mail de confirmação.",
+    "leave": "Há alterações não guardadas. Sair da página mesmo assim?",
+    "noGroups": "Ainda não existe nenhum grupo.",
+    "noMail": "O envio de e-mails não está configurado neste servidor: nenhum alerta será enviado.",
+    "noMatch": "Sem resultados.",
+    "save": "Guardar as minhas subscrições",
+    "saved": "Subscrições guardadas.",
+    "saving": "A guardar…",
+    "search": "Procurar",
+    "selectAll": "Selecionar tudo",
+    "selected": "{n} selecionado | {n} selecionados",
+    "shownOf": "{shown} de {total}",
+    "tabDomains": "Domínios",
+    "tabGroups": "Grupos",
+    "take": "Deixar de seguir os itens selecionados",
+    "title": "As minhas subscrições",
+    "unsaved": "Alterações não guardadas."
   },
   "subscription": {
     "languageSaved": "Idioma dos e-mails guardado.",

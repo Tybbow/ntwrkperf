@@ -82,7 +82,7 @@ function Write-EnvFile([string[]]$Lines) {
 # Adresses déjà prises par une page du site (voir web/server/utils/adminCore.ts).
 $Reserved = @('api', 'domains', 'domaines', 'monitors', 'incidents', 'documentation', 'abonnement', 'parametres', 'fonts',
   'captures', 'robots', 'sitemap', 'favicon', 'nuxt', 'a-propos', 'rapport', 'cgu', 'confidentialite', 'mentions-legales',
-  'compte', 'connexion', 'inscription', 'invitation', 'mes-urls', 'notifications')
+  'compte', 'connexion', 'inscription', 'invitation', 'mes-urls', 'mes-abonnements', 'notifications')
 
 function Test-AdminPath([string]$Path) {
   return ($Path -cmatch '^[a-z0-9][a-z0-9_-]{5,39}$') -and ($Reserved -notcontains $Path)

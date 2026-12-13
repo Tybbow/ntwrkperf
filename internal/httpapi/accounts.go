@@ -13,6 +13,7 @@ import (
 
 	"monitoring/internal/auth"
 	"monitoring/internal/db"
+	"monitoring/internal/mail"
 	"monitoring/internal/model"
 )
 
@@ -213,6 +214,100 @@ func (s *Server) setPreferences(w http.ResponseWriter, r *http.Request) {
 }
 
 // changePassword : POST /api/auth/password {current, password} : change le mot de passe (ou en choisit un pour un compte créé par un
+
+// accountSubsView : les abonnements par mail d'un compte, parmi ce qu'il peut voir.
+type accountSubsView struct {
+	DomainIDs      []model.ID `json:"domain_ids"`
+	GroupIDs       []model.ID `json:"group_ids"`
+	All            bool       `json:"all"`             // abonné à tous les domaines (réglé par l'administrateur ou par le formulaire d'un domaine)
+	MailConfigured bool       `json:"mail_configured"` // sans envoi de mails, aucun abonnement n'envoie rien
+}
+
+// visibleIDs : les domaines et les groupes que le compte voit, dans son périmètre.
+func (s *Server) visibleIDs(ctx context.Context) (domains, groups []model.ID, err error) {
+	ds, _, err := s.domainSummaries(ctx, 0)
+	if err != nil {
+		return nil, nil, err
+	}
+	for _, d := range ds {
+		domains = append(domains, d.ID)
+	}
+	gs, err := s.store.ListGroups(ctx)
+	if err != nil {
+		return nil, nil, err
+	}
+	for _, g := range gs {
+		groups = append(groups, g.ID)
+	}
+	return domains, groups, nil
+}
+
+// getAccountSubs : GET /api/auth/subscriptions : les domaines et groupes auxquels l'adresse du compte est abonnée.
+func (s *Server) getAccountSubs(w http.ResponseWriter, r *http.Request) {
+	u, ok := s.accountUser(w, r)
+	if !ok {
+		return
+	}
+	ds, gs, all, _, err := s.store.AccountSubscriptions(r.Context(), u.Email)
+	if err != nil {
+		dbErr(w, err)
+		return
+	}
+	if ds == nil {
+		ds = []model.ID{}
+	}
+	if gs == nil {
+		gs = []model.ID{}
+	}
+	writeJSON(w, http.StatusOK, accountSubsView{DomainIDs: ds, GroupIDs: gs, All: all, MailConfigured: s.mailCfg(r.Context()).Configured()})
+}
+
+// putAccountSubs : PUT /api/auth/subscriptions {domain_ids, group_ids} : remplace les abonnements du compte parmi ce qu'il voit.
+// L'adresse d'un compte est vérifiée : pas de mail de confirmation.
+func (s *Server) putAccountSubs(w http.ResponseWriter, r *http.Request) {
+	u, ok := s.accountUser(w, r)
+	if !ok {
+		return
+	}
+	var in struct {
+		DomainIDs []model.ID `json:"domain_ids"`
+		GroupIDs  []model.ID `json:"group_ids"`
+	}
+	if !decodeBody(w, r, &in) {
+		return
+	}
+	vd, vg, err := s.visibleIDs(r.Context())
+	if err != nil {
+		dbErr(w, err)
+		return
+	}
+	within := func(ids, visible []model.ID) bool {
+		seen := make(map[model.ID]bool, len(visible))
+		for _, v := range visible {
+			seen[v] = true
+		}
+		for _, id := range ids {
+			if !seen[id] {
+				return false
+			}
+		}
+		return true
+	}
+	if !within(in.DomainIDs, vd) || !within(in.GroupIDs, vg) {
+		writeErr(w, http.StatusNotFound, "introuvable")
+		return
+	}
+	prefs, err := s.store.GetAlertPrefs(r.Context(), u.ID)
+	if err != nil {
+		dbErr(w, err)
+		return
+	}
+	if err := s.store.SetAccountSubscriptions(r.Context(), u.Email, mail.Token(), prefs.Language, in.DomainIDs, in.GroupIDs, vd, vg); err != nil {
+		dbErr(w, err)
+		return
+	}
+	s.getAccountSubs(w, r)
+}
 
 // setProfile : POST /api/auth/profile {display_name} : le pseudo du compte (vide : l'efface). Renvoie le compte à jour.
 func (s *Server) setProfile(w http.ResponseWriter, r *http.Request) {

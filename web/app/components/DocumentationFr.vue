@@ -573,10 +573,10 @@ const PARAMS = [
             fenêtre pendant 8 secondes : rouge pour une panne, jaune pour une lenteur. Elle se met en pause tant que la
             souris est dessus. Chaque notification se marque comme lue, une par une ou toutes ensemble. Cet état est
             gardé dans le navigateur utilisé, pas partagé entre les personnes ni entre les appareils.
-            « Voir toutes les notifications » ouvre la page <NuxtLinkLocale to="/notifications">Notifications</NuxtLinkLocale> : tous les incidents (pannes et lenteurs, d'URL et de groupes) avec le nombre de non lues, un filtre par catégorie, « Tout marquer comme lu » et « Tout supprimer » (sur la catégorie affichée), la suppression d'une seule notification, et un affichage qui se déroule au fil du défilement. L'état lu et supprimé est gardé dans ce navigateur.
+            « Voir toutes les notifications » ouvre la page <NuxtLinkLocale to="/notifications">Notifications</NuxtLinkLocale> : tous les incidents (pannes et lenteurs, d'URL et de groupes) avec le nombre de non lues, un filtre par catégorie, « Tout marquer comme lu » et « Tout supprimer » (sur la catégorie affichée), la suppression d'une seule notification, et un affichage qui se déroule au fil du défilement. L'état lu et supprimé est gardé dans ce navigateur. Connecté, la case « Aussi tout ce qui est public » (dans la page et dans la cloche) limite les notifications aux incidents des domaines de ses espaces quand on la décoche.
           </p>
           <p>
-            Les pannes peuvent aussi être envoyées par mail : voir Alertes par mail.
+            Les pannes peuvent aussi être envoyées par mail : voir Alertes par mail. Connecté, la page « Mes abonnements » (dans le menu du compte) choisit les domaines et les groupes suivis, avec deux rectangles et des flèches.
           </p>
         </section>
 
