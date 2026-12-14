@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"monitoring/internal/db"
 	"monitoring/internal/model"
 )
 
@@ -60,6 +61,38 @@ func exportName(id model.ID, from time.Time, format, precision string) string {
 	return fmt.Sprintf("%s-%s-%s.%s", kind, id, from.Format("2006-01-02"), format)
 }
 
+// exportSummaries écrit les résumés par heure ou par jour terminés de la période, du plus ancien au plus récent. Ils sont
+// lus comme les séries (Store.Series) : dans les mesures brutes tant qu'elles existent, puis dans les cumuls ; un résumé
+// par heure reste donc possible sans cumuls d'une heure (conservation à 0) et pour les heures pas encore cumulées.
+func (s *Server) exportSummaries(r *http.Request, id model.ID, daily bool, from, to time.Time, write func([]string, any) error) error {
+	step := time.Hour
+	if daily {
+		step = 24 * time.Hour
+	}
+	lo, hi := from.Truncate(step), to.Truncate(step) // la tranche en cours n'est pas finie
+	if lo.Before(from) {
+		lo = lo.Add(step) // une tranche commencée avant la période n'en fait pas partie
+	}
+	if !lo.Before(hi) {
+		return nil
+	}
+	series, err := s.store.Series(r.Context(), db.ByMonitor, []model.ID{id}, lo, hi, step)
+	if err != nil || len(series) == 0 {
+		return err
+	}
+	mode := s.proxyDisplay(r.Context())
+	for _, b := range series[0].Buckets {
+		if b.Checks == 0 {
+			continue
+		}
+		shapeBucket(&b, mode)
+		if err := write(exportSummaryRow(b), b); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // Un export parcourt toutes les mesures de la période (jusqu'à 365 jours) et il est public : quelques-uns à la fois
 // suffisent, au-delà la réponse est 429 plutôt que d'occuper toutes les connexions à la base.
 const maxExports = 2
@@ -105,6 +138,8 @@ func (s *Server) exportChecks(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.Header().Set("Content-Disposition", `attachment; filename="`+exportName(id, from, format, precision)+`"`)
+	// Un export d'un an dépasse la limite d'écriture du serveur (90 s) : il a la sienne.
+	_ = http.NewResponseController(w).SetWriteDeadline(time.Now().Add(15 * time.Minute))
 
 	// write écrit une ligne : le CSV prend ses cellules, le JSON l'objet.
 	header := exportHeader
@@ -112,13 +147,13 @@ func (s *Server) exportChecks(w http.ResponseWriter, r *http.Request) {
 		header = exportSummaryHeader
 	}
 	var write func(cells []string, v any) error
-	var finish func()
+	var finish func() error
 	if format == "csv" {
 		w.Header().Set("Content-Type", "text/csv; charset=utf-8")
 		cw := csv.NewWriter(w)
 		_ = cw.Write(header)
 		write = func(cells []string, _ any) error { return cw.Write(cells) }
-		finish = cw.Flush
+		finish = func() error { cw.Flush(); return cw.Error() }
 	} else {
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		enc := json.NewEncoder(w)
@@ -134,20 +169,22 @@ func (s *Server) exportChecks(w http.ResponseWriter, r *http.Request) {
 			first = false
 			return enc.Encode(v)
 		}
-		finish = func() { _, _ = w.Write([]byte("]\n")) }
+		finish = func() error { _, err := w.Write([]byte("]\n")); return err }
 	}
 	var err error
 	if precision == "" {
 		mode := s.proxyDisplay(r.Context())
 		err = s.store.EachCheck(r.Context(), id, from, to, func(c model.Check) error { shapeCheck(&c, mode); return write(exportRow(c), c) })
 	} else {
-		mode := s.proxyDisplay(r.Context())
-		err = s.store.EachRollup(r.Context(), id, precision == "day", from, to, func(b model.Bucket) error { shapeBucket(&b, mode); return write(exportSummaryRow(b), b) })
+		err = s.exportSummaries(r, id, precision == "day", from, to, write)
+	}
+	if err == nil {
+		err = finish()
 	}
 	if err != nil {
-		// Les en-têtes sont déjà partis : on ne peut plus changer le code de réponse.
+		// Les en-têtes sont déjà partis : le code de réponse ne peut plus changer. La connexion est coupée sans fin de
+		// réponse : le téléchargement échoue au lieu de laisser un fichier tronqué qui aurait l'air complet.
 		slog.Error("export interrompu", "monitor", id, "err", err)
-		return
+		panic(http.ErrAbortHandler)
 	}
-	finish()
 }

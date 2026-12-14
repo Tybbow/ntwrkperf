@@ -29,37 +29,42 @@ const (
 
 // notifyLoop relit les réglages d'envoi à chaque tour : un changement fait dans l'administration s'applique sans
 // relancer le checker. env : les réglages du .env, utilisés tant que rien n'est enregistré dans l'administration.
+//
+// Les trois envois (abonnés, groupes, comptes) ont chacun leur attente après une erreur : un souci propre à l'un ne retarde
+// pas les deux autres.
 func notifyLoop(ctx context.Context, store *db.Store, env mail.Config) {
 	t := time.NewTicker(notifyEvery)
 	defer t.Stop()
-	skip, failures := 0, 0
+	type sender struct {
+		name           string
+		send           func(context.Context, *db.Store, mail.Config) error
+		skip, failures int
+	}
+	senders := []*sender{{name: "abonnés", send: notifyOnce}, {name: "groupes", send: notifyGroups}, {name: "comptes", send: notifyAccounts}}
 	for {
 		select {
 		case <-ctx.Done():
 			return
 		case <-t.C:
 		}
-		if skip > 0 {
-			skip--
-			continue
-		}
 		cfg, _, err := store.MailConfig(ctx, env)
-		if err == nil {
-			err = notifyOnce(ctx, store, cfg)
-		}
-		if err == nil {
-			err = notifyGroups(ctx, store, cfg)
-		}
-		if err == nil {
-			err = notifyAccounts(ctx, store, cfg)
-		}
 		if err != nil {
-			failures++
-			skip = min(1<<min(failures-1, 5), 30) - 1 // attente : 30 s, 1 min, 2 min, 4 min, 8 min, puis 15 min
-			slog.Error("mails d'alerte", "err", err, "prochain essai dans", time.Duration(skip+1)*notifyEvery)
+			slog.Error("mails d'alerte : réglages d'envoi illisibles", "err", err)
 			continue
 		}
-		failures = 0
+		for _, sd := range senders {
+			if sd.skip > 0 {
+				sd.skip--
+				continue
+			}
+			if err := sd.send(ctx, store, cfg); err != nil {
+				sd.failures++
+				sd.skip = min(1<<min(sd.failures-1, 5), 30) - 1 // attente : 30 s, 1 min, 2 min, 4 min, 8 min, puis 15 min
+				slog.Error("mails d'alerte", "envoi", sd.name, "err", err, "prochain essai dans", time.Duration(sd.skip+1)*notifyEvery)
+				continue
+			}
+			sd.failures = 0
+		}
 	}
 }
 
@@ -111,6 +116,10 @@ func notifyOnce(ctx context.Context, store *db.Store, cfg mail.Config) error {
 	if err != nil {
 		return err
 	}
+	done, err := store.SubscriberDeliveries(ctx) // reçus lors d'un passage précédent resté incomplet
+	if err != nil {
+		return err
+	}
 	active, err := store.ActiveDomains(ctx)
 	if err != nil {
 		return err
@@ -124,8 +133,13 @@ func notifyOnce(ctx context.Context, store *db.Store, cfg mail.Config) error {
 
 	sent, failed, retry := 0, 0, false
 	var lastErr error
+	var delivered []db.Delivery
+	noticeID := func(n db.Notice) model.ID { return n.IncidentID }
+	certID := func(c db.CertNotice) model.ID { return c.ID }
 	for _, sub := range subs {
-		o, r, c := forSubscriber(sub, opens), forSubscriber(sub, resolves), certsForSubscriber(sub, certs)
+		o := notDelivered(done, sub.ID, db.DeliveryOpen, forSubscriber(sub, opens), noticeID)
+		r := notDelivered(done, sub.ID, db.DeliveryResolve, forSubscriber(sub, resolves), noticeID)
+		c := notDelivered(done, sub.ID, db.DeliveryCert, certsForSubscriber(sub, certs), certID)
 		if len(o) == 0 && len(r) == 0 && len(c) == 0 {
 			continue
 		}
@@ -136,17 +150,31 @@ func notifyOnce(ctx context.Context, store *db.Store, cfg mail.Config) error {
 			failed++
 			lastErr = err
 			retry = retry || !mail.Permanent(err)
-			slog.Error("mail d'alerte non envoyé", "à", sub.Email, "err", err)
-			continue
+			slog.Error("mail d'alerte non envoyé", "à", mail.Mask(sub.Email), "err", err)
+			if !mail.Permanent(err) {
+				continue
+			}
+			// Adresse refusée : rien à reprendre pour elle, elle est notée comme les envois réussis.
+		} else {
+			sent++
 		}
-		sent++
-	}
-	// Tout a échoué pour une raison passagère (serveur injoignable, mot de passe…) : on garde tout pour plus tard.
-	// Un échec partiel n'est pas rejoué, sinon ceux qui ont reçu le mail le recevraient deux fois.
-	if sent == 0 && retry {
-		return lastErr
+		delivered = deliveries(delivered, sub.ID, db.DeliveryOpen, o, noticeID)
+		delivered = deliveries(delivered, sub.ID, db.DeliveryResolve, r, noticeID)
+		delivered = deliveries(delivered, sub.ID, db.DeliveryCert, c, certID)
 	}
 	slog.Info("mails d'alerte", "ouvertures", len(opens), "rétablies", len(resolves), "certificats", len(certs), "envoyés", sent, "échecs", failed)
+	// Un envoi a échoué pour une raison passagère (serveur injoignable, saturé…) : ceux qui ont reçu le mail sont notés, la
+	// reprise n'enverra qu'aux autres. Un événement de plus de 24 h n'est plus retenté. Une adresse refusée (erreur
+	// définitive) n'est pas retentée.
+	if retry {
+		if err := store.RecordSubscriberDeliveries(ctx, delivered); err != nil {
+			return err
+		}
+		if err := store.MarkNotified(ctx, expiredNotices(notices, time.Now())); err != nil {
+			return err
+		}
+		return lastErr
+	}
 	if err := store.MarkCertNotified(ctx, certIDs); err != nil {
 		return err
 	}
@@ -165,6 +193,43 @@ func downDomains(opens []db.Notice) (map[model.ID]bool, []model.ID) {
 		ids = append(ids, n.MonitorID)
 	}
 	return down, ids
+}
+
+// notDelivered : les événements que cet abonné n'a pas encore reçus (voir db.SubscriberDeliveries).
+func notDelivered[T any](done map[db.Delivery]bool, sub model.ID, kind string, items []T, id func(T) model.ID) []T {
+	if len(done) == 0 {
+		return items
+	}
+	var out []T
+	for _, x := range items {
+		if !done[db.Delivery{Subscriber: sub, Kind: kind, Ref: id(x)}] {
+			out = append(out, x)
+		}
+	}
+	return out
+}
+
+// deliveries ajoute à list les envois de ces événements à cet abonné.
+func deliveries[T any](list []db.Delivery, sub model.ID, kind string, items []T, id func(T) model.ID) []db.Delivery {
+	for _, x := range items {
+		list = append(list, db.Delivery{Subscriber: sub, Kind: kind, Ref: id(x)})
+	}
+	return list
+}
+
+// expiredNotices : les incidents dont l'événement en attente (ouverture ou fermeture) date de plus de 24 h.
+func expiredNotices(notices []db.Notice, now time.Time) []model.ID {
+	var out []model.ID
+	for _, n := range notices {
+		at := n.StartedAt
+		if n.ResolvePending && n.ResolvedAt != nil {
+			at = *n.ResolvedAt
+		}
+		if now.Sub(at) > 24*time.Hour {
+			out = append(out, n.IncidentID)
+		}
+	}
+	return out
 }
 
 func forSubscriber(sub model.Subscriber, notices []db.Notice) []db.Notice {

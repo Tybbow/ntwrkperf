@@ -209,7 +209,7 @@ func TestSeriesCountsAndListChecksBounds(t *testing.T) {
 		{"from et before", &from, nil, &before, 3},
 		{"from, to et before", ptr(from.Add(2 * time.Minute)), &toBound, &before, 2},
 	} {
-		got, err := s.ListChecks(ctx, m.ID, c.from, c.to, c.before, 1000)
+		got, err := s.ListChecks(ctx, m.ID, c.from, c.to, c.before, 0, 1000)
 		if err != nil {
 			t.Fatalf("%s : %v", c.name, err)
 		}
@@ -220,8 +220,24 @@ func TestSeriesCountsAndListChecksBounds(t *testing.T) {
 			t.Fatalf("%s : les requêtes ne vont pas de la plus récente à la plus ancienne", c.name)
 		}
 	}
-	if got, _ := s.ListChecks(ctx, m.ID, nil, nil, nil, 2); len(got) != 2 {
+	if got, _ := s.ListChecks(ctx, m.ID, nil, nil, nil, 0, 2); len(got) != 2 {
 		t.Fatalf("limite : %d requêtes, attendu 2", len(got))
+	}
+
+	// Deux mesures à la même date, une par page : la page suivante (date et identifiant du dernier reçu) trouve l'autre.
+	same := from.Add(10 * step)
+	for range 2 {
+		if err := s.InsertCheck(ctx, &model.Check{MonitorID: m.ID, CheckedAt: same, Success: true}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	first, err := s.ListChecks(ctx, m.ID, &same, nil, nil, 0, 1)
+	if err != nil || len(first) != 1 {
+		t.Fatalf("première page : %v %v", first, err)
+	}
+	next, err := s.ListChecks(ctx, m.ID, &same, nil, &first[0].CheckedAt, first[0].ID, 1)
+	if err != nil || len(next) != 1 || next[0].ID == first[0].ID {
+		t.Fatalf("page suivante à la même date : %v %v", next, err)
 	}
 }
 

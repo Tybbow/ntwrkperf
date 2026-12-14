@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -88,14 +89,21 @@ func TestLookupFallsBackOnlyWhenTheServerFails(t *testing.T) {
 	ctx := context.Background()
 
 	// Le principal ne répond pas : le secours donne l'adresse, et on sait lequel a répondu.
-	var used string
+	// Le résolveur interroge A et AAAA en parallèle : le témoin est protégé comme dans probe.run.
+	var (
+		mu   sync.Mutex
+		used string
+	)
 	start := time.Now()
-	ips, err := lookupWithFallback(ctx, []string{silent.addr, good.addr}, "exemple.test", func(h string) { used = h })
+	ips, err := lookupWithFallback(ctx, []string{silent.addr, good.addr}, "exemple.test", func(h string) { mu.Lock(); used = h; mu.Unlock() })
 	if err != nil || len(ips) == 0 || !ips[0].IP.IsLoopback() {
 		t.Fatalf("secours : %v %v", ips, err)
 	}
-	if used != "127.0.0.1" || time.Since(start) < fallbackAfter {
-		t.Errorf("le secours aurait dû attendre le délai du principal : %v (%s)", time.Since(start), used)
+	mu.Lock()
+	got := used
+	mu.Unlock()
+	if got != "127.0.0.1" || time.Since(start) < fallbackAfter {
+		t.Errorf("le secours aurait dû attendre le délai du principal : %v (%s)", time.Since(start), got)
 	}
 
 	// Le principal dit « ce nom n'existe pas » : réponse définitive, le secours n'est pas interrogé.

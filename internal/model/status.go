@@ -11,6 +11,10 @@ const (
 	StatusPaused   = "paused" // monitor désactivé
 )
 
+// MaxFailureThreshold : le plus grand nombre de requêtes de suite avant un incident (failure_threshold). Les listes lisent
+// autant de requêtes par URL pour calculer leur état : au-delà, elles ne verraient pas ce que voit le checker.
+const MaxFailureThreshold = 20
+
 // Severity : plus la valeur est faible, plus l'état est grave (tri des listes).
 func Severity(status string) int {
 	switch status {

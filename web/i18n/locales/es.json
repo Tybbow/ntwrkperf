@@ -109,6 +109,7 @@
       "intro": "Su cuenta la crea un administrador: ha recibido un correo para elegir su contraseña.",
       "introOpen": "Inicie sesión con su dirección de correo y su contraseña.",
       "logout": "Desconectarse",
+      "logoutFailed": "No se pudo confirmar el cierre de sesión. Inténtelo de nuevo.",
       "noAccount": "¿Aún no tiene cuenta?",
       "oidc": {
         "closed": "El registro está cerrado: no existe ninguna cuenta para esta dirección.",
@@ -123,6 +124,7 @@
     "menu": {
       "label": "Menú de la cuenta de {name}"
     },
+    "retry": "Reintentar",
     "signup": {
       "closed": "El registro no está abierto en este sitio. Si ya tiene una cuenta, inicie sesión.",
       "haveAccount": "¿Ya tiene una cuenta?",
@@ -145,6 +147,7 @@
       "error": "Acción imposible.",
       "everyHour": "{n} h",
       "everyMin": "{n} min",
+      "everySec": "{n} s",
       "fetchIcon": "Buscar el icono del sitio (favicon)",
       "fetchIconHint": "El icono se muestra en la vista Favicons. La búsqueda solo contacta direcciones públicas.",
       "interval": "Frecuencia",
@@ -184,7 +187,8 @@
       "title": "Mis URL",
       "toggleUrls": "Mostrar u ocultar las URL de {name}",
       "url": "Dirección"
-    }
+    },
+    "unknown": "El servicio no responde: no se puede comprobar su sesión por ahora."
   },
   "adm": {
     "brand": "Administración",
@@ -914,6 +918,7 @@
       "tables": "Tablas",
       "tiersTitle": "Lo que ocupa cada nivel",
       "title": "Base de datos",
+      "unreadable": "El ajuste de conservación guardado no se puede leer: el checker no resume ni purga nada hasta que se sustituya. Guarde duraciones o vuelva a los valores de origen.",
       "urlsDetail": "({active} activas, {paused} en pausa)"
     },
     "cles": {

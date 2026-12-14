@@ -5,7 +5,7 @@ const LANGUAGES = computed(() => locales.value.map(l => (typeof l === 'string' ?
 const localePath = useLocalePath()
 useHead({ title: () => `${t('acc.account.title')} · ntwrkperf`, meta: [{ name: 'robots', content: 'noindex' }] })
 
-const { user, loadUser, logout } = useUser()
+const { user, unavailable, loadUser, logout } = useUser()
 interface Prefs { enabled: boolean; urls: boolean; certs: boolean; names: boolean; groups: boolean; public: boolean; language: string }
 interface Account { email: string; has_password: boolean; identities: string[]; admin: boolean; prefs: Prefs; mail_configured: boolean }
 const info = ref<Account | null>(null)
@@ -29,13 +29,26 @@ async function load() {
   info.value = await $fetch<Account>('/api/auth/account')
   Object.assign(alerts, info.value.prefs)
 }
-onMounted(async () => {
+// unknown : l'API ne répond pas, on ne sait pas si la session est encore valide : pas de renvoi vers la connexion.
+const unknown = ref(false)
+async function start() {
+  unknown.value = false
   await loadUser(true)
-  if (!user.value) return navigateTo({ path: localePath('/connexion'), query: { suite: '/compte' } })
-  await load().catch(() => {})
+  if (!user.value) {
+    if (unavailable.value) {
+      unknown.value = true
+      return
+    }
+    return navigateTo({ path: localePath('/connexion'), query: { suite: '/compte' } })
+  }
+  await load().catch(() => {
+    failed.value = true
+    msg.value = t('acc.space.error')
+  })
   nick.value = user.value?.display_name ?? ''
   ready.value = true
-})
+}
+onMounted(start)
 
 async function saveAlerts() {
   busy.value = true
@@ -104,9 +117,12 @@ const label = (p: string) => (p === 'google' ? 'Google' : p === 'microsoft' ? 'M
 </script>
 
 <template>
-  <main class="acct">
+  <div class="acct"><!-- le <main> est celui de la mise en page -->
     <h1 class="headline">{{ t('acc.account.title') }}</h1>
-    <LoadingSpinner v-if="!ready" />
+    <p v-if="unknown" class="unknown" role="alert">
+      {{ t('acc.unknown') }} <button type="button" class="btn" @click="start">{{ t('acc.retry') }}</button>
+    </p>
+    <LoadingSpinner v-else-if="!ready" />
     <template v-else-if="info">
       <section class="card">
         <h2>{{ t('acc.account.signIn') }}</h2>
@@ -166,10 +182,11 @@ const label = (p: string) => (p === 'google' ? 'Google' : p === 'microsoft' ? 'M
         </form>
       </section>
     </template>
-  </main>
+  </div>
 </template>
 
 <style scoped>
+.unknown { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .acct { display: grid; gap: 20px; max-width: 560px; }
 .card { display: grid; gap: 12px; padding: 18px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
 .card h2 { margin: 0; font-size: var(--step-1); }

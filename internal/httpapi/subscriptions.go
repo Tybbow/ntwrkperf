@@ -75,14 +75,14 @@ func (s *Server) send(ctx context.Context, cfg mail.Config, m mail.Message, test
 		return err
 	}
 	if err := cfg.Send(ctx, m); err != nil {
-		slog.Error("envoi d'un mail", "à", m.To, "err", err)
+		slog.Error("envoi d'un mail", "à", mail.Mask(m.To), "err", err)
 		if test { // l'administrateur règle l'envoi : il lui faut la vraie raison (identifiants refusés, port fermé…)
 			return err
 		}
 		return errors.New("le mail n'a pas pu partir, réessayez plus tard")
 	}
 	// Accepté par le serveur d'envoi : la suite (remise, filtre anti-spam du destinataire) ne dépend plus de nous.
-	slog.Info("mail accepté par le serveur d'envoi", "à", m.To, "serveur", cfg.Host, "port", cfg.Port, "test", test)
+	slog.Info("mail accepté par le serveur d'envoi", "à", mail.Mask(m.To), "serveur", cfg.Host, "port", cfg.Port, "test", test)
 	return nil
 }
 

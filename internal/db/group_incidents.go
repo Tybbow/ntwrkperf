@@ -224,7 +224,10 @@ func (s *Store) MarkGroupNotified(ctx context.Context, ids []model.ID) error {
 	_, err := s.DB.ExecContext(ctx, `UPDATE group_incidents SET opened_notified_at = COALESCE(opened_notified_at, now()),
 		resolved_notified_at = CASE WHEN resolved_at IS NOT NULL THEN COALESCE(resolved_notified_at, now()) END
 		WHERE id = ANY($1)`, ids)
-	return err
+	if err != nil {
+		return err
+	}
+	return s.forgetDeliveries(ctx, []string{DeliveryGroupOpen, DeliveryGroupResolve}, ids)
 }
 
 // ChannelGroupNotices : les incidents de groupe que ce canal n'a pas encore reçus. Seuls comptent les incidents nés après la

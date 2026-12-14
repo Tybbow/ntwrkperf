@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/url"
 	"strings"
 
@@ -116,15 +117,33 @@ func (s *Store) FindOtherHome(ctx context.Context, m *model.Monitor) (id model.I
 	return id, name, err == nil, err
 }
 
+// DuplicateError : un autre monitor surveille déjà la même URL avec la même méthode, le même corps, la même IP imposée et
+// dans le même espace.
+type DuplicateError struct {
+	ID   model.ID
+	Name string
+}
+
+func (e *DuplicateError) Error() string {
+	return fmt.Sprintf("Cette URL est déjà surveillée : « %s » (n° %s)", e.Name, e.ID)
+}
+
+// ErrMonitorChanged : l'URL a été modifiée (ou supprimée) entre sa lecture et son enregistrement (voir UpdateMonitor).
+var ErrMonitorChanged = errors.New("cette URL vient d'être modifiée ailleurs : rechargez-la avant d'enregistrer")
+
 // FindDuplicate cherche un autre monitor qui surveille déjà la même URL avec la même méthode, le même corps et la même IP imposée
 // (la même URL sur deux IP différentes est permise : c'est le but).
-// m.ID est ignoré (cas d'une modification).
+// m.ID est ignoré (cas d'une modification). CreateMonitor et UpdateMonitor refont ce contrôle sous le verrou du domaine.
 func (s *Store) FindDuplicate(ctx context.Context, m *model.Monitor) (id model.ID, name string, found bool, err error) {
+	return findDuplicate(ctx, s.DB, m)
+}
+
+func findDuplicate(ctx context.Context, q querier, m *model.Monitor) (id model.ID, name string, found bool, err error) {
 	domain, err := DomainOf(m.URL)
 	if err != nil {
 		return 0, "", false, err
 	}
-	rows, err := s.DB.QueryContext(ctx, `SELECT mo.id, mo.name, mo.url FROM monitors mo JOIN domains d ON d.id = mo.domain_id
+	rows, err := q.QueryContext(ctx, `SELECT mo.id, mo.name, mo.url FROM monitors mo JOIN domains d ON d.id = mo.domain_id
 		WHERE d.name = $1 AND mo.method = $2 AND mo.body = $3 AND mo.id <> $4
 		AND mo.target_ip = $5 AND mo.ip_version = $6 AND COALESCE(d.space_id, 0) = $7`, domain, m.Method, m.Body, m.ID, m.TargetIP, m.IPVersion, m.SpaceID)
 	if err != nil {
@@ -144,13 +163,42 @@ func (s *Store) FindDuplicate(ctx context.Context, m *model.Monitor) (id model.I
 	return 0, "", false, rows.Err()
 }
 
+// rejectDuplicateTx : le contrôle des doublons dans la transaction d'écriture, après upsertDomain qui verrouille la ligne
+// du domaine : deux ajouts simultanés de la même URL passent l'un après l'autre, le second voit le premier.
+func rejectDuplicateTx(ctx context.Context, tx *sql.Tx, m *model.Monitor) error {
+	id, name, found, err := findDuplicate(ctx, tx, m)
+	if err != nil {
+		return err
+	}
+	if found {
+		return &DuplicateError{ID: id, Name: name}
+	}
+	return nil
+}
+
 type errString string
 
 func (e errString) Error() string { return string(e) }
 
 // CreateMonitor insère un monitor ; le domaine est créé automatiquement
-// à partir de l'URL s'il n'existe pas.
+// à partir de l'URL s'il n'existe pas. Une URL déjà surveillée renvoie une *DuplicateError.
 func (s *Store) CreateMonitor(ctx context.Context, m *model.Monitor) error {
+	return s.CreateMonitorWith(ctx, m, NewMonitorExtras{})
+}
+
+// NewMonitorExtras : ce qui accompagne l'ajout d'une URL, écrit dans la même transaction : une erreur n'en laisse rien,
+// et l'URL n'existe pas à moitié (créée, mais sans ses groupes) quand la réponse dit « erreur ».
+type NewMonitorExtras struct {
+	MaxURLs  int         // URL d'espace : plafond de l'espace, compté sous son verrou (0 : aucun)
+	Public   *bool       // URL d'espace : le domaine est visible de tous
+	GroupIDs []model.ID  // groupes que le domaine rejoint
+	Icon     *model.Icon // icône saisie à la main
+}
+
+// CreateMonitorWith : CreateMonitor, avec ce qui accompagne l'ajout. Deux ajouts simultanés dans un espace ne dépassent pas
+// son plafond.
+func (s *Store) CreateMonitorWith(ctx context.Context, m *model.Monitor, x NewMonitorExtras) error {
+	maxURLs := x.MaxURLs
 	domain, err := DomainOf(m.URL)
 	if err != nil {
 		return err
@@ -181,10 +229,26 @@ func (s *Store) CreateMonitor(ctx context.Context, m *model.Monitor) error {
 	}
 	defer tx.Rollback()
 
+	if m.SpaceID != 0 && maxURLs > 0 {
+		var n int
+		if _, err := tx.ExecContext(ctx, `SELECT 1 FROM user_groups WHERE id = $1 FOR UPDATE`, m.SpaceID); err != nil {
+			return err
+		}
+		if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM monitors mo JOIN domains d ON d.id = mo.domain_id
+			WHERE d.space_id = $1`, m.SpaceID).Scan(&n); err != nil {
+			return err
+		}
+		if n >= maxURLs {
+			return invalid(fmt.Sprintf("Cet espace a atteint son plafond de %d URL.", maxURLs))
+		}
+	}
 	if m.DomainID, err = upsertDomain(ctx, tx, domain, m.SpaceID); err != nil {
 		return err
 	}
 	m.Domain = domain
+	if err := rejectDuplicateTx(ctx, tx, m); err != nil {
+		return err
+	}
 	err = tx.QueryRowContext(ctx, `INSERT INTO monitors
 		(domain_id,name,url,method,headers,body,interval_seconds,timeout_seconds,expected_status,expected_body,
 		 max_body_bytes,follow_redirects,enabled,alert_enabled,failure_threshold,
@@ -203,6 +267,26 @@ func (s *Store) CreateMonitor(ctx context.Context, m *model.Monitor) error {
 		m.AlertSlow, m.MaintenanceWord).Scan(&m.ID, &m.CreatedAt, &m.UpdatedAt)
 	if err != nil {
 		return err
+	}
+	if m.SpaceID != 0 && x.Public != nil {
+		if _, err := tx.ExecContext(ctx, `UPDATE domains SET is_public = $2 WHERE id = $1`, m.DomainID, *x.Public); err != nil {
+			return err
+		}
+	}
+	if len(x.GroupIDs) > 0 {
+		list := make([]int64, len(x.GroupIDs))
+		for i, id := range x.GroupIDs {
+			list[i] = int64(id)
+		}
+		if _, err := tx.ExecContext(ctx, `INSERT INTO domain_group_members (group_id, domain_id)
+			SELECT g, $2 FROM unnest($1::bigint[]) AS g ON CONFLICT DO NOTHING`, list, m.DomainID); err != nil {
+			return err
+		}
+	}
+	if x.Icon != nil {
+		if _, err := tx.ExecContext(ctx, saveIconSQL, m.DomainID, x.Icon.URL, true, x.Icon.ContentType, x.Icon.Data); err != nil {
+			return err
+		}
 	}
 	return tx.Commit()
 }

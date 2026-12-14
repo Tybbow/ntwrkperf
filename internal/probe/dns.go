@@ -88,7 +88,7 @@ func primaryDNS() string {
 }
 
 // resolverFor : un résolveur qui n'interroge que ce serveur (systemDNS : celui de la machine). onServer reçoit
-// l'adresse du serveur réellement interrogé.
+// l'adresse du serveur réellement interrogé ; il peut être appelé depuis plusieurs goroutines à la fois (A et AAAA).
 func resolverFor(server string, onServer func(host string)) *net.Resolver {
 	return &net.Resolver{
 		PreferGo: true,

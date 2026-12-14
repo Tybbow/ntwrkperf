@@ -2,9 +2,11 @@ package httpapi
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"time"
 
+	"monitoring/internal/db"
 	"monitoring/internal/model"
 )
 
@@ -18,14 +20,17 @@ type tierView struct {
 
 type retentionView struct {
 	model.Retention
-	Defaults model.Retention     `json:"defaults"`
-	Stored   bool                `json:"stored"` // faux : les valeurs d'origine
-	Usage    map[string]tierView `json:"usage"`  // raw, hourly, daily
+	Defaults model.Retention `json:"defaults"`
+	Stored   bool            `json:"stored"` // faux : les valeurs d'origine
+	// Unreadable : le réglage enregistré est illisible ; le checker ne cumule ni ne purge rien tant qu'il n'est pas remplacé.
+	Unreadable bool                `json:"unreadable,omitempty"`
+	Usage      map[string]tierView `json:"usage"` // raw, hourly, daily
 }
 
 func (s *Server) retentionView(r *http.Request) (retentionView, error) {
 	ret, err := s.store.Retention(r.Context())
-	if err != nil {
+	unreadable := errors.Is(err, db.ErrRetentionUnreadable) // affiché pour être corrigé
+	if err != nil && !unreadable {
 		return retentionView{}, err
 	}
 	_, found, err := s.store.Setting(r.Context(), "retention")
@@ -36,7 +41,7 @@ func (s *Server) retentionView(r *http.Request) (retentionView, error) {
 	if err != nil {
 		return retentionView{}, err
 	}
-	return retentionView{Retention: ret, Defaults: model.DefaultRetention(), Stored: found, Usage: map[string]tierView{
+	return retentionView{Retention: ret, Defaults: model.DefaultRetention(), Stored: found, Unreadable: unreadable, Usage: map[string]tierView{
 		"raw":    {u.Raw.Rows, u.Raw.Bytes, u.OldestRaw},
 		"hourly": {u.Hourly.Rows, u.Hourly.Bytes, u.OldestHourly},
 		"daily":  {u.Daily.Rows, u.Daily.Bytes, u.OldestDaily},

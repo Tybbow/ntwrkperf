@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Notifications : tous les incidents (pannes et lenteurs, d'URL et de groupes), avec le nombre de non lues, une catégorie au choix, lu et
 // suppression (une, ou toutes celles de la catégorie affichée). La liste se déroule au fil du défilement. L'état lu et supprimé est gardé
-// dans ce navigateur, comme pour la cloche (il n'y a pas de compte pour le garder ailleurs).
+// dans ce navigateur, comme pour la cloche (le serveur ne le garde pas, même pour un compte connecté).
 import type { GroupIncident, Incident } from '~/utils/types'
 import { BASE_KEY, buildNotifications, CHANGE_EVENT, GONE_KEY, loadKeys, READ_KEY, saveKeys, type NotificationEntry } from '~/utils/notifications'
 
@@ -10,10 +10,10 @@ useHead({ title: () => `${t('notif.title')} · ntwrkperf`, meta: [{ name: 'robot
 
 const LIMIT = 500 // incidents lus par type (les plus récents)
 const PAGE = 20 // notifications ajoutées à chaque défilement
-const { now, lastUpdate } = useLiveState()
+const { now } = useLiveState()
 const { data: urls, error: urlError, refresh } = useApi<Incident[]>('/api/incidents', { query: { limit: LIMIT } })
 const { data: groups, refresh: refreshGroups } = useApi<GroupIncident[]>('/api/groups/incidents', { query: { limit: LIMIT } })
-watch(lastUpdate, () => { refresh(); refreshGroups() })
+useLive(refresh, refreshGroups)
 const scoped = useNotificationScope() // « Aussi tout ce qui est public » (compte connecté)
 
 // ---- lu / supprimé ----
@@ -61,15 +61,16 @@ function markRead(...keys: string[]) {
   const next = new Set(read.value)
   keys.forEach(k => next.add(k))
   read.value = next
-  saveKeys(READ_KEY, next, 300)
+  saveKeys(READ_KEY, next)
 }
 function remove(...keys: string[]) {
   const next = new Set(gone.value)
   keys.forEach(k => next.add(k))
   gone.value = next
-  saveKeys(GONE_KEY, next, 2000)
+  saveKeys(GONE_KEY, next)
 }
-const markAll = () => markRead(...shownAll.value.map(i => i.key))
+// Les plus anciennes d'abord : si la liste gardée déborde, ce sont elles qui partent, pas les plus récentes.
+const markAll = () => markRead(...shownAll.value.map(i => i.key).reverse())
 function removeAll() {
   const n = shownAll.value.length
   if (n && confirm(t('notif.deleteAsk', { n }, n))) remove(...shownAll.value.map(i => i.key))
@@ -95,7 +96,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <main class="notifs">
+  <div class="notifs"><!-- le <main> est celui de la mise en page -->
     <header class="head">
       <div>
         <h1 class="headline">{{ t('notif.title') }}</h1>
@@ -150,7 +151,7 @@ onBeforeUnmount(() => {
     <div v-if="urls && shown.length < shownAll.length" ref="sentinel" class="more muted" aria-hidden="true">{{ t('notif.more', { shown: shown.length, total: shownAll.length }) }}</div>
     <p v-else-if="shownAll.length" ref="sentinel" class="more muted">{{ t('notif.end', { n: shownAll.length }, shownAll.length) }}</p>
     <p v-if="urls && ((urls.length >= LIMIT) || ((groups?.length ?? 0) >= LIMIT))" class="muted small">{{ t('notif.limit', { n: LIMIT }) }}</p>
-  </main>
+  </div>
 </template>
 
 <style scoped>

@@ -80,7 +80,7 @@ func notifyAccounts(ctx context.Context, store *db.Store, cfg mail.Config) error
 			return err
 		}
 		if err := cfg.Send(ctx, composeAccountAlert(cfg, u, batch, last)); err != nil {
-			slog.Error("mail d'alerte d'un compte non envoyé", "à", u.Email, "err", err)
+			slog.Error("mail d'alerte d'un compte non envoyé", "compte", u.ID, "à", mail.Mask(u.Email), "err", err)
 			if mail.Permanent(err) { // adresse refusée : inutile de réessayer
 				_ = recordSent(ctx, store, u.ID, batch)
 			} else {

@@ -93,6 +93,22 @@ func TestRunTraceKeepsPage(t *testing.T) {
 	if _, page = RunTrace(context.Background(), m); len(page.Body) != traceCap || !page.Truncated {
 		t.Errorf("avec vérification du corps : %d octets, tronquée = %v", len(page.Body), page.Truncated)
 	}
+
+	// Une lecture plafonnée (max_body_bytes) sous la taille de la page : la page gardée est dite coupée, avec ou sans
+	// vérification du corps ; à la taille exacte, elle est entière.
+	for _, max := range []int64{4, 20, 21} {
+		for _, check := range []bool{false, true} {
+			m := monitor(srv.URL + "/maintenance") // 20 octets
+			m.MaxBodyBytes = max
+			if check {
+				m.ExpectedBody = "<h1>"
+			}
+			_, page := RunTrace(context.Background(), m)
+			if want := max < 20; page.Truncated != want || int64(len(page.Body)) != min(max, 20) {
+				t.Errorf("plafond %d, vérification %v : %d octets, tronquée = %v", max, check, len(page.Body), page.Truncated)
+			}
+		}
+	}
 }
 
 func TestRunTraceNoResponse(t *testing.T) {

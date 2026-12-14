@@ -109,6 +109,7 @@
       "intro": "Your account is created by an administrator: you received an email to choose your password.",
       "introOpen": "Log in with your email address and your password.",
       "logout": "Sign out",
+      "logoutFailed": "Signing out could not be confirmed. Try again.",
       "noAccount": "No account yet?",
       "oidc": {
         "closed": "Sign-up is closed: no account exists for this address.",
@@ -123,6 +124,7 @@
     "menu": {
       "label": "Account menu of {name}"
     },
+    "retry": "Try again",
     "signup": {
       "closed": "Sign-up is not open on this site. If you already have an account, log in.",
       "haveAccount": "Already have an account?",
@@ -145,6 +147,7 @@
       "error": "Action not possible.",
       "everyHour": "{n} h",
       "everyMin": "{n} min",
+      "everySec": "{n} s",
       "fetchIcon": "Look up the site icon (favicon)",
       "fetchIconHint": "The icon is shown in the Favicons view. The lookup only contacts public addresses.",
       "interval": "Frequency",
@@ -184,7 +187,8 @@
       "title": "My URLs",
       "toggleUrls": "Show or hide the URLs of {name}",
       "url": "Address"
-    }
+    },
+    "unknown": "The service is not responding: your sign-in cannot be checked right now."
   },
   "adm": {
     "brand": "Administration",
@@ -914,6 +918,7 @@
       "tables": "Tables",
       "tiersTitle": "What each tier takes up",
       "title": "Database",
+      "unreadable": "The stored retention setting cannot be read: the checker neither summarizes nor purges anything until it is replaced. Save durations or go back to the original values.",
       "urlsDetail": "({active} active, {paused} paused)"
     },
     "cles": {

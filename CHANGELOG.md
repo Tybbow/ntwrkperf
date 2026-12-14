@@ -1,5 +1,33 @@
 # Changelog
 
+## 2.1.0 (14 décembre 2026)
+
+Corrections issues d'une revue de code complète (39 constats vérifiés un à un).
+
+- Statistiques : une mesure ne compte plus deux fois quand une période se lit en partie dans les résumés par heure ou par jour. Une URL créée depuis moins de 7 jours et regardée sur 7 jours était touchée (sa fin de premier jour était relue) ; elle se lit maintenant entièrement dans les mesures brutes, médiane et p99 compris.
+- Statistiques d'une URL : les durées (moyennes, p95, minimum, maximum, moyenne tronquée) restent celles des requêtes réussies, même au-delà des mesures brutes. Les résumés gardent maintenant ces valeurs à part (nouvelles colonnes `ok_*` et `v` dans `checks_hourly` et `checks_daily`, ajoutées toutes seules). Les résumés déjà faits sont recalculés une fois, au premier entretien, tant que leurs mesures brutes existent ; les plus anciens gardent leur valeur approchée. Les graphiques ne changent pas.
+- Conservation : un réglage illisible n'est plus remplacé en silence par 40 jours. Le checker ne cumule ni ne purge plus rien et la page Base de données le signale, jusqu'à ce qu'il soit corrigé.
+- Export par heure (7 et 30 jours) : il se calcule comme les graphiques, depuis les mesures brutes puis les résumés. Il n'est plus vide quand les résumés d'une heure sont désactivés.
+- Journal des requêtes : la page suivante reprend après la date et l'identifiant de la dernière reçue (`before` et `before_id` sur `/api/monitors/{id}/checks`). Deux requêtes de même date ne se perdent plus entre deux pages, ni dans l'export CSV de la fiche.
+- Écritures : deux ajouts simultanés de la même URL n'en créent plus qu'une (l'autre reçoit 409), et deux modifications simultanées ne s'écrasent plus (une pause n'est plus annulée par un renommage). Le plafond d'URL d'un espace tient aussi face à deux ajouts simultanés. L'ajout d'une URL, la visibilité de son domaine, ses groupes et l'icône saisie s'enregistrent d'un bloc.
+- Incidents : une panne qui suit une lenteur s'ouvre sur la requête qui ferme la lenteur (et l'inverse) ; avec un seuil de 1, une panne d'une seule requête pouvait passer inaperçue. Une requête en maintenance au milieu d'échecs ne casse plus la série, comme pour les groupes.
+- Seuil d'incident : 20 requêtes de suite au plus, la profondeur que lisent les listes pour calculer l'état. Un seuil plus grand est ramené à 20.
+- Mails aux abonnés : un mail refusé pour une raison passagère n'est plus perdu quand d'autres sont partis. Seuls les abonnés qui ne l'ont pas reçu sont relancés, pendant 24 heures, jamais deux fois (nouvelle table `subscriber_deliveries`). Une adresse refusée définitivement n'est pas retentée. Les envois des abonnés, des groupes et des comptes ont chacun leur attente après une erreur.
+- Tickets Jira et ServiceNow : un ticket créé dont la référence n'a pas pu être enregistrée n'est plus recréé à la reprise.
+- Checker : les résumés et les purges horaires tournent à part et ne retardent plus la prise en compte d'une pause ou d'une reprise. Une grosse migration au démarrage n'est plus coupée au bout de 30 secondes.
+- Pages gardées : une page coupée par la taille maximale lue est dite coupée.
+- API : à l'arrêt, elle laisse 10 secondes aux requêtes en cours pour finir (`stop_grace_period: 15s` dans `docker-compose.yml` : si vous l'avez modifié à la main, `git stash`, `git pull`, `git stash pop`). Un export interrompu échoue au lieu de laisser un fichier coupé qui aurait l'air complet, et un export long n'est plus coupé au bout de 90 secondes. Le bandeau d'état ne calcule plus que les états des URL.
+- Journaux : les adresses des destinataires sont masquées (`a…@exemple.fr`), et une écriture de réglage refusée est notée « réglage refusé » et non « réglage modifié ».
+- Compte : quand l'API ne répond pas, « Mon compte », « Mes URL » et « Mes abonnements » le disent avec un bouton « Réessayer » au lieu de renvoyer à la connexion, et l'en-tête ne propose pas « Se connecter ». Une déconnexion non confirmée par le serveur est signalée. Le lien d'une invitation n'est plus déclaré périmé quand le service est seulement indisponible.
+- Mes URL : le minimum de fréquence réglé par l'administration est toujours proposé (90 s, 2 h…), au lieu d'une liste vide au-delà d'une heure. Les espaces, domaines et membres ne sont plus lus deux fois, et une réponse arrivée après le choix d'un autre espace est écartée.
+- Mes abonnements : la liste « Mes sites » suit les abonnements enregistrés sans recharger la page, un abonnement à tous les domaines y compte, et un changement de compte ne garde plus les données du précédent.
+- Actualisation automatique : une seule horloge par mise en page. La page Notifications, la cloche et la barre de gauche s'actualisent aussi sur les pages qui n'en avaient pas (Notifications, Documentation…). Les historiques de groupes ne sont plus demandés dans la vue par domaine, et ils sont calculés une fois par pas au lieu d'une fois par groupe.
+- Notifications : « Tout marquer comme lu » couvre toute la liste (la cloche et la page tronquaient à 300, en perdant les plus récentes).
+- Incidents : « Aucun incident » ne s'affiche plus sous une panne de groupe ou d'URL en attente.
+- Fiche d'une URL : les requêtes chargées avec « Voir plus » restent à l'actualisation, et un changement d'URL pendant un chargement ou un export ne mélange plus deux URL.
+- Accessibilité : un seul `<main>` par page, le lien du pied de page est souligné, et les zones qui défilent de côté (tableaux, code) se parcourent au clavier.
+- Tests : la course signalée par `go test -race` dans le test DNS est corrigée ; README : la commande de test (base dédiée, `-p 1`). `go.mod` rangé (`go mod tidy`, aucune version changée).
+
 ## 2.0.10 (14 décembre 2026)
 
 - Correction : au rafraîchissement d'une page, l'en-tête montrait « Se connecter » un instant avant de basculer sur le compte connecté. Le compte est maintenant lu pendant le rendu serveur dès qu'un cookie de session est présent (plugin `app/plugins/user.ts`), et la page arrive directement dans le bon état. Sans cookie, aucun appel n'est fait. Une page rendue pour un compte connecté est envoyée avec `Cache-Control: private, no-store`, pour qu'aucun cache intermédiaire ne la resserve à quelqu'un d'autre.

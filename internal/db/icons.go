@@ -49,14 +49,17 @@ func (s *Store) IconImage(ctx context.Context, domainID model.ID) (data []byte, 
 // SaveIcon enregistre l'icône d'un domaine. Une icône trouvée automatiquement ne remplace jamais une icône saisie à la main.
 // La date de changement (qui versionne l'adresse servie) ne bouge que si l'image change : le cache des navigateurs reste valide.
 func (s *Store) SaveIcon(ctx context.Context, domainID model.ID, ic model.Icon, manual bool) error {
-	_, err := s.DB.ExecContext(ctx, `INSERT INTO domain_icons (domain_id, url, manual, content_type, data)
+	_, err := s.DB.ExecContext(ctx, saveIconSQL, domainID, ic.URL, manual, ic.ContentType, ic.Data)
+	return err
+}
+
+// saveIconSQL : $1 domaine, $2 adresse, $3 saisie à la main, $4 type, $5 image.
+const saveIconSQL = `INSERT INTO domain_icons (domain_id, url, manual, content_type, data)
 		VALUES ($1, $2, $3, $4, $5)
 		ON CONFLICT (domain_id) DO UPDATE SET url = EXCLUDED.url, manual = EXCLUDED.manual,
 			content_type = EXCLUDED.content_type, data = EXCLUDED.data, checked_at = now(),
 			updated_at = CASE WHEN domain_icons.data IS DISTINCT FROM EXCLUDED.data THEN now() ELSE domain_icons.updated_at END
-		WHERE NOT domain_icons.manual OR EXCLUDED.manual`, domainID, ic.URL, manual, ic.ContentType, ic.Data)
-	return err
-}
+		WHERE NOT domain_icons.manual OR EXCLUDED.manual`
 
 // IconNotFound note qu'une recherche n'a rien trouvé. L'ancienne icône éventuelle est gardée : un site momentanément
 // injoignable ne doit pas faire perdre l'icône déjà connue.

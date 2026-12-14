@@ -143,6 +143,17 @@ type Message struct {
 	Unsubscribe string // lien de désabonnement (en-tête List-Unsubscribe), facultatif
 }
 
+// Mask : une adresse pour les journaux, sans la donnée personnelle (« a…@exemple.fr ») : on reconnaît le domaine et
+// l'initiale, assez pour faire le lien avec un abonné, pas pour relever l'adresse.
+func Mask(addr string) string {
+	local, domain, ok := strings.Cut(addr, "@")
+	if !ok || local == "" {
+		return "…"
+	}
+	r := []rune(local)
+	return string(r[0]) + "…@" + domain
+}
+
 // Permanent dit si l'erreur vient d'un refus définitif du serveur (code 5xx : adresse inexistante, refusée…).
 // Réessayer ne servirait à rien.
 func Permanent(err error) bool {

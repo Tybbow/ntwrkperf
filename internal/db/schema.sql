@@ -414,6 +414,35 @@ CREATE TABLE IF NOT EXISTS checks_daily (
 CREATE INDEX IF NOT EXISTS idx_checks_daily_t ON checks_daily(t);
 ALTER TABLE checks_hourly ADD COLUMN IF NOT EXISTS avg_proxy_ms DOUBLE PRECISION;
 ALTER TABLE checks_daily  ADD COLUMN IF NOT EXISTS avg_proxy_ms DOUBLE PRECISION;
+-- Les mêmes mesures, requêtes réussies seulement (ok_*) : les statistiques d'une URL portent sur elles, les colonnes avg_* sur
+-- toutes les requêtes mesurées (comme les graphiques). v = 2 : le cumul a ces colonnes. Un cumul plus ancien (v = 1) dont les
+-- mesures brutes sont purgées ne les aura jamais : ses moyennes de requêtes mesurées servent alors d'approximation.
+ALTER TABLE checks_hourly ADD COLUMN IF NOT EXISTS v SMALLINT NOT NULL DEFAULT 1,
+    ADD COLUMN IF NOT EXISTS ok_avg_dns_ms DOUBLE PRECISION,
+    ADD COLUMN IF NOT EXISTS ok_avg_connect_ms DOUBLE PRECISION,
+    ADD COLUMN IF NOT EXISTS ok_avg_proxy_ms DOUBLE PRECISION,
+    ADD COLUMN IF NOT EXISTS ok_avg_tls_ms DOUBLE PRECISION,
+    ADD COLUMN IF NOT EXISTS ok_avg_ttfb_ms DOUBLE PRECISION,
+    ADD COLUMN IF NOT EXISTS ok_avg_download_ms DOUBLE PRECISION,
+    ADD COLUMN IF NOT EXISTS ok_avg_total_ms DOUBLE PRECISION,
+    ADD COLUMN IF NOT EXISTS ok_p95_total_ms DOUBLE PRECISION,
+    ADD COLUMN IF NOT EXISTS ok_trim_mean_ms DOUBLE PRECISION,
+    ADD COLUMN IF NOT EXISTS ok_min_total_ms DOUBLE PRECISION,
+    ADD COLUMN IF NOT EXISTS ok_max_total_ms DOUBLE PRECISION,
+    ADD COLUMN IF NOT EXISTS ok_avg_size_bytes DOUBLE PRECISION;
+ALTER TABLE checks_daily ADD COLUMN IF NOT EXISTS v SMALLINT NOT NULL DEFAULT 1,
+    ADD COLUMN IF NOT EXISTS ok_avg_dns_ms DOUBLE PRECISION,
+    ADD COLUMN IF NOT EXISTS ok_avg_connect_ms DOUBLE PRECISION,
+    ADD COLUMN IF NOT EXISTS ok_avg_proxy_ms DOUBLE PRECISION,
+    ADD COLUMN IF NOT EXISTS ok_avg_tls_ms DOUBLE PRECISION,
+    ADD COLUMN IF NOT EXISTS ok_avg_ttfb_ms DOUBLE PRECISION,
+    ADD COLUMN IF NOT EXISTS ok_avg_download_ms DOUBLE PRECISION,
+    ADD COLUMN IF NOT EXISTS ok_avg_total_ms DOUBLE PRECISION,
+    ADD COLUMN IF NOT EXISTS ok_p95_total_ms DOUBLE PRECISION,
+    ADD COLUMN IF NOT EXISTS ok_trim_mean_ms DOUBLE PRECISION,
+    ADD COLUMN IF NOT EXISTS ok_min_total_ms DOUBLE PRECISION,
+    ADD COLUMN IF NOT EXISTS ok_max_total_ms DOUBLE PRECISION,
+    ADD COLUMN IF NOT EXISTS ok_avg_size_bytes DOUBLE PRECISION;
 
 -- Expiration des noms de domaine : la date de fin lue dans l'annuaire du registre (RDAP) une fois par jour. expiry_status :
 -- vide (date connue), nodate (le registre ne la publie pas), unsupported (pas d'annuaire pour ce nom) ou error (à réessayer).
@@ -571,4 +600,18 @@ CREATE TABLE IF NOT EXISTS user_group_deliveries (
     event             TEXT   NOT NULL,
     sent_at           TIMESTAMPTZ NOT NULL DEFAULT now(),
     PRIMARY KEY (user_id, group_incident_id, event)
+);
+-- Un incident s'ouvre après 20 requêtes de suite au plus (model.MaxFailureThreshold) : les listes n'en lisent pas
+-- davantage pour calculer l'état d'une URL.
+UPDATE monitors SET failure_threshold = 20 WHERE failure_threshold > 20;
+-- Envois aux abonnés pendant un passage incomplet : un mail d'alerte est parti pour certains abonnés et a échoué pour d'autres
+-- (raison passagère). Ceux qui l'ont reçu sont notés ici ; la reprise n'envoie qu'aux autres, sans doublon. Les lignes d'un
+-- événement disparaissent quand il est noté comme annoncé. kind : open, resolve (incident d'URL), cert, gopen, gresolve
+-- (incident de groupe) ; ref_id : l'incident ou l'alerte de certificat.
+CREATE TABLE IF NOT EXISTS subscriber_deliveries (
+    subscriber_id BIGINT      NOT NULL REFERENCES subscribers(id) ON DELETE CASCADE,
+    kind          TEXT        NOT NULL,
+    ref_id        BIGINT      NOT NULL,
+    sent_at       TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (subscriber_id, kind, ref_id)
 );

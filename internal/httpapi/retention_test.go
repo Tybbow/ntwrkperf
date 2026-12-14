@@ -183,6 +183,12 @@ func TestExportSummaries(t *testing.T) {
 	if err := json.Unmarshal([]byte(body), &rows); err != nil || code != 200 || len(rows) != 1 || rows[0]["checks"] != 3.0 || rows[0]["max_total_ms"] != 300.0 {
 		t.Fatalf("JSON : %d %v %q", code, err, body)
 	}
+	// Sans cumuls d'une heure (conservation à 0), les heures se calculent depuis les mesures brutes.
+	conn.Exec(`DELETE FROM checks_hourly`)
+	if code, body = get("range=7d&precision=hour"); code != 200 || len(strings.Split(strings.TrimSpace(body), "\n")) != 2 ||
+		!strings.Contains(body, day.Format(time.RFC3339)+",3,3") {
+		t.Fatalf("heures sans cumuls : %d %q", code, body)
+	}
 	// Les mesures brutes restent le défaut.
 	if code, body = get("range=7d"); code != 200 || !strings.HasPrefix(body, "heure_utc,succes,code") {
 		t.Fatalf("brut par défaut : %d %q", code, body)

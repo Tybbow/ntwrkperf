@@ -13,14 +13,14 @@ func (s *Server) overview(w http.ResponseWriter, r *http.Request) {
 		dbErr(w, err)
 		return
 	}
-	vs, err := s.views(r.Context(), ms, false)
+	sts, err := s.statuses(r.Context(), ms)
 	if err != nil {
 		dbErr(w, err)
 		return
 	}
-	o := model.Overview{Monitors: len(vs)}
-	for _, v := range vs {
-		o.Counts.Add(v.Status)
+	o := model.Overview{Monitors: len(sts)}
+	for _, st := range sts {
+		o.Counts.Add(st)
 	}
 	o.Status = worst(o.Counts)
 	if o.Domains, o.OpenIncidents, o.Uptime24h, err = s.store.OverviewCounts(r.Context()); err != nil {

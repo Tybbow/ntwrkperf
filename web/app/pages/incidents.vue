@@ -115,7 +115,8 @@ function duration(i: Incident) {
         </tr>
       </tbody>
     </table>
-    <div v-else class="empty">
+    <!-- « Aucun incident » seulement si rien n'est affiché au-dessus (pannes en attente, incidents de groupe) -->
+    <div v-else-if="!pending.length && !groupData?.length" class="empty">
       <strong>{{ t(status === 'open' ? (domainId ? 'inc.emptyOpenDomain' : 'inc.emptyOpen') : (domainId ? 'inc.emptyAllDomain' : 'inc.emptyAll'), { range: rangeLabel }) }}</strong>
       {{ t('inc.emptyHelp') }}
     </div>

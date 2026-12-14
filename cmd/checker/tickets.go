@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"sync"
 
 	"monitoring/internal/channel"
 	"monitoring/internal/db"
@@ -139,17 +140,38 @@ func ticketTitle(lang, kind, name, domain string) string {
 	return i18n.T(lang, "head", word, fmt.Sprintf("%s (%s)", name, domain))
 }
 
+// unsavedTickets : les tickets créés chez le fournisseur dont la référence n'a pas pu être notée en base (base momentanément
+// indisponible). La reprise les note au lieu d'en créer un second. Clé : ticketKey. Une réponse perdue en route (le fournisseur a
+// créé le ticket mais n'a rien répondu) n'est pas couverte : il faudrait le chercher chez lui.
+var unsavedTickets sync.Map
+
+func ticketKey(channelID model.ID, scope string, incident model.ID) string {
+	return fmt.Sprintf("%d/%s/%d", channelID, scope, incident)
+}
+
 // openTicket crée le ticket d'un incident, sauf s'il existe déjà (reprise après un échec).
 func openTicket(ctx context.Context, store *db.Store, job db.ChannelJob, api ticketAPI, scope string, incident model.ID, d channel.TicketData) error {
 	if _, found, err := store.GetTicket(ctx, job.ID, scope, incident); err != nil || found {
 		return err
+	}
+	key := ticketKey(job.ID, scope, incident)
+	if t, ok := unsavedTickets.Load(key); ok { // déjà créé au passage précédent : il reste à le noter
+		if err := store.SaveTicket(ctx, job.ID, scope, incident, t.(channel.Ticket)); err != nil {
+			return err
+		}
+		unsavedTickets.Delete(key)
+		return nil
 	}
 	t, err := api.open(ctx, job.Kind, job.Config, d)
 	if err != nil {
 		_ = store.SetChannelResult(ctx, job.ID, err)
 		return err
 	}
-	return store.SaveTicket(ctx, job.ID, scope, incident, t)
+	if err := store.SaveTicket(ctx, job.ID, scope, incident, t); err != nil {
+		unsavedTickets.Store(key, t)
+		return err
+	}
+	return nil
 }
 
 // resolveTicket annonce la résolution sur le ticket de l'incident. Sans ticket (l'incident est né avant le connecteur, ou

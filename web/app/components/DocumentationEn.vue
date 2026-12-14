@@ -63,7 +63,7 @@ const READS = [
   { path: '/api/groups/incidents', params: 'status, group_id, range, tz, limit', role: 'The outages and slowness of whole groups.' },
   { path: '/api/monitors', params: 'domain_id', role: 'The URLs, with state, last request, 24 h availability and p95, and fail_streak (failures in a row: the outage incident opens when it reaches failure_threshold). Request headers and body are only returned with the API key.' },
   { path: '/api/monitors/{id}', params: '', role: 'One URL, with in addition status_since (start of the current state).' },
-  { path: '/api/monitors/{id}/checks', params: 'range, tz, from, to, before, limit', role: 'Request log, from the most recent to the oldest, in pages of 1000 at most.' },
+  { path: '/api/monitors/{id}/checks', params: 'range, tz, from, to, before, before_id, limit', role: 'Request log, from the most recent to the oldest, in pages of 1000 at most.' },
   { path: '/api/monitors/{id}/export', params: 'range, tz, format, precision', role: 'All the requests of the period in a single response, from oldest to most recent: CSV (default) or JSON (format=json). precision=hour or day returns instead the summaries by hour or by day (requetes, reussies, depassements, averages per phase, p95, trimmed mean, min, max, size), which go back well beyond the raw measurements: this is how a whole month can be fetched (range=last_month&precision=day) even after the 9th of the month. Two exports at a time at most: beyond that, 429 (retry a few seconds later).' },
   { path: '/api/monitors/{id}/stats', params: 'range, tz', role: 'Statistics of the period: availability, averages per phase, median, p95, p99, trimmed mean, min, max. Requests split into three shares that add up to 100%: up_pct (available), down_pct (unavailable) and maintenance_pct (the site answered with the URL maintenance word), with maintenance, the number of requests in maintenance. uptime_pct, for its part, stays successful over requests: maintenance counts as successful there. Maintenance can only be read in the raw measurements. Beyond the raw measurements, the averages come from the hour and day summaries, with no median or p99.' },
   { path: '/api/monitors/{id}/series', params: 'range, tz, points, status', role: 'History of the URL by time slice: averages, p95, trimmed mean, min, max. status limits to the requests of a code or a class (status=2xx,404; 0xx: no response).' },
@@ -299,7 +299,7 @@ const PARAMS = [
             Filters are kept in the page address: a copied link reopens exactly the same view.
             For example <code>/?vue=grille&amp;domaine=wiki&amp;range=7d</code> or <code>/incidents?status=all</code>.
           </p>
-          <div class="table-scroll">
+          <div class="table-scroll" tabindex="0">
             <table class="grid-table params">
               <thead><tr><th>Parameter</th><th>Page</th><th>Values</th><th>Effect</th></tr></thead>
               <tbody>
@@ -839,7 +839,7 @@ API_KEY=une-cle-longue                # for scripts (X-API-Key header)</code></p
 
           <h3>Choosing the period</h3>
           <p>The <code>range</code> parameter is used the same way on all the calls that cover a period.</p>
-          <div class="table-scroll">
+          <div class="table-scroll" tabindex="0">
             <table class="grid-table params">
               <thead><tr><th>Value</th><th>Period</th></tr></thead>
               <tbody>
@@ -866,7 +866,7 @@ API_KEY=une-cle-longue                # for scripts (X-API-Key header)</code></p
 
           <h3>Reading</h3>
           <p>All these calls are GETs.</p>
-          <div class="table-scroll">
+          <div class="table-scroll" tabindex="0">
             <table class="grid-table params">
               <thead><tr><th>Call</th><th>Parameters</th><th>Returns</th></tr></thead>
               <tbody>
@@ -880,7 +880,8 @@ API_KEY=une-cle-longue                # for scripts (X-API-Key header)</code></p
           </div>
           <p class="after">
             <code>/checks</code> is paginated: <code>limit</code> is 100 by default, 1000 at most, and
-            <code>before</code> (date of the last request received) gives the next page. To fetch a whole
+            <code>before</code> and <code>before_id</code> (date and <code>id</code> of the last request received) give the next
+            page, without losing a request with the same date. To fetch a whole
             period without paginating, use <code>/export</code>, which walks through the database for you. <code>points</code> sets
             the approximate number of slices of a series (120 by default, 500 at most).
           </p>
@@ -893,7 +894,7 @@ API_KEY=une-cle-longue                # for scripts (X-API-Key header)</code></p
           </dl>
 
           <h3>Writing</h3>
-          <div class="table-scroll">
+          <div class="table-scroll" tabindex="0">
             <table class="grid-table params">
               <thead><tr><th>Call</th><th>Effect</th></tr></thead>
               <tbody>

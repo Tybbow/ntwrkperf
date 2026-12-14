@@ -2,6 +2,7 @@ package db
 
 import (
 	"context"
+	"errors"
 	"math"
 	"os"
 	"testing"
@@ -186,10 +187,12 @@ func TestRetentionSettings(t *testing.T) {
 	if got, _ = s.Retention(ctx); got != (model.Retention{RawDays: 60, HourlyDays: 0, DailyDays: 730}) {
 		t.Fatalf("après enregistrement : %+v", got)
 	}
-	// Un réglage illisible ne purge rien : on retombe sur la conservation d'origine.
-	s.SetSetting(ctx, settingRetention, `{"raw_days":1}`)
-	if got, _ = s.Retention(ctx); got != model.DefaultRetention() {
-		t.Fatalf("réglage invalide : %+v", got)
+	// Un réglage illisible est signalé : le planificateur ne purge rien (les valeurs d'origine servent seulement à l'affichage).
+	for _, bad := range []string{`{"raw_days":1}`, `invalid`} {
+		s.SetSetting(ctx, settingRetention, bad)
+		if got, err = s.Retention(ctx); !errors.Is(err, ErrRetentionUnreadable) || got != model.DefaultRetention() {
+			t.Fatalf("réglage invalide %s : %+v %v", bad, got, err)
+		}
 	}
 	s.ResetRetention(ctx)
 }
@@ -217,7 +220,7 @@ func TestRollupKeepsProxyTime(t *testing.T) {
 		}
 	}
 	// La mesure relue garde ses deux temps et son indicateur.
-	got, err := s.ListChecks(ctx, m.ID, nil, nil, nil, 10)
+	got, err := s.ListChecks(ctx, m.ID, nil, nil, nil, 0, 10)
 	if err != nil || len(got) != 2 || !got[0].ViaProxy || got[0].ProxyMs == 0 {
 		t.Fatalf("mesures relues : %+v %v", got, err)
 	}
@@ -227,11 +230,6 @@ func TestRollupKeepsProxyTime(t *testing.T) {
 	var avg float64
 	if err := s.DB.QueryRow(`SELECT avg_proxy_ms FROM checks_hourly WHERE monitor_id = $1`, m.ID).Scan(&avg); err != nil || math.Abs(avg-40) > 0.01 {
 		t.Fatalf("moyenne du proxy dans le cumul : %v %v", avg, err)
-	}
-	var seen *float64
-	err = s.EachRollup(ctx, m.ID, false, at.Add(-time.Hour), at.Add(2*time.Hour), func(b model.Bucket) error { seen = b.AvgProxyMs; return nil })
-	if err != nil || seen == nil || math.Abs(*seen-40) > 0.01 {
-		t.Fatalf("lecture du cumul : %v %v", seen, err)
 	}
 	// Les statistiques et les séries en tiennent compte.
 	st, err := s.MonitorStats(ctx, m.ID, at.Add(-time.Hour), time.Now())
@@ -250,5 +248,136 @@ func TestRollupKeepsProxyTime(t *testing.T) {
 	}
 	if math.Abs(sum-40) > 0.01 {
 		t.Fatalf("série : %v", sum)
+	}
+}
+
+// Chaque mesure compte une fois, quelle que soit la précision lue : une URL récente (rien de purgé) se lit dans ses mesures
+// brutes, une purge au milieu d'un jour ne fait pas relire la fin de ce jour, et sans cumuls d'une heure les mesures
+// brutes reprennent au jour suivant.
+func TestTiersCountEachCheckOnce(t *testing.T) {
+	s, ctx := openRetentionStore(t)
+	m := &model.Monitor{Name: "test-tranches", URL: "https://test-tranches.example/", Enabled: true}
+	if err := s.CreateMonitor(ctx, m); err != nil {
+		t.Fatal(err)
+	}
+	s.DB.Exec(`DELETE FROM checks_hourly`)
+	s.DB.Exec(`DELETE FROM checks_daily`)
+	t.Cleanup(func() {
+		s.DB.Exec(`DELETE FROM domains WHERE name = 'test-tranches.example'`)
+		s.DB.Exec(`DELETE FROM checks_hourly`)
+		s.DB.Exec(`DELETE FROM checks_daily`)
+	})
+	now := time.Now().UTC()
+	start := now.Truncate(24*time.Hour).AddDate(0, 0, -3).Add(21 * time.Hour) // il y a trois jours, à 21 h UTC
+	inserted := 0
+	for at := start; at.Before(now.Add(-time.Minute)); at = at.Add(30 * time.Minute) {
+		if err := s.InsertCheck(ctx, &model.Check{MonitorID: m.ID, CheckedAt: at, Success: true, StatusCode: 200, TotalMs: 100}); err != nil {
+			t.Fatal(err)
+		}
+		inserted++
+	}
+	if err := s.RollupChecks(ctx, model.DefaultRetention()); err != nil {
+		t.Fatal(err)
+	}
+	from := now.Add(-7 * 24 * time.Hour)
+	count := func(label string, wantMedian bool, steps ...time.Duration) {
+		t.Helper()
+		st, err := s.MonitorStats(ctx, m.ID, from, now)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if st.Checks != inserted {
+			t.Errorf("%s : statistiques sur %d requêtes, %d enregistrées", label, st.Checks, inserted)
+		}
+		if wantMedian != (st.P50TotalMs != nil) {
+			t.Errorf("%s : médiane %v", label, st.P50TotalMs)
+		}
+		for _, step := range steps {
+			series, err := s.Series(ctx, ByMonitor, []model.ID{m.ID}, from, now, step)
+			if err != nil {
+				t.Fatal(err)
+			}
+			n := 0
+			for _, b := range series[0].Buckets {
+				n += b.Checks
+			}
+			if n != inserted {
+				t.Errorf("%s : série par %v sur %d requêtes, %d enregistrées", label, step, n, inserted)
+			}
+		}
+	}
+	count("URL récente", true, time.Hour, 24*time.Hour)
+
+	// Purge des mesures brutes avant avant-hier 06 h 10 : le reste du jour vient des mesures brutes ou des heures.
+	cut := now.Truncate(24*time.Hour).AddDate(0, 0, -2).Add(6*time.Hour + 10*time.Minute)
+	if _, err := s.DB.ExecContext(ctx, `DELETE FROM checks WHERE monitor_id = $1 AND checked_at < $2`, m.ID, cut); err != nil {
+		t.Fatal(err)
+	}
+	count("après la purge", false, time.Hour, 24*time.Hour)
+
+	// Sans cumuls d'une heure : le jour de la purge se lit dans son cumul d'un jour (une série par heure n'a plus le début).
+	s.DB.Exec(`DELETE FROM checks_hourly WHERE monitor_id = $1`, m.ID)
+	count("sans cumuls d'une heure", false, 24*time.Hour)
+}
+
+// Les statistiques d'une URL ne portent que sur les requêtes réussies, que la période se lise dans les mesures brutes ou
+// dans les cumuls : un échec chronométré (une 503 en 1 s) ne change pas la moyenne quand ses mesures brutes sont purgées.
+func TestRollupStatsKeepSuccessOnlyDurations(t *testing.T) {
+	s, ctx := openRetentionStore(t)
+	m := &model.Monitor{Name: "test-reussies", URL: "https://test-reussies.example/", Enabled: true}
+	if err := s.CreateMonitor(ctx, m); err != nil {
+		t.Fatal(err)
+	}
+	s.DB.Exec(`DELETE FROM checks_hourly`)
+	s.DB.Exec(`DELETE FROM checks_daily`)
+	t.Cleanup(func() {
+		s.DB.Exec(`DELETE FROM domains WHERE name = 'test-reussies.example'`)
+		s.DB.Exec(`DELETE FROM checks_hourly`)
+		s.DB.Exec(`DELETE FROM checks_daily`)
+	})
+	at := time.Now().UTC().Truncate(24*time.Hour).AddDate(0, 0, -3).Add(10 * time.Hour)
+	for i, c := range []struct {
+		ok    bool
+		total float64
+	}{{true, 100}, {true, 100}, {false, 1000}} {
+		if err := s.InsertCheck(ctx, &model.Check{MonitorID: m.ID, CheckedAt: at.Add(time.Duration(i) * time.Minute), Success: c.ok,
+			StatusCode: map[bool]int{true: 200, false: 503}[c.ok], TotalMs: c.total}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	from, to := at.Add(-24*time.Hour), time.Now()
+	avg := func(label string) {
+		t.Helper()
+		st, err := s.MonitorStats(ctx, m.ID, from, to)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if st.Checks != 3 || st.AvgTotalMs == nil || math.Abs(*st.AvgTotalMs-100) > 0.01 || *st.MaxTotalMs != 100 {
+			t.Fatalf("%s : %d requêtes, moyenne %v, maximum %v (attendu 3, 100, 100)", label, st.Checks, st.AvgTotalMs, st.MaxTotalMs)
+		}
+	}
+	avg("mesures brutes")
+	if err := s.RollupChecks(ctx, model.DefaultRetention()); err != nil {
+		t.Fatal(err)
+	}
+	// Une heure en ancien format (v = 1, sans moyennes des réussies) est recalculée une fois, tant que ses mesures brutes existent.
+	s.DB.Exec(`UPDATE checks_hourly SET v = 1, ok_avg_total_ms = NULL WHERE monitor_id = $1`, m.ID)
+	s.DB.Exec(`DELETE FROM app_settings WHERE key = 'rollup_version'`)
+	if err := s.RollupChecks(ctx, model.DefaultRetention()); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.DB.ExecContext(ctx, `DELETE FROM checks WHERE monitor_id = $1`, m.ID); err != nil {
+		t.Fatal(err)
+	}
+	avg("cumuls")
+	// Le graphique, lui, montre aussi l'échec chronométré.
+	series, err := s.Series(ctx, ByMonitor, []model.ID{m.ID}, from.Truncate(time.Hour), to, time.Hour)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, b := range series[0].Buckets {
+		if b.Checks > 0 && (b.AvgTotalMs == nil || math.Abs(*b.AvgTotalMs-400) > 0.01) {
+			t.Fatalf("série : moyenne %v, attendu 400 (réussies et échec chronométré)", b.AvgTotalMs)
+		}
 	}
 }

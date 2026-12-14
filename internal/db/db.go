@@ -36,7 +36,11 @@ func Open(dsn string) (*sql.DB, error) {
 		case <-time.After(time.Second):
 		}
 	}
-	if err := initSchema(ctx, d); err != nil {
+	// Le schéma a son propre délai : la première mise à niveau d'une ancienne base copie toute la table des mesures (plusieurs
+	// minutes si elle est grosse), et l'autre service attend la fin sur le verrou. 30 s l'annuleraient à chaque démarrage.
+	schemaCtx, cancelSchema := context.WithTimeout(context.Background(), 2*time.Hour)
+	defer cancelSchema()
+	if err := initSchema(schemaCtx, d); err != nil {
 		d.Close()
 		return nil, fmt.Errorf("schéma: %w", err)
 	}

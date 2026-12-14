@@ -28,17 +28,30 @@ const exhausted = ref(false)
 const allChecks = computed(() => [...(checks.value ?? []), ...older.value])
 // Le proxy est une colonne et une couche de plus, seulement quand les requêtes affichées en ont un.
 const tablePhases = computed(() => phasesWith(checksUseProxy(allChecks.value)))
+// Actualisation : sans page supplémentaire, les 25 dernières sont relues ; avec, seules les nouvelles requêtes s'ajoutent en
+// tête, et ce qui a été chargé avec « Voir plus » reste (on ne perd pas sa place dans l'historique toutes les 30 s).
 async function refreshChecks() {
+  const newest = allChecks.value[0]
+  if (!older.value.length || !newest) return r5()
+  const mid = id.value
+  const page = await $fetch<Check[]>(`/api/monitors/${mid}/checks`, { query: { from: newest.checked_at, limit: 1000 } })
+  if (mid !== id.value) return
+  const known = new Set(allChecks.value.map(c => c.id))
+  const fresh = page.filter(c => !known.has(c.id))
+  if (fresh.length) checks.value = [...fresh, ...(checks.value ?? [])]
+}
+watch(id, () => {
   older.value = []
   exhausted.value = false
-  await r5()
-}
+})
 async function loadMore() {
   const last = allChecks.value.at(-1)
   if (!last) return
+  const mid = id.value // une réponse arrivée après le passage à une autre URL est écartée
   loadingMore.value = true
   try {
-    const page = await $fetch<Check[]>(`/api/monitors/${id.value}/checks`, { query: { limit: 50, before: last.checked_at } })
+    const page = await $fetch<Check[]>(`/api/monitors/${mid}/checks`, { query: { limit: 50, before: last.checked_at, before_id: last.id } })
+    if (mid !== id.value) return
     older.value.push(...page)
     if (page.length < 50) exhausted.value = true
   } finally {
@@ -195,21 +208,24 @@ const rawChecks = ref<Check[]>([]) // du plus ancien au plus récent
 const rawLoading = ref(false)
 // Fenêtre affichée : toute la période demandée, même là où il n'y a pas encore de requête (comme en mode moyenné).
 const rawWindow = ref<{ min: number; max: number } | null>(null)
-// Toutes les pages d'une fenêtre de temps, de la plus récente à la plus ancienne (1000 requêtes au plus par appel).
-async function fetchWindow(from: string, before?: string): Promise<Check[]> {
+// Toutes les pages d'une fenêtre de temps, de la plus récente à la plus ancienne (1000 requêtes au plus par appel). Une page
+// reprend après la date et l'identifiant de la dernière reçue : deux requêtes de même date ne se perdent pas entre deux pages.
+async function fetchWindow(mid: string, from: string, before?: string): Promise<Check[]> {
   const rows: Check[] = []
+  let beforeId: string | undefined
   for (;;) {
-    const page = await $fetch<Check[]>(`/api/monitors/${id.value}/checks`, { query: { from, before, limit: 1000 } })
+    const page = await $fetch<Check[]>(`/api/monitors/${mid}/checks`, { query: { from, before, before_id: beforeId, limit: 1000 } })
     rows.push(...page)
     if (page.length < 1000) return rows
     before = page[page.length - 1]!.checked_at
+    beforeId = page[page.length - 1]!.id
   }
 }
 // Une période longue se lit par fenêtres d'un jour, plusieurs à la fois : 30 jours à une requête toutes les 10 s font
 // 259 000 lignes, soit 260 appels qui, l'un après l'autre, attendent chacun la réponse du précédent.
 const WINDOW_MS = 86400_000
 const PARALLEL = 6
-async function fetchWindows(start: number, end: number): Promise<Check[]> {
+async function fetchWindows(mid: string, start: number, end: number): Promise<Check[]> {
   const cuts: number[] = []
   for (let t = start; t < end; t += WINDOW_MS) cuts.push(t)
   const results: Check[][] = new Array(cuts.length)
@@ -221,7 +237,7 @@ async function fetchWindows(start: number, end: number): Promise<Check[]> {
       // La dernière fenêtre n'a pas de borne haute : elle va jusqu'à maintenant. Les autres s'arrêtent où la suivante
       // commence (from inclus, before exclu : ni trou ni doublon).
       const before = i + 1 < cuts.length ? new Date(cuts[i + 1]!).toISOString() : undefined
-      results[i] = await fetchWindow(from, before)
+      results[i] = await fetchWindow(mid, from, before)
     }
   }))
   return results.flatMap(r => r.reverse()) // du plus ancien au plus récent
@@ -229,12 +245,13 @@ async function fetchWindows(start: number, end: number): Promise<Check[]> {
 let rawRun = 0 // une lecture plus récente rend la précédente caduque (période ou URL changée pendant le chargement)
 async function fetchRaw(full: boolean) {
   const run = ++rawRun
+  const mid = id.value // l'URL de cette lecture, même si la page passe à une autre pendant le chargement
   const end = Date.now()
   const start = end - RAW_MS[range.value]!
   const last = full ? undefined : rawChecks.value.at(-1)
   let rows: Check[]
-  if (full) rows = await fetchWindows(start, end)
-  else rows = (await fetchWindow(last?.checked_at ?? new Date(start).toISOString())).reverse() // reprise : ce qui est arrivé depuis
+  if (full) rows = await fetchWindows(mid, start, end)
+  else rows = (await fetchWindow(mid, last?.checked_at ?? new Date(start).toISOString())).reverse() // reprise : ce qui est arrivé depuis
   if (run !== rawRun) return
   const have = new Set(full ? [] : rawChecks.value.map(c => c.id)) // la dernière requête déjà connue revient dans la page
   const merged = [...(full ? [] : rawChecks.value), ...rows.filter(c => !have.has(c.id))]
@@ -302,21 +319,15 @@ async function exportCsv() {
   exporting.value = true
   try {
     const from = new Date(Date.now() - exportHours.value * 3600_000).toISOString()
-    const rows: Check[] = []
-    let before: string | undefined
-    for (;;) { // l'API renvoie au plus 1000 requêtes par appel : on remonte le temps
-      const page = await $fetch<Check[]>(`/api/monitors/${id.value}/checks`, { query: { from, before, limit: 1000 } })
-      rows.push(...page)
-      if (page.length < 1000) break
-      before = page[page.length - 1]!.checked_at
-    }
+    const name = m.value?.name ?? 'requetes' // le fichier reste celui de cette URL, même si la page change pendant l'export
+    const rows = await fetchWindow(id.value, from) // l'API renvoie au plus 1000 requêtes par appel : fetchWindow remonte le temps
     const head = ['heure_utc', 'succes', 'code', 'erreur', 'dns_ms', 'connexion_ms', 'tls_ms', 'ttfb_ms', 'download_ms', 'total_ms', 'taille_octets', 'ip', 'serveur_dns', 'proxy_ms', 'via_proxy']
     const lines = rows.reverse().map(c => [c.checked_at, c.success, c.status_code, c.error, c.dns_ms, c.connect_ms,
       c.tls_ms, c.ttfb_ms, c.download_ms, c.total_ms, c.size_bytes, c.ip, c.dns_server, c.proxy_ms ?? 0, c.via_proxy ?? false].map(csvCell).join(','))
     const url = URL.createObjectURL(new Blob([[head.join(','), ...lines].join('\n') + '\n'], { type: 'text/csv;charset=utf-8' }))
     const a = document.createElement('a')
     a.href = url
-    a.download = `${m.value?.name ?? 'requetes'}-${exportHours.value}h.csv`.replace(/[^\w.-]+/g, '_')
+    a.download = `${name}-${exportHours.value}h.csv`.replace(/[^\w.-]+/g, '_')
     a.click()
     URL.revokeObjectURL(url)
   } finally {

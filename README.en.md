@@ -117,6 +117,14 @@ browser ──► web (Nuxt, :3000) ──► api (Go, :8080) ──► PostgreS
 - `internal/rdap`: domain name end dates.
 - `web/`: the Nuxt 4 interface.
 
+Tests: a PostgreSQL database kept for testing (never the one with real measurements: the tests empty it), in UTF-8 with a
+locale such as `en_US.utf8`. The packages share this database: run them one after the other (`-p 1`).
+
+```sh
+TEST_DATABASE_URL="postgres://monitoring:…@127.0.0.1:5432/monitoring_test?sslmode=disable" go test -p 1 ./...
+cd web && npm test && npx nuxi typecheck
+```
+
 ## Limitations of this version
 
 - **A single administrator.** One password opens the administration area: no accounts or roles. Anyone who can reach the site can look at it. On the Internet, put it behind HTTPS (see [INSTALL.md](INSTALL.md#english)).

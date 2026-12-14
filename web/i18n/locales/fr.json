@@ -109,6 +109,7 @@
       "intro": "Votre compte est créé par un administrateur : vous avez reçu un mail pour choisir votre mot de passe.",
       "introOpen": "Connectez-vous avec votre adresse mail et votre mot de passe.",
       "logout": "Se déconnecter",
+      "logoutFailed": "La déconnexion n'a pas pu être confirmée. Réessayez.",
       "noAccount": "Pas encore de compte ?",
       "oidc": {
         "closed": "L'inscription est fermée : aucun compte n'existe pour cette adresse.",
@@ -123,6 +124,7 @@
     "menu": {
       "label": "Menu du compte de {name}"
     },
+    "retry": "Réessayer",
     "signup": {
       "closed": "L'inscription n'est pas ouverte sur ce site. Si vous avez déjà un compte, connectez-vous.",
       "haveAccount": "Déjà un compte ?",
@@ -145,6 +147,7 @@
       "error": "Action impossible.",
       "everyHour": "{n} h",
       "everyMin": "{n} min",
+      "everySec": "{n} s",
       "fetchIcon": "Chercher l'icône du site (favicon)",
       "fetchIconHint": "L'icône s'affiche dans la vue Favicons. La recherche ne contacte que des adresses publiques.",
       "interval": "Fréquence",
@@ -184,7 +187,8 @@
       "title": "Mes URL",
       "toggleUrls": "Afficher ou masquer les URL de {name}",
       "url": "Adresse"
-    }
+    },
+    "unknown": "Le service ne répond pas : votre connexion ne peut pas être vérifiée pour l'instant."
   },
   "adm": {
     "brand": "Administration",
@@ -914,6 +918,7 @@
       "tables": "Tables",
       "tiersTitle": "Ce que chaque niveau occupe",
       "title": "Base de données",
+      "unreadable": "Le réglage de conservation enregistré est illisible : le checker ne cumule ni ne purge plus rien tant qu'il n'est pas remplacé. Enregistrez des durées ou revenez aux valeurs d'origine.",
       "urlsDetail": "({active} actives, {paused} en pause)"
     },
     "cles": {

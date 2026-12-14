@@ -19,7 +19,8 @@ var phaseNames = map[string]string{
 //
 // N est le « failure_threshold » du monitor. Les pannes ne sont suivies que si les alertes de panne sont activées,
 // les lenteurs si celles de lenteur le sont (ou celles de panne : l'incident est alors noté, sans mail). Une URL en
-// maintenance ne change rien : ni ouverture ni fermeture.
+// maintenance ne change rien : ni ouverture ni fermeture, et ses mesures en maintenance ne comptent pas dans les N.
+// Un check qui ferme un incident peut en ouvrir un autre : une panne qui suit une lenteur (ou l'inverse) est notée.
 func (s *Scheduler) trackIncident(ctx context.Context, m model.Monitor, c model.Check) {
 	if c.Maintenance {
 		return
@@ -33,50 +34,48 @@ func (s *Scheduler) trackIncident(ctx context.Context, m model.Monitor, c model.
 	viol := s.violations(m, c)
 	slow := c.Success && len(viol.phases) > 0
 
-	if open != nil && ((open.Kind == "down" && !trackDown) || (open.Kind == "slow" && !trackSlow)) {
-		s.closeIncident(ctx, m, open, c)
-		return
+	if open != nil {
+		switch {
+		case (open.Kind == "down" && !trackDown) || (open.Kind == "slow" && !trackSlow):
+		case open.Kind == "down" && !c.Success:
+			if c.Error != open.LastError {
+				_ = s.store.UpdateIncidentError(ctx, open.ID, c.Error)
+			}
+			return
+		case open.Kind == "slow" && slow:
+			if msg := slowMessage(viol, c); msg != open.LastError {
+				_ = s.store.UpdateIncidentError(ctx, open.ID, msg)
+			}
+			return
+		}
+		if !s.closeIncident(ctx, m, open, c) {
+			return
+		}
 	}
 	if !trackDown && !trackSlow {
 		return
 	}
-
+	n := max(1, m.FailureThreshold)
+	recent, err := s.store.RecentStateChecks(ctx, []model.ID{m.ID}, n)
+	if err != nil {
+		slog.Error("lecture des derniers checks", "monitor", m.Name, "err", err)
+		return
+	}
+	checks := recent[m.ID]
+	if len(checks) < n {
+		return
+	}
+	allFail, allSlow := true, true
+	for _, x := range checks {
+		allFail = allFail && !x.Success
+		allSlow = allSlow && x.Success && len(s.violations(m, x).phases) > 0
+	}
+	since := checks[len(checks)-1].CheckedAt // premier check de la série
 	switch {
-	case open == nil:
-		n := max(1, m.FailureThreshold)
-		recent, err := s.store.RecentChecks(ctx, []model.ID{m.ID}, n)
-		if err != nil {
-			slog.Error("lecture des derniers checks", "monitor", m.Name, "err", err)
-			return
-		}
-		checks := recent[m.ID]
-		if len(checks) < n {
-			return
-		}
-		allFail, allSlow := true, true
-		for _, x := range checks {
-			allFail = allFail && !x.Success
-			allSlow = allSlow && x.Success && len(s.violations(m, x).phases) > 0
-		}
-		since := checks[len(checks)-1].CheckedAt // premier check de la série
-		switch {
-		case allFail && trackDown:
-			s.openIncident(ctx, m, "down", c.Error, since)
-		case allSlow && trackSlow:
-			s.openIncident(ctx, m, "slow", slowMessage(viol, c), since)
-		}
-	case open.Kind == "down":
-		if c.Success {
-			s.closeIncident(ctx, m, open, c)
-		} else if c.Error != open.LastError {
-			_ = s.store.UpdateIncidentError(ctx, open.ID, c.Error)
-		}
-	default: // slow
-		if !slow {
-			s.closeIncident(ctx, m, open, c)
-		} else if msg := slowMessage(viol, c); msg != open.LastError {
-			_ = s.store.UpdateIncidentError(ctx, open.ID, msg)
-		}
+	case allFail && trackDown:
+		s.openIncident(ctx, m, "down", c.Error, since)
+	case allSlow && trackSlow:
+		s.openIncident(ctx, m, "slow", slowMessage(viol, c), since)
 	}
 }
 
@@ -119,12 +118,13 @@ func (s *Scheduler) openIncident(ctx context.Context, m model.Monitor, kind, msg
 	slog.Warn("incident ouvert", "monitor", m.Name, "type", kind, "détail", msg)
 }
 
-func (s *Scheduler) closeIncident(ctx context.Context, m model.Monitor, i *model.Incident, c model.Check) {
+func (s *Scheduler) closeIncident(ctx context.Context, m model.Monitor, i *model.Incident, c model.Check) bool {
 	if err := s.store.ResolveIncident(ctx, i.ID, c.CheckedAt); err != nil {
 		slog.Error("fermeture de l'incident", "monitor", m.Name, "err", err)
-		return
+		return false
 	}
 	slog.Info("incident résolu", "monitor", m.Name, "type", i.Kind)
+	return true
 }
 
 func slowMessage(v slowness, c model.Check) string {

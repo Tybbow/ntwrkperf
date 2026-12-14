@@ -2,14 +2,14 @@
 // Cloche de notifications : les incidents ouverts, avec lu / non lu, et une fenêtre qui s'affiche
 // quelques secondes quand un nouvel incident apparaît (rouge pour une panne, jaune pour une lenteur). Les fenêtres sont
 // celles de la pile partagée (ToastStack), comme les confirmations de l'administration.
-// L'état « lu » est gardé dans ce navigateur (localStorage) : il n'y a pas de compte utilisateur.
+// L'état « lu » est gardé dans ce navigateur (localStorage), y compris pour un compte connecté : le serveur ne le garde pas.
 import type { GroupIncident, Incident } from '~/utils/types'
 import { buildNotifications, CHANGE_EVENT, GONE_KEY, loadKeys, READ_KEY, saveKeys, type NotificationEntry } from '~/utils/notifications'
 
 const { t } = useI18n()
 const SHOWN = 10 // notifications listées dans la cloche
 
-const { lastUpdate, now } = useLiveState()
+const { now } = useLiveState()
 const scoped = useNotificationScope() // « Aussi tout ce qui est public » (compte connecté)
 type Entry = NotificationEntry
 const { data: urls, refresh } = useApi<Incident[]>('/api/incidents', { query: { limit: 30 } })
@@ -19,12 +19,12 @@ const data = computed<Entry[] | null>(() => {
   if (!urls.value || (!groupIncidents.value && !groupError.value)) return null
   return scoped.scope(buildNotifications(urls.value, groupIncidents.value ?? [])).filter(i => !gone.value.has(i.key)) // sans celles que la page Notifications a supprimées
 })
-watch(lastUpdate, () => { refresh(); refreshGroups() }) // relues à chaque actualisation automatique
+useLive(refresh, refreshGroups) // relues à chaque tour de l'horloge, sur toutes les pages
 
 // ---- lu / non lu ----
 const read = ref<Set<string>>(new Set())
 const gone = ref<Set<string>>(new Set()) // supprimées depuis la page Notifications
-function save() { saveKeys(READ_KEY, read.value, 300) }
+function save() { saveKeys(READ_KEY, read.value) }
 const loadSaved = () => loadKeys(READ_KEY)
 const list = computed(() => (data.value ?? []).slice().sort((a, b) => b.started_at.localeCompare(a.started_at)).slice(0, SHOWN))
 const unread = computed(() => (data.value ?? []).filter(i => !read.value.has(i.key)).length)
@@ -34,7 +34,7 @@ function markRead(...ids: string[]) {
   read.value = next
   save()
 }
-const markAll = () => markRead(...(data.value ?? []).map(i => i.key))
+const markAll = () => markRead(...(data.value ?? []).slice().sort((a, b) => a.started_at.localeCompare(b.started_at)).map(i => i.key))
 
 // ---- fenêtres temporaires ----
 const { toast } = useToasts()

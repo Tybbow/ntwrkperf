@@ -46,7 +46,7 @@ async function submit() {
 </script>
 
 <template>
-  <main class="login">
+  <div class="login"><!-- le <main> est celui de la mise en page -->
     <section v-if="user" class="panel">
       <h1 class="headline">{{ t('acc.login.title') }}</h1>
       <p class="muted">{{ t('acc.login.as', { email: user.email }) }}</p>
@@ -76,7 +76,7 @@ async function submit() {
       <a v-if="site?.google" class="btn" :href="oidcUrl('google')">{{ t('acc.login.with', { name: 'Google' }) }}</a>
       <a v-if="site?.microsoft" class="btn" :href="oidcUrl('microsoft')">{{ t('acc.login.with', { name: 'Microsoft' }) }}</a>
     </section>
-  </main>
+  </div>
 </template>
 
 <style scoped>

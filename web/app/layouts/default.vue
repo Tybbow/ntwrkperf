@@ -1,3 +1,7 @@
+<script setup lang="ts">
+useLiveClock() // l'actualisation automatique de toutes les pages du site (voir useLive)
+</script>
+
 <template>
   <div class="shell">
     <AppHeader />

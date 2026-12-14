@@ -10,7 +10,7 @@ const localePath = useLocalePath()
 useHead({ title: () => `${t('subs.title')} · ntwrkperf`, meta: [{ name: 'robots', content: 'noindex' }] })
 
 interface Subs { domain_ids: string[]; group_ids: string[]; all: boolean; mail_configured: boolean }
-const { user, loadUser } = useUser()
+const { user, unavailable, loadUser } = useUser()
 const domains = ref<DomainSummary[]>([])
 const groups = ref<Group[]>([])
 const saved = ref<Subs | null>(null)
@@ -33,18 +33,29 @@ async function load() {
   chosenDomains.value = subs.domain_ids.filter(id => ds.some(d => d.id === id))
   chosenGroups.value = subs.group_ids.filter(id => gs.some(g => g.id === id))
 }
-onMounted(async () => {
+// unknown : l'API ne répond pas, on ne sait pas si la session est encore valide : pas de renvoi vers la connexion.
+const unknown = ref(false)
+async function start() {
+  unknown.value = false
   await loadUser(true)
-  if (!user.value) return navigateTo({ path: localePath('/connexion'), query: { suite: '/mes-abonnements' } })
+  if (!user.value) {
+    if (unavailable.value) {
+      unknown.value = true
+      return
+    }
+    return navigateTo({ path: localePath('/connexion'), query: { suite: '/mes-abonnements' } })
+  }
   await load().catch(() => { failed.value = true; message.value = t('acc.space.error') })
   ready.value = true
-})
+}
+onMounted(start)
 
 async function save() {
   busy.value = true
   message.value = ''
   try {
     saved.value = await $fetch<Subs>('/api/auth/subscriptions', { method: 'PUT', body: { domain_ids: chosenDomains.value, group_ids: chosenGroups.value } })
+    setMySubscriptions(saved.value)
     failed.value = false
     message.value = t('subs.saved')
   } catch (e: any) {
@@ -86,10 +97,13 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warnUnload))
 </script>
 
 <template>
-  <main class="subs">
+  <div class="subs"><!-- le <main> est celui de la mise en page -->
     <h1 class="headline">{{ t('subs.title') }}</h1>
     <p class="muted">{{ t('subs.intro', { email: user?.email ?? '' }) }}</p>
-    <LoadingSpinner v-if="!ready" />
+    <p v-if="unknown" class="unknown" role="alert">
+      {{ t('acc.unknown') }} <button type="button" class="btn" @click="start">{{ t('acc.retry') }}</button>
+    </p>
+    <LoadingSpinner v-else-if="!ready" />
     <template v-else>
       <p v-if="saved && !saved.mail_configured" class="warn" role="status">{{ t('subs.noMail') }}</p>
       <p v-if="saved?.all" class="muted small">{{ t('subs.all') }}</p>
@@ -116,10 +130,11 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warnUnload))
         <span v-if="dirty" class="unsaved">{{ t('subs.unsaved') }}</span>
       </div>
     </template>
-  </main>
+  </div>
 </template>
 
 <style scoped>
+.unknown { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .subs { display: grid; gap: 16px; max-width: 980px; }
 .small { margin: 0; font-size: var(--step--1); }
 .warn { margin: 0; color: var(--degraded); font-size: var(--step--1); }

@@ -82,6 +82,8 @@ Chacun s'abonne depuis la page d'un domaine. L'adresse ne reçoit rien tant qu'e
 
 Les URL d'un même domaine tombées ensemble font un seul mail. Quand une grande partie des domaines tombe d'un coup, le mail l'annonce comme une panne générale probable, qui vient en général du réseau de la surveillance.
 
+Un mail refusé pour une raison passagère (serveur saturé, injoignable) est retenté, de 30 secondes à 15 minutes, pendant 24 heures : seuls les abonnés qui ne l'ont pas reçu le reçoivent, jamais deux fois. Une adresse refusée définitivement n'est pas retentée.
+
 Pour que les mails n'arrivent pas en indésirables, le domaine de l'expéditeur doit publier un enregistrement SPF et signer ses mails avec DKIM.
 
 ### Connecteurs
@@ -300,6 +302,8 @@ Anyone can subscribe from a domain's page, and the administration area can also 
 Anyone can subscribe from a domain's page. The address receives nothing until it clicks the confirmation link, and every email contains a link to stop the alerts. **Paramètres > Notifications > Abonnés** (subscribers) lists subscribers and can subscribe an address to every domain.
 
 URLs of one domain that go down together make a single email. When a large share of domains goes down at once, the email flags it as a likely general outage, which usually comes from the monitoring side's network.
+
+An email refused for a temporary reason (busy or unreachable server) is retried, from 30 seconds up to 15 minutes, for 24 hours: only the subscribers who did not get it receive it, never twice. An address refused for good is not retried.
 
 To keep emails out of spam folders, the sender's domain must publish an SPF record and sign its mail with DKIM.
 

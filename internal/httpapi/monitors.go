@@ -39,8 +39,8 @@ func positive(name string, v *float64) error {
 }
 
 func validateAlert(a *model.AlertSettings) error {
-	if a.FailureThreshold < 1 {
-		return errors.New("failure_threshold doit être >= 1")
+	if a.FailureThreshold < 1 || a.FailureThreshold > model.MaxFailureThreshold {
+		return fmt.Errorf("failure_threshold doit être entre 1 et %d", model.MaxFailureThreshold)
 	}
 	for name, v := range map[string]*float64{
 		"max_dns_ms": a.MaxDNSMs, "max_connect_ms": a.MaxConnectMs, "max_tls_ms": a.MaxTLSMs,
@@ -178,12 +178,11 @@ func defaultName(name, url, ip string) string {
 // rejectDuplicate répond 409 si la même URL (même méthode, même corps, même IP imposée) est déjà surveillée ; false = réponse envoyée.
 func (s *Server) rejectDuplicate(w http.ResponseWriter, r *http.Request, m *model.Monitor) bool {
 	id, name, found, err := s.store.FindDuplicate(r.Context(), m)
+	if err == nil && found {
+		err = &db.DuplicateError{ID: id, Name: name}
+	}
 	if err != nil {
 		dbErr(w, err)
-		return false
-	}
-	if found {
-		writeErr(w, http.StatusConflict, fmt.Sprintf("Cette URL est déjà surveillée : « %s » (n° %s)", name, id))
 		return false
 	}
 	return true
@@ -270,26 +269,26 @@ func (s *Server) createMonitor(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	if err := s.store.CreateMonitor(r.Context(), &m); err != nil {
-		dbErr(w, err)
-		return
-	}
-	if m.SpaceID != 0 && in.Public != nil {
-		if err := s.store.SetDomainPublic(r.Context(), m.DomainID, *in.Public); err != nil {
+	// L'URL, la visibilité de son domaine, ses groupes et l'icône saisie s'écrivent ensemble ; les recherches réseau (icône
+	// automatique) viennent après.
+	x := db.NewMonitorExtras{Public: in.Public, GroupIDs: in.GroupIDs, Icon: icon}
+	if m.SpaceID != 0 {
+		lim, err := s.store.AccountSettings(r.Context())
+		if err != nil {
 			dbErr(w, err)
 			return
 		}
+		x.MaxURLs = lim.MaxURLs
 	}
-	if err := s.setIcon(r.Context(), m.DomainID, m.URL, icon); err != nil {
+	if err := s.store.CreateMonitorWith(r.Context(), &m, x); err != nil {
 		dbErr(w, err)
 		return
+	}
+	if icon == nil {
+		s.searchIcon(m.DomainID, m.URL)
 	}
 	if m.SpaceID != 0 && in.FetchIcon != nil && *in.FetchIcon {
 		s.searchSpaceIcon(m.DomainID, m.URL)
-	}
-	if err := s.store.AddDomainToGroups(r.Context(), m.DomainID, in.GroupIDs); err != nil {
-		dbErr(w, err)
-		return
 	}
 	views, err := s.views(r.Context(), []model.Monitor{m}, false)
 	if err != nil {
@@ -310,61 +309,75 @@ func (s *Server) patchMonitor(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	m, err := s.store.GetMonitor(r.Context(), id)
-	if err != nil {
-		dbErr(w, err)
-		return
-	}
-	orig := m
-	var keys map[string]json.RawMessage
-	if err := json.Unmarshal(raw, &keys); err != nil {
-		writeErr(w, http.StatusBadRequest, "requête invalide")
-		return
-	}
-	if _, present := keys["headers"]; present {
-		m.Headers = nil // remplacement complet, pas de fusion
-	}
-	if err := decodeStrict(raw, &m); err != nil {
-		writeErr(w, http.StatusBadRequest, err.Error())
-		return
-	}
-	m.ID, m.DomainID, m.Domain, m.CreatedAt, m.SpaceID = orig.ID, orig.DomainID, orig.Domain, orig.CreatedAt, orig.SpaceID
-	if err := validateMonitor(&m); err != nil {
-		writeErr(w, http.StatusBadRequest, err.Error())
-		return
-	}
-	if err := s.spaceRules(r.Context(), &m, false); err != nil {
-		writeErr(w, http.StatusBadRequest, err.Error())
-		return
-	}
-	if !s.rejectDuplicate(w, r, &m) || !s.rejectSecondHome(w, r, &m) || !s.rejectUnknownCredential(w, r, &m) {
-		return
-	}
-	// Icône du domaine : champ absent = inchangée ; égal à l'adresse actuelle = inchangée ; vide = recherche automatique
-	// (même quand rien n'avait été trouvé : on réessaie) ; autre adresse = icône saisie.
-	var icon *model.Icon
-	_, hasIcon := keys["icon_url"]
-	reset := false
-	if hasIcon {
-		cur, err := s.store.IconInfos(r.Context(), []model.ID{orig.DomainID})
+	// La lecture, la fusion des champs envoyés et l'écriture se refont si l'URL a changé entre-temps (une pause depuis un
+	// autre onglet, par exemple) : les champs envoyés s'appliquent à la version à jour, sans effacer l'autre modification.
+	var (
+		m, orig        model.Monitor
+		err            error
+		icon           *model.Icon
+		hasIcon, reset bool
+	)
+	for attempt := 1; ; attempt++ {
+		m, err = s.store.GetMonitor(r.Context(), id)
 		if err != nil {
 			dbErr(w, err)
 			return
 		}
-		switch want := strings.TrimSpace(m.IconURL); {
-		case want != "" && want == cur[orig.DomainID].URL:
-			hasIcon = false
-		case want == "":
-			reset = true
-		default:
-			if icon, ok = manualIcon(r.Context(), w, want); !ok {
+		orig = m
+		var keys map[string]json.RawMessage
+		if err := json.Unmarshal(raw, &keys); err != nil {
+			writeErr(w, http.StatusBadRequest, "requête invalide")
+			return
+		}
+		if _, present := keys["headers"]; present {
+			m.Headers = nil // remplacement complet, pas de fusion
+		}
+		if err := decodeStrict(raw, &m); err != nil {
+			writeErr(w, http.StatusBadRequest, err.Error())
+			return
+		}
+		m.ID, m.DomainID, m.Domain, m.CreatedAt, m.SpaceID = orig.ID, orig.DomainID, orig.Domain, orig.CreatedAt, orig.SpaceID
+		if err := validateMonitor(&m); err != nil {
+			writeErr(w, http.StatusBadRequest, err.Error())
+			return
+		}
+		if err := s.spaceRules(r.Context(), &m, false); err != nil {
+			writeErr(w, http.StatusBadRequest, err.Error())
+			return
+		}
+		if !s.rejectDuplicate(w, r, &m) || !s.rejectSecondHome(w, r, &m) || !s.rejectUnknownCredential(w, r, &m) {
+			return
+		}
+		// Icône du domaine : champ absent = inchangée ; égal à l'adresse actuelle = inchangée ; vide = recherche automatique
+		// (même quand rien n'avait été trouvé : on réessaie) ; autre adresse = icône saisie.
+		_, hasIcon = keys["icon_url"]
+		reset = false
+		if hasIcon {
+			cur, err := s.store.IconInfos(r.Context(), []model.ID{orig.DomainID})
+			if err != nil {
+				dbErr(w, err)
 				return
 			}
+			switch want := strings.TrimSpace(m.IconURL); {
+			case want != "" && want == cur[orig.DomainID].URL:
+				hasIcon = false
+			case want == "":
+				reset = true
+			default:
+				if icon, ok = manualIcon(r.Context(), w, want); !ok {
+					return
+				}
+			}
 		}
-	}
-	if err := s.store.UpdateMonitor(r.Context(), &m); err != nil {
-		dbErr(w, err)
-		return
+		err = s.store.UpdateMonitor(r.Context(), &m)
+		if errors.Is(err, db.ErrMonitorChanged) && attempt < 3 {
+			continue
+		}
+		if err != nil {
+			dbErr(w, err)
+			return
+		}
+		break
 	}
 	switch {
 	case hasIcon:
@@ -458,6 +471,11 @@ func (s *Server) pollNow(w http.ResponseWriter, r *http.Request) {
 	if s.lastPoll == nil {
 		s.lastPoll = map[model.ID]time.Time{}
 	}
+	for k, at := range s.lastPoll { // seules les mesures récentes comptent : la liste ne grossit pas avec le temps
+		if time.Since(at) >= pollGap {
+			delete(s.lastPoll, k)
+		}
+	}
 	s.lastPoll[id] = time.Now()
 	s.pollMu.Unlock()
 
@@ -501,7 +519,12 @@ func (s *Server) listChecks(w http.ResponseWriter, r *http.Request) {
 		f, t := period(r)
 		from, to = &f, &t
 	}
-	checks, err := s.store.ListChecks(r.Context(), id, from, to, before, queryInt(r, "limit", 100, 1000))
+	// before_id : l'identifiant du dernier reçu, avec before = sa date : la page suivante ne saute aucune mesure de même date.
+	var beforeID model.ID
+	if v := r.URL.Query().Get("before_id"); v != "" && before != nil {
+		beforeID, _ = model.ParseID(v) // illisible : 0, before reste une simple borne
+	}
+	checks, err := s.store.ListChecks(r.Context(), id, from, to, before, beforeID, queryInt(r, "limit", 100, 1000))
 	if err != nil {
 		dbErr(w, err)
 		return

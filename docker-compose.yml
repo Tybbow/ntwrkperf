@@ -28,6 +28,7 @@ services:
   api:
     build: { context: ., target: api }
     restart: unless-stopped
+    stop_grace_period: 15s                    # l'API laisse 10 s aux requêtes en cours pour finir (voir cmd/api/main.go)
     depends_on:
       db: { condition: service_healthy }
     environment:

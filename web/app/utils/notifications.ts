@@ -7,6 +7,9 @@ export const GONE_KEY = 'monitoring-notifications-supprimees'
 export const BASE_KEY = 'monitoring-notifications-depuis' // première visite de la page : ce qui est résolu et plus ancien compte comme lu
 export const PUBLIC_KEY = 'monitoring-notifications-public' // « Aussi tout ce qui est public » : oui par défaut
 export const CHANGE_EVENT = 'monitoring-notifications-change' // une page a modifié l'état : les autres le relisent
+// Clés lues ou supprimées gardées : au moins tout ce que la page Notifications affiche (500 incidents d'URL + 500 de groupe),
+// sinon « Tout marquer comme lu » en laisserait. La cloche et la page gardent le même nombre : l'une ne tronque pas l'autre.
+export const KEEP_KEYS = 2000
 
 export type NotificationKind = 'down' | 'slow'
 
@@ -45,8 +48,9 @@ export function loadKeys(storeKey: string): string[] | null {
   } catch { return null }
 }
 
-export function saveKeys(storeKey: string, keys: Iterable<string>, keep: number) {
-  try { localStorage.setItem(storeKey, JSON.stringify([...keys].slice(-keep))) } catch { /* stockage indisponible */ }
+/** Garde les clés ; au-delà de KEEP_KEYS, les premières ajoutées partent. */
+export function saveKeys(storeKey: string, keys: Iterable<string>) {
+  try { localStorage.setItem(storeKey, JSON.stringify([...keys].slice(-KEEP_KEYS))) } catch { /* stockage indisponible */ }
   window.dispatchEvent(new CustomEvent(CHANGE_EVENT))
 }
 

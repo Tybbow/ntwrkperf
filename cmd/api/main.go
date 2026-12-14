@@ -113,11 +113,17 @@ func main() {
 	go watchLoop(ctx, store, mailCfg)
 	go proxyLoop(ctx, store)
 	go store.LogLoop(ctx, logs)
+	// Arrêt : plus de nouvelle connexion, et les requêtes en cours (un export, un test d'URL) ont 10 s pour finir. main
+	// attend la fin de Shutdown : ListenAndServe rend la main dès son début, et sortir là couperait ces réponses.
+	stopped := make(chan struct{})
 	go func() {
+		defer close(stopped)
 		<-ctx.Done()
 		shutdown, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
-		srv.Shutdown(shutdown)
+		if err := srv.Shutdown(shutdown); err != nil {
+			slog.Warn("arrêt : des requêtes encore en cours ont été coupées", "err", err)
+		}
 	}()
 
 	slog.Info("API démarrée", "addr", *addr, "dns", cmp.Or(probe.DNSAddr(), "système"))
@@ -125,6 +131,7 @@ func main() {
 		slog.Error("serveur", "err", err)
 		os.Exit(1)
 	}
+	<-stopped
 	slog.Info("API arrêtée")
 }
 

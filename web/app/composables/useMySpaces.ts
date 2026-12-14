@@ -17,6 +17,7 @@ export function useMySpaces() {
     }
   }
   if (import.meta.client) {
+    watch(() => user.value?.id, () => { ids.value = null }) // un autre compte : ses propres espaces (relus juste après)
     watch(user, (u) => { if (u) load(); else ids.value = null }, { immediate: true })
   }
   return { ids, load }

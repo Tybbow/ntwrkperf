@@ -5,9 +5,8 @@ import type { Group, Overview } from '~/utils/types'
 
 const { t } = useI18n()
 const { range, setRange } = useRange()
-const route = useRoute()
 const { home, isPrivate, site } = useSite()
-const { user, loadUser } = useUser()
+const { user, unavailable, loadUser } = useUser()
 onMounted(() => { if (site.value?.accounts) loadUser() }) // sans compte activé, personne n'a de session : rien à demander
 const { data: o } = useApi<Overview>('/api/overview') // même donnée que la barre de gauche (relue par elle)
 
@@ -61,7 +60,7 @@ const section = computed(() =>
         <NotificationBell />
         <template v-if="site?.accounts">
           <UserMenu v-if="user" />
-          <template v-else>
+          <template v-else-if="!unavailable"><!-- API muette : on ne sait pas si quelqu'un est connecté -->
             <NuxtLinkLocale v-if="!isPrivate" to="/connexion" class="account">{{ t('acc.header.login') }}</NuxtLinkLocale>
             <NuxtLinkLocale v-if="!isPrivate && site?.signup" to="/inscription" class="account">{{ t('acc.header.signup') }}</NuxtLinkLocale>
           </template>

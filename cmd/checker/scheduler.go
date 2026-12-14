@@ -41,14 +41,13 @@ func NewScheduler(s *db.Store, syncEvery time.Duration) *Scheduler {
 	return &Scheduler{store: s, syncEvery: syncEvery, guard: newNetGuard(), running: map[model.ID]*job{}}
 }
 
+// Run relit les URL toutes les syncEvery et fait tourner leurs mesures. L'entretien de la base (cumuls, purges) a sa propre
+// boucle (MaintenanceLoop) : un cumul de plusieurs secondes ne retarde pas une pause ou une reprise.
 func (s *Scheduler) Run(ctx context.Context) {
 	s.sync(ctx)
-	s.purge(ctx)
 
 	syncT := time.NewTicker(s.syncEvery)
-	purgeT := time.NewTicker(time.Hour)
 	defer syncT.Stop()
-	defer purgeT.Stop()
 
 	for {
 		select {
@@ -60,8 +59,23 @@ func (s *Scheduler) Run(ctx context.Context) {
 			return
 		case <-syncT.C:
 			s.sync(ctx)
-		case <-purgeT.C:
-			s.purge(ctx)
+		}
+	}
+}
+
+// MaintenanceLoop : cumuls, purges, temps habituels et ménage, au démarrage puis chaque heure. Lancée depuis main, à côté de
+// Run (le test du planificateur fait tourner Run seul).
+func (s *Scheduler) MaintenanceLoop(ctx context.Context) {
+	t := time.NewTicker(time.Hour)
+	defer t.Stop()
+	for {
+		start := time.Now()
+		s.purge(ctx)
+		dblog().Debug("entretien de la base terminé", "durée", time.Since(start).Round(time.Millisecond))
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
 		}
 	}
 }
@@ -122,6 +136,7 @@ func (s *Scheduler) sync(ctx context.Context) {
 			slog.Info("monitor arrêté", "id", id, "name", j.monitor.Name)
 			j.cancel()
 			delete(s.running, id)
+			s.certSeen.Delete(id) // la table cert_alerts garde la trace : rien ne se répète à la reprise
 			// Plus de checks : l'incident ouvert ne pourrait jamais se fermer (URL en pause).
 			if inc, err := s.store.OpenIncident(ctx, id); err == nil && inc != nil {
 				_ = s.store.ResolveIncident(ctx, inc.ID, time.Now())
@@ -290,32 +305,14 @@ func (s *Scheduler) keepPage(ctx context.Context, m model.Monitor, c model.Check
 }
 
 func (s *Scheduler) purge(ctx context.Context) {
-	ret, err := s.store.Retention(ctx)
-	if err != nil {
-		slog.Error("durée de conservation des mesures", "err", err)
-		return
-	}
 	// Les partitions des prochains jours : une mesure n'attend pas la création de la sienne.
 	if err := s.store.EnsurePartitions(ctx, 2); err != nil {
 		dblog().Error("création des partitions de mesures", "err", err)
 	}
-	// Les cumuls d'abord : une mesure brute ne se purge qu'une fois cumulée.
-	if err := s.store.RollupChecks(ctx, ret); err != nil {
-		dblog().Error("cumul des mesures (rien n'est purgé)", "err", err)
-		return
-	}
-	n, err := s.store.PurgeChecks(ctx, time.Duration(ret.RawDays)*24*time.Hour)
-	if err != nil {
-		dblog().Error("purge", "err", err)
-		return
-	}
-	if n > 0 {
-		dblog().Info("purge des anciens checks", "supprimés", n)
-	}
-	if n, err := s.store.PurgeRollups(ctx, ret); err != nil {
-		dblog().Error("purge des cumuls", "err", err)
-	} else if n > 0 {
-		dblog().Info("purge des anciens cumuls", "supprimés", n)
+	if ret, err := s.store.Retention(ctx); err != nil {
+		dblog().Error("conservation des mesures (rien n'est cumulé ni purgé)", "err", err)
+	} else {
+		s.purgeChecks(ctx, ret)
 	}
 	// Chaque heure aussi : le temps habituel des URL qui alertent sur les lenteurs, et le ménage des alertes de certificat.
 	if err := s.store.RefreshBaselines(ctx); err != nil {
@@ -336,6 +333,28 @@ func (s *Scheduler) purge(ctx context.Context) {
 		slog.Error("purge des pages", "err", err)
 	} else if n > 0 {
 		dblog().Info("purge des pages gardées", "supprimées", n)
+	}
+}
+
+// purgeChecks cumule puis purge les mesures brutes, puis les cumuls trop vieux.
+func (s *Scheduler) purgeChecks(ctx context.Context, ret model.Retention) {
+	// Les cumuls d'abord : une mesure brute ne se purge qu'une fois cumulée.
+	if err := s.store.RollupChecks(ctx, ret); err != nil {
+		dblog().Error("cumul des mesures (rien n'est purgé)", "err", err)
+		return
+	}
+	n, err := s.store.PurgeChecks(ctx, time.Duration(ret.RawDays)*24*time.Hour)
+	if err != nil {
+		dblog().Error("purge", "err", err)
+		return
+	}
+	if n > 0 {
+		dblog().Info("purge des anciens checks", "supprimés", n)
+	}
+	if n, err := s.store.PurgeRollups(ctx, ret); err != nil {
+		dblog().Error("purge des cumuls", "err", err)
+	} else if n > 0 {
+		dblog().Info("purge des anciens cumuls", "supprimés", n)
 	}
 }
 

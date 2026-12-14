@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Formulaire d'une URL surveillée, pour l'ajout et pour la modification (reprend les champs de l'ancienne page d'ajout).
 // À la modification, l'adresse, la méthode et les codes attendus restent ceux de l'URL : l'historique mesuré va avec eux.
-import type { Check, Credential, Group, Monitor, MonitorDefaults, ProbeResult } from '~/utils/types'
+import type { Credential, Group, Monitor, MonitorDefaults, ProbeResult } from '~/utils/types'
 import type { HeaderRow } from '~/components/HeadersEditor.vue'
 
 const props = defineProps<{ monitor?: Monitor }>()

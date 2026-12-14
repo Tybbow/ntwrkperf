@@ -109,6 +109,7 @@
       "intro": "Ihr Konto wird von einem Administrator angelegt: Sie haben eine E-Mail erhalten, um Ihr Passwort zu wählen.",
       "introOpen": "Melden Sie sich mit Ihrer E-Mail-Adresse und Ihrem Passwort an.",
       "logout": "Abmelden",
+      "logoutFailed": "Die Abmeldung konnte nicht bestätigt werden. Versuchen Sie es erneut.",
       "noAccount": "Noch kein Konto?",
       "oidc": {
         "closed": "Die Registrierung ist geschlossen: Für diese Adresse existiert kein Konto.",
@@ -123,6 +124,7 @@
     "menu": {
       "label": "Kontomenü von {name}"
     },
+    "retry": "Erneut versuchen",
     "signup": {
       "closed": "Die Registrierung ist auf dieser Website nicht geöffnet. Wenn Sie bereits ein Konto haben, melden Sie sich an.",
       "haveAccount": "Sie haben bereits ein Konto?",
@@ -145,6 +147,7 @@
       "error": "Aktion nicht möglich.",
       "everyHour": "{n} Std.",
       "everyMin": "{n} Min.",
+      "everySec": "{n} s",
       "fetchIcon": "Das Website-Symbol suchen (Favicon)",
       "fetchIconHint": "Das Symbol erscheint in der Favicon-Ansicht. Die Suche kontaktiert nur öffentliche Adressen.",
       "interval": "Häufigkeit",
@@ -184,7 +187,8 @@
       "title": "Meine URLs",
       "toggleUrls": "URLs von {name} ein- oder ausblenden",
       "url": "Adresse"
-    }
+    },
+    "unknown": "Der Dienst antwortet nicht: Ihre Anmeldung kann gerade nicht geprüft werden."
   },
   "adm": {
     "brand": "Verwaltung",
@@ -914,6 +918,7 @@
       "tables": "Tabellen",
       "tiersTitle": "Was jede Stufe belegt",
       "title": "Datenbank",
+      "unreadable": "Die gespeicherte Aufbewahrungseinstellung ist nicht lesbar: Der Checker fasst nichts mehr zusammen und löscht nichts, bis sie ersetzt wird. Speichern Sie Dauern oder kehren Sie zu den ursprünglichen Werten zurück.",
       "urlsDetail": "({active} aktiv, {paused} pausiert)"
     },
     "cles": {

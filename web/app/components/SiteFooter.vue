@@ -90,6 +90,8 @@ ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
   display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px;
 }
 .bottom p { margin: 0; }
+.bottom a { text-decoration: underline; text-decoration-color: var(--line); } /* lien dans une phrase : souligné, pas seulement coloré */
+.bottom a:hover { text-decoration-color: currentColor; }
 @media (max-width: 900px) {
   .cols { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .about { grid-column: 1 / -1; }

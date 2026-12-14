@@ -59,7 +59,12 @@ func (s *Store) firstRawCheck(ctx context.Context, by GroupBy, ids []model.ID, f
 
 // planTiers cherche les frontières. hourlyOK et dailyOK disent si la tranche demandée est un multiple d'une heure et
 // d'un jour : sans cela, un cumul ne se découpe pas.
+//
+// Un cumul se lit en entier ou pas du tout : chaque mesure ne doit compter qu'une fois. La frontière entre les jours et
+// les heures tombe donc sur un début de jour (UTC), celle entre les heures et les mesures brutes sur un début d'heure ;
+// sans cumuls d'une heure, les mesures brutes commencent à un début de jour.
 func (s *Store) planTiers(ctx context.Context, by GroupBy, ids []model.ID, from, to time.Time, hourlyOK, dailyOK bool) (tierPlan, error) {
+	const day = 24 * time.Hour
 	p := tierPlan{hourly: from, raw: from}
 	if len(ids) == 0 || (!hourlyOK && !dailyOK) {
 		return p, nil
@@ -74,9 +79,9 @@ func (s *Store) planTiers(ctx context.Context, by GroupBy, ids []model.ID, from,
 	}
 	rawStart := to
 	if firstRaw.Valid {
-		rawStart = ceilTo(firstRaw.Time, time.Hour)
+		rawStart = firstRaw.Time
 	}
-	var lastH, firstH, lastD sql.NullTime
+	var lastH, firstH, lastD, firstD sql.NullTime
 	if hourlyOK {
 		if lastH, err = s.bound(ctx, "max", hourlyTable, by, ids, from, to); err != nil {
 			return p, err
@@ -89,20 +94,35 @@ func (s *Store) planTiers(ctx context.Context, by GroupBy, ids []model.ID, from,
 		if lastD, err = s.bound(ctx, "max", dailyTable, by, ids, from, to); err != nil {
 			return p, err
 		}
+		if firstD, err = s.bound(ctx, "min", dailyTable, by, ids, from, to); err != nil {
+			return p, err
+		}
+	}
+	// Aucun cumul ne se termine avant la première mesure brute : rien n'a été purgé (une URL créée pendant la période),
+	// les mesures brutes disent tout.
+	if (!firstH.Valid || firstH.Time.Add(time.Hour).After(rawStart)) && (!firstD.Valid || firstD.Time.Add(day).After(rawStart)) {
+		return p, nil
 	}
 	switch {
 	case lastH.Valid:
-		p.raw = minTime(rawStart, lastH.Time.Add(time.Hour))
+		p.raw = minTime(ceilTo(rawStart, time.Hour), lastH.Time.Add(time.Hour))
 	case lastD.Valid:
-		p.raw = minTime(rawStart, lastD.Time.Add(24*time.Hour))
+		p.raw = minTime(ceilTo(rawStart, day), lastD.Time.Add(day))
 	}
 	p.hourly = from // sans cumuls d'un jour, les cumuls d'une heure remontent jusqu'au début de la période
 	if lastD.Valid {
-		hourlyStart := p.raw
-		if firstH.Valid {
-			hourlyStart = ceilTo(firstH.Time, 24*time.Hour)
+		switch {
+		case !firstH.Valid:
+			p.hourly = p.raw
+		case firstH.Time.Truncate(day).Before(from):
+			// Les heures commencent le premier jour de la période, dont le cumul d'un jour (antérieur à from) n'est pas lu.
+		default:
+			p.hourly = ceilTo(firstH.Time, day) // le jour où les heures commencent se lit en entier dans son cumul d'un jour
 		}
-		p.hourly = minTime(minTime(hourlyStart, lastD.Time.Add(24*time.Hour)), p.raw)
+		p.hourly = minTime(p.hourly, lastD.Time.Add(day))
+		if p.hourly.After(p.raw) {
+			p.raw = p.hourly // le jour est lu dans son cumul : les mesures brutes reprennent au jour suivant
+		}
 	}
 	for _, t := range []*time.Time{&p.raw, &p.hourly} {
 		if t.Before(from) {
@@ -226,31 +246,4 @@ func (s *Store) addRollups(ctx context.Context, by GroupBy, ids []model.ID, from
 		return s.rollupBuckets(ctx, dailyTable, by, ids, from, p.hourly, from, step, put)
 	}
 	return nil
-}
-
-// EachRollup parcourt les résumés d'une URL entre from et to, du plus ancien au plus récent : par heure, ou par jour si
-// daily. Chaque ligne est une tranche (voir model.Bucket) : les mesures de l'heure ou du jour qui est terminé.
-func (s *Store) EachRollup(ctx context.Context, monitorID model.ID, daily bool, from, to time.Time, fn func(model.Bucket) error) error {
-	table := hourlyTable
-	if daily {
-		table = dailyTable
-	}
-	rows, err := s.DB.QueryContext(ctx, `SELECT t, checks, successes, violations, avg_dns_ms, avg_connect_ms, avg_proxy_ms, avg_tls_ms,
-			avg_ttfb_ms, avg_download_ms, avg_total_ms, p95_total_ms, trim_mean_ms, min_total_ms, max_total_ms, avg_size_bytes
-		FROM `+table+` WHERE monitor_id = $1 AND t >= $2 AND t < $3 ORDER BY t`, monitorID, from, to)
-	if err != nil {
-		return err
-	}
-	defer rows.Close()
-	for rows.Next() {
-		var b model.Bucket
-		if err := rows.Scan(&b.T, &b.Checks, &b.Successes, &b.Violations, &b.AvgDNSMs, &b.AvgConnect, &b.AvgProxyMs, &b.AvgTLSMs, &b.AvgTTFBMs,
-			&b.AvgDownload, &b.AvgTotalMs, &b.P95TotalMs, &b.TrimMeanMs, &b.MinTotalMs, &b.MaxTotalMs, &b.AvgSize); err != nil {
-			return err
-		}
-		if err := fn(b); err != nil {
-			return err
-		}
-	}
-	return rows.Err()
 }

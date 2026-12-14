@@ -115,6 +115,14 @@ navigateur ──► web (Nuxt, :3000) ──► api (Go, :8080) ──► Postg
 - `internal/rdap` : la date de fin des noms de domaine.
 - `web/` : l'interface Nuxt 4.
 
+Tests : une base PostgreSQL réservée aux essais (jamais celle des vraies mesures, les tests la vident), en UTF-8 avec une
+locale comme `en_US.utf8` ou `fr_FR.utf8`. Les paquets partagent cette base : lancez-les l'un après l'autre (`-p 1`).
+
+```sh
+TEST_DATABASE_URL="postgres://monitoring:…@127.0.0.1:5432/monitoring_test?sslmode=disable" go test -p 1 ./...
+cd web && npm test && npx nuxi typecheck
+```
+
 ## Limites de cette version
 
 - **Un seul administrateur.** Un mot de passe unique ouvre l'administration : pas de comptes ni de rôles. La consultation est libre pour tous ceux qui atteignent le site. Sur Internet, placez-le derrière HTTPS (voir [INSTALL.md](INSTALL.md)).

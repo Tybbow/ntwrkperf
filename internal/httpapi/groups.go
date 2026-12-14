@@ -292,31 +292,52 @@ func (s *Server) groupsSeries(w http.ResponseWriter, r *http.Request) {
 	for _, m := range ms {
 		byDomain[m.DomainID] = append(byDomain[m.DomainID], m)
 	}
-	out := make([]model.CountSeries, 0, len(groups))
-	for _, g := range groups {
+	// Le pas de chaque groupe dépend de ses URL ; les domaines de tous les groupes qui ont le même pas sont lus en une fois
+	// (un domaine commun à plusieurs groupes n'est compté qu'une fois en base), puis chaque groupe fait sa somme.
+	floor := s.minStep(r.Context(), from)
+	steps := make([]time.Duration, len(groups))
+	byStep := map[time.Duration]map[model.ID]bool{}
+	for i, g := range groups {
 		var all []model.Monitor
 		for _, d := range g.DomainIDs {
 			all = append(all, byDomain[d]...)
 		}
-		step := chooseStep(to.Sub(from), points, max(minInterval(all), s.minStep(r.Context(), from)))
-		sum := model.CountSeries{ID: g.ID, StepSeconds: int(step.Seconds())}
-		series, err := s.store.SeriesCounts(r.Context(), db.ByDomain, g.DomainIDs, from, to, step)
+		steps[i] = chooseStep(to.Sub(from), points, max(minInterval(all), floor))
+		if byStep[steps[i]] == nil {
+			byStep[steps[i]] = map[model.ID]bool{}
+		}
+		for _, d := range g.DomainIDs {
+			byStep[steps[i]][d] = true
+		}
+	}
+	domainSeries := map[time.Duration]map[model.ID]model.Series{}
+	for step, set := range byStep {
+		ids := make([]model.ID, 0, len(set))
+		for d := range set {
+			ids = append(ids, d)
+		}
+		series, err := s.store.SeriesCounts(r.Context(), db.ByDomain, ids, from, to, step)
 		if err != nil {
 			dbErr(w, err)
 			return
 		}
+		domainSeries[step] = map[model.ID]model.Series{}
 		for _, x := range series {
-			for i, b := range x.Buckets {
-				if i == len(sum.Buckets) {
+			domainSeries[step][x.ID] = x
+		}
+	}
+	out := make([]model.CountSeries, 0, len(groups))
+	for i, g := range groups {
+		sum := model.CountSeries{ID: g.ID, StepSeconds: int(steps[i].Seconds()), Buckets: []model.CountBucket{}}
+		for _, d := range g.DomainIDs {
+			for j, b := range domainSeries[steps[i]][d].Buckets {
+				if j == len(sum.Buckets) {
 					sum.Buckets = append(sum.Buckets, model.CountBucket{T: b.T})
 				}
-				sum.Buckets[i].Checks += b.Checks
-				sum.Buckets[i].Successes += b.Successes
-				sum.Buckets[i].Violations += b.Violations
+				sum.Buckets[j].Checks += b.Checks
+				sum.Buckets[j].Successes += b.Successes
+				sum.Buckets[j].Violations += b.Violations
 			}
-		}
-		if sum.Buckets == nil {
-			sum.Buckets = []model.CountBucket{}
 		}
 		out = append(out, sum)
 	}

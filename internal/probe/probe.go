@@ -378,15 +378,20 @@ func run(ctx context.Context, m model.Monitor, out *Response, tr *Trace) model.C
 		truncated bool
 	)
 	var kept *capWriter
+	// moreThanMax : la réponse dépasse maxBody (un octet de plus est lu pour le savoir, sans être gardé).
+	moreThanMax := func() bool {
+		if copyErr != nil || n != maxBody {
+			return false
+		}
+		var one [1]byte
+		k, _ := resp.Body.Read(one[:])
+		return k > 0
+	}
 	if needsBody(m) || out != nil {
 		// Les vérifications ne portent que sur les maxBody premiers octets.
 		data, copyErr = io.ReadAll(io.LimitReader(resp.Body, maxBody))
 		n = int64(len(data))
-		if copyErr == nil && n == maxBody {
-			var one [1]byte
-			k, _ := resp.Body.Read(one[:])
-			truncated = k > 0
-		}
+		truncated = moreThanMax()
 	} else {
 		var w io.Writer = io.Discard
 		if tr != nil {
@@ -394,12 +399,15 @@ func run(ctx context.Context, m model.Monitor, out *Response, tr *Trace) model.C
 			w = kept
 		}
 		n, copyErr = io.Copy(w, io.LimitReader(resp.Body, maxBody))
+		if tr != nil {
+			truncated = moreThanMax()
+		}
 	}
 	end := time.Now()
 	if tr != nil {
 		tr.Proto, tr.Status, tr.Headers = resp.Proto, resp.StatusCode, traceHeaders(resp.Header)
 		if kept != nil {
-			tr.Body, tr.Truncated = kept.buf, kept.n > int64(len(kept.buf))
+			tr.Body, tr.Truncated = kept.buf, truncated || kept.n > int64(len(kept.buf))
 		} else {
 			tr.Body, tr.Truncated = data, truncated
 			if len(data) > traceCap {

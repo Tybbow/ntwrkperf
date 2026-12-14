@@ -25,11 +25,16 @@ const { ids: mySpaceIds } = useMySpaces()
 const mine = computed(() => mode.value === 'perso')
 const { subs: mySubs } = useMySubscriptions(computed(() => mine.value && withSubs.value))
 const mineLoading = computed(() => mine.value && (mySpaceIds.value === null || (withSubs.value && mySubs.value === null)))
-const { data: groupsOv, error: gOvErr, refresh: r5 } = useApi<GroupOverview[]>('/api/groups/overview')
+// Lus seulement dans l'affichage par groupe : la liste des domaines n'en a pas besoin.
+const inGroups = computed(() => mode.value === 'groupes')
+const { data: groupsOv, error: gOvErr, refresh: r5 } = useApi<GroupOverview[]>('/api/groups/overview', { immediate: false })
 const { data: groupSeries, refresh: r6 } = useApi<CountSeries[]>('/api/groups/series', {
-  query: computed(() => ({ range: range.value, points: 48 })),
+  query: computed(() => ({ range: range.value, points: 48 })), immediate: false, watch: false,
 })
-useLive(r1, r2, r3, r4, r5, r6)
+const refreshGroups = () => (inGroups.value ? Promise.all([r5(), r6()]) : Promise.resolve())
+onMounted(refreshGroups)
+watch([inGroups, range], () => { refreshGroups() })
+useLive(r1, r2, r3, r4, refreshGroups)
 
 const seriesById = computed(() => new Map((series.value ?? []).map(s => [s.id, s])))
 const groupSeriesById = computed(() => new Map((groupSeries.value ?? []).map(s => [s.id, s])))
@@ -168,7 +173,8 @@ const shown = computed(() => {
     for (const id of mySubs.value.domains) followed.add(id)
     for (const g of groups.value ?? []) if (mySubs.value.groups.includes(g.id)) for (const id of g.domain_ids) followed.add(id)
   }
-  return (domains.value ?? []).filter(d => d.name.toLowerCase().includes(q) && (!members || members.has(d.id)) && (!grouped || !grouped.has(d.id)) && (!spaces || (!!d.space_id && spaces.has(d.space_id)) || followed.has(d.id)))
+  const all = mine.value && withSubs.value && !!mySubs.value?.all // abonné à tous les domaines
+  return (domains.value ?? []).filter(d => d.name.toLowerCase().includes(q) && (!members || members.has(d.id)) && (!grouped || !grouped.has(d.id)) && (!spaces || all || (!!d.space_id && spaces.has(d.space_id)) || followed.has(d.id)))
 })
 
 // ---- affichage par groupe ----

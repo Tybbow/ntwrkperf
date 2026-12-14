@@ -21,7 +21,7 @@ defineProps<{ form: AlertForm }>()
     <label class="field narrow">
       <span>{{ tr('adx.alertFields.incidentAfter') }}</span>
       <span class="inline">
-        <input v-model="form.failure_threshold" type="number" min="1" step="1" class="input" required>
+        <input v-model="form.failure_threshold" type="number" min="1" max="20" step="1" class="input" required>
         <span class="muted">{{ tr('adx.alertFields.checksInARow') }}</span>
       </span>
     </label>

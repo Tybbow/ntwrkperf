@@ -7,7 +7,7 @@ const { t } = useI18n()
 const localePath = useLocalePath()
 useHead({ title: () => `${t('acc.space.title')} · ntwrkperf`, meta: [{ name: 'robots', content: 'noindex' }] })
 
-const { user, loadUser } = useUser()
+const { user, unavailable, loadUser } = useUser()
 const spaces = ref<SpaceInfo[]>([])
 const limits = ref({ max_urls: 10, min_interval: 60 })
 const space = ref('')
@@ -22,7 +22,14 @@ const invite = ref<{ email: string; url?: string; sent?: boolean } | null>(null)
 const form = reactive({ url: '', name: '', interval: 300, isPublic: false, fetchIcon: true })
 const guest = reactive({ email: '', role: 'user' as 'user' | 'admin' })
 const INTERVALS = [60, 120, 300, 600, 1800, 3600]
-const every = (s: number) => (s >= 3600 ? t('acc.space.everyHour', { n: s / 3600 }) : t('acc.space.everyMin', { n: s / 60 }))
+const every = (s: number) => (s % 3600 === 0 ? t('acc.space.everyHour', { n: s / 3600 })
+  : s % 60 === 0 ? t('acc.space.everyMin', { n: s / 60 }) : t('acc.space.everySec', { n: s }))
+// Fréquences proposées : celles de la liste que l'administration permet, et toujours le minimum exact (90 s, 2 h…).
+const intervals = computed(() => {
+  const min = limits.value.min_interval
+  const l = INTERVALS.filter(i => i >= min)
+  return l.includes(min) ? l : [min, ...l]
+})
 
 const mine = computed(() => spaces.value.find(s => s.id === space.value))
 const isAdmin = computed(() => mine.value?.role === 'admin')
@@ -48,30 +55,44 @@ async function run(fn: () => Promise<unknown>, ok?: string) {
   try { await fn(); if (ok) message.value = ok } catch (e) { fail(e) } finally { busy.value = false }
 }
 
+// loadSpace lit l'espace choisi. Une réponse arrivée après le choix d'un autre espace est écartée.
 async function loadSpace() {
-  if (!space.value) return
+  const id = space.value
+  if (!id) return
   const [ds, ms] = await Promise.all([$fetch<DomainSummary[]>('/api/domains'), $fetch<Monitor[]>('/api/monitors')])
-  domains.value = ds.filter(d => d.space_id === space.value)
+  if (space.value !== id) return
+  domains.value = ds.filter(d => d.space_id === id)
   if (domains.value.length === 1 && !opened.value.size) opened.value = new Set([domains.value[0]!.id])
   const ids = new Set(domains.value.map(d => d.id))
   monitors.value = ms.filter(m => ids.has(m.domain_id))
-  members.value = isAdmin.value || mine.value ? await $fetch<SpaceMember[]>(`/api/spaces/${space.value}/members`).catch(() => []) : []
+  const list = isAdmin.value || mine.value ? await $fetch<SpaceMember[]>(`/api/spaces/${id}/members`).catch(() => []) : []
+  if (space.value === id) members.value = list
 }
 async function load() {
   const r = await $fetch<{ spaces: SpaceInfo[]; limits: { max_urls: number; min_interval: number } }>('/api/spaces')
   spaces.value = r.spaces
   limits.value = r.limits
+  if (!intervals.value.includes(form.interval)) form.interval = intervals.value.find(i => i >= form.interval) ?? intervals.value[0]!
   if (!spaces.value.some(s => s.id === space.value)) space.value = spaces.value[0]?.id ?? ''
   await loadSpace()
 }
 
-onMounted(async () => {
+// unknown : l'API ne répond pas, on ne sait pas si la session est encore valide : pas de renvoi vers la connexion.
+const unknown = ref(false)
+async function start() {
+  unknown.value = false
   await loadUser(true)
-  if (!user.value) return navigateTo({ path: localePath('/connexion'), query: { suite: '/mes-urls' } })
+  if (!user.value) {
+    if (unavailable.value) {
+      unknown.value = true
+      return
+    }
+    return navigateTo({ path: localePath('/connexion'), query: { suite: '/mes-urls' } })
+  }
   await load().catch(fail)
   ready.value = true
-})
-watch(space, () => { loadSpace().catch(fail) })
+}
+onMounted(start)
 
 const add = () => run(async () => {
   await $fetch('/api/monitors', { method: 'POST', body: { url: form.url, name: form.name || undefined, interval_seconds: form.interval, is_public: form.isPublic, fetch_icon: form.fetchIcon, space_id: space.value } })
@@ -104,16 +125,19 @@ const removeMember = (m: SpaceMember) => { if (confirm(t('acc.space.removeAsk', 
 </script>
 
 <template>
-  <main class="mine">
+  <div class="mine"><!-- le <main> est celui de la mise en page -->
     <header>
       <h1 class="headline">{{ t('acc.space.title') }}</h1>
       <p class="muted">{{ t('acc.space.intro') }}</p>
     </header>
-    <LoadingSpinner v-if="!ready" />
+    <p v-if="unknown" class="unknown" role="alert">
+      {{ t('acc.unknown') }} <button type="button" class="btn" @click="start">{{ t('acc.retry') }}</button>
+    </p>
+    <LoadingSpinner v-else-if="!ready" />
     <template v-else-if="mine">
       <label v-if="spaces.length > 1" class="field inline">
         <span>{{ t('acc.space.space') }}</span>
-        <select v-model="space"><option v-for="s in spaces" :key="s.id" :value="s.id">{{ spaceLabel(s) }}</option></select>
+        <select v-model="space" @change="loadSpace().catch(fail)"><option v-for="s in spaces" :key="s.id" :value="s.id">{{ spaceLabel(s) }}</option></select>
       </label>
       <p class="muted small">{{ t('acc.space.quota', { n: mine.urls, max: limits.max_urls }) }} · {{ t('acc.space.limits', { s: limits.min_interval }) }}</p>
 
@@ -123,7 +147,7 @@ const removeMember = (m: SpaceMember) => { if (confirm(t('acc.space.removeAsk', 
           <label class="field"><span>{{ t('acc.space.url') }}</span><input v-model="form.url" type="url" required placeholder="https://example.com/" maxlength="2000"></label>
           <label class="field"><span>{{ t('acc.space.name') }}</span><input v-model="form.name" maxlength="120"></label>
           <label class="field"><span>{{ t('acc.space.interval') }}</span>
-            <select v-model.number="form.interval"><option v-for="s in INTERVALS.filter(i => i >= limits.min_interval)" :key="s" :value="s">{{ every(s) }}</option></select>
+            <select v-model.number="form.interval"><option v-for="s in intervals" :key="s" :value="s">{{ every(s) }}</option></select>
           </label>
           <label class="check"><input v-model="form.isPublic" type="checkbox">{{ t('acc.space.makePublicOnAdd') }}</label>
           <label class="check"><input v-model="form.fetchIcon" type="checkbox" aria-describedby="fetch-icon-hint">{{ t('acc.space.fetchIcon') }}</label>
@@ -197,10 +221,11 @@ const removeMember = (m: SpaceMember) => { if (confirm(t('acc.space.removeAsk', 
         </p>
       </section>
     </template>
-  </main>
+  </div>
 </template>
 
 <style scoped>
+.unknown { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .mine { display: grid; gap: 20px; max-width: 880px; }
 .card { display: grid; gap: 12px; padding: 18px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
 .card h2 { margin: 0; font-size: var(--step-1); }

@@ -159,10 +159,17 @@ func notifyGroups(ctx context.Context, store *db.Store, cfg mail.Config) error {
 	if err != nil {
 		return err
 	}
+	done, err := store.SubscriberDeliveries(ctx) // reçus lors d'un passage précédent resté incomplet
+	if err != nil {
+		return err
+	}
 	sent, failed, retry := 0, 0, false
 	var lastErr error
+	var delivered []db.Delivery
+	groupID := func(n db.GroupNotice) model.ID { return n.IncidentID }
 	for _, sub := range subs {
-		o, r := forSubscriberGroups(sub, opens), forSubscriberGroups(sub, resolves)
+		o := notDelivered(done, sub.ID, db.DeliveryGroupOpen, forSubscriberGroups(sub, opens), groupID)
+		r := notDelivered(done, sub.ID, db.DeliveryGroupResolve, forSubscriberGroups(sub, resolves), groupID)
 		if len(o) == 0 && len(r) == 0 {
 			continue
 		}
@@ -190,16 +197,39 @@ func notifyGroups(ctx context.Context, store *db.Store, cfg mail.Config) error {
 			failed++
 			lastErr = err
 			retry = retry || !mail.Permanent(err)
-			slog.Error("mail d'alerte de groupe non envoyé", "à", sub.Email, "err", err)
-			continue
+			slog.Error("mail d'alerte de groupe non envoyé", "à", mail.Mask(sub.Email), "err", err)
+			if !mail.Permanent(err) {
+				continue
+			}
+			// Adresse refusée : rien à reprendre pour elle, elle est notée comme les envois réussis.
+		} else {
+			sent++
 		}
-		sent++
-	}
-	// Même règle que les mails d'URL : tout a échoué pour une raison passagère, on garde tout pour plus tard.
-	if sent == 0 && retry {
-		return lastErr
+		delivered = deliveries(delivered, sub.ID, db.DeliveryGroupOpen, o, groupID)
+		delivered = deliveries(delivered, sub.ID, db.DeliveryGroupResolve, r, groupID)
 	}
 	slog.Info("mails d'alerte de groupe", "ouvertures", len(opens), "rétablies", len(resolves), "envoyés", sent, "échecs", failed)
+	// Même règle que les mails d'URL : après un échec passager, ceux qui ont reçu sont notés et la reprise n'envoie qu'aux
+	// autres, pendant 24 h au plus.
+	if retry {
+		if err := store.RecordSubscriberDeliveries(ctx, delivered); err != nil {
+			return err
+		}
+		var expired []model.ID
+		for _, n := range append(slices.Clone(opens), resolves...) {
+			at := n.StartedAt
+			if n.ResolvedAt != nil {
+				at = *n.ResolvedAt
+			}
+			if time.Since(at) > 24*time.Hour {
+				expired = append(expired, n.IncidentID)
+			}
+		}
+		if err := store.MarkGroupNotified(ctx, expired); err != nil {
+			return err
+		}
+		return lastErr
+	}
 	return store.MarkGroupNotified(ctx, groupIDs(append(slices.Clone(opens), resolves...)))
 }
 

@@ -230,19 +230,25 @@ type statusWriter struct {
 
 func (w *statusWriter) WriteHeader(code int) { w.status = code; w.ResponseWriter.WriteHeader(code) }
 
+// Unwrap : http.ResponseController (délai d'écriture d'un export, Flush) atteint ainsi la vraie réponse.
+func (w *statusWriter) Unwrap() http.ResponseWriter { return w.ResponseWriter }
+
 func accessLog(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		start := time.Now()
 		sw := &statusWriter{ResponseWriter: w, status: http.StatusOK}
 		next.ServeHTTP(sw, r)
-		// Chaque appel est une ligne de debug. Une réponse en erreur du serveur est une erreur, et un réglage modifié une info
-		// (le chemin dit lequel, jamais sa valeur).
+		// Chaque appel est une ligne de debug. Une réponse en erreur du serveur est une erreur, et une écriture de réglage une
+		// info : « modifié » si elle a réussi, « refusé » sinon (le chemin dit lequel, jamais sa valeur).
 		level, msg := slog.LevelDebug, "requête"
+		setting := r.Method != http.MethodGet && r.Method != http.MethodHead && r.Method != http.MethodOptions && strings.HasPrefix(r.URL.Path, "/api/settings/")
 		switch {
 		case sw.status >= 500:
 			level, msg = slog.LevelError, "requête en erreur"
-		case r.Method != http.MethodGet && r.Method != http.MethodHead && r.Method != http.MethodOptions && strings.HasPrefix(r.URL.Path, "/api/settings/"):
+		case setting && sw.status < 300:
 			level, msg = slog.LevelInfo, "réglage modifié"
+		case setting:
+			level, msg = slog.LevelInfo, "réglage refusé"
 		}
 		slog.Log(r.Context(), level, msg, "method", r.Method, "path", r.URL.Path, "status", sw.status,
 			"duration", time.Since(start).Round(time.Microsecond))
@@ -265,7 +271,10 @@ func writeErr(w http.ResponseWriter, status int, msg string) {
 
 // dbErr traduit une erreur de base en réponse HTTP (le détail interne n'est pas exposé).
 func dbErr(w http.ResponseWriter, err error) {
+	var dup *db.DuplicateError
 	switch {
+	case errors.As(err, &dup), errors.Is(err, db.ErrMonitorChanged):
+		writeErr(w, http.StatusConflict, err.Error())
 	case errors.Is(err, sql.ErrNoRows):
 		writeErr(w, http.StatusNotFound, "introuvable")
 	case errors.Is(err, db.ErrInvalid):

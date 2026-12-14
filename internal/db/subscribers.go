@@ -268,7 +268,10 @@ func (s *Store) MarkNotified(ctx context.Context, ids []model.ID) error {
 	_, err := s.DB.ExecContext(ctx, `UPDATE incidents SET opened_notified_at = COALESCE(opened_notified_at, now()),
 		resolved_notified_at = CASE WHEN resolved_at IS NOT NULL THEN COALESCE(resolved_notified_at, now()) END
 		WHERE id = ANY($1)`, ids)
-	return err
+	if err != nil {
+		return err
+	}
+	return s.forgetDeliveries(ctx, []string{DeliveryOpen, DeliveryResolve}, ids)
 }
 
 // ActiveDomains : nombre de domaines ayant au moins une URL active avec alertes (pour reconnaître une panne générale).

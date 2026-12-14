@@ -16,18 +16,7 @@ import (
 // views complète les monitors avec leur état, dernier check et agrégats 24 h.
 // detail=true calcule aussi status_since (une requête par monitor). L'icône du domaine est toujours renseignée.
 func (s *Server) views(ctx context.Context, monitors []model.Monitor, detail bool) ([]model.MonitorView, error) {
-	ids := make([]model.ID, len(monitors))
-	n := 1
-	for i, m := range monitors {
-		ids[i] = m.ID
-		if m.FailureThreshold > n {
-			n = m.FailureThreshold
-		}
-	}
-	if n > 20 {
-		n = 20
-	}
-	recent, err := s.store.RecentChecks(ctx, ids, n)
+	ids, recent, err := s.recentChecks(ctx, monitors)
 	if err != nil {
 		return nil, err
 	}
@@ -86,6 +75,34 @@ func (s *Server) views(ctx context.Context, monitors []model.Monitor, detail boo
 			}
 		}
 		out[i] = v
+	}
+	return out, nil
+}
+
+// recentChecks : les dernières requêtes de chaque URL, autant que le plus grand seuil d'incident (de quoi calculer l'état).
+func (s *Server) recentChecks(ctx context.Context, monitors []model.Monitor) ([]model.ID, map[model.ID][]model.Check, error) {
+	ids := make([]model.ID, len(monitors))
+	n := 1
+	for i, m := range monitors {
+		ids[i] = m.ID
+		n = max(n, m.FailureThreshold)
+	}
+	n = min(n, model.MaxFailureThreshold) // un seuil plus grand ne s'enregistre plus (validateAlert)
+	recent, err := s.store.RecentChecks(ctx, ids, n)
+	return ids, recent, err
+}
+
+// statuses : l'état de chaque URL, calculé comme dans views, sans le reste (agrégats sur 24 h, icônes) : de quoi compter
+// les URL de chaque état.
+func (s *Server) statuses(ctx context.Context, monitors []model.Monitor) ([]string, error) {
+	_, recent, err := s.recentChecks(ctx, monitors)
+	if err != nil {
+		return nil, err
+	}
+	now := time.Now()
+	out := make([]string, len(monitors))
+	for i, m := range monitors {
+		out[i] = model.ComputeStatus(m, recent[m.ID], now)
 	}
 	return out, nil
 }

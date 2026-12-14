@@ -45,8 +45,7 @@ watch(() => useRoute().fullPath, () => hide())
 
 async function signOut() {
   hide()
-  await logout()
-  await navigateTo(localePath('/connexion'))
+  if (await logout()) await navigateTo(localePath('/connexion'))
 }
 </script>
 

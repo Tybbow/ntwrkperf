@@ -109,6 +109,7 @@
       "intro": "A sua conta é criada por um administrador: recebeu um e-mail para escolher a palavra-passe.",
       "introOpen": "Inicie sessão com o seu endereço de e-mail e a sua palavra-passe.",
       "logout": "Terminar sessão",
+      "logoutFailed": "Não foi possível confirmar o fim da sessão. Tente novamente.",
       "noAccount": "Ainda não tem conta?",
       "oidc": {
         "closed": "O registo está fechado: não existe nenhuma conta para este endereço.",
@@ -123,6 +124,7 @@
     "menu": {
       "label": "Menu da conta de {name}"
     },
+    "retry": "Tentar novamente",
     "signup": {
       "closed": "O registo não está aberto neste site. Se já tem uma conta, inicie sessão.",
       "haveAccount": "Já tem uma conta?",
@@ -145,6 +147,7 @@
       "error": "Ação impossível.",
       "everyHour": "{n} h",
       "everyMin": "{n} min",
+      "everySec": "{n} s",
       "fetchIcon": "Procurar o ícone do site (favicon)",
       "fetchIconHint": "O ícone aparece na vista Favicons. A procura só contacta endereços públicos.",
       "interval": "Frequência",
@@ -184,7 +187,8 @@
       "title": "Os meus URL",
       "toggleUrls": "Mostrar ou ocultar os URL de {name}",
       "url": "Endereço"
-    }
+    },
+    "unknown": "O serviço não responde: não é possível verificar a sua sessão de momento."
   },
   "adm": {
     "brand": "Administração",
@@ -914,6 +918,7 @@
       "tables": "Tabelas",
       "tiersTitle": "O que cada nível ocupa",
       "title": "Base de dados",
+      "unreadable": "A configuração de retenção guardada está ilegível: o checker não resume nem purga nada até ser substituída. Guarde durações ou volte aos valores de origem.",
       "urlsDetail": "({active} ativos, {paused} em pausa)"
     },
     "cles": {

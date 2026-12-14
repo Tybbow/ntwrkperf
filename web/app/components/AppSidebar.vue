@@ -3,9 +3,8 @@
 import type { Overview } from '~/utils/types'
 
 const { t } = useI18n()
-const { lastUpdate } = useLiveState()
 const { data: o, refresh } = useApi<Overview>('/api/overview')
-watch(lastUpdate, () => { refresh() }) // relue à chaque actualisation de la page affichée
+useLive(refresh) // relue à chaque tour de l'horloge, sur toutes les pages
 // Les compteurs de problèmes mènent à la liste, triée par état : les domaines concernés sont en tête.
 const route = useRoute()
 const { home } = useSite()

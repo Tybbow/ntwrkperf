@@ -64,7 +64,7 @@ const READS = [
   { path: '/api/groups/incidents', params: 'status, group_id, range, tz, limit', role: 'Les pannes et lenteurs de groupes entiers.' },
   { path: '/api/monitors', params: 'domain_id', role: 'Les URL, avec état, dernière requête, disponibilité et p95 sur 24 h, et fail_streak (échecs de suite : l\'incident de panne s\'ouvre quand il atteint failure_threshold). Les en-têtes et le corps des requêtes ne sont renvoyés qu\'avec la clé d\'API.' },
   { path: '/api/monitors/{id}', params: '', role: 'Une URL, avec en plus status_since (début de l\'état en cours).' },
-  { path: '/api/monitors/{id}/checks', params: 'range, tz, from, to, before, limit', role: 'Journal des requêtes, de la plus récente à la plus ancienne, par pages de 1000 au plus.' },
+  { path: '/api/monitors/{id}/checks', params: 'range, tz, from, to, before, before_id, limit', role: 'Journal des requêtes, de la plus récente à la plus ancienne, par pages de 1000 au plus.' },
   { path: '/api/monitors/{id}/export', params: 'range, tz, format, precision', role: 'Toutes les requêtes de la période en une seule réponse, du plus ancien au plus récent : CSV (défaut) ou JSON (format=json). precision=hour ou day renvoie à la place les résumés par heure ou par jour (requetes, reussies, depassements, moyennes par phase, p95, moyenne tronquée, min, max, taille), qui remontent bien après les mesures brutes : c\'est ce qui permet de relever un mois entier (range=last_month&precision=day) même après le 9 du mois. Deux exports à la fois au plus : au-delà, 429 (réessayer quelques secondes après).' },
   { path: '/api/monitors/{id}/stats', params: 'range, tz', role: 'Statistiques de la période : disponibilité, moyennes par phase, médiane, p95, p99, moyenne tronquée, min, max. Les requêtes se partagent en trois parts qui font 100 % : up_pct (disponibles), down_pct (indisponibles) et maintenance_pct (le site a répondu avec le mot de maintenance de l\'URL), avec maintenance, le nombre de requêtes en maintenance. uptime_pct, lui, reste réussies sur requêtes : la maintenance y compte comme réussie. La maintenance se lit dans les mesures brutes seulement. Au-delà des mesures brutes, les moyennes viennent des résumés par heure et par jour, sans médiane ni p99.' },
   { path: '/api/monitors/{id}/series', params: 'range, tz, points, status', role: 'Historique de l\'URL par tranche de temps : moyennes, p95, moyenne tronquée, min, max. status limite aux requêtes d\'un code ou d\'une classe (status=2xx,404 ; 0xx : sans réponse).' },
@@ -299,7 +299,7 @@ const PARAMS = [
             Les filtres sont repris dans l'adresse de la page : un lien copié rouvre exactement le même affichage.
             Par exemple <code>/?vue=grille&amp;domaine=wiki&amp;range=7d</code> ou <code>/incidents?status=all</code>.
           </p>
-          <div class="table-scroll">
+          <div class="table-scroll" tabindex="0">
             <table class="grid-table params">
               <thead><tr><th>Paramètre</th><th>Page</th><th>Valeurs</th><th>Effet</th></tr></thead>
               <tbody>
@@ -841,7 +841,7 @@ API_KEY=une-cle-longue                # pour les scripts (en-tête X-API-Key)</c
 
           <h3>Choisir la période</h3>
           <p>Le paramètre <code>range</code> s'utilise de la même façon sur tous les appels qui portent sur une période.</p>
-          <div class="table-scroll">
+          <div class="table-scroll" tabindex="0">
             <table class="grid-table params">
               <thead><tr><th>Valeur</th><th>Période</th></tr></thead>
               <tbody>
@@ -868,7 +868,7 @@ API_KEY=une-cle-longue                # pour les scripts (en-tête X-API-Key)</c
 
           <h3>Lecture</h3>
           <p>Tous ces appels sont des GET.</p>
-          <div class="table-scroll">
+          <div class="table-scroll" tabindex="0">
             <table class="grid-table params">
               <thead><tr><th>Appel</th><th>Paramètres</th><th>Renvoie</th></tr></thead>
               <tbody>
@@ -882,7 +882,8 @@ API_KEY=une-cle-longue                # pour les scripts (en-tête X-API-Key)</c
           </div>
           <p class="after">
             <code>/checks</code> est paginé : <code>limit</code> vaut 100 par défaut, 1000 au maximum, et
-            <code>before</code> (date de la dernière requête reçue) donne la page suivante. Pour récupérer toute une
+            <code>before</code> et <code>before_id</code> (date et <code>id</code> de la dernière requête reçue) donnent la page
+            suivante, sans perdre une requête de même date. Pour récupérer toute une
             période sans paginer, utilisez <code>/export</code>, qui parcourt la base à votre place. <code>points</code> fixe
             le nombre approximatif de tranches d'une série (120 par défaut, 500 au maximum).
           </p>
@@ -895,7 +896,7 @@ API_KEY=une-cle-longue                # pour les scripts (en-tête X-API-Key)</c
           </dl>
 
           <h3>Écriture</h3>
-          <div class="table-scroll">
+          <div class="table-scroll" tabindex="0">
             <table class="grid-table params">
               <thead><tr><th>Appel</th><th>Effet</th></tr></thead>
               <tbody>

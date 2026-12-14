@@ -34,7 +34,7 @@ const oidcUrl = (p: string) => `/api/auth/oidc/${p}/start?next=${encodeURICompon
 </script>
 
 <template>
-  <main class="login">
+  <div class="login"><!-- le <main> est celui de la mise en page -->
     <section v-if="user" class="panel">
       <h1 class="headline">{{ t('acc.signup.title') }}</h1>
       <p class="muted">{{ t('acc.login.as', { email: user.email }) }}</p>
@@ -65,7 +65,7 @@ const oidcUrl = (p: string) => `/api/auth/oidc/${p}/start?next=${encodeURICompon
         <a v-if="site?.microsoft" class="btn" :href="oidcUrl('microsoft')">{{ t('acc.signup.with', { name: 'Microsoft' }) }}</a>
       </section>
     </template>
-  </main>
+  </div>
 </template>
 
 <style scoped>

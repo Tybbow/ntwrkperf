@@ -189,11 +189,11 @@ const BENEFITS = computed(() => ['one', 'data', 'names', 'admin', 'noPres', 'mai
         <div class="mails">
           <figure>
             <figcaption>{{ t('pres.mailDownCap') }}</figcaption>
-            <pre><code>{{ t('pres.mailDown') }}</code></pre>
+            <pre tabindex="0"><code>{{ t('pres.mailDown') }}</code></pre>
           </figure>
           <figure>
             <figcaption>{{ t('pres.mailUpCap') }}</figcaption>
-            <pre><code>{{ t('pres.mailUp') }}</code></pre>
+            <pre tabindex="0"><code>{{ t('pres.mailUp') }}</code></pre>
           </figure>
           <p class="tag">{{ t('pres.mailTag') }}</p>
         </div>
@@ -205,7 +205,7 @@ const BENEFITS = computed(() => ['one', 'data', 'names', 'admin', 'noPres', 'mai
       <div class="wrap">
         <h2 class="solo">{{ t('pres.adminTitle') }}</h2>
         <p class="solo-p">{{ t('pres.adminIntro') }}</p>
-        <figure class="admin-shot">
+        <figure class="admin-shot" tabindex="0">
           <img src="/captures/parametres.png" width="1440" height="992" loading="lazy" decoding="async"
                :alt="fr(t('pres.adminShotAlt'))">
         </figure>
@@ -229,7 +229,7 @@ const BENEFITS = computed(() => ['one', 'data', 'names', 'admin', 'noPres', 'mai
             <dd>{{ fr(b.d) }}</dd>
           </div>
         </dl>
-        <pre class="install" :aria-label="t('pres.installLabel')"><code>git clone https://github.com/Tybbow/ntwrkperf.git
+        <pre class="install" tabindex="0" :aria-label="t('pres.installLabel')"><code>git clone https://github.com/Tybbow/ntwrkperf.git
 cd ntwrkperf
 ./install.sh             <span class="c">{{ t('pres.installComment') }}</span></code></pre>
         <div class="cta">

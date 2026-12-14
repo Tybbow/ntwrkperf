@@ -8,7 +8,7 @@ const L = adminLabels.logs
 useHead({ title: () => `${tr('menu.systeme.journaux.label')} · ${S.title} · ${tr('adx.admin')} · ntwrkperf` })
 
 const { api, base } = useAdmin()
-const { data, error, refresh } = useAdminData<LogsSettings>('settings/logs')
+const { data, error } = useAdminData<LogsSettings>('settings/logs')
 
 const form = reactive({ level: 'info', files: 'single', max_size_mb: 10, max_files: 5, min_free_unit: 'percent', min_free: 10 })
 const stored = ref('')

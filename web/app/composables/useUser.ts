@@ -18,9 +18,18 @@ export function useUser() {
       unavailable.value = true // garde le compte déjà connu ; la prochaine page redemandera
     }
   }
-  async function logout() {
-    await $fetch('/api/auth/logout', { method: 'POST' }).catch(() => null)
-    user.value = null
+  /** Ferme la session. Sans réponse du serveur, la session est relue : elle est peut-être encore ouverte, et on le dit. */
+  async function logout(): Promise<boolean> {
+    try {
+      await $fetch('/api/auth/logout', { method: 'POST' })
+      user.value = null
+      return true
+    } catch {
+      await loadUser(true)
+      if (!user.value && !unavailable.value) return true
+      useToasts().toast({ kind: 'error', title: tr('acc.login.logoutFailed') })
+      return false
+    }
   }
   return { user, loaded, unavailable, loadUser, logout }
 }

@@ -9,7 +9,7 @@ const L = adminLabels.proxy
 useHead({ title: () => `${tr('menu.surveillance.proxy.label')} · ${S.title} · ${tr('adx.admin')} · ntwrkperf` })
 
 const { api } = useAdmin()
-const { data, error, refresh } = useAdminData<ProxySettings>('settings/proxy')
+const { data, error } = useAdminData<ProxySettings>('settings/proxy')
 
 const form = reactive({ enabled: false, url: '', user: '', password: '', no_proxy: '', display: 'proxy' as ProxySettings['display'] })
 const stored = ref('') // le formulaire tel qu'il a été chargé : sert à savoir s'il a changé

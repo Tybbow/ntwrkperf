@@ -14,7 +14,7 @@ const { api } = useAdmin()
 const { data: ret, error: retError } = useAdminData<RetentionSettings>('settings/retention')
 const form = reactive({ raw_days: 40, hourly_days: 183, daily_days: 0 })
 watch(ret, (r) => { if (r) Object.assign(form, { raw_days: r.raw_days, hourly_days: r.hourly_days, daily_days: r.daily_days }) }, { immediate: true })
-const dirty = computed(() => !!ret.value && (Number(form.raw_days) !== ret.value.raw_days
+const dirty = computed(() => !!ret.value && (!!ret.value.unreadable || Number(form.raw_days) !== ret.value.raw_days
   || Number(form.hourly_days) !== ret.value.hourly_days || Number(form.daily_days) !== ret.value.daily_days))
 const saving = ref(false)
 const { message, failed } = useFeedback() // le résultat s'affiche en notification
@@ -64,6 +64,7 @@ const since = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString(la
         <form class="sp-card" @submit.prevent="send('PUT')">
           <div class="sp-card-head">{{ tl('adx.base.retention') }}</div>
           <div class="sp-card-body">
+            <p v-if="ret.unreadable" class="sp-msg sp-bad" role="alert">{{ tl('adx.base.unreadable') }}</p>
             <div class="sp-row">
               <label class="sp-label" for="raw">{{ tl('adx.base.raw') }}</label>
               <div class="sp-value">

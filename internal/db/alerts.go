@@ -260,7 +260,10 @@ func (s *Store) MarkCertNotified(ctx context.Context, ids []model.ID) error {
 		return nil
 	}
 	_, err := s.DB.ExecContext(ctx, `UPDATE cert_alerts SET notified_at = now() WHERE id = ANY($1) AND notified_at IS NULL`, ids)
-	return err
+	if err != nil {
+		return err
+	}
+	return s.forgetDeliveries(ctx, []string{DeliveryCert}, ids)
 }
 
 // ChannelCertNotices : les alertes de certificat que ce canal n'a pas encore reçues (domaines qu'il suit seulement,

@@ -17,13 +17,19 @@ const busy = ref(false)
 const error = ref('')
 const MIN = 12
 
-onMounted(async () => {
+// unknown : le service ne répond pas ; le lien est peut-être bon, on propose de réessayer au lieu de le dire périmé.
+const unknown = ref(false)
+async function check() {
+  unknown.value = false
   try {
     email.value = (await $fetch<{ email: string }>('/api/auth/invite', { query: { token: token.value } })).email
-  } catch {
-    invalid.value = true
+  } catch (e: any) {
+    const status = e?.statusCode ?? e?.response?.status
+    if (status === 400 || status === 404) invalid.value = true
+    else unknown.value = true
   }
-})
+}
+onMounted(check)
 
 const problem = computed(() => {
   if (password.value && [...password.value].length < MIN) return t('acc.invite.short', { n: MIN })
@@ -48,11 +54,16 @@ async function submit() {
 </script>
 
 <template>
-  <main class="login">
+  <div class="login"><!-- le <main> est celui de la mise en page -->
     <section v-if="invalid" class="panel">
       <h1 class="headline">{{ t('acc.invite.title') }}</h1>
       <p class="err" role="alert">{{ t('acc.invite.invalid') }}</p>
       <NuxtLinkLocale to="/connexion" class="btn">{{ t('acc.login.title') }}</NuxtLinkLocale>
+    </section>
+    <section v-else-if="unknown" class="panel">
+      <h1 class="headline">{{ t('acc.invite.title') }}</h1>
+      <p class="err" role="alert">{{ t('load.unavailable') }}</p>
+      <button type="button" class="btn" @click="check">{{ t('acc.retry') }}</button>
     </section>
     <form v-else class="panel" @submit.prevent="submit">
       <h1 class="headline">{{ t('acc.invite.title') }}</h1>
@@ -74,7 +85,7 @@ async function submit() {
       <p class="err" role="alert">{{ problem || error }}</p>
       <button type="submit" class="btn primary" :disabled="busy || !email || !password || !again || !!problem">{{ busy ? t('acc.invite.busy') : t('acc.invite.submit') }}</button>
     </form>
-  </main>
+  </div>
 </template>
 
 <style scoped>

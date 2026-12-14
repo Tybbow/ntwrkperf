@@ -43,9 +43,18 @@ type Server struct {
 	// RejectRcpt : code renvoyé à RCPT TO (0 = accepté), pour simuler un refus.
 	RejectRcpt int
 
-	mu   sync.Mutex
-	msgs []Msg
-	ln   net.Listener
+	mu       sync.Mutex
+	msgs     []Msg
+	ln       net.Listener
+	reject   int    // voir RejectOnly
+	rejected string // voir RejectOnly
+}
+
+// RejectOnly refuse cette seule adresse avec ce code à RCPT TO (code 0 : plus aucun refus), les autres sont acceptées.
+func (s *Server) RejectOnly(addr string, code int) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.rejected, s.reject = addr, code
 }
 
 // Start lance le serveur ; il s'arrête à la fin du test.
@@ -97,6 +106,13 @@ func (s *Server) serve(c net.Conn) {
 		case strings.HasPrefix(cmd, "RCPT TO:"):
 			if s.RejectRcpt != 0 {
 				_ = tp.PrintfLine("%d adresse refusée", s.RejectRcpt)
+				continue
+			}
+			s.mu.Lock()
+			code, addr := s.reject, s.rejected
+			s.mu.Unlock()
+			if code != 0 && strings.Trim(line[8:], "<> ") == addr {
+				_ = tp.PrintfLine("%d adresse refusée pour l'instant", code)
 				continue
 			}
 			cur.To = append(cur.To, strings.Trim(line[8:], "<> "))

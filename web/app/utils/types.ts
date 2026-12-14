@@ -319,6 +319,7 @@ export interface RetentionSettings {
   daily_days: number // cumuls d'un jour (0 : sans limite)
   defaults: { raw_days: number; hourly_days: number; daily_days: number }
   stored: boolean
+  unreadable?: boolean // le réglage enregistré est illisible : rien n'est cumulé ni purgé
   usage: { raw: RetentionTier; hourly: RetentionTier; daily: RetentionTier }
 }
 

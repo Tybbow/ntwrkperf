@@ -29,7 +29,8 @@ export function useNotificationScope() {
   if (import.meta.client) {
     onMounted(() => { reload(); window.addEventListener(CHANGE_EVENT, reload) })
     onBeforeUnmount(() => window.removeEventListener(CHANGE_EVENT, reload))
-    watch(user, (u) => { if (!u) mine.value = null; else if (!includePublic.value) loadMine() })
+    // Un autre compte (ou plus de compte) : ses propres domaines.
+    watch(() => user.value?.id, (id) => { mine.value = null; if (id && !includePublic.value) loadMine() })
   }
   function setPublic(on: boolean) {
     includePublic.value = on
