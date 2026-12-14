@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.10 (14 décembre 2026)
+
+- Correction : au rafraîchissement d'une page, l'en-tête montrait « Se connecter » un instant avant de basculer sur le compte connecté. Le compte est maintenant lu pendant le rendu serveur dès qu'un cookie de session est présent (plugin `app/plugins/user.ts`), et la page arrive directement dans le bon état. Sans cookie, aucun appel n'est fait. Une page rendue pour un compte connecté est envoyée avec `Cache-Control: private, no-store`, pour qu'aucun cache intermédiaire ne la resserve à quelqu'un d'autre.
+
 ## 2.0.9 (13 décembre 2026)
 
 - Liste des domaines, affichage **Mes sites** : une case **Y compris mes abonnements** ajoute les domaines auxquels le compte est abonné, directement ou par un groupe auquel il est abonné. Elle est dans l'adresse (`&abonnements=1`) et retenue par le navigateur.
