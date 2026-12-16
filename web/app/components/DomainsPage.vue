@@ -16,7 +16,7 @@ const { data: series, refresh: r3 } = useApi<CountSeries[]>('/api/domains/series
   query: computed(() => ({ range: range.value, points: 48, fields: 'counts' })),
 })
 // Les groupes : un sélecteur ne garde que les domaines d'un groupe. Aucun groupe, aucun sélecteur.
-const { data: groups, refresh: r4 } = useApi<Group[]>('/api/groups')
+const { data: groups, refresh: r4 } = useApi<Group[]>('/api/groups', { server: true }) // même lecture que l'en-tête (rendu serveur)
 // Affichage par groupe : l'état de chaque groupe d'après ses règles ET / OU, et son historique (somme de ses domaines).
 const { mode, withSubs, setWithSubs } = useDisplayMode()
 const { ids: mySpaceIds, failed: spacesFailed, load: loadSpaces } = useMySpaces()

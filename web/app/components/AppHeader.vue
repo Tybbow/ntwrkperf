@@ -13,7 +13,8 @@ const { data: o } = useApi<Overview>('/api/overview') // même donnée que la ba
 // Domaines, groupes ou mes sites : le sélecteur est sur la liste, à côté de la période, et seulement quand des groupes existent
 // ou qu'un compte est connecté.
 const { mode, setMode } = useDisplayMode()
-const { data: groups } = useApi<Group[]>('/api/groups')
+// Lus pendant le rendu serveur, comme le compte : le bouton Groupes arrive en même temps que « Mes sites », sans saut.
+const { data: groups } = useApi<Group[]>('/api/groups', { server: true })
 const bare = useBarePath()
 const onList = computed(() => bare.value === '/' || bare.value === '/domaines')
 useMySpaces() // lit les espaces du compte : « Mes sites » filtre la liste sur eux

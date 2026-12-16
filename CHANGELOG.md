@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.2.1 (16 décembre 2026)
+
+- Correction : au rafraîchissement de la liste des domaines, le sélecteur montrait « Domaines » et « Mes sites », puis le bouton « Groupes » arrivait et décalait les autres. Les groupes sont maintenant lus pendant le rendu serveur, comme le compte et les domaines : les trois boutons arrivent ensemble.
+
 ## 2.2.0 (16 décembre 2026)
 
 Corrections issues de deux nouvelles revues : un second audit technique (sessions, comptes, espaces, confidentialité) et un audit métrologique de la chaîne de mesure, rejoué sur son banc d'essai (23 écarts sur la 2.0.9, 8 restants, tous des choix de définition documentés).
