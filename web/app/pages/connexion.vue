@@ -5,7 +5,7 @@ const localePath = useLocalePath()
 useHead({ title: () => `${t('acc.login.title')} · ntwrkperf`, meta: [{ name: 'robots', content: 'noindex' }] })
 
 const route = useRoute()
-const { user, loadUser, logout } = useUser()
+const { user, loadUser, logout, setUser } = useUser()
 const { site, home } = useSite()
 const oidcError = computed(() => {
   const k = String(route.query.oidc ?? '')
@@ -34,7 +34,7 @@ async function submit() {
   error.value = ''
   try {
     const res = await $fetch<{ user: User }>('/api/auth/login', { method: 'POST', body: { email: email.value, password: password.value } })
-    user.value = res.user
+    setUser(res.user)
     await navigateTo(next.value, { replace: true })
   } catch (e: any) {
     error.value = e?.data?.statusMessage || e?.statusMessage || t('acc.login.failed')

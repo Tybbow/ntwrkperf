@@ -2,10 +2,12 @@ package db
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"os"
 	"sync"
 	"testing"
+	"time"
 
 	"monitoring/internal/model"
 )
@@ -67,5 +69,34 @@ func TestConcurrentMonitorWrites(t *testing.T) {
 	}
 	if created != 1 {
 		t.Fatalf("%d URL créées au lieu d'une", created)
+	}
+}
+
+// La suppression d'un domaine emporte toutes ses URL et leurs mesures, en une fois.
+func TestDeleteDomain(t *testing.T) {
+	st, conn := openTestStore(t)
+	ctx := context.Background()
+	t.Cleanup(func() { conn.Exec(`DELETE FROM domains WHERE name = 'suppr-domaine.example'`) })
+	var dom model.ID
+	for _, u := range []string{"https://suppr-domaine.example/", "https://suppr-domaine.example/api"} {
+		m := &model.Monitor{Name: u, URL: u, Enabled: true}
+		if err := st.CreateMonitor(ctx, m); err != nil {
+			t.Fatal(err)
+		}
+		if err := st.InsertCheck(ctx, &model.Check{MonitorID: m.ID, CheckedAt: time.Now(), Success: true}); err != nil {
+			t.Fatal(err)
+		}
+		dom = m.DomainID
+	}
+	if err := st.DeleteDomain(ctx, dom); err != nil {
+		t.Fatal(err)
+	}
+	var n int
+	conn.QueryRow(`SELECT count(*) FROM monitors WHERE domain_id = $1`, dom).Scan(&n)
+	if n != 0 {
+		t.Fatalf("%d URL restantes", n)
+	}
+	if err := st.DeleteDomain(ctx, dom); !errors.Is(err, sql.ErrNoRows) {
+		t.Fatalf("domaine déjà supprimé : %v", err)
 	}
 }

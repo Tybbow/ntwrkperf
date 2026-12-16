@@ -222,26 +222,42 @@ func (s *Store) UserHash(ctx context.Context, uid model.ID) (string, error) {
 	return *h, err
 }
 
-// SetPassword remplace le mot de passe (empreinte déjà calculée) et ferme toutes les sessions du compte sauf `keep`.
+// SetPassword remplace le mot de passe (empreinte déjà calculée) et ferme toutes les sessions du compte sauf `keep`, d'un bloc :
+// un nouveau mot de passe ne laisse jamais les anciennes sessions ouvertes.
 func (s *Store) SetPassword(ctx context.Context, uid model.ID, hash, keepDigest string) error {
-	if _, err := s.DB.ExecContext(ctx, `UPDATE users SET password_hash = $2 WHERE id = $1`, uid, hash); err != nil {
-		return err
-	}
-	_, err := s.DB.ExecContext(ctx, `DELETE FROM user_sessions WHERE user_id = $1 AND token_digest <> $2`, uid, keepDigest)
-	return err
-}
-
-// DeleteAccount supprime le compte, son espace (URL, mesures) et ses abonnements aux alertes. Le dernier administrateur reste.
-func (s *Store) DeleteAccount(ctx context.Context, uid model.ID) error {
-	u, err := s.GetUser(ctx, uid)
+	tx, err := s.DB.BeginTx(ctx, nil)
 	if err != nil {
 		return err
 	}
-	if err := s.DeleteUser(ctx, uid); err != nil {
+	defer tx.Rollback()
+	if _, err := tx.ExecContext(ctx, `UPDATE users SET password_hash = $2 WHERE id = $1`, uid, hash); err != nil {
 		return err
 	}
-	_, err = s.DB.ExecContext(ctx, `DELETE FROM subscribers WHERE email = $1`, u.Email)
-	return err
+	if _, err := tx.ExecContext(ctx, `DELETE FROM user_sessions WHERE user_id = $1 AND token_digest <> $2`, uid, keepDigest); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+// DeleteAccount supprime le compte, son espace (URL, mesures) et ses abonnements aux alertes, d'un bloc. Le dernier
+// administrateur reste.
+func (s *Store) DeleteAccount(ctx context.Context, uid model.ID) error {
+	tx, err := s.DB.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	var email string
+	if err := tx.QueryRowContext(ctx, `SELECT email FROM users WHERE id = $1`, uid).Scan(&email); err != nil {
+		return err
+	}
+	if err := deleteUserTx(ctx, tx, uid); err != nil {
+		return err
+	}
+	if _, err := tx.ExecContext(ctx, `DELETE FROM subscribers WHERE email = $1`, email); err != nil {
+		return err
+	}
+	return tx.Commit()
 }
 
 // ReinviteOrCreate prépare l'inscription par adresse mail : crée un compte en attente, ou renouvelle l'invitation d'un compte qui n'a

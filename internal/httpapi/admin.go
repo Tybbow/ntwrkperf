@@ -61,18 +61,12 @@ func (s *Server) putSite(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "language : l'une de "+strings.Join(i18n.Langs(), ", "))
 		return
 	}
-	if in.Private != nil {
-		if err := s.store.SetPrivate(r.Context(), *in.Private); err != nil {
+	if in.Private != nil || in.Presentation != nil {
+		if err := s.store.SetSiteMode(r.Context(), in.Private, in.Presentation); err != nil {
 			dbErr(w, err)
 			return
 		}
 		s.resetMode()
-	}
-	if in.Presentation != nil && !(in.Private != nil && *in.Private) {
-		if err := s.store.SetPresentation(r.Context(), *in.Presentation); err != nil {
-			dbErr(w, err)
-			return
-		}
 	}
 	if in.Language != nil {
 		if err := s.store.SetLanguage(r.Context(), *in.Language); err != nil {

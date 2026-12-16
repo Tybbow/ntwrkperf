@@ -50,7 +50,7 @@ export interface Monitor {
   name: string
   url: string
   method: string
-  headers: Record<string, string>
+  headers?: Record<string, string> // privé : seulement dans l'administration
   interval_seconds: number
   timeout_seconds: number
   expected_status: string // codes acceptés : '' (2xx ou 3xx), '503', '200,204', '2xx', '200-299'
@@ -221,6 +221,8 @@ export interface Stats {
   trim_mean_total_ms: number | null
   max_total_ms: number | null
   avg_size_bytes: number | null
+  estimated?: boolean // p95 et moyenne tronquée tirés des résumés : une estimation
+  maintenance_unknown?: boolean // une partie de la période vient de résumés qui ne comptaient pas la maintenance
 }
 
 export interface ErrorGroup { error: string; status_code: number; count: number; first: string; last: string }

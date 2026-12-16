@@ -8,10 +8,13 @@ const INTERVAL = 30_000
 
 export function useLiveState() {
   const paused = useState('live-paused', () => false)
-  const lastUpdate = useState<number>('live-last', () => Date.now()) // dernière actualisation terminée
+  // Dernière réponse réussie de l'API (lecture d'une page ou actualisation), et dernier échec : l'indicateur ne dit pas
+  // « à jour » quand les lectures échouent (voir useApi).
+  const lastUpdate = useState<number>('live-last', () => Date.now())
+  const failedAt = useState<number>('live-failed', () => 0)
   const now = useState<number>('live-now', () => Date.now())
   const tick = useState<number>('live-tick', () => 0) // avance à chaque tour de l'horloge
-  return { paused, lastUpdate, now, tick, interval: INTERVAL }
+  return { paused, lastUpdate, failedAt, now, tick, interval: INTERVAL }
 }
 
 /** L'horloge commune : à monter une seule fois, dans la mise en page. */
@@ -31,16 +34,15 @@ export function useLiveClock() {
   })
 }
 
-/** Relit `refreshers` à chaque tour de l'horloge commune (le temps que le composant est affiché). */
+/** Relit `refreshers` à chaque tour de l'horloge commune (le temps que le composant est affiché). La date de dernière mise à
+ *  jour suit les réponses réussies (useApi), pas le simple déclenchement. */
 export function useLive(...refreshers: Array<() => Promise<unknown>>) {
-  const { lastUpdate, tick } = useLiveState()
+  const { tick } = useLiveState()
 
   async function refreshAll() {
     await Promise.all(refreshers.map(r => r()))
-    lastUpdate.value = Date.now()
   }
 
-  onMounted(() => { lastUpdate.value = Date.now() })
   watch(tick, () => { refreshAll() }) // arrêté avec le composant
   return { refreshAll }
 }

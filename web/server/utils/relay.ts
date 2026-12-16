@@ -28,8 +28,8 @@ const ADMIN_READS = /^(subscribers|users|user-groups|settings\/(accounts|mail|dn
 const WRITES: Record<string, { public?: RegExp; admin: RegExp }> = {
   POST: { public: /^(subscriptions|subscription\/(confirm|unsubscribe|language))$/, admin: /^(probe|favicon|groups|users|users\/[0-9A-Za-z]{10}\/invite|user-groups|monitors|monitors\/alerts|credentials|channels|channels\/test|monitors\/[0-9A-Za-z]{10}\/poll|settings\/(mail|proxy)\/test)$/ },
   PATCH: { admin: /^(monitors|credentials|channels|groups|users|user-groups)\/[0-9A-Za-z]{10}$/ },
-  PUT: { admin: /^(settings\/(accounts|site|dns|defaults|traces|mail|alerts|retention|proxy|logs)|groups\/[0-9A-Za-z]{10}\/(domains|alerts))$/ },
-  DELETE: { admin: /^((monitors|subscribers|credentials|channels|groups|users|user-groups)\/[0-9A-Za-z]{10}|settings\/(defaults|mail|alerts|retention|proxy|logs))$/ },
+  PUT: { admin: /^(settings\/(accounts|site|dns|defaults|traces|mail|alerts|retention|proxy|logs)|groups\/[0-9A-Za-z]{10}\/(domains|alerts)|monitors\/[0-9A-Za-z]{10}\/alert)$/ },
+  DELETE: { admin: /^((monitors|domains|subscribers|credentials|channels|groups|users|user-groups)\/[0-9A-Za-z]{10}|settings\/(defaults|mail|alerts|retention|proxy|logs))$/ },
 }
 
 // Ce que voit un visiteur anonyme en mode privé : le mode du site, et les liens des mails d'abonnement.
@@ -43,7 +43,7 @@ const USER_WRITES: Record<string, RegExp> = {
   POST: new RegExp(`^(monitors|monitors/${ID}/poll|spaces/${ID}/members|auth/password|auth/preferences|auth/profile)$`),
   PATCH: new RegExp(`^(monitors|domains)/${ID}$|^spaces/${ID}/members/${ID}$`),
   PUT: new RegExp('^auth/subscriptions$'),
-  DELETE: new RegExp(`^monitors/${ID}$|^spaces/${ID}/members/${ID}$|^auth/account$`),
+  DELETE: new RegExp(`^(monitors|domains)/${ID}$|^spaces/${ID}/members/${ID}$|^auth/account$`),
 }
 
 /** Cet appel existe-t-il pour ce niveau d'accès ? */
@@ -86,7 +86,7 @@ const PRIVATE_FIELDS = ['headers', 'body', 'body_type', 'target_ip', 'ip_version
   'body_not_contains', 'body_regex', 'json_checks', 'expected_headers', 'trace_all', 'maintenance_word']
 function hideSecrets(path: string, data: any) {
   const strip = (m: any) => { if (m && typeof m === 'object') for (const k of PRIVATE_FIELDS) delete m[k] }
-  if (path === 'monitors' && Array.isArray(data)) data.forEach(strip)
+  if (path === 'monitors') (Array.isArray(data) ? data : [data]).forEach(strip) // liste, ou URL ajoutée (POST)
   else if (/^monitors\/[0-9A-Za-z]{10}$/.test(path)) strip(data)
   else if (/^domains\/[0-9A-Za-z]{10}$/.test(path) && Array.isArray(data?.urls)) data.urls.forEach(strip)
   return data
@@ -116,6 +116,8 @@ export async function relay(event: H3Event, path: string, access: Access, token?
         const v = res.headers.get(h)
         if (v) setResponseHeader(event, h, v)
       }
+      // Avec un compte, la réponse dépend de lui : un cache partagé ne doit pas la garder (l'icône reste dans son navigateur).
+      if (access === 'user') setResponseHeader(event, 'Cache-Control', (res.headers.get('cache-control') ?? 'no-store').replace(/\bpublic\b/, 'private'))
       return sendStream(event, res._data as ReadableStream)
     }
     const data = await $fetch<unknown>(`/api/${path}`, {
@@ -126,6 +128,8 @@ export async function relay(event: H3Event, path: string, access: Access, token?
       headers,
       timeout: 70000, // un test peut durer jusqu'à 60 s
     })
+    // Des données vivantes, et propres à l'appelant (compte, mode du site) : jamais gardées par un cache partagé.
+    setResponseHeader(event, 'Cache-Control', 'private, no-store')
     if (access === 'none' && path === 'site') return publicSite(data) // en mode privé, ni les nombres ni le reste
     return access === 'admin' ? data : hideSecrets(path, data)
   } catch (err) {

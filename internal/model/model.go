@@ -70,6 +70,15 @@ type Monitor struct {
 	UpdatedAt time.Time `json:"updated_at"`
 }
 
+// HidePrivate efface ce qui décrit la façon d'interroger le serveur (en-têtes, corps, IP imposée, identifiant, vérifications
+// de la réponse, mot de maintenance) : jetons d'accès éventuels, adresses internes. Seule l'administration les lit. Le texte
+// attendu (expected_body) reste : la fiche publique d'une URL l'affiche.
+func (m *Monitor) HidePrivate() {
+	m.Headers, m.Body, m.BodyType, m.TargetIP, m.IPVersion = nil, "", "", "", ""
+	m.InsecureTLS, m.CredentialID, m.TraceAll = false, nil, false
+	m.BodyNotContains, m.BodyRegex, m.JSONChecks, m.ExpectedHeaders, m.MaintenanceWord = "", "", "", "", ""
+}
+
 func (m Monitor) Interval() time.Duration { return time.Duration(m.IntervalSeconds) * time.Second }
 func (m Monitor) Timeout() time.Duration  { return time.Duration(m.TimeoutSeconds) * time.Second }
 
@@ -234,25 +243,34 @@ type Stats struct {
 	Successes int       `json:"successes"`
 	UptimePct *float64  `json:"uptime_pct"` // réussies sur requêtes : la maintenance y compte comme réussie
 	// Trois parts des requêtes qui font 100 % : disponibles, indisponibles, en maintenance (le site a répondu avec le mot
-	// de maintenance de l'URL). Maintenance est comptée dans les mesures brutes seulement : les cumuls n'en gardent pas la trace.
-	Maintenance    int      `json:"maintenance"`
-	UpPct          *float64 `json:"up_pct"`
-	DownPct        *float64 `json:"down_pct"`
-	MaintenancePct *float64 `json:"maintenance_pct"`
-	AvgDNSMs       *float64 `json:"avg_dns_ms"`
-	AvgConnectMs   *float64 `json:"avg_connect_ms"`
-	AvgProxyMs     *float64 `json:"avg_proxy_ms"`
-	AvgTLSMs       *float64 `json:"avg_tls_ms"`
-	AvgTTFBMs      *float64 `json:"avg_ttfb_ms"`
-	AvgDownload    *float64 `json:"avg_download_ms"`
-	AvgTotalMs     *float64 `json:"avg_total_ms"`
-	MinTotalMs     *float64 `json:"min_total_ms"`
-	P50TotalMs     *float64 `json:"p50_total_ms"`
-	P95TotalMs     *float64 `json:"p95_total_ms"`
-	P99TotalMs     *float64 `json:"p99_total_ms"`
-	TrimMeanMs     *float64 `json:"trim_mean_total_ms"` // moyenne sans les 5 % les plus lents
-	MaxTotalMs     *float64 `json:"max_total_ms"`
-	AvgSizeBytes   *float64 `json:"avg_size_bytes"`
+	// de maintenance de l'URL). MaintenanceUnknown : une partie de la période se lit dans des cumuls faits avant qu'ils
+	// gardent la maintenance ; sa part est alors inconnue (maintenance_pct vide) et ces requêtes comptent comme disponibles.
+	Maintenance        int      `json:"maintenance"`
+	MaintenanceUnknown bool     `json:"maintenance_unknown"`
+	UpPct              *float64 `json:"up_pct"`
+	DownPct            *float64 `json:"down_pct"`
+	MaintenancePct     *float64 `json:"maintenance_pct"`
+	AvgDNSMs           *float64 `json:"avg_dns_ms"`
+	AvgConnectMs       *float64 `json:"avg_connect_ms"`
+	AvgProxyMs         *float64 `json:"avg_proxy_ms"`
+	AvgTLSMs           *float64 `json:"avg_tls_ms"`
+	AvgTTFBMs          *float64 `json:"avg_ttfb_ms"`
+	AvgDownload        *float64 `json:"avg_download_ms"`
+	AvgTotalMs         *float64 `json:"avg_total_ms"`
+	MinTotalMs         *float64 `json:"min_total_ms"`
+	P50TotalMs         *float64 `json:"p50_total_ms"`
+	P95TotalMs         *float64 `json:"p95_total_ms"`
+	P99TotalMs         *float64 `json:"p99_total_ms"`
+	TrimMeanMs         *float64 `json:"trim_mean_total_ms"` // moyenne sans les 5 % les plus lents
+	MaxTotalMs         *float64 `json:"max_total_ms"`
+	AvgSizeBytes       *float64 `json:"avg_size_bytes"`
+	// Estimated : une partie de la période se lit dans les cumuls d'une heure ou d'un jour. Le p95 et la moyenne tronquée
+	// sont alors la moyenne pondérée de ceux de chaque cumul, pas ceux de l'ensemble des requêtes : une estimation, qui peut
+	// sous-estimer une lenteur concentrée sur quelques tranches. La médiane et le p99 sont vides.
+	Estimated bool `json:"estimated"`
+	// PxConnect : part de AvgConnectMs due aux requêtes passées par un proxy (leur connexion divisée par toutes les
+	// requêtes). Sert à la mise en forme « une seule phase Proxy » ; nil si inconnue (cumuls anciens).
+	PxConnect *float64 `json:"-"`
 }
 
 // FillShares calcule les trois parts des requêtes : disponibles, indisponibles et en maintenance. Une requête en maintenance
@@ -264,6 +282,9 @@ func (s *Stats) FillShares() {
 	maint := min(s.Maintenance, s.Successes)
 	pct := func(n int) *float64 { v := 100 * float64(n) / float64(s.Checks); return &v }
 	s.UpPct, s.DownPct, s.MaintenancePct = pct(s.Successes-maint), pct(s.Checks-s.Successes), pct(maint)
+	if s.MaintenanceUnknown {
+		s.MaintenancePct = nil
+	}
 }
 
 // Bucket : agrégat des checks sur une tranche de temps [T, T+step[.
@@ -285,6 +306,7 @@ type Bucket struct {
 	MinTotalMs  *float64  `json:"min_total_ms"`
 	MaxTotalMs  *float64  `json:"max_total_ms"`
 	AvgSize     *float64  `json:"avg_size_bytes"`
+	PxConnect   *float64  `json:"-"` // part de AvgConnect due aux requêtes passées par un proxy (voir Stats.PxConnect)
 }
 
 // Group : un groupe de domaines, avec les domaines qu'il réunit.

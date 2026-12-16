@@ -57,12 +57,26 @@ func (s *Store) firstRawCheck(ctx context.Context, by GroupBy, ids []model.ID, f
 	return t, err
 }
 
+// rawComplete : les mesures brutes de la tranche [t, t+unit[ sont-elles toutes là ? Oui si aucun cumul ne la couvre, ou si son
+// cumul ne compte pas plus de requêtes qu'elles (une URL créée en cours de tranche, une tranche que la purge n'a pas touchée).
+func (s *Store) rawComplete(ctx context.Context, table string, by GroupBy, ids []model.ID, t time.Time, unit time.Duration) (bool, error) {
+	var ok bool
+	err := s.DB.QueryRowContext(ctx, `SELECT
+			COALESCE((SELECT SUM(r.checks) FROM `+table+` r JOIN monitors m ON m.id = r.monitor_id
+				WHERE `+monitorKey(by)+` = ANY($1) AND r.t = $2), 0)
+			<= (SELECT COUNT(*) FROM checks c JOIN monitors m ON m.id = c.monitor_id
+				WHERE `+monitorKey(by)+` = ANY($1) AND c.checked_at >= $2 AND c.checked_at < $3)`,
+		ids, t, t.Add(unit)).Scan(&ok)
+	return ok, err
+}
+
 // planTiers cherche les frontières. hourlyOK et dailyOK disent si la tranche demandée est un multiple d'une heure et
 // d'un jour : sans cela, un cumul ne se découpe pas.
 //
 // Un cumul se lit en entier ou pas du tout : chaque mesure ne doit compter qu'une fois. La frontière entre les jours et
 // les heures tombe donc sur un début de jour (UTC), celle entre les heures et les mesures brutes sur un début d'heure ;
-// sans cumuls d'une heure, les mesures brutes commencent à un début de jour.
+// sans cumuls d'une heure, les mesures brutes commencent à un début de jour. La tranche où commencent les mesures brutes
+// se lit dans son cumul si la purge en a retiré une partie, dans les mesures brutes sinon.
 func (s *Store) planTiers(ctx context.Context, by GroupBy, ids []model.ID, from, to time.Time, hourlyOK, dailyOK bool) (tierPlan, error) {
 	const day = 24 * time.Hour
 	p := tierPlan{hourly: from, raw: from}
@@ -73,13 +87,12 @@ func (s *Store) planTiers(ctx context.Context, by GroupBy, ids []model.ID, from,
 	if err != nil {
 		return p, err
 	}
-	// Les mesures brutes couvrent déjà le début de la période : rien à lire dans les cumuls.
-	if firstRaw.Valid && firstRaw.Time.Before(from.Add(time.Hour)) {
-		return p, nil
-	}
 	rawStart := to
 	if firstRaw.Valid {
 		rawStart = firstRaw.Time
+	}
+	if !rawStart.After(from) {
+		return p, nil // les mesures brutes couvrent tout
 	}
 	var lastH, firstH, lastD, firstD sql.NullTime
 	if hourlyOK {
@@ -98,16 +111,36 @@ func (s *Store) planTiers(ctx context.Context, by GroupBy, ids []model.ID, from,
 			return p, err
 		}
 	}
-	// Aucun cumul ne se termine avant la première mesure brute : rien n'a été purgé (une URL créée pendant la période),
-	// les mesures brutes disent tout.
-	if (!firstH.Valid || firstH.Time.Add(time.Hour).After(rawStart)) && (!firstD.Valid || firstD.Time.Add(day).After(rawStart)) {
+	// La tranche d'une heure, ou à défaut d'un jour, où commencent les mesures brutes : complète, elle s'y lit.
+	hourStart, dayStart := rawStart.Truncate(time.Hour), rawStart.Truncate(day)
+	hourComplete, dayComplete := true, true
+	if lastH.Valid {
+		if hourComplete, err = s.rawComplete(ctx, hourlyTable, by, ids, hourStart, time.Hour); err != nil {
+			return p, err
+		}
+	}
+	if lastD.Valid {
+		if dayComplete, err = s.rawComplete(ctx, dailyTable, by, ids, dayStart, day); err != nil {
+			return p, err
+		}
+	}
+	// Aucun cumul avant cette tranche, et elle est complète : rien n'a été purgé (une URL créée pendant la période), les
+	// mesures brutes disent tout.
+	if (!firstH.Valid || !firstH.Time.Before(hourStart)) && (!firstD.Valid || !firstD.Time.Before(dayStart)) &&
+		hourComplete && (lastH.Valid || dayComplete) {
 		return p, nil
+	}
+	rawFrom := func(start time.Time, unit time.Duration, complete bool) time.Time {
+		if complete {
+			return start
+		}
+		return start.Add(unit)
 	}
 	switch {
 	case lastH.Valid:
-		p.raw = minTime(ceilTo(rawStart, time.Hour), lastH.Time.Add(time.Hour))
+		p.raw = minTime(rawFrom(hourStart, time.Hour, hourComplete), lastH.Time.Add(time.Hour))
 	case lastD.Valid:
-		p.raw = minTime(ceilTo(rawStart, day), lastD.Time.Add(day))
+		p.raw = minTime(rawFrom(dayStart, day, dayComplete), lastD.Time.Add(day))
 	}
 	p.hourly = from // sans cumuls d'un jour, les cumuls d'une heure remontent jusqu'au début de la période
 	if lastD.Valid {
@@ -153,7 +186,8 @@ func (s *Store) rollupBuckets(ctx context.Context, table string, by GroupBy, ids
 		SUM(r.checks)::int, SUM(r.successes)::int, SUM(r.violations)::int,
 		`+strings.Join([]string{wavg("avg_dns_ms"), wavg("avg_connect_ms"), wavg("avg_proxy_ms"), wavg("avg_tls_ms"), wavg("avg_ttfb_ms"),
 		wavg("avg_download_ms"), wavg("avg_total_ms"), wavg("p95_total_ms"), wavg("trim_mean_ms")}, ", ")+`,
-		MIN(r.min_total_ms), MAX(r.max_total_ms), `+wavg("avg_size_bytes")+`
+		MIN(r.min_total_ms), MAX(r.max_total_ms), `+wavg("avg_size_bytes")+`,
+		CASE WHEN bool_or(r.v < 3) THEN NULL ELSE `+wavg("px_connect_ms")+` END
 		FROM `+table+` r JOIN monitors m ON m.id = r.monitor_id
 		WHERE `+monitorKey(by)+` = ANY($1) AND r.t >= $4 AND r.t < $5 GROUP BY 1, 2`,
 		ids, fmt.Sprintf("%d seconds", int(step.Seconds())), origin, lo, hi)
@@ -167,7 +201,8 @@ func (s *Store) rollupBuckets(ctx context.Context, table string, by GroupBy, ids
 			b  model.Bucket
 		)
 		if err := rows.Scan(&id, &b.T, &b.Checks, &b.Successes, &b.Violations, &b.AvgDNSMs, &b.AvgConnect, &b.AvgProxyMs, &b.AvgTLSMs,
-			&b.AvgTTFBMs, &b.AvgDownload, &b.AvgTotalMs, &b.P95TotalMs, &b.TrimMeanMs, &b.MinTotalMs, &b.MaxTotalMs, &b.AvgSize); err != nil {
+			&b.AvgTTFBMs, &b.AvgDownload, &b.AvgTotalMs, &b.P95TotalMs, &b.TrimMeanMs, &b.MinTotalMs, &b.MaxTotalMs, &b.AvgSize,
+			&b.PxConnect); err != nil {
 			return err
 		}
 		each(id, b)
@@ -187,6 +222,21 @@ func weighted(a *float64, wa int, b *float64, wb int) *float64 {
 	}
 	v := (*a*float64(wa) + *b*float64(wb)) / float64(wa+wb)
 	return &v
+}
+
+// pxWeighted : comme weighted, mais une partie inconnue (un cumul ancien) rend le tout inconnu : la mise en forme du proxy
+// retombe alors sur l'ancienne règle plutôt que de déplacer une connexion fausse. Une partie sans connexion mesurée (ac ou
+// bc vide) ne compte pas.
+func pxWeighted(a, ac *float64, wa int, b, bc *float64, wb int) *float64 {
+	switch {
+	case ac == nil:
+		return b
+	case bc == nil:
+		return a
+	case a == nil || b == nil:
+		return nil
+	}
+	return weighted(a, wa, b, wb)
 }
 
 func lower(a, b *float64) *float64 {
@@ -221,7 +271,7 @@ func mergeBuckets(a, b model.Bucket) model.Bucket {
 		AvgDownload: weighted(a.AvgDownload, wa, b.AvgDownload, wb), AvgTotalMs: weighted(a.AvgTotalMs, wa, b.AvgTotalMs, wb),
 		P95TotalMs: weighted(a.P95TotalMs, wa, b.P95TotalMs, wb), TrimMeanMs: weighted(a.TrimMeanMs, wa, b.TrimMeanMs, wb),
 		MinTotalMs: lower(a.MinTotalMs, b.MinTotalMs), MaxTotalMs: higher(a.MaxTotalMs, b.MaxTotalMs),
-		AvgSize: weighted(a.AvgSize, wa, b.AvgSize, wb),
+		AvgSize: weighted(a.AvgSize, wa, b.AvgSize, wb), PxConnect: pxWeighted(a.PxConnect, a.AvgConnect, wa, b.PxConnect, b.AvgConnect, wb),
 	}
 }
 

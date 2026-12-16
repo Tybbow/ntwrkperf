@@ -13,5 +13,6 @@ export default defineEventHandler(async (event) => {
     return relay(event, path, 'user', session.token)
   }
   const site = await readSite(event)
-  return relay(event, path, site?.private ? 'none' : 'public')
+  // Mode inconnu (API muette depuis le démarrage) : le plus fermé ; l'API filtre de toute façon selon son propre mode.
+  return relay(event, path, !site || site.private ? 'none' : 'public')
 })

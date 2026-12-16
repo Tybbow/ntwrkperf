@@ -1039,7 +1039,7 @@
     "proxy": {
       "phNo": "intranet.company.com, 10.0.0.0/8",
       "phUrl": "http://proxy.company.com:3128",
-      "times": " (connection {c}, response {r})"
+      "times": " (connection {c}, tunnel to example.com:443 {r})"
     },
     "signup": {
       "active": "Enabled",
@@ -1149,6 +1149,7 @@
   "bell": {
     "empty": "No notifications yet.",
     "groupDown": "Group outage: {name}",
+    "groupsFailed": "Group incidents cannot be read right now: the list may be incomplete.",
     "groupLabel": "group {name}",
     "groupSlow": "Group slowness: {name}",
     "label": "Notifications",
@@ -1174,6 +1175,8 @@
     "noRequestCode": "No request with this code",
     "p95Hint": "95% of requests have a total time below this value",
     "slow": "Slow",
+    "summary": "Response time chart, from {from} to {to}: {n} measured intervals, average {avg}, fastest {min}, slowest {max}.",
+    "summaryEmpty": "Response time chart: no request measured over the period.",
     "threshold": "Threshold {value}",
     "trim": "Trimmed mean",
     "trimHint": "Average total time without the slowest 5% of requests",
@@ -2015,6 +2018,7 @@
   },
   "live": {
     "auto": "Auto update",
+    "failed": "Data from {ago}, refresh failing",
     "paused": "Paused",
     "updated": "Updated {ago}"
   },
@@ -2193,9 +2197,12 @@
       "avgSize": "Average size",
       "downtime": "Unavailability",
       "downtimeHint": "Share of failed requests over {range}",
+      "estimatedHint": "Estimate: part of the period can now only be read from the hourly or daily summaries, and the value is the weighted average of each summary's value. It can underestimate slowness concentrated in a few hours.",
       "failures": "Failures",
       "maintenance": "Maintenance",
       "maintenanceHint": "Share of requests where the site answered with the URL's maintenance word over {range}: neither available nor down",
+      "maintenanceUnknown": "Unknown",
+      "maintenanceUnknownHint": "Part of the period is read from summaries made before they counted maintenance: its share is unknown, and those requests count as available.",
       "median": "Median",
       "medianHint": "50% of successful requests are faster",
       "p95Hint": "95% of successful requests are faster",

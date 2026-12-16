@@ -189,7 +189,7 @@ func (s *Store) series(ctx context.Context, by GroupBy, ids []model.ID, from, to
 	// première mesure) reste hors des moyennes.
 	rows, err := s.DB.QueryContext(ctx, `WITH x AS (
 			SELECT `+key+` AS gid, date_bin($2::interval, c.checked_at, $3::timestamptz) AS t, c.success,
-				(c.success OR c.total_ms > 0) AS measured,
+				(c.success OR c.total_ms > 0) AS measured, CASE WHEN c.via_proxy THEN c.connect_ms ELSE 0 END AS px_connect_ms,
 				c.dns_ms, c.connect_ms, c.proxy_ms, c.tls_ms, c.ttfb_ms, c.download_ms, c.total_ms, c.size_bytes,
 				m.max_dns_ms, m.max_connect_ms, m.max_tls_ms, m.max_ttfb_ms, m.max_download_ms, m.max_total_ms
 			FROM checks c JOIN monitors m ON m.id = c.monitor_id
@@ -210,7 +210,8 @@ func (s *Store) series(ctx context.Context, by GroupBy, ids []model.ID, from, to
 		AVG(download_ms) FILTER (WHERE measured), AVG(total_ms) FILTER (WHERE measured),
 		percentile_cont(0.95) WITHIN GROUP (ORDER BY total_ms) FILTER (WHERE measured),
 		AVG(total_ms) FILTER (WHERE measured AND rn <= n_ok - floor(n_ok * 0.05)),
-		MIN(total_ms) FILTER (WHERE measured), MAX(total_ms) FILTER (WHERE measured), AVG(size_bytes) FILTER (WHERE measured)
+		MIN(total_ms) FILTER (WHERE measured), MAX(total_ms) FILTER (WHERE measured), AVG(size_bytes) FILTER (WHERE measured),
+		AVG(px_connect_ms) FILTER (WHERE measured)
 		FROM y GROUP BY 1, 2`, ids, fmt.Sprintf("%d seconds", int(step.Seconds())), from, to, f.Classes, f.Codes, plan.raw)
 	if err != nil {
 		return nil, err
@@ -222,7 +223,8 @@ func (s *Store) series(ctx context.Context, by GroupBy, ids []model.ID, from, to
 			b  model.Bucket
 		)
 		if err := rows.Scan(&id, &b.T, &b.Checks, &b.Successes, &b.Violations, &b.AvgDNSMs, &b.AvgConnect, &b.AvgProxyMs,
-			&b.AvgTLSMs, &b.AvgTTFBMs, &b.AvgDownload, &b.AvgTotalMs, &b.P95TotalMs, &b.TrimMeanMs, &b.MinTotalMs, &b.MaxTotalMs, &b.AvgSize); err != nil {
+			&b.AvgTLSMs, &b.AvgTTFBMs, &b.AvgDownload, &b.AvgTotalMs, &b.P95TotalMs, &b.TrimMeanMs, &b.MinTotalMs, &b.MaxTotalMs, &b.AvgSize,
+			&b.PxConnect); err != nil {
 			return nil, err
 		}
 		i, ok := index[id]

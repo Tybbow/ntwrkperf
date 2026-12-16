@@ -16,3 +16,6 @@ __pycache__/
 .claude/
 .impeccable/
 skills-lock.json
+
+# Audits externes (non versionnés)
+audit/

@@ -6,6 +6,7 @@ import type { DomainSummary, Monitor, SpaceInfo, SpaceMember } from '~/utils/typ
 const { t } = useI18n()
 const localePath = useLocalePath()
 useHead({ title: () => `${t('acc.space.title')} · ntwrkperf`, meta: [{ name: 'robots', content: 'noindex' }] })
+definePageMeta({ middleware: 'account' })
 
 const { user, unavailable, loadUser } = useUser()
 const spaces = ref<SpaceInfo[]>([])
@@ -77,11 +78,12 @@ async function load() {
   await loadSpace()
 }
 
-// unknown : l'API ne répond pas, on ne sait pas si la session est encore valide : pas de renvoi vers la connexion.
+// unknown : l'API ne répond pas, on ne sait pas si la session est encore valide : pas de renvoi vers la connexion. La connexion
+// est vérifiée par le middleware « account » ; « Réessayer » la relit.
 const unknown = ref(false)
-async function start() {
+async function start(retry = false) {
   unknown.value = false
-  await loadUser(true)
+  await loadUser(retry)
   if (!user.value) {
     if (unavailable.value) {
       unknown.value = true
@@ -92,7 +94,7 @@ async function start() {
   await load().catch(fail)
   ready.value = true
 }
-onMounted(start)
+onMounted(() => start())
 
 const add = () => run(async () => {
   await $fetch('/api/monitors', { method: 'POST', body: { url: form.url, name: form.name || undefined, interval_seconds: form.interval, is_public: form.isPublic, fetch_icon: form.fetchIcon, space_id: space.value } })
@@ -108,8 +110,11 @@ const removeDomain = (d: DomainSummary) => {
   const urls = urlsOf(d.id)
   if (!confirm(t('acc.space.deleteDomainAsk', { name: d.name, n: urls.length }))) return
   run(async () => {
-    for (const m of urls) await $fetch(`/api/monitors/${m.id}`, { method: 'DELETE' })
-    await load()
+    try {
+      await $fetch(`/api/domains/${d.id}`, { method: 'DELETE' }) // le domaine et toutes ses URL, d'un bloc
+    } finally {
+      await load() // même après une erreur : la liste montre ce qui est vraiment en base
+    }
   }, t('acc.space.domainDeleted'))
 }
 const removeUrl = (m: Monitor) => { if (confirm(t('acc.space.deleteAsk', { url: m.url }))) run(async () => { await $fetch(`/api/monitors/${m.id}`, { method: 'DELETE' }); await load() }) }
@@ -131,7 +136,7 @@ const removeMember = (m: SpaceMember) => { if (confirm(t('acc.space.removeAsk', 
       <p class="muted">{{ t('acc.space.intro') }}</p>
     </header>
     <p v-if="unknown" class="unknown" role="alert">
-      {{ t('acc.unknown') }} <button type="button" class="btn" @click="start">{{ t('acc.retry') }}</button>
+      {{ t('acc.unknown') }} <button type="button" class="btn" @click="start(true)">{{ t('acc.retry') }}</button>
     </p>
     <LoadingSpinner v-else-if="!ready" />
     <template v-else-if="mine">

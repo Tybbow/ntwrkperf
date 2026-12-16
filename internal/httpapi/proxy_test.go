@@ -58,6 +58,14 @@ func TestShapeProxyModes(t *testing.T) {
 	if *plain.AvgConnect != 4 {
 		t.Errorf("tranche sans proxy : %v", *plain.AvgConnect)
 	}
+	// Audit métrologique (M13) : une mesure directe (connexion 1 ms) et une par le proxy (connexion 1 ms, CONNECT 80 ms).
+	// Moyennes : connexion 1, proxy 40, dont 0,5 de connexion due au proxy. « Une seule phase Proxy » n'y déplace que
+	// cette part : connexion 0,5, proxy 40,5, comme la moyenne des deux mesures mises en forme une à une.
+	mixed := model.Bucket{AvgConnect: ptr(1), AvgProxyMs: ptr(40), PxConnect: ptr(0.5)}
+	shapeBucket(&mixed, db.ProxyOne)
+	if *mixed.AvgConnect != 0.5 || *mixed.AvgProxyMs != 40.5 {
+		t.Errorf("population mêlée, proxy : %v %v", *mixed.AvgConnect, *mixed.AvgProxyMs)
+	}
 }
 
 func TestProxySettingsAPI(t *testing.T) {

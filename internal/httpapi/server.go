@@ -42,6 +42,7 @@ type Server struct {
 	modeMu      sync.Mutex
 	modeAt      time.Time // dernière lecture du mode du site
 	modePrivate bool      // le site est-il en mode privé (relu au plus toutes les 3 secondes)
+	modeKnown   bool      // le mode a été lu au moins une fois
 
 	pollMu   sync.Mutex
 	lastPoll map[model.ID]time.Time // dernier « Interroger maintenant » de chaque URL
@@ -162,6 +163,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("PATCH /api/spaces/{id}/members/{user}", s.patchSpaceMember)
 	mux.HandleFunc("DELETE /api/spaces/{id}/members/{user}", s.deleteSpaceMember)
 	mux.HandleFunc("PATCH /api/domains/{id}", s.patchDomain)
+	mux.HandleFunc("DELETE /api/domains/{id}", s.deleteDomain)
 	mux.HandleFunc("POST /api/auth/login", s.login)
 	mux.HandleFunc("POST /api/auth/register", s.register)
 	mux.HandleFunc("POST /api/auth/oidc/start", s.oidcStart)

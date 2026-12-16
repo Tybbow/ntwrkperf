@@ -243,3 +243,26 @@ func TestPageTitle(t *testing.T) {
 		}
 	}
 }
+
+// Audit métrologique (M08) : la mesure s'arrête au plafond de lecture, qu'une règle de contenu (ici le mot de maintenance)
+// oblige ou non à garder le corps. Le serveur envoie 4 octets, attend 40 ms, puis 4 autres ; le plafond est de 4 octets.
+func TestRunBodyCapTimingDoesNotDependOnContentRules(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Write([]byte("1234"))
+		w.(http.Flusher).Flush()
+		time.Sleep(40 * time.Millisecond)
+		w.Write([]byte("5678"))
+	}))
+	defer srv.Close()
+	for _, word := range []string{"", "absent"} {
+		m := monitor(srv.URL)
+		m.MaxBodyBytes, m.MaintenanceWord = 4, word
+		c := Run(context.Background(), m)
+		if !c.Success || c.SizeBytes != 4 {
+			t.Fatalf("mot %q : %+v", word, c)
+		}
+		if c.DownloadMs > 30 {
+			t.Errorf("mot %q : lecture %.1f ms, elle doit s'arrêter au plafond", word, c.DownloadMs)
+		}
+	}
+}

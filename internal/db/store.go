@@ -103,14 +103,15 @@ func canonicalURL(raw string) string {
 	return u.String()
 }
 
-// FindOtherHome : un autre monitor du même domaine est-il déjà la page d'accueil ?
+// FindOtherHome : un autre monitor du même domaine (dans le même espace : deux espaces qui surveillent le même site ont
+// chacun leur domaine) est-il déjà la page d'accueil ?
 func (s *Store) FindOtherHome(ctx context.Context, m *model.Monitor) (id model.ID, name string, found bool, err error) {
 	domain, err := DomainOf(m.URL)
 	if err != nil {
 		return 0, "", false, err
 	}
 	err = s.DB.QueryRowContext(ctx, `SELECT mo.id, mo.name FROM monitors mo JOIN domains d ON d.id = mo.domain_id
-		WHERE d.name = $1 AND mo.is_home AND mo.id <> $2`, domain, m.ID).Scan(&id, &name)
+		WHERE d.name = $1 AND mo.is_home AND mo.id <> $2 AND COALESCE(d.space_id, 0) = $3`, domain, m.ID, m.SpaceID).Scan(&id, &name)
 	if errors.Is(err, sql.ErrNoRows) {
 		return 0, "", false, nil
 	}

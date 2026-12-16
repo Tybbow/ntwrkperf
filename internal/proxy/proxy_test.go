@@ -6,6 +6,7 @@ import (
 	"encoding/base64"
 	"net"
 	"net/http"
+	"net/http/httptest"
 	"net/url"
 	"strings"
 	"testing"
@@ -107,6 +108,15 @@ func TestCheck(t *testing.T) {
 	r, err = Check(context.Background(), Config{URL: u, User: "ana", Password: "mauvais"})
 	if err != nil || r.Status != 407 || !strings.Contains(Explain(r.Status), "identifiants") {
 		t.Fatalf("mauvais mot de passe : %+v %v", r, err)
+	}
+	// Audit métrologique (M03) : un proxy https se joint en TLS, avec vérification du certificat (celui du test n'est
+	// signé par aucune autorité connue), comme dans les mesures.
+	tlsProxy := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(407) }))
+	defer tlsProxy.Close()
+	su, _ := Parse(tlsProxy.URL)
+	if _, err := Check(context.Background(), Config{URL: su}); err == nil || !strings.Contains(err.Error(), "négociation TLS") ||
+		!strings.Contains(err.Error(), "certificate") {
+		t.Fatalf("proxy https au certificat inconnu : %v", err)
 	}
 	dead, _ := Parse("http://127.0.0.1:1")
 	if _, err := Check(context.Background(), Config{URL: dead}); err == nil || strings.Contains(err.Error(), "127.0.0.1") {

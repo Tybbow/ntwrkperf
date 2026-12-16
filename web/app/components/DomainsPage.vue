@@ -19,12 +19,14 @@ const { data: series, refresh: r3 } = useApi<CountSeries[]>('/api/domains/series
 const { data: groups, refresh: r4 } = useApi<Group[]>('/api/groups')
 // Affichage par groupe : l'état de chaque groupe d'après ses règles ET / OU, et son historique (somme de ses domaines).
 const { mode, withSubs, setWithSubs } = useDisplayMode()
-const { ids: mySpaceIds } = useMySpaces()
+const { ids: mySpaceIds, failed: spacesFailed, load: loadSpaces } = useMySpaces()
 // Mes sites : les domaines des espaces dont on est propriétaire. Tant que les espaces ne sont pas lus, rien n'est montré (et la
 // phrase « aucun domaine » attend aussi : elle serait fausse un instant).
 const mine = computed(() => mode.value === 'perso')
-const { subs: mySubs } = useMySubscriptions(computed(() => mine.value && withSubs.value))
-const mineLoading = computed(() => mine.value && (mySpaceIds.value === null || (withSubs.value && mySubs.value === null)))
+const { subs: mySubs, failed: subsFailed, load: loadSubs } = useMySubscriptions(computed(() => mine.value && withSubs.value))
+// Une lecture échouée n'est pas une liste vide : « Mes sites » le dit, et la lecture est retentée à chaque actualisation.
+const mineFailed = computed(() => mine.value && ((mySpaceIds.value === null && spacesFailed.value) || (withSubs.value && mySubs.value === null && subsFailed.value)))
+const mineLoading = computed(() => mine.value && !mineFailed.value && (mySpaceIds.value === null || (withSubs.value && mySubs.value === null)))
 // Lus seulement dans l'affichage par groupe : la liste des domaines n'en a pas besoin.
 const inGroups = computed(() => mode.value === 'groupes')
 const { data: groupsOv, error: gOvErr, refresh: r5 } = useApi<GroupOverview[]>('/api/groups/overview', { immediate: false })
@@ -34,7 +36,7 @@ const { data: groupSeries, refresh: r6 } = useApi<CountSeries[]>('/api/groups/se
 const refreshGroups = () => (inGroups.value ? Promise.all([r5(), r6()]) : Promise.resolve())
 onMounted(refreshGroups)
 watch([inGroups, range], () => { refreshGroups() })
-useLive(r1, r2, r3, r4, refreshGroups)
+useLive(r1, r2, r3, r4, refreshGroups, async () => { if (mine.value) await Promise.all([loadSpaces(), loadSubs()]) })
 
 const seriesById = computed(() => new Map((series.value ?? []).map(s => [s.id, s])))
 const groupSeriesById = computed(() => new Map((groupSeries.value ?? []).map(s => [s.id, s])))
@@ -327,7 +329,8 @@ function tally(d: DomainSummary) {
           </div>
         </template>
         <template v-else>
-        <p v-if="!shown.length && mineLoading" class="muted">…</p>
+        <p v-if="!shown.length && mineFailed" class="muted" role="alert">{{ t('load.unavailable') }}</p>
+        <p v-else-if="!shown.length && mineLoading" class="muted">…</p>
         <p v-else-if="!shown.length && mine && !search && !group && !noGroup" class="muted">
           {{ t(withSubs ? 'dom.mineEmptySubs' : 'dom.mineEmpty') }} <NuxtLinkLocale to="/mes-urls">{{ t('dom.mineAdd') }}</NuxtLinkLocale><template v-if="withSubs"> · <NuxtLinkLocale to="/mes-abonnements">{{ t('dom.mineSubsLink') }}</NuxtLinkLocale></template>
         </p>

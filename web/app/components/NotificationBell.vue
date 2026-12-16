@@ -4,7 +4,7 @@
 // celles de la pile partagée (ToastStack), comme les confirmations de l'administration.
 // L'état « lu » est gardé dans ce navigateur (localStorage), y compris pour un compte connecté : le serveur ne le garde pas.
 import type { GroupIncident, Incident } from '~/utils/types'
-import { buildNotifications, CHANGE_EVENT, GONE_KEY, loadKeys, READ_KEY, saveKeys, type NotificationEntry } from '~/utils/notifications'
+import { buildNotifications, loadKeys, READ_KEY, type NotificationEntry } from '~/utils/notifications'
 
 const { t } = useI18n()
 const SHOWN = 10 // notifications listées dans la cloche
@@ -21,25 +21,18 @@ const data = computed<Entry[] | null>(() => {
 })
 useLive(refresh, refreshGroups) // relues à chaque tour de l'horloge, sur toutes les pages
 
-// ---- lu / non lu ----
-const read = ref<Set<string>>(new Set())
-const gone = ref<Set<string>>(new Set()) // supprimées depuis la page Notifications
-function save() { saveKeys(READ_KEY, read.value) }
+// ---- lu / non lu (supprimées : depuis la page Notifications) ----
+const { read, gone, markRead, setRead } = useNotificationMarks()
 const loadSaved = () => loadKeys(READ_KEY)
 const list = computed(() => (data.value ?? []).slice().sort((a, b) => b.started_at.localeCompare(a.started_at)).slice(0, SHOWN))
 const unread = computed(() => (data.value ?? []).filter(i => !read.value.has(i.key)).length)
-function markRead(...ids: string[]) {
-  const next = new Set(read.value)
-  ids.forEach(id => next.add(id))
-  read.value = next
-  save()
-}
 const markAll = () => markRead(...(data.value ?? []).slice().sort((a, b) => a.started_at.localeCompare(b.started_at)).map(i => i.key))
 
 // ---- fenêtres temporaires ----
 const { toast } = useToasts()
 const seen = new Set<string>() // incidents déjà vus : l'identifiant ne dit plus lequel est le plus récent
 let ready = false
+let groupsSeen = false // les incidents de groupe ont été lus au moins une fois
 
 function show(i: Entry) {
   toast({ id: i.key, kind: i.kind, to: i.to, onOpen: () => markRead(i.key), title: i.title, text: i.detail })
@@ -51,10 +44,16 @@ watch(data, (incidents) => {
     // Premier chargement : rien ne s'affiche. Au tout premier usage, les incidents déjà résolus comptent comme lus.
     const saved = loadSaved()
     if (saved) read.value = new Set(saved)
-    else { read.value = new Set(incidents.filter(i => i.resolved_at).map(i => i.key)); save() }
+    else setRead(incidents.filter(i => i.resolved_at).map(i => i.key))
     incidents.forEach(i => seen.add(i.key))
     ready = true
+    groupsSeen = !!groupIncidents.value
     return
+  }
+  // Les incidents de groupe arrivent après un échec de leur lecture : ceux qui existaient déjà ne sont pas nouveaux.
+  if (!groupsSeen && groupIncidents.value) {
+    incidents.filter(i => i.group).forEach(i => seen.add(i.key))
+    groupsSeen = true
   }
   // Ensuite, chaque incident jamais vu déclenche une fenêtre, du plus ancien au plus récent.
   incidents.filter(i => !seen.has(i.key)).sort((a, b) => a.started_at.localeCompare(b.started_at)).forEach(show)
@@ -75,25 +74,13 @@ function onDocClick(e: MouseEvent) {
 function onKey(e: KeyboardEvent) {
   if (e.key === 'Escape' && open.value) close(true)
 }
-function reload() { // marqué lu ou supprimé dans un autre onglet, ou dans la page Notifications
-  read.value = new Set(loadKeys(READ_KEY) ?? [])
-  gone.value = new Set(loadKeys(GONE_KEY) ?? [])
-}
-function onStorage(e: StorageEvent) {
-  if (e.key === READ_KEY || e.key === GONE_KEY) reload()
-}
 onMounted(() => {
   document.addEventListener('click', onDocClick)
   document.addEventListener('keydown', onKey)
-  window.addEventListener('storage', onStorage)
-  window.addEventListener(CHANGE_EVENT, reload)
-  gone.value = new Set(loadKeys(GONE_KEY) ?? [])
 })
 onBeforeUnmount(() => {
   document.removeEventListener('click', onDocClick)
   document.removeEventListener('keydown', onKey)
-  window.removeEventListener('storage', onStorage)
-  window.removeEventListener(CHANGE_EVENT, reload)
 })
 
 const label = computed(() => unread.value ? t('bell.labelUnread', { n: unread.value }, unread.value) : t('bell.label'))
@@ -134,7 +121,8 @@ function open1(i: Entry) { markRead(i.key); close() }
           </button>
         </li>
       </ul>
-      <p v-else class="empty-n">{{ t('bell.empty') }}</p>
+      <p v-else-if="!groupError" class="empty-n">{{ t('bell.empty') }}</p>
+      <p v-if="groupError" class="empty-n" role="alert">{{ t('bell.groupsFailed') }}</p>
       <footer class="panel-foot">
         <NuxtLinkLocale to="/notifications" @click="close()">{{ t('bell.seeAll') }}</NuxtLinkLocale>
       </footer>

@@ -13,6 +13,10 @@ export interface AdminConfig { path: string; password: string; secret: CryptoKey
 
 let warned = ''
 // La clé de signature est dérivée une fois par couple (mot de passe, clé d'API), pas à chaque requête.
+// Les sessions fermées sont notées en mémoire (Sessions.revoke) : un redémarrage les oublierait. La clé de signature change donc
+// à chaque démarrage du serveur web : un redémarrage ferme toutes les sessions d'administration, sans qu'un jeton déconnecté
+// redevienne valable. (Une seule instance du serveur web est prévue.)
+const BOOT = crypto.randomUUID()
 let derived: { id: string; key: Promise<CryptoKey> } | undefined
 
 /** La configuration de l'espace d'administration, ou null (désactivé) si ADMIN_PATH / ADMIN_PASSWORD manquent ou sont faibles. */
@@ -29,7 +33,7 @@ export async function adminConfig(event: H3Event): Promise<AdminConfig | null> {
     return null
   }
   const id = `${password}\u0000${String(c.apiKey ?? '')}`
-  if (derived?.id !== id) derived = { id, key: deriveSecret(password, String(c.apiKey ?? '')) }
+  if (derived?.id !== id) derived = { id, key: deriveSecret(password, `${String(c.apiKey ?? '')}|${BOOT}`) }
   return { path, password, secret: await derived.key }
 }
 
@@ -89,10 +93,15 @@ export async function login(event: H3Event, cfg: AdminConfig) {
 export function sameOrigin(event: H3Event): boolean {
   const site = getHeader(event, 'sec-fetch-site')
   if (site) return site === 'same-origin'
+  // Navigateur sans Sec-Fetch-Site : l'origine complète (schéma, hôte, port) doit être celle du site, l'adresse publique
+  // (PUBLIC_URL) si elle est réglée, sinon celle de la requête.
   const origin = getHeader(event, 'origin')
   if (!origin) return false
   try {
-    return new URL(origin).host === getRequestHost(event, { xForwardedHost: true })
+    const got = new URL(origin).origin
+    const site = siteUrl(event)
+    if (site) return got === new URL(site).origin
+    return got === `${getRequestProtocol(event, { xForwardedProto: true })}://${getRequestHost(event, { xForwardedHost: true })}`
   } catch {
     return false
   }

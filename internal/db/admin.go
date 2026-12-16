@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"strconv"
 	"strings"
 
 	"monitoring/internal/i18n"
@@ -48,15 +49,9 @@ func (s *Store) Presentation(ctx context.Context) (bool, error) {
 	return v == "true", err
 }
 
-// SetPresentation active ou désactive la page de présentation.
+// SetPresentation active ou désactive la page de présentation. Refusé en mode privé, qui n'en a pas.
 func (s *Store) SetPresentation(ctx context.Context, on bool) error {
-	v := "false"
-	if on {
-		v = "true"
-	}
-	_, err := s.DB.ExecContext(ctx, `INSERT INTO app_settings (key, value) VALUES ($1, $2)
-		ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()`, settingPresentation, v)
-	return err
+	return s.SetSiteMode(ctx, nil, &on)
 }
 
 // Private : le site est-il en mode privé (connexion obligatoire, chacun ne voit que son périmètre) ? Faux par défaut.
@@ -71,18 +66,54 @@ func (s *Store) Private(ctx context.Context) (bool, error) {
 
 // SetPrivate active ou désactive le mode privé. Le mode privé n'a pas de page de présentation.
 func (s *Store) SetPrivate(ctx context.Context, on bool) error {
-	v := "false"
-	if on {
-		v = "true"
-	}
-	if _, err := s.DB.ExecContext(ctx, `INSERT INTO app_settings (key, value) VALUES ($1, $2)
-		ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()`, settingPrivate, v); err != nil {
+	return s.SetSiteMode(ctx, &on, nil)
+}
+
+// SetSiteMode change le mode privé et la page de présentation (nil : inchangé) d'un bloc, sous verrou : le mode privé n'a
+// jamais de page de présentation, même face à deux changements simultanés ou à une panne entre deux écritures.
+func (s *Store) SetSiteMode(ctx context.Context, private, presentation *bool) error {
+	tx, err := s.DB.BeginTx(ctx, nil)
+	if err != nil {
 		return err
 	}
-	if on {
-		return s.SetPresentation(ctx, false)
+	defer tx.Rollback()
+	if _, err := tx.ExecContext(ctx, `SELECT pg_advisory_xact_lock(727276)`); err != nil {
+		return err
 	}
-	return nil
+	isPrivate := false
+	if private != nil {
+		isPrivate = *private
+	} else {
+		var v string
+		err := tx.QueryRowContext(ctx, `SELECT value FROM app_settings WHERE key = $1`, settingPrivate).Scan(&v)
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return err
+		}
+		isPrivate = v == "true"
+	}
+	if isPrivate && presentation != nil && *presentation {
+		return invalid("le mode privé n'a pas de page de présentation")
+	}
+	set := func(key string, on bool) error {
+		_, err := tx.ExecContext(ctx, `INSERT INTO app_settings (key, value) VALUES ($1, $2)
+			ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()`, key, strconv.FormatBool(on))
+		return err
+	}
+	if private != nil {
+		if err := set(settingPrivate, *private); err != nil {
+			return err
+		}
+	}
+	switch {
+	case isPrivate:
+		err = set(settingPresentation, false)
+	case presentation != nil:
+		err = set(settingPresentation, *presentation)
+	}
+	if err != nil {
+		return err
+	}
+	return tx.Commit()
 }
 
 // estimatedChecks : nombre de mesures d'après les statistiques de PostgreSQL (instantané, même sur des millions de
@@ -111,8 +142,11 @@ func (s *Store) SiteInfo(ctx context.Context) (model.SiteInfo, error) {
 		return in, err
 	}
 	var last24h int64
+	// Domaines et URL visibles de tous (ceux du site, et ceux des espaces rendus publics) : la page de présentation ne dit rien
+	// des espaces privés. Le nombre de mesures reste celui de tout le service.
 	if err = s.DB.QueryRowContext(ctx, `SELECT
-		(SELECT COUNT(*) FROM domains), (SELECT COUNT(*) FROM monitors),
+		(SELECT COUNT(*) FROM domains WHERE space_id IS NULL OR is_public),
+		(SELECT COUNT(*) FROM monitors m JOIN domains d ON d.id = m.domain_id WHERE d.space_id IS NULL OR d.is_public),
 		(SELECT COUNT(*) FROM checks WHERE checked_at > now() - interval '24 hours')`).Scan(&in.Domains, &in.Monitors, &last24h); err != nil {
 		return in, err
 	}

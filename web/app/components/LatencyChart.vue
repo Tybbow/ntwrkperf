@@ -16,6 +16,18 @@ const props = defineProps<{
   zeroEmpty?: boolean // filtre par code HTTP : un intervalle sans requête retenue tombe à 0 au lieu de relier ses voisins
 }>()
 const c = useChartColors()
+// Ce que montre le graphique, en une phrase : le canvas n'est pas lisible par un lecteur d'écran.
+const summary = computed(() => {
+  const b = props.buckets.filter(x => x.checks > 0 && x.avg_total_ms != null)
+  if (!b.length) return tr('chart.summaryEmpty')
+  const n = b.reduce((s, x) => s + x.checks, 0)
+  const avg = b.reduce((s, x) => s + (x.avg_total_ms ?? 0) * x.checks, 0) / n
+  // reduce et non Math.min(...) : en données brutes, des centaines de milliers de points
+  const min = b.reduce<number | null>((m, x) => (x.min_total_ms != null && (m == null || x.min_total_ms < m) ? x.min_total_ms : m), null)
+  const max = b.reduce<number | null>((m, x) => (x.max_total_ms != null && (m == null || x.max_total_ms > m) ? x.max_total_ms : m), null)
+  return tr('chart.summary', { from: fmtDateTime(b[0]!.t), to: fmtDateTime(b[b.length - 1]!.t), n: b.length, avg: fmtMs(avg),
+    min: min == null ? '—' : fmtMs(min), max: max == null ? '—' : fmtMs(max) })
+})
 // Le proxy est une couche de plus, seulement quand les données ont un temps de proxy.
 const phases = computed(() => phasesWith(bucketsUseProxy(props.buckets)))
 
@@ -145,7 +157,7 @@ const option = computed(() => {
 <template>
   <div>
     <div class="plot">
-      <div class="chart" :style="{ height: `${height ?? 280}px` }">
+      <div class="chart" role="img" :aria-label="summary" :style="{ height: `${height ?? 280}px` }">
         <ClientOnly>
           <VChart v-if="option" :option="option" autoresize />
         </ClientOnly>

@@ -3,7 +3,7 @@
 // suppression (une, ou toutes celles de la catégorie affichée). La liste se déroule au fil du défilement. L'état lu et supprimé est gardé
 // dans ce navigateur, comme pour la cloche (le serveur ne le garde pas, même pour un compte connecté).
 import type { GroupIncident, Incident } from '~/utils/types'
-import { BASE_KEY, buildNotifications, CHANGE_EVENT, GONE_KEY, loadKeys, READ_KEY, saveKeys, type NotificationEntry } from '~/utils/notifications'
+import { BASE_KEY, buildNotifications, type NotificationEntry } from '~/utils/notifications'
 
 const { t } = useI18n()
 useHead({ title: () => `${t('notif.title')} · ntwrkperf`, meta: [{ name: 'robots', content: 'noindex' }] })
@@ -12,19 +12,14 @@ const LIMIT = 500 // incidents lus par type (les plus récents)
 const PAGE = 20 // notifications ajoutées à chaque défilement
 const { now } = useLiveState()
 const { data: urls, error: urlError, refresh } = useApi<Incident[]>('/api/incidents', { query: { limit: LIMIT } })
-const { data: groups, refresh: refreshGroups } = useApi<GroupIncident[]>('/api/groups/incidents', { query: { limit: LIMIT } })
+const { data: groups, error: groupError, refresh: refreshGroups } = useApi<GroupIncident[]>('/api/groups/incidents', { query: { limit: LIMIT } })
 useLive(refresh, refreshGroups)
 const scoped = useNotificationScope() // « Aussi tout ce qui est public » (compte connecté)
 
-// ---- lu / supprimé ----
-const read = ref<Set<string>>(new Set())
-const gone = ref<Set<string>>(new Set())
+// ---- lu / supprimé (partagé avec la cloche) ----
+const { read, gone, markRead, remove } = useNotificationMarks()
 const baseline = ref('') // avant cette date, un incident résolu compte comme lu (pas de pile d'anciennes notifications à la première visite)
 const isRead = (i: NotificationEntry) => read.value.has(i.key) || (!!i.resolved_at && i.started_at < baseline.value)
-function reload() {
-  read.value = new Set(loadKeys(READ_KEY) ?? [])
-  gone.value = new Set(loadKeys(GONE_KEY) ?? [])
-}
 const all = computed<NotificationEntry[]>(() => scoped.scope(urls.value ? buildNotifications(urls.value, groups.value ?? []) : []).filter(i => !gone.value.has(i.key))
   .sort((a, b) => b.started_at.localeCompare(a.started_at)))
 
@@ -57,18 +52,6 @@ function watchSentinel() {
 watch([sentinel, () => shown.value.length], () => nextTick(watchSentinel))
 
 // ---- actions ----
-function markRead(...keys: string[]) {
-  const next = new Set(read.value)
-  keys.forEach(k => next.add(k))
-  read.value = next
-  saveKeys(READ_KEY, next)
-}
-function remove(...keys: string[]) {
-  const next = new Set(gone.value)
-  keys.forEach(k => next.add(k))
-  gone.value = next
-  saveKeys(GONE_KEY, next)
-}
 // Les plus anciennes d'abord : si la liste gardée déborde, ce sont elles qui partent, pas les plus récentes.
 const markAll = () => markRead(...shownAll.value.map(i => i.key).reverse())
 function removeAll() {
@@ -76,23 +59,13 @@ function removeAll() {
   if (n && confirm(t('notif.deleteAsk', { n }, n))) remove(...shownAll.value.map(i => i.key))
 }
 
-function onStorage(e: StorageEvent) {
-  if (e.key === READ_KEY || e.key === GONE_KEY) reload()
-}
 onMounted(() => {
-  reload()
   try {
     baseline.value = localStorage.getItem(BASE_KEY) ?? ''
     if (!baseline.value) localStorage.setItem(BASE_KEY, baseline.value = new Date().toISOString())
   } catch { baseline.value = new Date().toISOString() }
-  window.addEventListener('storage', onStorage)
-  window.addEventListener(CHANGE_EVENT, reload)
 })
-onBeforeUnmount(() => {
-  observer?.disconnect()
-  window.removeEventListener('storage', onStorage)
-  window.removeEventListener(CHANGE_EVENT, reload)
-})
+onBeforeUnmount(() => observer?.disconnect())
 </script>
 
 <template>
@@ -124,6 +97,7 @@ onBeforeUnmount(() => {
       </div>
     </div>
 
+    <p v-if="groupError && !urlError" class="muted" role="alert">{{ t('bell.groupsFailed') }}</p>
     <p v-if="urlError" class="muted" role="alert">{{ t('load.failed') }}</p>
     <LoadingSpinner v-else-if="!urls" />
     <p v-else-if="!shownAll.length" class="muted empty">{{ all.length ? t('notif.emptyFiltered') : t('bell.empty') }}</p>

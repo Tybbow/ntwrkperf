@@ -273,13 +273,16 @@ func (s *Store) CreateUser(ctx context.Context, email string, groups []model.ID,
 	return s.GetUser(ctx, id)
 }
 
+// setMembers remplace les groupes d'utilisateurs du site d'un compte. Ses espaces (le sien, ceux où il est membre) ne sont pas
+// des groupes du site : ils ne sont ni retirés ni ajoutés ici.
 func setMembers(ctx context.Context, tx *sql.Tx, uid model.ID, groups []model.ID) error {
-	if _, err := tx.ExecContext(ctx, `DELETE FROM user_group_members WHERE user_id = $1`, uid); err != nil {
+	if _, err := tx.ExecContext(ctx, `DELETE FROM user_group_members WHERE user_id = $1
+		AND user_group_id IN (SELECT id FROM user_groups WHERE owner_id IS NULL)`, uid); err != nil {
 		return err
 	}
 	for _, g := range groups {
 		var one int
-		if err := tx.QueryRowContext(ctx, `SELECT 1 FROM user_groups WHERE id = $1`, g).Scan(&one); err != nil {
+		if err := tx.QueryRowContext(ctx, `SELECT 1 FROM user_groups WHERE id = $1 AND owner_id IS NULL`, g).Scan(&one); err != nil {
 			if errors.Is(err, sql.ErrNoRows) {
 				return invalid("Un des groupes n'existe pas.")
 			}
@@ -292,14 +295,48 @@ func setMembers(ctx context.Context, tx *sql.Tx, uid model.ID, groups []model.ID
 	return nil
 }
 
-// admins : combien de comptes actifs (mot de passe choisi) sont administrateurs, en ignorant le compte `except`.
-func admins(ctx context.Context, q interface {
-	QueryRowContext(context.Context, string, ...any) *sql.Row
-}, except model.ID) (n int, err error) {
+// Le dernier administrateur : les changements qui peuvent retirer un administrateur (groupes d'un compte, suppression d'un
+// compte) passent l'un après l'autre sous ce verrou, dans leur transaction. Sans lui, deux administrateurs qui se retirent
+// mutuellement au même moment verraient chacun l'autre encore là.
+const adminLock = 727275
+
+// activeUser : un compte qui peut se connecter (mot de passe choisi, ou identité Google ou Microsoft liée), comme Pending dans userCols.
+const activeUser = `(u.password_hash IS NOT NULL OR EXISTS (SELECT 1 FROM user_identities i WHERE i.user_id = u.id))`
+
+// admins : combien de comptes actifs sont administrateurs, en ignorant le compte `except`.
+func admins(ctx context.Context, q querier, except model.ID) (n int, err error) {
 	err = q.QueryRowContext(ctx, `SELECT count(DISTINCT u.id) FROM users u
 		JOIN user_group_members m ON m.user_id = u.id JOIN user_groups g ON g.id = m.user_group_id AND g.is_admin
-		WHERE u.password_hash IS NOT NULL AND u.id <> $1`, except).Scan(&n)
+		WHERE `+activeUser+` AND u.id <> $1`, except).Scan(&n)
 	return
+}
+
+// activeAdmin : le compte est-il un administrateur actif ? Lu dans la transaction.
+func activeAdmin(ctx context.Context, q querier, id model.ID) (bool, error) {
+	var yes bool
+	err := q.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM users u
+		JOIN user_group_members m ON m.user_id = u.id JOIN user_groups g ON g.id = m.user_group_id AND g.is_admin
+		WHERE u.id = $1 AND `+activeUser+`)`, id).Scan(&yes)
+	return yes, err
+}
+
+// keepAnAdmin : dans une transaction qui va retirer `id` des administrateurs (ou le supprimer), prend le verrou puis refuse si
+// c'est le dernier administrateur actif.
+func keepAnAdmin(ctx context.Context, tx *sql.Tx, id model.ID) error {
+	if _, err := tx.ExecContext(ctx, `SELECT pg_advisory_xact_lock($1)`, adminLock); err != nil {
+		return err
+	}
+	if was, err := activeAdmin(ctx, tx, id); err != nil || !was {
+		return err
+	}
+	n, err := admins(ctx, tx, id)
+	if err != nil {
+		return err
+	}
+	if n == 0 {
+		return invalid("Il faut garder au moins un administrateur.")
+	}
+	return nil
 }
 
 // SetUserGroups remplace les groupes d'un compte. On ne peut pas retirer le dernier administrateur actif.
@@ -309,23 +346,20 @@ func (s *Store) SetUserGroups(ctx context.Context, id model.ID, groups []model.I
 		return err
 	}
 	defer tx.Rollback()
-	u, err := s.GetUser(ctx, id)
-	if err != nil {
+	var exists bool
+	if err := tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM users WHERE id = $1)`, id).Scan(&exists); err != nil {
 		return err
 	}
-	if u.Admin && !u.Pending {
-		var keepsAdmin bool
-		for _, g := range groups {
-			for _, ug := range u.Groups {
-				if ug.Admin && ug.ID == g {
-					keepsAdmin = true
-				}
-			}
-		}
-		if n, err := admins(ctx, tx, id); err != nil {
+	if !exists {
+		return sql.ErrNoRows
+	}
+	var keepsAdmin bool
+	if err := tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM user_groups WHERE is_admin AND id = ANY($1))`, groups).Scan(&keepsAdmin); err != nil {
+		return err
+	}
+	if !keepsAdmin {
+		if err := keepAnAdmin(ctx, tx, id); err != nil {
 			return err
-		} else if !keepsAdmin && n == 0 {
-			return invalid("Il faut garder au moins un administrateur.")
 		}
 	}
 	if err := setMembers(ctx, tx, id, groups); err != nil {
@@ -336,19 +370,30 @@ func (s *Store) SetUserGroups(ctx context.Context, id model.ID, groups []model.I
 
 // DeleteUser supprime un compte (et ses sessions). On ne supprime pas le dernier administrateur actif.
 func (s *Store) DeleteUser(ctx context.Context, id model.ID) error {
-	u, err := s.GetUser(ctx, id)
+	tx, err := s.DB.BeginTx(ctx, nil)
 	if err != nil {
 		return err
 	}
-	if u.Admin && !u.Pending {
-		if n, err := admins(ctx, s.DB, id); err != nil {
-			return err
-		} else if n == 0 {
-			return invalid("Il faut garder au moins un administrateur.")
-		}
+	defer tx.Rollback()
+	if err := deleteUserTx(ctx, tx, id); err != nil {
+		return err
 	}
-	_, err = s.DB.ExecContext(ctx, `DELETE FROM users WHERE id = $1`, id)
-	return err
+	return tx.Commit()
+}
+
+// deleteUserTx : DeleteUser dans une transaction déjà ouverte. sql.ErrNoRows si le compte n'existe pas.
+func deleteUserTx(ctx context.Context, tx *sql.Tx, id model.ID) error {
+	if err := keepAnAdmin(ctx, tx, id); err != nil {
+		return err
+	}
+	res, err := tx.ExecContext(ctx, `DELETE FROM users WHERE id = $1`, id)
+	if err != nil {
+		return err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return sql.ErrNoRows
+	}
+	return nil
 }
 
 // ---- invitations ----

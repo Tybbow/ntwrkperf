@@ -4,6 +4,24 @@
 // Plusieurs composants lisent la même adresse (/api/overview : bandeau, barre de gauche et page) et chacun l'actualise.
 // Par défaut, une actualisation ANNULE la requête identique encore en cours, ce que le navigateur signale par
 // NS_BINDING_ABORTED. Avec `dedupe: 'defer'`, la requête en cours est réutilisée : une seule requête, aucune annulation.
-export function useApi<T>(request: any, options: Record<string, any> = {}) {
-  return useFetch<T>(request, { server: false, lazy: true, dedupe: 'defer', ...options } as any)
+// Ce que les pages passent : l'adresse (texte, ou fonction qui la calcule), la requête (objet ou valeur calculée), le rendu côté
+// serveur, le chargement immédiat, et l'arrêt de la relecture automatique quand la requête change.
+type ApiRequest = string | (() => string)
+interface ApiOptions {
+  query?: MaybeRefOrGetter<Record<string, unknown>>
+  server?: boolean
+  immediate?: boolean
+  watch?: false
+}
+
+export function useApi<T>(request: ApiRequest, options: ApiOptions = {}) {
+  // Chaque réponse réussie ou en échec date l'indicateur « Mis à jour » (voir LiveStatus).
+  const { lastUpdate, failedAt } = useLiveState()
+  const hooks = {
+    onResponse: ({ response }: { response: Response }) => { if (response.ok) lastUpdate.value = Date.now() },
+    onResponseError: () => { failedAt.value = Date.now() },
+    onRequestError: () => { failedAt.value = Date.now() },
+  }
+  // useFetch déduit le type de la réponse de la route ; ici il est donné par l'appelant (T).
+  return useFetch<T>(request, { server: false, lazy: true, dedupe: 'defer', ...hooks, ...options } as Parameters<typeof useFetch<T>>[1])
 }

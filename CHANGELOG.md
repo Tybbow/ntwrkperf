@@ -1,5 +1,48 @@
 # Changelog
 
+## 2.2.0 (16 décembre 2026)
+
+Corrections issues de deux nouvelles revues : un second audit technique (sessions, comptes, espaces, confidentialité) et un audit métrologique de la chaîne de mesure, rejoué sur son banc d'essai (23 écarts sur la 2.0.9, 8 restants, tous des choix de définition documentés).
+
+**Mise à jour** : les résumés par heure et par jour passent en version 3 (nouvelles colonnes `maintenance`, `px_connect_ms` et `ok_px_connect_ms`, ajoutées toutes seules). Ceux dont les mesures brutes existent encore sont recalculés une fois au premier entretien ; les plus anciens affichent la maintenance « Inconnue ». Un redémarrage du service web ferme les sessions d'administration.
+
+### Mesures
+- Proxy en `https://` : la négociation TLS avec le proxy comptait deux fois (dans la phase Proxy et dans le TLS du site), et la somme des phases dépassait le total. Elle compte maintenant dans la phase Proxy seulement ; la phase TLS reste celle du site, et la date d'expiration relevée n'est plus jamais celle du certificat du proxy.
+- Test du proxy dans l'administration : un proxy en `https://` est joint en TLS, avec vérification du certificat, comme dans les mesures (il échouait toujours). Le résultat nomme la destination de l'essai (`example.com:443`).
+- Connexion : avec des tentatives IPv6 et IPv4 simultanées, le temps de connexion n'est plus compté deux fois.
+- Lecture du corps : la mesure s'arrête au plafond de lecture, qu'une règle de contenu (mot de maintenance, texte attendu…) soit réglée ou non. Activer une règle ne change plus la durée mesurée.
+- Affichage « une seule phase Proxy » : sur une moyenne, seule la connexion des requêtes passées par le proxy rejoint la phase (celle des requêtes directes y passait aussi).
+
+### Statistiques et conservation
+- Une tranche dont la purge a retiré une partie des mesures brutes se lit dans son résumé, une tranche complète dans les mesures brutes. Une journée lue dans son résumé par jour, sans résumés par heure, ne perd plus ses 21 premières heures.
+- La maintenance est comptée dans les résumés : elle ne passe plus à 0 % (ni dans « disponible ») au-delà des mesures brutes. Pour un résumé plus ancien, elle s'affiche « Inconnue » (`maintenance_unknown` dans l'API).
+- Le p95 et la moyenne tronquée tirés des résumés sont marqués comme des estimations : « ≈ » sur la fiche, avec une aide, et `estimated` dans `/api/monitors/{id}/stats`.
+- Pourcentages : 100 % et 0 % sont réservés aux valeurs exactes. Un échec sur 43 200 requêtes s'affiche « > 99,99 % » et « < 0,01 % ».
+- Une heure n'est résumée que 10 minutes après sa fin : une mesure longue, enregistrée après la fin de l'heure, n'est plus perdue.
+
+### Comptes, espaces et confidentialité
+- Administration : modifier les groupes d'un compte le retirait de tous ses espaces, le sien compris. Seuls les groupes du site sont touchés.
+- Une panne de la base n'efface plus une session valide : seule une session absente déconnecte.
+- Le sitemap ne lit plus que les domaines publics, et répond « indisponible » plutôt que de publier une liste incomplète.
+- Page d'accueil d'un domaine : chaque espace a la sienne (le contrôle ignorait l'espace et nommait l'URL d'un autre).
+- Changement de mot de passe (avec la fermeture des autres sessions) et suppression d'un compte (avec ses abonnements) se font d'un bloc.
+- Dernier administrateur : le contrôle passe sous un verrou et compte les comptes connectés par Google ou Microsoft.
+- Ajouter le propriétaire d'un espace comme simple membre est refusé (il perdait son rôle).
+- Changer de mode (privé, présentation) se fait d'un bloc ; la présentation reste impossible en mode privé, et un mode illisible est traité comme privé. Les compteurs de la présentation ne comptent que le public.
+- Les réponses relayées ne sont plus gardées par un cache partagé, et l'API masque elle-même les réglages privés d'une URL hors administration.
+- Un redémarrage du service web ferme les sessions d'administration (une session fermée redevenait valable). Le contrôle d'origine des écritures compare l'origine complète.
+- Déconnexion : si l'API ne peut pas fermer la session, elle n'est plus annoncée comme faite.
+
+### Interface et API
+- Supprimer un domaine passe par une seule requête, en une transaction (`DELETE /api/domains/{id}`).
+- « Interroger maintenant » : refus clair au-delà d'un délai de 60 s.
+- Mes abonnements n'est plus marquée « modifiée » à tort. « Mes sites », la cloche et la page Notifications signalent une liste qui n'a pas pu être lue au lieu de la montrer vide.
+- « Mis à jour il y a… » signale un échec d'actualisation. La session est lue une seule fois à la fois, et les pages du compte sont protégées dès le rendu serveur.
+- Graphique : une phrase descriptive pour les lecteurs d'écran.
+- Checker : une nouvelle configuration d'URL attend la fin de l'ancienne mesure. API : délais de lecture (30 s) et d'inactivité (2 min).
+- Documentation : définitions du TTFB, du téléchargement, du temps total et de la phase Proxy précisées ; la promesse « la somme des phases fait toujours le temps total » est retirée (l'envoi de la requête n'appartient à aucune phase) ; valeurs estimées, disponibilité comme part des requêtes faites.
+- Dépendances `h3` et `ofetch` déclarées, script `npm run typecheck`.
+
 ## 2.1.0 (14 décembre 2026)
 
 Corrections issues d'une revue de code complète (39 constats vérifiés un à un).

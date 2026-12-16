@@ -8,6 +8,7 @@ import type { ShuttleLabels } from '~/components/ItemShuttle.vue'
 const { t } = useI18n()
 const localePath = useLocalePath()
 useHead({ title: () => `${t('subs.title')} · ntwrkperf`, meta: [{ name: 'robots', content: 'noindex' }] })
+definePageMeta({ middleware: 'account' })
 
 interface Subs { domain_ids: string[]; group_ids: string[]; all: boolean; mail_configured: boolean }
 const { user, unavailable, loadUser } = useUser()
@@ -22,22 +23,27 @@ const { message, failed } = useFeedback() // le résultat s'affiche en notificat
 const tab = ref<'domains' | 'groups'>('domains')
 
 const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every(x => b.includes(x))
-const dirty = computed(() => !!saved.value && (!sameSet(chosenDomains.value, saved.value.domain_ids) || !sameSet(chosenGroups.value, saved.value.group_ids)))
+// Ce que le compte voit de ses abonnements : ceux hors de son périmètre (ou supprimés) ne sont ni proposés ni comparés, et le
+// serveur les garde à l'enregistrement.
+const visibleDomains = (ids: string[]) => ids.filter(id => domains.value.some(d => d.id === id))
+const visibleGroups = (ids: string[]) => ids.filter(id => groups.value.some(g => g.id === id))
+const dirty = computed(() => !!saved.value && (!sameSet(chosenDomains.value, visibleDomains(saved.value.domain_ids))
+  || !sameSet(chosenGroups.value, visibleGroups(saved.value.group_ids))))
 
 async function load() {
   const [ds, gs, subs] = await Promise.all([$fetch<DomainSummary[]>('/api/domains'), $fetch<Group[]>('/api/groups'), $fetch<Subs>('/api/auth/subscriptions')])
   domains.value = ds
   groups.value = gs
   saved.value = subs
-  // Un abonnement à un domaine ou groupe que la liste ne montre plus (supprimé) n'est pas proposé.
-  chosenDomains.value = subs.domain_ids.filter(id => ds.some(d => d.id === id))
-  chosenGroups.value = subs.group_ids.filter(id => gs.some(g => g.id === id))
+  chosenDomains.value = visibleDomains(subs.domain_ids)
+  chosenGroups.value = visibleGroups(subs.group_ids)
 }
-// unknown : l'API ne répond pas, on ne sait pas si la session est encore valide : pas de renvoi vers la connexion.
+// unknown : l'API ne répond pas, on ne sait pas si la session est encore valide : pas de renvoi vers la connexion. La connexion
+// est vérifiée par le middleware « account » ; « Réessayer » la relit.
 const unknown = ref(false)
-async function start() {
+async function start(retry = false) {
   unknown.value = false
-  await loadUser(true)
+  await loadUser(retry)
   if (!user.value) {
     if (unavailable.value) {
       unknown.value = true
@@ -48,7 +54,7 @@ async function start() {
   await load().catch(() => { failed.value = true; message.value = t('acc.space.error') })
   ready.value = true
 }
-onMounted(start)
+onMounted(() => start())
 
 async function save() {
   busy.value = true
@@ -67,8 +73,8 @@ async function save() {
 }
 function cancel() {
   if (!saved.value) return
-  chosenDomains.value = saved.value.domain_ids.filter(id => domains.value.some(d => d.id === id))
-  chosenGroups.value = saved.value.group_ids.filter(id => groups.value.some(g => g.id === id))
+  chosenDomains.value = visibleDomains(saved.value.domain_ids)
+  chosenGroups.value = visibleGroups(saved.value.group_ids)
 }
 
 const labels = (kind: 'domains' | 'groups'): ShuttleLabels => ({
@@ -101,7 +107,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warnUnload))
     <h1 class="headline">{{ t('subs.title') }}</h1>
     <p class="muted">{{ t('subs.intro', { email: user?.email ?? '' }) }}</p>
     <p v-if="unknown" class="unknown" role="alert">
-      {{ t('acc.unknown') }} <button type="button" class="btn" @click="start">{{ t('acc.retry') }}</button>
+      {{ t('acc.unknown') }} <button type="button" class="btn" @click="start(true)">{{ t('acc.retry') }}</button>
     </p>
     <LoadingSpinner v-else-if="!ready" />
     <template v-else>

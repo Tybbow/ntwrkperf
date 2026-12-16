@@ -65,7 +65,7 @@ var userWrites = regexp.MustCompile(`^POST /api/(auth/logout|subscriptions|subsc
 var accountWrites = regexp.MustCompile(`^(POST /api/monitors|POST /api/auth/(password|preferences|profile)|PUT /api/auth/subscriptions|DELETE /api/auth/account|POST /api/spaces/` + idRe + `/members|(PATCH|DELETE) /api/spaces/` + idRe + `/members/` + idRe + `)$`)
 
 // Gestion d'une URL : modifier, supprimer, interroger tout de suite. Le domaine de l'URL doit être ouvert en « manage ».
-var userManages = regexp.MustCompile(`^(PATCH|DELETE) /api/monitors/(` + idRe + `)$|^POST /api/monitors/(` + idRe + `)/poll$|^PATCH /api/domains/(` + idRe + `)$`)
+var userManages = regexp.MustCompile(`^(PATCH|DELETE) /api/monitors/(` + idRe + `)$|^POST /api/monitors/(` + idRe + `)/poll$|^(PATCH|DELETE) /api/domains/(` + idRe + `)$`)
 
 var resourcePath = regexp.MustCompile(`^/api/(domains|monitors)/(` + idRe + `)(/|$)`)
 
@@ -92,13 +92,18 @@ func (s *Server) identify(next http.Handler) http.Handler {
 			}
 		} else {
 			u, err := s.store.SessionUser(ctx, auth.Digest(tok))
-			if err != nil {
+			if errors.Is(err, sql.ErrNoRows) {
 				writeErr(w, http.StatusUnauthorized, "session expirée : reconnectez-vous")
 				return
 			}
+			if err != nil { // base injoignable : la session est peut-être valide, le serveur web ne doit pas effacer le cookie
+				dbErr(w, err)
+				return
+			}
 			a.user = &u
-			if !u.Admin {
-				if a.perimeter, err = s.store.UserPerimeter(ctx, u.ID, private); err != nil {
+			// /api/auth/me ne renvoie que le compte : le serveur web le demande à chaque requête, inutile d'y calculer le périmètre.
+			if !u.Admin && !(r.Method == http.MethodGet && r.URL.Path == "/api/auth/me") {
+				if a.perimeter, err = s.store.UserPerimeter(ctx, u, private); err != nil {
 					dbErr(w, err)
 					return
 				}
@@ -159,7 +164,9 @@ func (s *Server) userMayCall(w http.ResponseWriter, r *http.Request, a *actor) b
 	return true
 }
 
-// privateMode : le site est-il en mode privé ? Relu au plus toutes les 3 secondes.
+// privateMode : le site est-il en mode privé ? Relu au plus toutes les 3 secondes. Sur une erreur de lecture, le dernier mode lu
+// reste ; tant qu'aucun n'a pu être lu (base injoignable au démarrage), le site est traité comme privé : on ne montre rien
+// plutôt que trop.
 func (s *Server) privateMode(ctx context.Context) bool {
 	s.modeMu.Lock()
 	defer s.modeMu.Unlock()
@@ -167,7 +174,9 @@ func (s *Server) privateMode(ctx context.Context) bool {
 		return s.modePrivate
 	}
 	if on, err := s.store.Private(ctx); err == nil {
-		s.modePrivate, s.modeAt = on, time.Now()
+		s.modePrivate, s.modeAt, s.modeKnown = on, time.Now(), true
+	} else if !s.modeKnown {
+		return true
 	}
 	return s.modePrivate
 }

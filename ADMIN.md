@@ -13,7 +13,7 @@ Ce guide décrit l'espace d'administration de ntwrkperf : ce qu'il contient, cha
 L'espace d'administration est à l'adresse `/<ADMIN_PATH>`. Cette adresse n'est liée depuis aucune page et ne figure pas dans `robots.txt`. Toute autre adresse reçoit une erreur 404 : c'est une première protection, qui double celle du mot de passe.
 
 - **Connexion** : `ADMIN_PASSWORD` seul. Après 5 erreurs, elle est bloquée un quart d'heure.
-- **Session** : 8 heures, avec un cookie `HttpOnly` et `SameSite=Strict`, limité à l'espace d'administration. Changer `ADMIN_PASSWORD` ou `API_KEY` ferme toutes les sessions.
+- **Session** : 8 heures, avec un cookie `HttpOnly` et `SameSite=Strict`, limité à l'espace d'administration. Changer `ADMIN_PASSWORD` ou `API_KEY` ferme toutes les sessions, et un redémarrage du service web aussi (une session fermée ne redevient jamais valable).
 - **Écritures** : acceptées seulement depuis les pages du site (contrôle `Origin` en plus du cookie). Les pages publiques n'ont aucun bouton d'écriture.
 - **Sur Internet** : placez un serveur HTTPS devant le site, pour que le mot de passe ne circule jamais en clair (voir [INSTALL.md](INSTALL.md), étape 5).
 
@@ -234,7 +234,7 @@ This guide describes the ntwrkperf administration area: what it contains, each s
 The administration area is at `/<ADMIN_PATH>`. That address is linked from no page and is not in `robots.txt`. Any other address gets a 404: a first protection, on top of the password.
 
 - **Sign-in**: `ADMIN_PASSWORD` alone. After 5 wrong attempts, it is blocked for a quarter of an hour.
-- **Session**: 8 hours, with an `HttpOnly`, `SameSite=Strict` cookie limited to the administration area. Changing `ADMIN_PASSWORD` or `API_KEY` closes every session.
+- **Session**: 8 hours, with an `HttpOnly`, `SameSite=Strict` cookie limited to the administration area. Changing `ADMIN_PASSWORD` or `API_KEY` closes every session, and so does restarting the web service (a closed session never becomes valid again).
 - **Writes**: only accepted from the site's own pages (an `Origin` check on top of the cookie). Public pages have no write button at all.
 - **On the Internet**: put an HTTPS server in front of the site so the password never travels in clear text (see [INSTALL.md](INSTALL.md#english), step 5).
 

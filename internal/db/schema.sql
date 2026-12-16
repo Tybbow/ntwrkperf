@@ -443,6 +443,16 @@ ALTER TABLE checks_daily ADD COLUMN IF NOT EXISTS v SMALLINT NOT NULL DEFAULT 1,
     ADD COLUMN IF NOT EXISTS ok_min_total_ms DOUBLE PRECISION,
     ADD COLUMN IF NOT EXISTS ok_max_total_ms DOUBLE PRECISION,
     ADD COLUMN IF NOT EXISTS ok_avg_size_bytes DOUBLE PRECISION;
+-- v = 3 : maintenance (le nombre de requêtes en maintenance ; NULL dans un cumul plus ancien : inconnu) et px_connect_ms
+-- (contribution de la connexion TCP des requêtes passées par un proxy à la moyenne de la connexion : somme de leurs
+-- connect_ms divisée par toutes les requêtes ; ok_ : réussies seulement). La mise en forme « une seule phase Proxy » n'y
+-- déplace que la connexion des requêtes proxifiées.
+ALTER TABLE checks_hourly ADD COLUMN IF NOT EXISTS maintenance INT,
+    ADD COLUMN IF NOT EXISTS px_connect_ms DOUBLE PRECISION,
+    ADD COLUMN IF NOT EXISTS ok_px_connect_ms DOUBLE PRECISION;
+ALTER TABLE checks_daily ADD COLUMN IF NOT EXISTS maintenance INT,
+    ADD COLUMN IF NOT EXISTS px_connect_ms DOUBLE PRECISION,
+    ADD COLUMN IF NOT EXISTS ok_px_connect_ms DOUBLE PRECISION;
 
 -- Expiration des noms de domaine : la date de fin lue dans l'annuaire du registre (RDAP) une fois par jour. expiry_status :
 -- vide (date connue), nodate (le registre ne la publie pas), unsupported (pas d'annuaire pour ce nom) ou error (à réessayer).

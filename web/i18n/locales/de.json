@@ -1039,7 +1039,7 @@
     "proxy": {
       "phNo": "intranet.firma.de, 10.0.0.0/8",
       "phUrl": "http://proxy.firma.de:3128",
-      "times": " (Verbindung {c}, Antwort {r})"
+      "times": " (Verbindung {c}, Tunnel zu example.com:443 {r})"
     },
     "signup": {
       "active": "Aktiviert",
@@ -1149,6 +1149,7 @@
   "bell": {
     "empty": "Noch keine Benachrichtigungen.",
     "groupDown": "Gruppenausfall: {name}",
+    "groupsFailed": "Gruppenvorfälle können gerade nicht gelesen werden: Die Liste ist möglicherweise unvollständig.",
     "groupLabel": "Gruppe {name}",
     "groupSlow": "Gruppen-Verlangsamung: {name}",
     "label": "Benachrichtigungen",
@@ -1174,6 +1175,8 @@
     "noRequestCode": "Keine Anfrage mit diesem Code",
     "p95Hint": "95 % der Anfragen haben eine Gesamtzeit unter diesem Wert",
     "slow": "Langsam",
+    "summary": "Antwortzeit-Diagramm, vom {from} bis {to}: {n} gemessene Intervalle, Mittelwert {avg}, schnellste {min}, langsamste {max}.",
+    "summaryEmpty": "Antwortzeit-Diagramm: keine gemessene Anfrage im Zeitraum.",
     "threshold": "Schwellenwert {value}",
     "trim": "Gestutzter Mittelwert",
     "trimHint": "Durchschnittliche Gesamtzeit ohne die langsamsten 5 % der Anfragen",
@@ -2015,6 +2018,7 @@
   },
   "live": {
     "auto": "Automatische Aktualisierung",
+    "failed": "Daten von {ago}, Aktualisierung fehlgeschlagen",
     "paused": "Pausiert",
     "updated": "Aktualisiert {ago}"
   },
@@ -2193,9 +2197,12 @@
       "avgSize": "Durchschnittsgröße",
       "downtime": "Nichtverfügbarkeit",
       "downtimeHint": "Anteil der fehlgeschlagenen Anfragen im Zeitraum {range}",
+      "estimatedHint": "Schätzung: Ein Teil des Zeitraums ist nur noch in den Stunden- oder Tageszusammenfassungen lesbar, und der Wert ist der gewichtete Mittelwert der Werte jeder Zusammenfassung. Er kann eine auf wenige Stunden konzentrierte Langsamkeit unterschätzen.",
       "failures": "Fehlschläge",
       "maintenance": "Wartung",
       "maintenanceHint": "Anteil der Anfragen, bei denen die Website mit dem Wartungswort der URL geantwortet hat, im Zeitraum {range}: weder verfügbar noch ausgefallen",
+      "maintenanceUnknown": "Unbekannt",
+      "maintenanceUnknownHint": "Ein Teil des Zeitraums stammt aus Zusammenfassungen, die vor der Zählung der Wartung erstellt wurden: Ihr Anteil ist unbekannt, und diese Anfragen zählen als verfügbar.",
       "median": "Median",
       "medianHint": "50 % der erfolgreichen Anfragen sind schneller",
       "p95Hint": "95 % der erfolgreichen Anfragen sind schneller",

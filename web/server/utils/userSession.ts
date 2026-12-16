@@ -1,6 +1,7 @@
 // Session des comptes : un cookie qui porte le jeton de session de l'API Go. Le jeton ne sert qu'à l'API : le serveur web le lit dans
 // le cookie et l'ajoute aux requêtes (en-tête X-User-Token). La connexion et le mot de passe sont gérés par l'API.
 import type { H3Event } from 'h3'
+import type { SessionUser } from '#shared/user'
 
 export const USER_COOKIE = 'ntwrkperf_session'
 const SESSION_SECONDS = 12 * 60 * 60 // comme l'API (db.SessionTTL)
@@ -11,7 +12,7 @@ export const userLoginByIp = new FailureLimiter(5, QUARTER)
 export const userLoginByAccount = new FailureLimiter(10, QUARTER)
 export const userLoginAll = new FailureLimiter(50, QUARTER)
 
-export interface SessionUser { id: string; email: string; display_name: string; admin: boolean; pending: boolean; groups: { id: string; name: string }[] }
+export type { SessionUser }
 
 /** Le compte connecté (jeton et compte), lu une fois par requête ; null sans session valide. */
 export async function currentUser(event: H3Event): Promise<{ token: string; user: SessionUser } | null> {

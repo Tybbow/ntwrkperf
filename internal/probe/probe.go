@@ -108,13 +108,26 @@ func run(ctx context.Context, m model.Monitor, out *Response, tr *Trace) model.C
 	// Le download d'un saut intermédiaire va de son premier octet au début du saut suivant (lecture de la réponse
 	// de redirection).
 	var dnsTotal, connTotal, tlsTotal, ttfbTotal, dlTotal time.Duration
-	// Proxy : proxyTotal est le temps de réponse du proxy à la demande CONNECT (la connexion TCP au proxy est comptée dans
-	// connTotal). hopProxied / hopHTTPS décrivent le saut en cours ; waitingConnect : la demande est partie, la réponse du
-	// proxy n'est pas revenue (si la requête échoue là, c'est le proxy qu'on attendait).
+	// Proxy : proxyTotal va de la fin de la connexion TCP au proxy (comptée dans connTotal) à la fin des en-têtes de sa
+	// réponse à la demande CONNECT : envoi de la demande, travail du proxy (qui résout le nom et se connecte au site), réponse.
+	// hopProxied / hopHTTPS décrivent le saut en cours ; waitingConnect : la demande est partie, la réponse du proxy n'est
+	// pas revenue (si la requête échoue là, c'est le proxy qu'on attendait).
+	//
+	// Proxy en https : Go négocie d'abord TLS avec le proxy, puis envoie CONNECT, puis négocie TLS avec le site. Le premier
+	// handshake (proxyHandshake) fait partie du temps passé avec le proxy : il est déjà dans proxyTotal quand un CONNECT suit,
+	// il y est ajouté sinon (URL en http) ; il ne compte jamais dans le TLS du site, ni pour la date d'expiration du
+	// certificat.
+	//
+	// Connexion : avec plusieurs adresses (IPv6 et IPv4), Go lance des tentatives qui se chevauchent. connPending compte
+	// celles en cours : le temps de connexion va de la première tentative à la première réussie (ou à la dernière en échec),
+	// une seule fois.
 	var (
 		proxyTotal                     time.Duration
 		viaProxy, hopProxied, hopHTTPS bool
+		proxyTLS, proxyHandshake       bool
+		tlsIsProxy                     bool
 		waitingConnect                 bool
+		connPending                    int
 	)
 
 	trace := &httptrace.ClientTrace{
@@ -136,23 +149,43 @@ func run(ctx context.Context, m model.Monitor, out *Response, tr *Trace) model.C
 		},
 		ConnectStart: func(_, _ string) {
 			mu.Lock()
-			if connStart.IsZero() || !connDone.IsZero() {
+			if connPending == 0 {
 				connStart = time.Now()
-				connDone = time.Time{}
 			}
+			connPending++
 			mu.Unlock()
 		},
 		ConnectDone: func(_, _ string, err error) {
 			mu.Lock()
-			connDone = time.Now()
-			connTotal += connDone.Sub(connStart)
-			waitingConnect = err == nil && hopProxied && hopHTTPS // l'étape suivante est la réponse du proxy au CONNECT
+			now := time.Now()
+			connPending = max(connPending-1, 0)
+			if !connStart.IsZero() && (err == nil || connPending == 0) {
+				connTotal += now.Sub(connStart)
+				connStart = time.Time{}
+			}
+			if err == nil {
+				connDone = now
+				waitingConnect = hopProxied && hopHTTPS // l'étape suivante est la réponse du proxy au CONNECT
+				proxyHandshake = hopProxied && proxyTLS
+			}
 			mu.Unlock()
 		},
-		TLSHandshakeStart: func() { mu.Lock(); tlsStart = time.Now(); mu.Unlock() },
+		TLSHandshakeStart: func() {
+			mu.Lock()
+			tlsStart, tlsIsProxy = time.Now(), proxyHandshake
+			proxyHandshake = false
+			mu.Unlock()
+		},
 		TLSHandshakeDone: func(cs tls.ConnectionState, err error) {
 			mu.Lock()
 			tlsDone = time.Now()
+			if tlsIsProxy {
+				if !waitingConnect {
+					proxyTotal += tlsDone.Sub(tlsStart)
+				}
+				mu.Unlock()
+				return
+			}
 			tlsTotal += tlsDone.Sub(tlsStart)
 			if err == nil && len(cs.PeerCertificates) > 0 {
 				t := cs.PeerCertificates[0].NotAfter.UTC()
@@ -283,6 +316,7 @@ func run(ctx context.Context, m model.Monitor, out *Response, tr *Trace) model.C
 			u, err := proxy.For(r)
 			mu.Lock()
 			hopProxied, hopHTTPS = u != nil, r.URL.Scheme == "https"
+			proxyTLS = u != nil && u.Scheme == "https"
 			viaProxy = viaProxy || u != nil
 			mu.Unlock()
 			return u, err
@@ -350,14 +384,19 @@ func run(ctx context.Context, m model.Monitor, out *Response, tr *Trace) model.C
 		if !dnsStart.IsZero() && !dnsDone.After(dnsStart) {
 			dnsTotal += at.Sub(dnsStart)
 		}
-		if !connStart.IsZero() && connDone.IsZero() {
+		if !connStart.IsZero() {
 			connTotal += at.Sub(connStart)
 		}
 		if waitingConnect && !connDone.IsZero() { // le proxy n'a pas répondu à la demande CONNECT
 			proxyTotal += at.Sub(connDone)
 		}
 		if !tlsStart.IsZero() && !tlsDone.After(tlsStart) {
-			tlsTotal += at.Sub(tlsStart)
+			switch {
+			case !tlsIsProxy:
+				tlsTotal += at.Sub(tlsStart)
+			case !waitingConnect: // handshake avec un proxy https, sans CONNECT (déjà compté sinon)
+				proxyTotal += at.Sub(tlsStart)
+			}
 		}
 		mu.Unlock()
 		fill()
@@ -378,7 +417,9 @@ func run(ctx context.Context, m model.Monitor, out *Response, tr *Trace) model.C
 		truncated bool
 	)
 	var kept *capWriter
-	// moreThanMax : la réponse dépasse maxBody (un octet de plus est lu pour le savoir, sans être gardé).
+	// moreThanMax : la réponse dépasse maxBody (un octet de plus est lu pour le savoir, sans être gardé). Cette lecture n'est
+	// pas chronométrée : la mesure s'arrête au plafond, avec ou sans vérification du contenu, sinon changer un réglage de
+	// contenu changerait la durée mesurée.
 	moreThanMax := func() bool {
 		if copyErr != nil || n != maxBody {
 			return false
@@ -391,7 +432,6 @@ func run(ctx context.Context, m model.Monitor, out *Response, tr *Trace) model.C
 		// Les vérifications ne portent que sur les maxBody premiers octets.
 		data, copyErr = io.ReadAll(io.LimitReader(resp.Body, maxBody))
 		n = int64(len(data))
-		truncated = moreThanMax()
 	} else {
 		var w io.Writer = io.Discard
 		if tr != nil {
@@ -399,11 +439,11 @@ func run(ctx context.Context, m model.Monitor, out *Response, tr *Trace) model.C
 			w = kept
 		}
 		n, copyErr = io.Copy(w, io.LimitReader(resp.Body, maxBody))
-		if tr != nil {
-			truncated = moreThanMax()
-		}
 	}
 	end := time.Now()
+	if needsBody(m) || out != nil || tr != nil {
+		truncated = moreThanMax()
+	}
 	if tr != nil {
 		tr.Proto, tr.Status, tr.Headers = resp.Proto, resp.StatusCode, traceHeaders(resp.Header)
 		if kept != nil {

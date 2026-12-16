@@ -381,3 +381,69 @@ func TestRollupStatsKeepSuccessOnlyDurations(t *testing.T) {
 		}
 	}
 }
+
+// Audit métrologique (M09, M11, M12) : une journée de 1 440 mesures (1 260 réussies, dont une en maintenance) garde le même
+// effectif, la même disponibilité et la même maintenance quel que soit ce qui reste en base : mesures brutes seules, heures
+// et fin de journée brute, jour et fin de journée brute sans les heures, jour seul. Le p95 tiré des cumuls est signalé estimé.
+func TestTiersKeepPopulationAtEveryStage(t *testing.T) {
+	s, ctx := openRetentionStore(t)
+	m := &model.Monitor{Name: "test-stades", URL: "https://test-stades.example/", Enabled: true}
+	if err := s.CreateMonitor(ctx, m); err != nil {
+		t.Fatal(err)
+	}
+	s.DB.Exec(`DELETE FROM checks_hourly`)
+	s.DB.Exec(`DELETE FROM checks_daily`)
+	t.Cleanup(func() {
+		s.DB.Exec(`DELETE FROM domains WHERE name = 'test-stades.example'`)
+		s.DB.Exec(`DELETE FROM checks_hourly`)
+		s.DB.Exec(`DELETE FROM checks_daily`)
+	})
+	d := time.Now().UTC().Truncate(24*time.Hour).AddDate(0, 0, -4)
+	for i := 0; i < 1440; i++ {
+		c := &model.Check{MonitorID: m.ID, CheckedAt: d.Add(time.Duration(i) * time.Minute), Success: i < 1260, TotalMs: 100,
+			Maintenance: i == 600, StatusCode: 200}
+		if err := s.InsertCheck(ctx, c); err != nil {
+			t.Fatal(err)
+		}
+	}
+	stage := func(label string, estimated bool) {
+		t.Helper()
+		st, err := s.MonitorStats(ctx, m.ID, d, d.Add(24*time.Hour))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if st.Checks != 1440 || st.Successes != 1260 || st.Maintenance != 1 || st.MaintenanceUnknown {
+			t.Errorf("%s : %d requêtes, %d réussies, %d en maintenance (inconnue : %v) ; attendu 1440, 1260, 1", label,
+				st.Checks, st.Successes, st.Maintenance, st.MaintenanceUnknown)
+		}
+		if st.MaintenancePct == nil || math.Abs(*st.MaintenancePct-100.0/1440) > 1e-9 {
+			t.Errorf("%s : part en maintenance %v", label, st.MaintenancePct)
+		}
+		if st.Estimated != estimated || (st.P50TotalMs != nil) == estimated {
+			t.Errorf("%s : estimé %v (attendu %v), médiane %v", label, st.Estimated, estimated, st.P50TotalMs)
+		}
+	}
+	stage("mesures brutes", false)
+	if err := s.RollupChecks(ctx, model.DefaultRetention()); err != nil {
+		t.Fatal(err)
+	}
+	stage("mesures brutes et cumuls", false) // rien n'est purgé : les mesures brutes disent tout
+	if _, err := s.DB.ExecContext(ctx, `DELETE FROM checks WHERE monitor_id = $1 AND checked_at < $2`, m.ID, d.Add(21*time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	stage("heures et fin de journée", true)
+	s.DB.Exec(`DELETE FROM checks_hourly WHERE monitor_id = $1`, m.ID)
+	stage("jour et fin de journée, sans les heures", true)
+	s.DB.Exec(`DELETE FROM checks WHERE monitor_id = $1`, m.ID)
+	stage("jour seul", true)
+
+	// Un cumul d'avant la version 3 ne connaît pas la maintenance : elle est signalée inconnue, pas mise à zéro.
+	s.DB.Exec(`UPDATE checks_daily SET v = 2, maintenance = NULL WHERE monitor_id = $1`, m.ID)
+	st, err := s.MonitorStats(ctx, m.ID, d, d.Add(24*time.Hour))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !st.MaintenanceUnknown || st.MaintenancePct != nil || st.Checks != 1440 {
+		t.Errorf("cumul ancien : maintenance inconnue %v, part %v, %d requêtes", st.MaintenanceUnknown, st.MaintenancePct, st.Checks)
+	}
+}

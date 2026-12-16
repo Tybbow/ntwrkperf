@@ -40,8 +40,17 @@ func (s *Server) views(ctx context.Context, monitors []model.Monitor, detail boo
 	}
 	now := time.Now()
 	mode := s.proxyDisplay(ctx)
+	// Les réglages privés d'une URL ne sortent que pour l'administration (clé d'API, administrateur) : l'API ne compte pas sur
+	// le serveur web pour les retirer.
+	hide := false
+	if a, ok := ctx.Value(actorKey{}).(*actor); ok && !a.admin() {
+		hide = true
+	}
 	out := make([]model.MonitorView, len(monitors))
 	for i, m := range monitors {
+		if hide {
+			m.HidePrivate()
+		}
 		v := model.MonitorView{Monitor: m, Violations: []string{}}
 		if detail && m.AlertSlow {
 			if b, err := s.store.GetBaseline(ctx, m.ID); err != nil {

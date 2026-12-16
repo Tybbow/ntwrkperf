@@ -105,7 +105,9 @@ func main() {
 		Addr:              *addr,
 		Handler:           api.Handler(),
 		ReadHeaderTimeout: 10 * time.Second,
-		WriteTimeout:      90 * time.Second, // > durée max d'un /api/probe
+		ReadTimeout:       30 * time.Second, // tout le corps (1 Mio au plus) : un client trop lent n'occupe pas une connexion
+		WriteTimeout:      90 * time.Second, // > durée max d'un /api/probe ; un export a sa propre limite
+		IdleTimeout:       2 * time.Minute,  // connexion gardée ouverte entre deux requêtes
 	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)

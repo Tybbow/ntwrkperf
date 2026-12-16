@@ -1039,7 +1039,7 @@
     "proxy": {
       "phNo": "intranet.empresa.es, 10.0.0.0/8",
       "phUrl": "http://proxy.empresa.es:3128",
-      "times": " (conexión {c}, respuesta {r})"
+      "times": " (conexión {c}, túnel hacia example.com:443 {r})"
     },
     "signup": {
       "active": "Activado",
@@ -1149,6 +1149,7 @@
   "bell": {
     "empty": "Todavía no hay notificaciones.",
     "groupDown": "Caída del grupo: {name}",
+    "groupsFailed": "Los incidentes de grupo no se pueden leer por ahora: la lista puede estar incompleta.",
     "groupLabel": "grupo {name}",
     "groupSlow": "Lentitud del grupo: {name}",
     "label": "Notificaciones",
@@ -1174,6 +1175,8 @@
     "noRequestCode": "Ninguna solicitud con este código",
     "p95Hint": "El 95 % de las solicitudes tienen un tiempo total inferior a este valor",
     "slow": "Lentas",
+    "summary": "Gráfico del tiempo de respuesta, del {from} al {to}: {n} intervalos medidos, media {avg}, más rápida {min}, más lenta {max}.",
+    "summaryEmpty": "Gráfico del tiempo de respuesta: ninguna solicitud medida en el periodo.",
     "threshold": "Umbral {value}",
     "trim": "Media recortada",
     "trimHint": "Media del tiempo total sin el 5 % de solicitudes más lentas",
@@ -2015,6 +2018,7 @@
   },
   "live": {
     "auto": "Actualización automática",
+    "failed": "Datos de {ago}, actualización fallida",
     "paused": "En pausa",
     "updated": "Actualizado {ago}"
   },
@@ -2193,9 +2197,12 @@
       "avgSize": "Tamaño medio",
       "downtime": "Indisponibilidad",
       "downtimeHint": "Porcentaje de solicitudes fallidas en {range}",
+      "estimatedHint": "Estimación: parte del periodo solo puede leerse ya en los resúmenes por hora o por día, y el valor es la media ponderada de los de cada resumen. Puede subestimar una lentitud concentrada en pocas horas.",
       "failures": "Fallos",
       "maintenance": "Mantenimiento",
       "maintenanceHint": "Porcentaje de solicitudes en las que el sitio respondió con la palabra de mantenimiento de la URL en {range}: ni disponible ni caído",
+      "maintenanceUnknown": "Desconocida",
+      "maintenanceUnknownHint": "Parte del periodo se lee en resúmenes hechos antes de que contaran el mantenimiento: su parte es desconocida y esas peticiones cuentan como disponibles.",
       "median": "Mediana",
       "medianHint": "El 50 % de las solicitudes correctas son más rápidas",
       "p95Hint": "El 95 % de las solicitudes correctas son más rápidas",

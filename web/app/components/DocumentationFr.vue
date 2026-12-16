@@ -66,7 +66,7 @@ const READS = [
   { path: '/api/monitors/{id}', params: '', role: 'Une URL, avec en plus status_since (début de l\'état en cours).' },
   { path: '/api/monitors/{id}/checks', params: 'range, tz, from, to, before, before_id, limit', role: 'Journal des requêtes, de la plus récente à la plus ancienne, par pages de 1000 au plus.' },
   { path: '/api/monitors/{id}/export', params: 'range, tz, format, precision', role: 'Toutes les requêtes de la période en une seule réponse, du plus ancien au plus récent : CSV (défaut) ou JSON (format=json). precision=hour ou day renvoie à la place les résumés par heure ou par jour (requetes, reussies, depassements, moyennes par phase, p95, moyenne tronquée, min, max, taille), qui remontent bien après les mesures brutes : c\'est ce qui permet de relever un mois entier (range=last_month&precision=day) même après le 9 du mois. Deux exports à la fois au plus : au-delà, 429 (réessayer quelques secondes après).' },
-  { path: '/api/monitors/{id}/stats', params: 'range, tz', role: 'Statistiques de la période : disponibilité, moyennes par phase, médiane, p95, p99, moyenne tronquée, min, max. Les requêtes se partagent en trois parts qui font 100 % : up_pct (disponibles), down_pct (indisponibles) et maintenance_pct (le site a répondu avec le mot de maintenance de l\'URL), avec maintenance, le nombre de requêtes en maintenance. uptime_pct, lui, reste réussies sur requêtes : la maintenance y compte comme réussie. La maintenance se lit dans les mesures brutes seulement. Au-delà des mesures brutes, les moyennes viennent des résumés par heure et par jour, sans médiane ni p99.' },
+  { path: '/api/monitors/{id}/stats', params: 'range, tz', role: 'Statistiques de la période : disponibilité, moyennes par phase, médiane, p95, p99, moyenne tronquée, min, max. Les requêtes se partagent en trois parts qui font 100 % : up_pct (disponibles), down_pct (indisponibles) et maintenance_pct (le site a répondu avec le mot de maintenance de l\'URL), avec maintenance, le nombre de requêtes en maintenance. uptime_pct, lui, reste réussies sur requêtes : la maintenance y compte comme réussie. Au-delà des mesures brutes, les chiffres viennent des résumés par heure et par jour, sans médiane ni p99 : estimated vaut alors true (le p95 et la moyenne tronquée sont des estimations, voir Indicateurs), et maintenance_unknown vaut true si un résumé trop ancien pour compter la maintenance est lu (maintenance_pct est alors null).' },
   { path: '/api/monitors/{id}/series', params: 'range, tz, points, status', role: 'Historique de l\'URL par tranche de temps : moyennes, p95, moyenne tronquée, min, max. status limite aux requêtes d\'un code ou d\'une classe (status=2xx,404 ; 0xx : sans réponse).' },
   { path: '/api/monitors/{id}/codes', params: 'range, tz', role: 'Les codes HTTP reçus sur la période, avec le nombre de requêtes de chacun (code 0 : aucune réponse).' },
   { path: '/api/monitors/{id}/errors', params: 'range, tz', role: 'Erreurs de la période, regroupées.' },
@@ -100,6 +100,8 @@ const WRITES = [
   { call: 'POST /api/monitors', role: 'Clé d\'API requise. Ajoute une URL (409 si elle est déjà surveillée). Corps JSON : url (obligatoire), name, is_home (page d\'accueil du domaine : une seule par domaine, 409 si le domaine en a déjà une), method (GET, HEAD, POST, PUT ou PATCH), headers (objet), browser_headers, body et body_type (json, form ou text), interval_seconds (de 5 à 86400), timeout_seconds, expected_status (texte : 200,204 · 2xx · 200-299. Vide = 2xx ou 3xx), expected_body, body_not_contains, body_regex, json_checks (une condition par ligne : $.status == "ok"), expected_headers, target_ip et ip_version (IP imposée, comme curl --resolve), insecure_tls, credential_id, trace_all (garder la page de chaque requête), maintenance_word (un mot dont la présence dans la réponse met l\'URL en maintenance : ni incident ni alerte), alert_enabled (alerter les pannes), alert_slow (alerter aussi les lenteurs), follow_redirects, seuils, icon_url (adresse de l\'icône du domaine, vide pour chercher le favicon du site), group_ids (les identifiants des groupes que le domaine de l\'URL rejoint ; 400 si l\'un n\'existe pas, et rien n\'est créé), space_id (l\'espace où ajouter l\'URL : celui du compte par défaut) et is_public (espace : visible de tous, privé par défaut). Un compte ajoute ses URL dans son espace, avec des limites : 10 URL, une mesure par minute au plus, GET ou HEAD, ni identifiant, ni en-tête, ni IP imposée, ni adresse interne.' },
   { call: 'PATCH /api/monitors/{id}', role: 'Clé d\'API requise. Modifie les champs envoyés (par exemple {"enabled": false} pour mettre en pause). icon_url vide relance la recherche du favicon. Une adresse devient l\'icône du domaine, commune à toutes ses URL (400 si elle ne renvoie pas une image).' },
   { call: 'DELETE /api/monitors/{id}', role: 'Clé d\'API requise. Supprime l\'URL, ses requêtes et ses incidents.' },
+  { call: 'PUT /api/monitors/{id}/alert', role: 'Clé d\'API requise. Remplace les réglages d\'alerte de l\'URL : alert_enabled, alert_slow, failure_threshold (1 à 20) et les seuils max_*_ms (null : non surveillé).' },
+  { call: 'DELETE /api/domains/{id}', role: 'Clé d\'API, ou compte qui gère le domaine. Supprime le domaine, toutes ses URL, leurs requêtes et leurs incidents, en une seule fois.' },
   { call: 'POST /api/monitors/{id}/poll', role: 'Clé d\'API requise. Mesure l\'URL tout de suite, enregistre la mesure et la renvoie. Une fois toutes les 10 secondes au plus par URL (429 au-delà).' },
   { call: 'GET /api/credentials', role: 'Clé d\'API requise. Identifiants d\'authentification : nom, type (basic, bearer, header), en-tête, utilisateur, nombre d\'URL qui l\'utilisent. La valeur secrète n\'est jamais renvoyée.' },
   { call: 'POST /api/credentials', role: 'Clé d\'API requise. Crée un identifiant. Corps JSON : name, kind, secret, et username (basic) ou header_name (header). Demande SECRETS_KEY dans le .env.' },
@@ -365,27 +367,41 @@ const PARAMS = [
                 ou une chaîne de certificats longue.
               </span>
               <span v-else-if="p.key === 'ttfb'">
-                <em>Time To First Byte</em> : de l'envoi de la requête au premier octet reçu. C'est le temps de travail
-                du serveur (application, base de données). La phase la plus souvent en cause.
+                <em>Time To First Byte</em> : de la fin de l'envoi de la requête au premier octet reçu. Il comprend le
+                trajet aller-retour, les intermédiaires (CDN, proxy inverse) et le travail du serveur (application, base de
+                données) : une valeur élevée désigne souvent le serveur, sans le prouver à elle seule. Une réponse provisoire
+                (<code>103 Early Hints</code>) compte comme premier octet : l'attente de la réponse finale passe alors dans
+                le téléchargement.
               </span>
               <span v-else>
-                Du premier au dernier octet de la réponse. Dépend de la taille de la page et du débit.
+                Du premier au dernier octet lu de la réponse. Dépend de la taille de la page et du débit. La lecture
+                s'arrête à la taille maximale de l'URL (10 Mo par défaut), et la mesure avec elle. La taille relevée est
+                celle de la réponse lue, après décompression : pas le trafic réseau.
               </span>
             </li>
           </ol>
           <p>
-            Le <strong>temps total</strong> va du début à la fin de la requête. Chaque requête ouvre une connexion
-            neuve : DNS, connexion et TLS sont donc mesurés à chaque fois, comme pour un premier visiteur.
-            Quand l'URL redirige, chaque phase additionne tous les sauts (l'attente de la réponse de redirection compte
-            dans le TTFB) : la somme des phases fait toujours le temps total.
+            Le <strong>temps total</strong> est mesuré à part, du début à la fin de la requête. Chaque requête ouvre une
+            connexion neuve : DNS, connexion et TLS sont donc mesurés à chaque fois, comme pour un premier visiteur (les
+            caches DNS et CDN restent possibles). La somme des phases en est très proche sans lui être toujours égale :
+            l'envoi de la requête (un gros corps en POST, par exemple) et de petits intervalles entre deux phases
+            n'appartiennent à aucune phase. Quand l'URL redirige, chaque phase additionne tous les sauts (l'attente de la
+            réponse de redirection compte dans le TTFB) ; l'IP et le code relevés sont ceux du dernier saut. Une phase à
+            zéro peut être une étape qui n'a pas eu lieu : pas de DNS avec une IP imposée, pas de TLS en HTTP.
           </p>
           <p>
             <strong>Derrière un proxy</strong> (Paramètres > Surveillance > Proxy), le DNS mesuré est celui du nom du proxy (c'est lui
             qui résout le site) et la connexion est la connexion TCP au proxy. En HTTPS, le proxy répond ensuite à la demande
-            <code>CONNECT</code> : ce temps est une phase de plus, <strong>Proxy</strong>, entre la connexion et le TLS. L'affichage se choisit
-            dans l'administration : <em>détaillé</em> (la connexion au proxy et sa réponse comme deux phases), <em>Proxy</em> (une seule
-            phase qui réunit les deux) ou <em>aucun</em> (tout est dans la phase Connexion). Les deux temps sont toujours enregistrés :
+            <code>CONNECT</code> : ce temps est une phase de plus, <strong>Proxy</strong>, entre la connexion et le TLS. Elle va de la fin de
+            la connexion au proxy à la fin des en-têtes de sa réponse : envoi de la demande, travail du proxy (il résout le nom du
+            site et s'y connecte, sans que ces temps soient séparés) et réponse. Avec un proxy en <code>https://</code>, la négociation
+            TLS avec le proxy en fait partie ; la phase TLS reste celle du site. Le seuil de connexion s'applique à la connexion et
+            au proxy ensemble. Le test du proxy dans l'administration mesure de la même façon, vers <code>example.com:443</code>.
+            L'affichage se choisit dans l'administration : <em>détaillé</em> (la connexion au proxy et sa réponse comme deux phases),
+            <em>Proxy</em> (une seule phase qui réunit les deux ; sur une moyenne, seule la connexion des requêtes passées par le
+            proxy la rejoint) ou <em>aucun</em> (tout est dans la phase Connexion). Les deux temps sont toujours enregistrés :
             changer d'affichage ne perd rien. La phase Proxy n'apparaît dans un graphique ou un tableau que si ses données en ont un.
+            Pour comparer des périodes, l'affichage détaillé est le plus sûr.
           </p>
 
           <h3>Également relevé</h3>
@@ -438,6 +454,13 @@ const PARAMS = [
             requêtes en échec dont une durée a été mesurée (réponse 503 ou 403, délai dépassé pendant le DNS…), pour voir
             ce qui s'est passé.
           </p>
+          <p>
+            La disponibilité est une part des <strong>requêtes faites</strong>, pas du temps écoulé : deux requêtes réussies dans
+            une journée font 100 %. Le nombre de requêtes (« Échecs : 3 / 1 440 ») dit sur combien de mesures elle repose, et un
+            incident plus court que l'intervalle de l'URL peut passer entre deux requêtes. Pour un engagement de service sur la
+            durée, il faut convenir à part de l'écart maximal admis entre deux mesures. 100 % et 0 % sont réservés aux
+            valeurs exactes : un échec sur 43 200 requêtes s'affiche « &gt; 99,99 % », jamais « 100 % ».
+          </p>
           <dl class="defs">
             <dt>Disponibilité</dt>
             <dd>
@@ -454,7 +477,9 @@ const PARAMS = [
             <dd>
               Part des requêtes où le site a répondu avec le mot de maintenance de l'URL (champ « Réponse attendue »). Ni
               disponibles, ni en panne : la disponibilité, l'indisponibilité et la maintenance font ensemble 100 % des requêtes.
-              Elle se compte dans les mesures brutes : au-delà de leur durée de conservation, elle n'est plus connue.
+              Elle est comptée dans les mesures brutes et dans les résumés par heure et par jour. Les résumés faits avant cette
+              version ne la comptaient pas : pour une période qui en lit, elle s'affiche « Inconnue », et ces requêtes comptent
+              comme disponibles.
             </dd>
             <dt>Médiane</dt><dd>La moitié des requêtes est plus rapide, l'autre moitié plus lente.</dd>
             <dt>Moyenne</dt><dd>Somme des temps divisée par le nombre de requêtes. Un seul pic la tire vers le haut.</dd>
@@ -467,6 +492,16 @@ const PARAMS = [
             <dd>
               95 % des requêtes sont plus rapides que cette valeur. Elle décrit les cas défavorables, ceux que
               ressent un visiteur sur vingt.
+            </dd>
+            <dt>Valeurs estimées (≈)</dt>
+            <dd>
+              Au-delà des mesures brutes (40 jours par défaut), une période se lit dans les résumés par heure et par jour.
+              Les moyennes, le minimum, le maximum et les comptes restent exacts. Le p95 et la moyenne tronquée deviennent la
+              moyenne pondérée de ceux de chaque résumé : une estimation, précédée de « ≈ », qui peut sous-estimer une
+              lenteur concentrée sur quelques heures (six requêtes lentes un seul jour sur deux font un p95 réel de
+              1 010 ms, estimé à 510 ms). La médiane et le p99 ne s'affichent plus. Un résumé se lit en entier : une
+              période qui commence ou finit en cours d'heure (ou de jour) compte l'heure entière si elle commence dans la
+              période, pas du tout sinon.
             </dd>
             <dt>p99</dt><dd>Seule une requête sur cent est plus lente.</dd>
             <dt>Minimum, maximum</dt><dd>La requête la plus rapide et la plus lente.</dd>

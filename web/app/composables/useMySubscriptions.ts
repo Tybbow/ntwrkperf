@@ -7,6 +7,7 @@ export function useMySubscriptions(wanted: Ref<boolean> | ComputedRef<boolean>) 
   const { user } = useUser()
   const subs = useState<MySubscriptions | null>('my-subscriptions', () => null)
   const loading = useState<boolean>('my-subscriptions-loading', () => false)
+  const failed = useState<boolean>('my-subscriptions-failed', () => false) // la lecture a échoué : ce n'est pas « aucun abonnement »
   async function load() {
     if (!user.value || !wanted.value || subs.value || loading.value) return
     const who = user.value.id
@@ -14,17 +15,18 @@ export function useMySubscriptions(wanted: Ref<boolean> | ComputedRef<boolean>) 
     try {
       const r = await $fetch<{ domain_ids: string[]; group_ids: string[]; all?: boolean }>('/api/auth/subscriptions')
       if (user.value?.id === who) subs.value = { domains: r.domain_ids, groups: r.group_ids, all: !!r.all } // pas celle d'un autre compte
+      failed.value = false
     } catch {
-      subs.value = { domains: [], groups: [], all: false }
+      failed.value = true
     } finally {
       loading.value = false
     }
   }
   if (import.meta.client) {
-    watch(() => user.value?.id, () => { subs.value = null }) // un autre compte : ses propres abonnements
+    watch(() => user.value?.id, () => { subs.value = null; failed.value = false }) // un autre compte : ses propres abonnements
     watch([user, wanted], ([u]) => { if (!u) subs.value = null; else load() }, { immediate: true })
   }
-  return { subs }
+  return { subs, failed, load }
 }
 
 /** Après un enregistrement des abonnements : la liste « Mes sites » les suit sans relire la page. */

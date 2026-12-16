@@ -60,27 +60,41 @@ func shapeChecks(cs []model.Check, mode string) {
 	}
 }
 
-// shapeAvgs : la même mise en forme pour les moyennes d'une tranche ou d'une période. Une tranche sans temps de proxy n'est
-// pas touchée (elle ne contient pas de mesure faite par le proxy, ou seulement en HTTP simple).
-func shapeAvgs(connect, prox **float64, mode string) {
-	if *prox == nil || **prox <= 0 {
-		return
-	}
-	c := 0.0
+// shapeAvgs : la même mise en forme pour les moyennes d'une tranche ou d'une période. px : la part de la connexion due aux
+// requêtes passées par un proxy ; seule celle-là rejoint la phase Proxy, la connexion des requêtes directes reste où elle est
+// (une période peut mêler les deux). px inconnu (cumuls anciens) : ancienne règle, toute la connexion bouge si la tranche a
+// un temps de proxy. Le total ne change jamais.
+func shapeAvgs(connect, prox **float64, px *float64, mode string) {
+	c, p := 0.0, 0.0
 	if *connect != nil {
 		c = **connect
 	}
+	if *prox != nil {
+		p = **prox
+	}
+	var moved float64
+	switch {
+	case px != nil:
+		moved = min(*px, c)
+	case p > 0:
+		moved = c
+	}
+	if moved <= 0 && p <= 0 {
+		return // aucune mesure faite par le proxy
+	}
 	switch mode {
 	case db.ProxyOne:
-		v, z := **prox+c, 0.0
-		*prox, *connect = &v, &z
+		v, rest := p+moved, c-moved
+		*prox, *connect = &v, &rest
 	case db.ProxyNone:
-		v := **prox + c
+		v := c + p
 		*connect, *prox = &v, nil
 	}
 }
 
-func shapeBucket(b *model.Bucket, mode string) { shapeAvgs(&b.AvgConnect, &b.AvgProxyMs, mode) }
+func shapeBucket(b *model.Bucket, mode string) {
+	shapeAvgs(&b.AvgConnect, &b.AvgProxyMs, b.PxConnect, mode)
+}
 
 func shapeSeries(list []model.Series, mode string) {
 	if mode == db.ProxyDetailed {

@@ -12,11 +12,21 @@ export function fmtMs(v: number | null | undefined): string {
   return `${nf(v < 10 ? 1 : 0).format(v)} ms`
 }
 
-/** Pourcentage écrit comme la langue le veut : « 99,9 % » en français et en allemand, « 99.9% » en anglais. */
+/**
+ * Pourcentage écrit comme la langue le veut : « 99,9 % » en français et en allemand, « 99.9% » en anglais. 100 % et 0 % sont
+ * réservés aux valeurs exactes : un échec sur 43 200 s'écrit « > 99,99 % » et « < 0,01 % », jamais « 100 % » et « 0 % ».
+ */
 export function fmtPct(v: number | null | undefined): string {
   if (v == null) return '—'
-  const digits = v === 100 || v === 0 ? 0 : v >= 99 ? 2 : 1
-  return new Intl.NumberFormat(langTag(), { style: 'percent', minimumFractionDigits: digits, maximumFractionDigits: digits }).format(v / 100)
+  const pct = (x: number, digits: number) =>
+    new Intl.NumberFormat(langTag(), { style: 'percent', minimumFractionDigits: digits, maximumFractionDigits: digits }).format(x / 100)
+  if (v === 100 || v === 0) return pct(v, 0)
+  const digits = v >= 99 || v < 1 ? 2 : 1
+  const step = 10 ** -digits
+  const shown = Math.round(v / step) * step
+  if (shown >= 100) return `> ${pct(100 - step, digits)}`
+  if (shown <= 0) return `< ${pct(step, digits)}`
+  return pct(v, digits)
 }
 
 export function fmtBytes(v: number | null | undefined): string {

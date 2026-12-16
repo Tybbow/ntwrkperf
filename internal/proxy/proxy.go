@@ -6,6 +6,7 @@ package proxy
 import (
 	"bufio"
 	"context"
+	"crypto/tls"
 	"errors"
 	"fmt"
 	"net"
@@ -116,12 +117,13 @@ func Excluded(list, host string) bool {
 // Result : ce que révèle un essai du proxy.
 type Result struct {
 	ConnectMs float64 // connexion TCP au proxy
-	ProxyMs   float64 // réponse du proxy à la demande CONNECT
+	ProxyMs   float64 // de la connexion TCP à la fin des en-têtes de la réponse CONNECT (TLS avec un proxy https compris), comme dans les mesures
 	Status    int     // code de la réponse du proxy (200 : le tunnel s'ouvre)
 }
 
-// Check essaie le proxy sans rien envoyer d'autre que sa demande CONNECT : il se connecte, demande un tunnel vers
-// example.com:443 et lit la réponse. 200 : le proxy accepte. 407 : identifiants refusés. 403 : destination interdite.
+// Check essaie le proxy sans rien envoyer d'autre que sa demande CONNECT : il se connecte (en TLS pour un proxy https, avec
+// vérification du certificat), demande un tunnel vers example.com:443 et lit la réponse. 200 : le proxy accepte. 407 :
+// identifiants refusés. 403 : destination interdite.
 func Check(ctx context.Context, c Config) (Result, error) {
 	var r Result
 	if c.URL == nil {
@@ -140,13 +142,20 @@ func Check(ctx context.Context, c Config) (Result, error) {
 	if dl, ok := ctx.Deadline(); ok {
 		conn.SetDeadline(dl)
 	}
+	t1 := time.Now()
+	if c.URL.Scheme == "https" {
+		tc := tls.Client(conn, &tls.Config{ServerName: c.URL.Hostname()})
+		if err := tc.HandshakeContext(ctx); err != nil {
+			return r, fmt.Errorf("négociation TLS avec le proxy impossible : %w", errors.New(cleanDial(err)))
+		}
+		conn = tc
+	}
 	req := &http.Request{Method: http.MethodConnect, URL: &url.URL{Opaque: "example.com:443"}, Host: "example.com:443", Header: http.Header{}}
 	if c.User != "" {
 		req.SetBasicAuth(c.User, c.Password)
 		req.Header.Set("Proxy-Authorization", req.Header.Get("Authorization"))
 		req.Header.Del("Authorization")
 	}
-	t1 := time.Now()
 	if err := req.Write(conn); err != nil {
 		return r, fmt.Errorf("envoi au proxy impossible : %w", errors.New(cleanDial(err)))
 	}

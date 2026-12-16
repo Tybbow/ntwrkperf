@@ -5,7 +5,7 @@ const localePath = useLocalePath()
 useHead({ title: () => `${t('acc.invite.title')} · ntwrkperf`, meta: [{ name: 'robots', content: 'noindex' }] })
 
 const route = useRoute()
-const { user } = useUser()
+const { setUser } = useUser()
 const { home } = useSite()
 const token = computed(() => String(route.query.token ?? ''))
 const email = ref('')
@@ -43,7 +43,7 @@ async function submit() {
   error.value = ''
   try {
     const res = await $fetch<{ user: User }>('/api/auth/invite/accept', { method: 'POST', body: { token: token.value, password: password.value, display_name: displayName.value } })
-    user.value = res.user
+    setUser(res.user)
     await navigateTo(localePath(home.value), { replace: true }) // la liste des domaines (/domaines en mode public)
   } catch (e: any) {
     error.value = e?.data?.statusMessage || e?.statusMessage || t('acc.invite.failed')

@@ -402,6 +402,19 @@ func (s *Server) patchMonitor(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, views[0])
 }
 
+// deleteDomain : DELETE /api/domains/{id} : le domaine, toutes ses URL et leurs mesures, en une fois.
+func (s *Server) deleteDomain(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathID(w, r)
+	if !ok {
+		return
+	}
+	if err := s.store.DeleteDomain(r.Context(), id); err != nil {
+		dbErr(w, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
 func (s *Server) deleteMonitor(w http.ResponseWriter, r *http.Request) {
 	id, ok := pathID(w, r)
 	if !ok {
@@ -430,8 +443,8 @@ func (s *Server) probe(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	if m.TimeoutSeconds > 60 {
-		writeErr(w, http.StatusBadRequest, "timeout_seconds limité à 60 pour un test")
+	if m.TimeoutSeconds > maxManualTimeout {
+		writeErr(w, http.StatusBadRequest, fmt.Sprintf("timeout_seconds limité à %d pour un test", maxManualTimeout))
 		return
 	}
 	s.store.ResolveAuth(r.Context(), &m)
@@ -446,6 +459,10 @@ type probeResult struct {
 	Response probe.Response `json:"response"`
 }
 
+// maxManualTimeout : le plus long délai d'une mesure faite pendant une requête (test, « Interroger maintenant ») : le serveur
+// web abandonne une réponse après 70 s, l'API après 90 s.
+const maxManualTimeout = 60
+
 // pollGap : écart minimal entre deux « Interroger maintenant » de la même URL.
 const pollGap = 10 * time.Second
 
@@ -459,6 +476,11 @@ func (s *Server) pollNow(w http.ResponseWriter, r *http.Request) {
 	m, err := s.store.GetMonitor(r.Context(), id)
 	if err != nil {
 		dbErr(w, err)
+		return
+	}
+	// Une mesure immédiate attend sa réponse dans la requête : au-delà de 60 s, le serveur web aurait abandonné avant elle.
+	if m.TimeoutSeconds > maxManualTimeout {
+		writeErr(w, http.StatusBadRequest, fmt.Sprintf("Cette URL attend sa réponse jusqu'à %d s : trop long pour une mesure immédiate (%d s au plus). La prochaine mesure planifiée la fera.", m.TimeoutSeconds, maxManualTimeout))
 		return
 	}
 	s.pollMu.Lock()
@@ -560,7 +582,7 @@ func (s *Server) monitorStats(w http.ResponseWriter, r *http.Request) {
 		dbErr(w, err)
 		return
 	}
-	shapeAvgs(&st.AvgConnectMs, &st.AvgProxyMs, s.proxyDisplay(r.Context()))
+	shapeAvgs(&st.AvgConnectMs, &st.AvgProxyMs, st.PxConnect, s.proxyDisplay(r.Context()))
 	writeJSON(w, http.StatusOK, st)
 }
 

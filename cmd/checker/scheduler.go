@@ -35,6 +35,7 @@ type Scheduler struct {
 type job struct {
 	monitor model.Monitor
 	cancel  context.CancelFunc
+	done    chan struct{} // fermé quand sa boucle est finie (écritures comprises)
 }
 
 func NewScheduler(s *db.Store, syncEvery time.Duration) *Scheduler {
@@ -220,11 +221,26 @@ func (s *Scheduler) start(parent context.Context, m model.Monitor) {
 	if m.AuthErr != "" {
 		slog.Error("identifiant illisible", "monitor", m.Name, "err", m.AuthErr)
 	}
+	// L'ancien job de l'URL (modifiée) finit d'abord : une mesure faite avec l'ancienne configuration, déjà en cours
+	// d'écriture, ne se mêle pas aux premières mesures de la nouvelle (incidents compris).
+	var previous <-chan struct{}
+	if old, ok := s.running[m.ID]; ok {
+		previous = old.done
+	}
 	ctx, cancel := context.WithCancel(parent)
-	s.running[m.ID] = &job{monitor: m, cancel: cancel}
+	j := &job{monitor: m, cancel: cancel, done: make(chan struct{})}
+	s.running[m.ID] = j
 	s.wg.Add(1)
 	go func() {
 		defer s.wg.Done()
+		defer close(j.done)
+		if previous != nil {
+			select {
+			case <-previous:
+			case <-ctx.Done():
+				return
+			}
+		}
 		s.loop(ctx, m)
 	}()
 }

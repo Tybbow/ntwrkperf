@@ -1039,7 +1039,7 @@
     "proxy": {
       "phNo": "intranet.empresa.pt, 10.0.0.0/8",
       "phUrl": "http://proxy.empresa.pt:3128",
-      "times": " (ligação {c}, resposta {r})"
+      "times": " (ligação {c}, túnel para example.com:443 {r})"
     },
     "signup": {
       "active": "Ativado",
@@ -1149,6 +1149,7 @@
   "bell": {
     "empty": "Ainda sem notificações.",
     "groupDown": "Falha do grupo: {name}",
+    "groupsFailed": "Os incidentes de grupo não podem ser lidos de momento: a lista pode estar incompleta.",
     "groupLabel": "grupo {name}",
     "groupSlow": "Lentidão do grupo: {name}",
     "label": "Notificações",
@@ -1174,6 +1175,8 @@
     "noRequestCode": "Nenhum pedido com este código",
     "p95Hint": "95 % dos pedidos têm um tempo total inferior a este valor",
     "slow": "Lentas",
+    "summary": "Gráfico do tempo de resposta, de {from} a {to}: {n} intervalos medidos, média {avg}, mais rápida {min}, mais lenta {max}.",
+    "summaryEmpty": "Gráfico do tempo de resposta: nenhum pedido medido no período.",
     "threshold": "Limiar {value}",
     "trim": "Média aparada",
     "trimHint": "Média do tempo total sem os 5 % de pedidos mais lentos",
@@ -2015,6 +2018,7 @@
   },
   "live": {
     "auto": "Atualização automática",
+    "failed": "Dados de {ago}, atualização falhou",
     "paused": "Em pausa",
     "updated": "Atualizado {ago}"
   },
@@ -2193,9 +2197,12 @@
       "avgSize": "Tamanho médio",
       "downtime": "Indisponibilidade",
       "downtimeHint": "Parte dos pedidos falhados em {range}",
+      "estimatedHint": "Estimativa: parte do período só pode ser lida nos resumos por hora ou por dia, e o valor é a média ponderada dos de cada resumo. Pode subestimar uma lentidão concentrada em poucas horas.",
       "failures": "Falhas",
       "maintenance": "Manutenção",
       "maintenanceHint": "Parte dos pedidos em que o site respondeu com a palavra de manutenção do URL em {range}: nem disponível nem em falha",
+      "maintenanceUnknown": "Desconhecida",
+      "maintenanceUnknownHint": "Parte do período é lida em resumos feitos antes de contarem a manutenção: a sua parte é desconhecida e esses pedidos contam como disponíveis.",
       "median": "Mediana",
       "medianHint": "50 % dos pedidos bem-sucedidos são mais rápidos",
       "p95Hint": "95 % dos pedidos bem-sucedidos são mais rápidos",

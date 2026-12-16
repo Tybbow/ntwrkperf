@@ -96,6 +96,8 @@ const uptimeTone = computed(() => {
   const u = stats.value?.up_pct
   return u == null ? null : u < 95 ? 'down' : u < 99.5 ? 'degraded' : 'up'
 })
+// Une valeur tirée des résumés (p95, moyenne tronquée) est précédée de « ≈ ».
+const estimate = (v: number | null | undefined) => (stats.value?.estimated && v != null ? `≈ ${fmtMs(v)}` : fmtMs(v))
 const downTone = computed(() => ((stats.value?.down_pct ?? 0) > 0 ? 'down' : null))
 const sizeLine = computed(() => [{
   name: t('mon.m.avgSize'),
@@ -406,10 +408,11 @@ const nextPoll = computed(() => {
       <dl class="metrics" :aria-label="t('mon.metricsLabel', { range: rangeLabel })">
         <Metric :label="t('mon.m.uptime')" :value="fmtPct(stats?.up_pct)" :tone="uptimeTone" :hint="t('mon.m.uptimeHint', { range: rangeLabel })" />
         <Metric :label="t('mon.m.downtime')" :value="fmtPct(stats?.down_pct)" :tone="downTone" :hint="t('mon.m.downtimeHint', { range: rangeLabel })" />
-        <Metric :label="t('mon.m.maintenance')" :value="fmtPct(stats?.maintenance_pct)" :hint="t('mon.m.maintenanceHint', { range: rangeLabel })" />
+        <Metric v-if="stats?.maintenance_unknown" :label="t('mon.m.maintenance')" :value="t('mon.m.maintenanceUnknown')" :hint="t('mon.m.maintenanceUnknownHint')" />
+        <Metric v-else :label="t('mon.m.maintenance')" :value="fmtPct(stats?.maintenance_pct)" :hint="t('mon.m.maintenanceHint', { range: rangeLabel })" />
         <Metric :label="t('mon.m.median')" :value="fmtMs(stats?.p50_total_ms)" :hint="t('mon.m.medianHint')" />
-        <Metric :label="t('mon.m.trim')" :value="fmtMs(stats?.trim_mean_total_ms)" :hint="t('mon.m.trimHint')" />
-        <Metric label="p95" :value="fmtMs(stats?.p95_total_ms)" :hint="t('mon.m.p95Hint')" />
+        <Metric :label="t('mon.m.trim')" :value="estimate(stats?.trim_mean_total_ms)" :hint="stats?.estimated ? t('mon.m.estimatedHint') : t('mon.m.trimHint')" />
+        <Metric label="p95" :value="estimate(stats?.p95_total_ms)" :hint="stats?.estimated ? t('mon.m.estimatedHint') : t('mon.m.p95Hint')" />
         <Metric label="p99" :value="fmtMs(stats?.p99_total_ms)" :hint="t('mon.m.p99Hint')" />
         <Metric :label="t('mon.m.failures')" :value="stats ? `${failures} / ${stats.checks}` : '—'" :tone="failures ? 'down' : null" />
         <Metric :label="t('mon.m.avgSize')" :value="fmtBytes(stats?.avg_size_bytes)" />

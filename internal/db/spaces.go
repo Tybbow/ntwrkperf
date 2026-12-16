@@ -142,6 +142,14 @@ func (s *Store) AddSpaceMember(ctx context.Context, space model.ID, email, role,
 	default:
 		return u, false, err
 	}
+	// Le propriétaire reste administrateur de son espace, par ce chemin comme par SetSpaceRole.
+	var owner bool
+	if err = s.DB.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM user_groups WHERE id = $1 AND owner_id = $2)`, space, id).Scan(&owner); err != nil {
+		return u, created, err
+	}
+	if owner {
+		return u, false, invalid("Le propriétaire de l'espace en est déjà administrateur.")
+	}
 	if _, err = s.DB.ExecContext(ctx, `INSERT INTO user_group_members(user_id, user_group_id, role) VALUES ($1, $2, $3)
 		ON CONFLICT (user_id, user_group_id) DO UPDATE SET role = EXCLUDED.role`, id, space, role); err != nil {
 		return u, created, err

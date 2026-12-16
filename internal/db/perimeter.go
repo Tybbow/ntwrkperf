@@ -68,11 +68,10 @@ func (s *Store) VisitorPerimeter(ctx context.Context) (Perimeter, error) {
 
 // UserPerimeter calcule le périmètre d'un compte. private : mode privé, où seuls comptent ses groupes et ses espaces. Hors mode
 // privé s'y ajoute tout ce que voit un visiteur. Un domaine du site sans groupe n'est visible que des administrateurs en mode privé.
-func (s *Store) UserPerimeter(ctx context.Context, uid model.ID, private bool) (Perimeter, error) {
-	u, err := s.GetUser(ctx, uid)
-	if err != nil {
-		return Perimeter{}, err
-	}
+//
+// u est le compte déjà lu avec la session (SessionUser) : il n'est pas relu.
+func (s *Store) UserPerimeter(ctx context.Context, u model.User, private bool) (Perimeter, error) {
+	uid := u.ID
 	if u.Admin {
 		return Perimeter{All: true}, nil
 	}

@@ -4,8 +4,9 @@ const { t, locales } = useI18n()
 const LANGUAGES = computed(() => locales.value.map(l => (typeof l === 'string' ? [l, l] : [l.code, l.name ?? l.code]) as [string, string]))
 const localePath = useLocalePath()
 useHead({ title: () => `${t('acc.account.title')} · ntwrkperf`, meta: [{ name: 'robots', content: 'noindex' }] })
+definePageMeta({ middleware: 'account' })
 
-const { user, unavailable, loadUser, logout } = useUser()
+const { user, unavailable, loadUser, logout, setUser } = useUser()
 interface Prefs { enabled: boolean; urls: boolean; certs: boolean; names: boolean; groups: boolean; public: boolean; language: string }
 interface Account { email: string; has_password: boolean; identities: string[]; admin: boolean; prefs: Prefs; mail_configured: boolean }
 const info = ref<Account | null>(null)
@@ -29,11 +30,12 @@ async function load() {
   info.value = await $fetch<Account>('/api/auth/account')
   Object.assign(alerts, info.value.prefs)
 }
-// unknown : l'API ne répond pas, on ne sait pas si la session est encore valide : pas de renvoi vers la connexion.
+// unknown : l'API ne répond pas, on ne sait pas si la session est encore valide : pas de renvoi vers la connexion. La connexion
+// est vérifiée par le middleware « account » ; « Réessayer » la relit.
 const unknown = ref(false)
-async function start() {
+async function start(retry = false) {
   unknown.value = false
-  await loadUser(true)
+  await loadUser(retry)
   if (!user.value) {
     if (unavailable.value) {
       unknown.value = true
@@ -48,7 +50,7 @@ async function start() {
   nick.value = user.value?.display_name ?? ''
   ready.value = true
 }
-onMounted(start)
+onMounted(() => start())
 
 async function saveAlerts() {
   busy.value = true
@@ -70,7 +72,7 @@ async function saveNick() {
   msg.value = ''
   try {
     const r = await $fetch<{ user: User }>('/api/auth/profile', { method: 'POST', body: { display_name: nick.value } })
-    user.value = r.user
+    setUser(r.user)
     nick.value = r.user.display_name
     failed.value = false
     msg.value = t('acc.account.profileSaved')
@@ -120,7 +122,7 @@ const label = (p: string) => (p === 'google' ? 'Google' : p === 'microsoft' ? 'M
   <div class="acct"><!-- le <main> est celui de la mise en page -->
     <h1 class="headline">{{ t('acc.account.title') }}</h1>
     <p v-if="unknown" class="unknown" role="alert">
-      {{ t('acc.unknown') }} <button type="button" class="btn" @click="start">{{ t('acc.retry') }}</button>
+      {{ t('acc.unknown') }} <button type="button" class="btn" @click="start(true)">{{ t('acc.retry') }}</button>
     </p>
     <LoadingSpinner v-else-if="!ready" />
     <template v-else-if="info">

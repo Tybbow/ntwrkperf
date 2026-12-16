@@ -141,6 +141,27 @@ func (s *Store) DeleteMonitor(ctx context.Context, id model.ID) error {
 	return tx.Commit()
 }
 
+// DeleteDomain supprime un domaine, toutes ses URL et leurs mesures, d'un bloc : jamais à moitié. sql.ErrNoRows s'il n'existe pas.
+func (s *Store) DeleteDomain(ctx context.Context, id model.ID) error {
+	tx, err := s.DB.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	if _, err := tx.ExecContext(ctx, `DELETE FROM check_traces WHERE check_id IN
+		(SELECT c.id FROM checks c JOIN monitors m ON m.id = c.monitor_id WHERE m.domain_id = $1)`, id); err != nil {
+		return err
+	}
+	res, err := tx.ExecContext(ctx, `DELETE FROM domains WHERE id = $1`, id) // les URL et leurs mesures suivent (ON DELETE CASCADE)
+	if err != nil {
+		return err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return sql.ErrNoRows
+	}
+	return tx.Commit()
+}
+
 // ---------- checks ----------
 
 const checkCols = `id, monitor_id, checked_at, success, status_code, error, dns_ms, connect_ms,
@@ -215,11 +236,12 @@ func (s *Store) MonitorStats(ctx context.Context, monitorID model.ID, from, to t
 		percentile_cont(0.5)  WITHIN GROUP (ORDER BY total_ms) FILTER (WHERE success),
 		percentile_cont(0.95) WITHIN GROUP (ORDER BY total_ms) FILTER (WHERE success),
 		percentile_cont(0.99) WITHIN GROUP (ORDER BY total_ms) FILTER (WHERE success),
-		MAX(total_ms) FILTER (WHERE success), AVG(size_bytes) FILTER (WHERE success)
+		MAX(total_ms) FILTER (WHERE success), AVG(size_bytes) FILTER (WHERE success),
+		AVG(CASE WHEN via_proxy THEN connect_ms ELSE 0 END) FILTER (WHERE success)
 		FROM checks WHERE monitor_id=$1 AND checked_at >= $2 AND checked_at < $3`, monitorID, rawFrom, to).Scan(
 		&st.Checks, &st.Successes, &st.Maintenance, &st.AvgDNSMs, &st.AvgConnectMs, &st.AvgProxyMs, &st.AvgTLSMs, &st.AvgTTFBMs,
 		&st.AvgDownload, &st.AvgTotalMs, &st.MinTotalMs, &st.P50TotalMs, &st.P95TotalMs, &st.P99TotalMs,
-		&st.MaxTotalMs, &st.AvgSizeBytes)
+		&st.MaxTotalMs, &st.AvgSizeBytes, &st.PxConnect)
 	if err != nil {
 		return st, err
 	}
@@ -258,22 +280,30 @@ func okAvg(col string) string {
 // addRollupStats ajoute aux statistiques des mesures brutes celles des cumuls de [from, plan.raw[. Comme pour les mesures
 // brutes, les durées ne portent que sur les requêtes réussies (colonnes ok_* des cumuls).
 func (s *Store) addRollupStats(ctx context.Context, st *model.Stats, monitorID model.ID, from time.Time, plan tierPlan) error {
-	var checks, successes, weight int
-	var dns, connect, proxy, tls, ttfb, download, total, p95, trim, minMs, maxMs, size *float64
+	var checks, successes, weight, maintenance int
+	var maintUnknown, pxUnknown bool
+	var dns, connect, proxy, tls, ttfb, download, total, p95, trim, minMs, maxMs, size, px *float64
 	cols := `v, checks, successes, measured, avg_dns_ms, avg_connect_ms, avg_proxy_ms, avg_tls_ms, avg_ttfb_ms, avg_download_ms,
 		avg_total_ms, p95_total_ms, trim_mean_ms, min_total_ms, max_total_ms, avg_size_bytes, ok_avg_dns_ms, ok_avg_connect_ms,
 		ok_avg_proxy_ms, ok_avg_tls_ms, ok_avg_ttfb_ms, ok_avg_download_ms, ok_avg_total_ms, ok_p95_total_ms, ok_trim_mean_ms,
-		ok_min_total_ms, ok_max_total_ms, ok_avg_size_bytes`
+		ok_min_total_ms, ok_max_total_ms, ok_avg_size_bytes, maintenance, ok_px_connect_ms`
 	err := s.DB.QueryRowContext(ctx, `SELECT COALESCE(SUM(checks), 0), COALESCE(SUM(successes), 0), COALESCE(SUM(`+okWeight+`), 0),
 			`+strings.Join([]string{okAvg("avg_dns_ms"), okAvg("avg_connect_ms"), okAvg("avg_proxy_ms"), okAvg("avg_tls_ms"), okAvg("avg_ttfb_ms"),
 		okAvg("avg_download_ms"), okAvg("avg_total_ms"), okAvg("p95_total_ms"), okAvg("trim_mean_ms")}, ", ")+`,
-			MIN(`+okCol("min_total_ms")+`), MAX(`+okCol("max_total_ms")+`), `+okAvg("avg_size_bytes")+`
+			MIN(`+okCol("min_total_ms")+`), MAX(`+okCol("max_total_ms")+`), `+okAvg("avg_size_bytes")+`,
+			COALESCE(SUM(maintenance), 0), COALESCE(bool_or(maintenance IS NULL), false), COALESCE(bool_or(v < 3), false),
+			SUM(ok_px_connect_ms * successes) / NULLIF(SUM(successes) FILTER (WHERE ok_px_connect_ms IS NOT NULL), 0)
 		FROM (SELECT `+cols+` FROM checks_daily WHERE monitor_id = $1 AND t >= $2 AND t < $3
 			UNION ALL SELECT `+cols+` FROM checks_hourly WHERE monitor_id = $1 AND t >= $3 AND t < $4) r`,
 		monitorID, from, plan.hourly, plan.raw).Scan(&checks, &successes, &weight, &dns, &connect, &proxy, &tls, &ttfb, &download,
-		&total, &p95, &trim, &minMs, &maxMs, &size)
+		&total, &p95, &trim, &minMs, &maxMs, &size, &maintenance, &maintUnknown, &pxUnknown, &px)
 	if err != nil || checks == 0 {
 		return err
+	}
+	if pxUnknown {
+		st.PxConnect = nil
+	} else {
+		st.PxConnect = pxWeighted(st.PxConnect, st.AvgConnectMs, st.Successes, px, connect, weight)
 	}
 	w := st.Successes // les moyennes des mesures brutes ne portent que sur les requêtes réussies
 	st.AvgDNSMs, st.AvgConnectMs = weighted(st.AvgDNSMs, w, dns, weight), weighted(st.AvgConnectMs, w, connect, weight)
@@ -284,8 +314,11 @@ func (s *Store) addRollupStats(ctx context.Context, st *model.Stats, monitorID m
 	st.AvgSizeBytes = weighted(st.AvgSizeBytes, w, size, weight)
 	st.MinTotalMs, st.MaxTotalMs = lower(st.MinTotalMs, minMs), higher(st.MaxTotalMs, maxMs)
 	st.P50TotalMs, st.P99TotalMs = nil, nil // une médiane ne se retrouve pas depuis des cumuls
+	st.Estimated = true
 	st.Checks += checks
 	st.Successes += successes
+	st.Maintenance += maintenance
+	st.MaintenanceUnknown = maintUnknown
 	u := 100 * float64(st.Successes) / float64(st.Checks)
 	st.UptimePct = &u
 	return nil

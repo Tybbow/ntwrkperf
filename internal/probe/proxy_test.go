@@ -3,6 +3,7 @@ package probe
 import (
 	"bufio"
 	"context"
+	"crypto/tls"
 	"encoding/base64"
 	"io"
 	"net"
@@ -23,6 +24,11 @@ func fakeConnectProxy(t *testing.T, upstream string, delay time.Duration, user, 
 	if err != nil {
 		t.Fatal(err)
 	}
+	return serveConnectProxy(t, ln, upstream, delay, user, pass)
+}
+
+// serveConnectProxy : le même proxy sur un listener donné (en TLS pour un proxy https).
+func serveConnectProxy(t *testing.T, ln net.Listener, upstream string, delay time.Duration, user, pass string) (addr string, connects *atomic.Int32) {
 	t.Cleanup(func() { ln.Close() })
 	connects = &atomic.Int32{}
 	go func() {
@@ -95,6 +101,44 @@ func TestRunViaProxyMeasuresConnect(t *testing.T) {
 	sum := c.DNSMs + c.ConnectMs + c.ProxyMs + c.TLSMs + c.TTFBMs + c.DownloadMs
 	if d := c.TotalMs - sum; d < -1 || d > 30 {
 		t.Errorf("somme des phases %.1f, total %.1f : le CONNECT doit être compté (écart %.1f)", sum, c.TotalMs, d)
+	}
+}
+
+// Audit métrologique (M02) : avec un proxy https, Go négocie TLS avec le proxy, puis envoie CONNECT, puis négocie TLS avec le
+// site. Le premier handshake (50 ms ici) est du temps passé avec le proxy : il va dans proxy_ms, pas dans le TLS du site, et
+// la somme des phases rejoint le total (il était compté deux fois).
+func TestRunViaHTTPSProxyKeepsTargetTLS(t *testing.T) {
+	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.Write([]byte("ok")) }))
+	defer srv.Close()
+	raw, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	ln := tls.NewListener(raw, &tls.Config{Certificates: srv.TLS.Certificates,
+		GetConfigForClient: func(*tls.ClientHelloInfo) (*tls.Config, error) { time.Sleep(50 * time.Millisecond); return nil, nil }})
+	addr, connects := serveConnectProxy(t, ln, strings.TrimPrefix(srv.URL, "https://"), 25*time.Millisecond, "", "")
+	u, err := proxy.Parse("https://" + addr)
+	if err != nil {
+		t.Fatal(err)
+	}
+	proxy.Set(&proxy.Config{Enabled: true, URL: u})
+	t.Cleanup(func() { proxy.Set(nil) })
+
+	m := monitor("https://cible.example/")
+	m.InsecureTLS = true // le certificat de test du proxy comme celui du site
+	c := Run(context.Background(), m)
+	if !c.Success || connects.Load() != 1 {
+		t.Fatalf("attendu un succès via le proxy https : %+v (CONNECT reçus : %d)", c, connects.Load())
+	}
+	if c.ProxyMs < 70 {
+		t.Errorf("proxy_ms = %.1f : TLS avec le proxy (50) et réponse au CONNECT (25) attendus", c.ProxyMs)
+	}
+	if c.TLSMs > 40 {
+		t.Errorf("tls_ms = %.1f : le TLS du site seul, sans celui du proxy", c.TLSMs)
+	}
+	sum := c.DNSMs + c.ConnectMs + c.ProxyMs + c.TLSMs + c.TTFBMs + c.DownloadMs
+	if d := c.TotalMs - sum; d < -1 || d > 15 {
+		t.Errorf("somme des phases %.1f, total %.1f (écart %.1f) : rien ne doit compter deux fois", sum, c.TotalMs, d)
 	}
 }
 

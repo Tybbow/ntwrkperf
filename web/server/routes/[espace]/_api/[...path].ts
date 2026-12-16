@@ -18,5 +18,7 @@ export default defineEventHandler(async (event) => {
     return { authenticated: false }
   }
   if (!(await hasSession(event, cfg))) throw createError({ statusCode: 401, statusMessage: 'Session expirée : reconnectez-vous.' })
-  return relay(event, path, 'admin')
+  const out = await relay(event, path, 'admin')
+  if (method === 'PUT' && path === 'settings/site') forgetSite() // le nouveau mode compte tout de suite pour ce serveur web
+  return out
 })
