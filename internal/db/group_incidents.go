@@ -3,6 +3,7 @@ package db
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"time"
 
 	"monitoring/internal/model"
@@ -87,24 +88,25 @@ type GroupMember struct {
 	Monitors []model.Monitor // les URL actives du domaine
 }
 
-// GroupSet : un groupe, ses règles et ses domaines, tels que le checker les évalue.
+// GroupSet : un groupe, son parent, ses règles et ses domaines, tels que le checker les évalue.
 type GroupSet struct {
-	ID      model.ID
-	Name    string
-	Alerts  model.GroupAlerts
-	Domains []GroupMember
+	ID       model.ID
+	ParentID model.ID // 0 : premier niveau
+	Name     string
+	Alerts   model.GroupAlerts
+	Domains  []GroupMember
 }
 
-// AlertGroups : les groupes dont au moins un type d'alerte est activé, avec leurs domaines et les URL actives de ceux-ci.
+// AlertGroups : tous les groupes, avec leur parent, leurs domaines et les URL actives de ceux-ci. Tous, et pas seulement ceux
+// qui alertent : l'état d'un sous-groupe compte pour son parent même quand ses propres alertes sont coupées.
 func (s *Store) AlertGroups(ctx context.Context) ([]GroupSet, error) {
-	rows, err := s.DB.QueryContext(ctx, `SELECT g.id, g.name, g.alert_down, g.alert_slow, g.down_domain_rule, g.down_group_rule,
-			g.slow_domain_rule, g.slow_group_rule, d.id, d.name, m.id, m.failure_threshold, m.max_total_ms,
+	rows, err := s.DB.QueryContext(ctx, `SELECT g.id, COALESCE(g.parent_id, 0), g.name, g.alert_down, g.alert_slow, g.down_domain_rule, g.down_group_rule,
+			g.slow_domain_rule, g.slow_group_rule, d.id, COALESCE(d.name, ''), m.id, m.failure_threshold, m.max_total_ms,
 			m.max_dns_ms, m.max_connect_ms, m.max_tls_ms, m.max_ttfb_ms, m.max_download_ms
 		FROM domain_groups g
-		JOIN domain_group_members gm ON gm.group_id = g.id
-		JOIN domains d ON d.id = gm.domain_id
+		LEFT JOIN domain_group_members gm ON gm.group_id = g.id
+		LEFT JOIN domains d ON d.id = gm.domain_id
 		LEFT JOIN monitors m ON m.domain_id = d.id AND m.enabled
-		WHERE g.alert_down OR g.alert_slow
 		ORDER BY lower(g.name), g.id, d.name, d.id, m.id`)
 	if err != nil {
 		return nil, err
@@ -114,21 +116,25 @@ func (s *Store) AlertGroups(ctx context.Context) ([]GroupSet, error) {
 	for rows.Next() {
 		var (
 			g, d, m sql.NullInt64
+			parent  int64
 			gs      GroupSet
 			dn      string
 			a       model.GroupAlerts
 			thr     sql.NullInt64
 			maxes   [6]sql.NullFloat64
 		)
-		if err := rows.Scan(&g, &gs.Name, &a.Down, &a.Slow, &a.DownDomain, &a.DownGroup, &a.SlowDomain, &a.SlowGroup,
+		if err := rows.Scan(&g, &parent, &gs.Name, &a.Down, &a.Slow, &a.DownDomain, &a.DownGroup, &a.SlowDomain, &a.SlowGroup,
 			&d, &dn, &m, &thr, &maxes[0], &maxes[1], &maxes[2], &maxes[3], &maxes[4], &maxes[5]); err != nil {
 			return nil, err
 		}
 		gid := model.ID(g.Int64)
 		if n := len(out); n == 0 || out[n-1].ID != gid {
-			out = append(out, GroupSet{ID: gid, Name: gs.Name, Alerts: a})
+			out = append(out, GroupSet{ID: gid, ParentID: model.ID(parent), Name: gs.Name, Alerts: a})
 		}
 		grp := &out[len(out)-1]
+		if !d.Valid {
+			continue // groupe sans domaine à lui (il peut avoir des sous-groupes)
+		}
 		did := model.ID(d.Int64)
 		if n := len(grp.Domains); n == 0 || grp.Domains[n-1].DomainID != did {
 			grp.Domains = append(grp.Domains, GroupMember{DomainID: did, Domain: dn})
@@ -185,18 +191,30 @@ type GroupNotice struct {
 	Detail         string
 	OpenPending    bool
 	ResolvePending bool
-	AlertDown      bool // le groupe alerte encore sur les pannes
-	AlertSlow      bool // le groupe alerte encore sur les lenteurs
+	AlertDown      bool       // le groupe alerte encore sur les pannes
+	AlertSlow      bool       // le groupe alerte encore sur les lenteurs
+	Within         []model.ID // le groupe et ses parents : un abonnement à l'un d'eux couvre l'incident
 }
+
+// groupPath : le groupe g et ses parents, en JSON (voir GroupNotice.Within).
+const groupPath = `COALESCE((SELECT json_agg(t.ancestor_id) FROM domain_group_tree t WHERE t.group_id = g.id), '[]')`
 
 func scanGroupNotices(rows *sql.Rows) ([]GroupNotice, error) {
 	defer rows.Close()
 	var out []GroupNotice
 	for rows.Next() {
 		var n GroupNotice
+		var within []byte
 		if err := rows.Scan(&n.IncidentID, &n.GroupID, &n.Group, &n.Kind, &n.StartedAt, &n.ResolvedAt, &n.Detail,
-			&n.OpenPending, &n.ResolvePending, &n.AlertDown, &n.AlertSlow); err != nil {
+			&n.OpenPending, &n.ResolvePending, &n.AlertDown, &n.AlertSlow, &within); err != nil {
 			return nil, err
+		}
+		var ids []int64
+		if err := json.Unmarshal(within, &ids); err != nil {
+			return nil, err
+		}
+		for _, id := range ids {
+			n.Within = append(n.Within, model.ID(id))
 		}
 		out = append(out, n)
 	}
@@ -206,7 +224,7 @@ func scanGroupNotices(rows *sql.Rows) ([]GroupNotice, error) {
 // PendingGroupNotices : les incidents de groupe dont l'ouverture ou la fermeture n'a pas encore été annoncée par mail.
 func (s *Store) PendingGroupNotices(ctx context.Context) ([]GroupNotice, error) {
 	rows, err := s.DB.QueryContext(ctx, `SELECT i.id, i.group_id, g.name, i.kind, i.started_at, i.resolved_at, i.detail,
-			i.opened_notified_at IS NULL, i.resolved_at IS NOT NULL AND i.resolved_notified_at IS NULL, g.alert_down, g.alert_slow
+			i.opened_notified_at IS NULL, i.resolved_at IS NOT NULL AND i.resolved_notified_at IS NULL, g.alert_down, g.alert_slow, `+groupPath+`
 		FROM group_incidents i JOIN domain_groups g ON g.id = i.group_id
 		WHERE i.opened_notified_at IS NULL OR (i.resolved_at IS NOT NULL AND i.resolved_notified_at IS NULL)
 		ORDER BY lower(g.name), i.id`)
@@ -236,10 +254,10 @@ func (s *Store) ChannelGroupNotices(ctx context.Context, ch model.Channel) ([]Gr
 	rows, err := s.DB.QueryContext(ctx, `SELECT i.id, i.group_id, g.name, i.kind, i.started_at, i.resolved_at, i.detail,
 			NOT EXISTS (SELECT 1 FROM channel_group_deliveries x WHERE x.channel_id = $1 AND x.group_incident_id = i.id AND x.event = 'open'),
 			i.resolved_at IS NOT NULL AND NOT EXISTS (SELECT 1 FROM channel_group_deliveries x WHERE x.channel_id = $1 AND x.group_incident_id = i.id AND x.event = 'resolve'),
-			g.alert_down, g.alert_slow
+			g.alert_down, g.alert_slow, `+groupPath+`
 		FROM group_incidents i JOIN domain_groups g ON g.id = i.group_id
 		WHERE ((i.kind = 'down' AND g.alert_down) OR (i.kind = 'slow' AND g.alert_slow)) AND i.started_at >= $2 AND i.started_at > $3
-		  AND ($4 OR g.id IN (SELECT group_id FROM channel_groups WHERE channel_id = $1))
+		  AND ($4 OR g.id IN (SELECT t.group_id FROM domain_group_tree t JOIN channel_groups cg ON cg.group_id = t.ancestor_id WHERE cg.channel_id = $1))
 		  AND (NOT EXISTS (SELECT 1 FROM channel_group_deliveries x WHERE x.channel_id = $1 AND x.group_incident_id = i.id AND x.event = 'open')
 		       OR (i.resolved_at IS NOT NULL AND NOT EXISTS (SELECT 1 FROM channel_group_deliveries x WHERE x.channel_id = $1 AND x.group_incident_id = i.id AND x.event = 'resolve')))
 		ORDER BY lower(g.name), i.id`, ch.ID, ch.CreatedAt, time.Now().Add(-channelWindow), ch.AllDomains)

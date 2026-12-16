@@ -116,7 +116,7 @@ func (s *Store) RecordAccountDeliveries(ctx context.Context, uid model.ID, opens
 
 // userDomains : les domaines des espaces d'un compte et des groupes ouverts à ses groupes d'utilisateurs (sous-requête, $1 : le compte).
 const userDomains = `(SELECT d2.id FROM domains d2 JOIN user_group_members um ON um.user_group_id = d2.space_id WHERE um.user_id = $1
-	UNION SELECT dgm.domain_id FROM domain_group_members dgm JOIN user_group_access a ON a.group_id = dgm.group_id
+	UNION SELECT dgm.domain_id FROM domain_group_all_members dgm JOIN user_group_access a ON a.group_id = dgm.group_id
 	JOIN user_group_members um ON um.user_group_id = a.user_group_id WHERE um.user_id = $1)`
 
 // publicSite : le site n'est pas en mode privé (sous-requête). Hors mode privé, tout ce qui est public se lit sans compte.
@@ -154,11 +154,12 @@ func (s *Store) AccountGroupNotices(ctx context.Context, uid model.ID) ([]GroupN
 	rows, err := s.DB.QueryContext(ctx, `SELECT i.id, i.group_id, g.name, i.kind, i.started_at, i.resolved_at, i.detail,
 			NOT EXISTS (SELECT 1 FROM user_group_deliveries x WHERE x.user_id = $1 AND x.group_incident_id = i.id AND x.event = 'open'),
 			i.resolved_at IS NOT NULL AND NOT EXISTS (SELECT 1 FROM user_group_deliveries x WHERE x.user_id = $1 AND x.group_incident_id = i.id AND x.event = 'resolve'),
-			g.alert_down, g.alert_slow
+			g.alert_down, g.alert_slow, `+groupPath+`
 		FROM users u, group_incidents i JOIN domain_groups g ON g.id = i.group_id
 		WHERE u.id = $1 AND u.alert_mail AND ((i.kind = 'down' AND g.alert_down) OR (i.kind = 'slow' AND g.alert_slow))
 		  AND i.started_at >= COALESCE(u.alert_mail_since, now()) AND i.started_at > $2
-		  AND (g.id IN (SELECT a.group_id FROM user_group_access a JOIN user_group_members um ON um.user_group_id = a.user_group_id WHERE um.user_id = $1)
+		  AND (g.id IN (SELECT t.group_id FROM domain_group_tree t JOIN user_group_access a ON a.group_id = t.ancestor_id
+		                JOIN user_group_members um ON um.user_group_id = a.user_group_id WHERE um.user_id = $1)
 		       OR (u.alert_public AND i.started_at >= COALESCE(u.alert_public_since, now()) AND `+publicSite+`))
 		  AND (NOT EXISTS (SELECT 1 FROM user_group_deliveries x WHERE x.user_id = $1 AND x.group_incident_id = i.id AND x.event = 'open')
 		       OR (i.resolved_at IS NOT NULL AND NOT EXISTS (SELECT 1 FROM user_group_deliveries x WHERE x.user_id = $1 AND x.group_incident_id = i.id AND x.event = 'resolve')))

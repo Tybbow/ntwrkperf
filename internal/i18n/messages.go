@@ -110,6 +110,9 @@ func init() {
 	m("cert.today", "aujourd'hui ou déjà expiré", "today or already expired", "heute oder bereits abgelaufen", "hoy o ya caducado", "hoje ou já expirado")
 	m("cert.renew", "à renouveler", "to be renewed", "zu erneuern", "por renovar", "a renovar")
 	m("cert.urgent", "urgent", "urgent", "dringend", "urgente", "urgente")
+	m("cert.changed", "A changé d'autorité : %s. Le nouveau certificat expire le %s.", "Changed authority: %s. The new certificate expires on %s.",
+		"Hat die Zertifizierungsstelle gewechselt: %s. Das neue Zertifikat läuft am %s ab.", "Ha cambiado de autoridad: %s. El nuevo certificado caduca el %s.",
+		"Mudou de autoridade: %s. O novo certificado expira em %s.")
 	m("stalled", "bloqué à l'étape %s", "stuck at the %s step", "beim Schritt %s hängen geblieben", "bloqueado en el paso %s", "bloqueado na etapa %s")
 	m("domain.urls", "%s (%d URL)", "%s (%d URLs)", "%s (%d URLs)", "%s (%d URL)", "%s (%d URLs)")
 	m("domains.list", "%d domaines (%s)", "%d domains (%s)", "%d Domänen (%s)", "%d dominios (%s)", "%d domínios (%s)")

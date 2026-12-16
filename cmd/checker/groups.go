@@ -11,7 +11,8 @@ import (
 
 // Alertes de groupe. Un groupe peut s'alerter quand il est en panne ou lent, d'après deux règles par type :
 //   - un domaine est touché quand une (OU) ou toutes (ET) de ses URL le sont ;
-//   - le groupe est touché quand un (OU) ou tous (ET) de ses domaines le sont.
+//   - le groupe est touché quand un (OU) ou tous (ET) de ses membres le sont : ses domaines, et ses sous-groupes, chacun
+//     touché selon ses propres règles.
 //
 // L'état d'une URL ne dépend pas de ses propres cases Panne et Lenteur : on peut les décocher pour ne recevoir que
 // l'alerte du groupe. Il se lit dans les mesures, comme l'ouverture d'un incident d'URL : en panne quand ses N dernières
@@ -50,29 +51,54 @@ func (s *Scheduler) urlStateOf(m model.Monitor, checks []model.Check) urlState {
 	return stateOK
 }
 
-// groupVerdict : ce que le groupe vaut d'après l'état de ses URL. kind : "down", "slow" ou "" (rien à signaler) ;
-// detail : les domaines touchés, pour le message.
-func groupVerdict(g db.GroupSet, states map[model.ID]urlState) (kind, detail string) {
-	tallies := make([]model.DomainTally, len(g.Domains))
-	for i, d := range g.Domains {
-		t := model.DomainTally{Name: d.Domain}
-		for _, m := range d.Monitors {
-			switch states[m.ID] {
-			case stateDown:
-				t.Known, t.Down, t.Slow = t.Known+1, t.Down+1, t.Slow+1
-			case stateSlow:
-				t.Known, t.Slow = t.Known+1, t.Slow+1
-			case stateOK:
-				t.Known++
+// domainTallies : l'état de chaque domaine des groupes, d'après celui de ses URL.
+func domainTallies(groups []db.GroupSet, states map[model.ID]urlState) map[model.ID]model.DomainTally {
+	out := map[model.ID]model.DomainTally{}
+	for _, g := range groups {
+		for _, d := range g.Domains {
+			if _, done := out[d.DomainID]; done {
+				continue
 			}
+			t := model.DomainTally{Name: d.Domain}
+			for _, m := range d.Monitors {
+				switch states[m.ID] {
+				case stateDown:
+					t.Known, t.Down, t.Slow = t.Known+1, t.Down+1, t.Slow+1
+				case stateSlow:
+					t.Known, t.Slow = t.Known+1, t.Slow+1
+				case stateOK:
+					t.Known++
+				}
+			}
+			out[d.DomainID] = t
 		}
-		tallies[i] = t
 	}
-	kind, names, counted := g.Alerts.Evaluate(tallies, true)
-	if kind == "" {
+	return out
+}
+
+// groupVerdicts : ce que vaut chaque groupe d'après l'état de ses URL et de ses sous-groupes (voir model.EvaluateGroups), en
+// respectant ses cases d'alerte.
+func groupVerdicts(groups []db.GroupSet, states map[model.ID]urlState) map[model.ID]model.GroupVerdict {
+	tree := make([]model.TreeGroup, len(groups))
+	for i, g := range groups {
+		ids := make([]model.ID, len(g.Domains))
+		for j, d := range g.Domains {
+			ids[j] = d.DomainID
+		}
+		tree[i] = model.TreeGroup{ID: g.ID, ParentID: g.ParentID, Name: g.Name, Alerts: g.Alerts, DomainIDs: ids}
+	}
+	return model.EvaluateGroups(tree, domainTallies(groups, states), true)
+}
+
+// groupVerdict : ce que vaut un groupe seul. kind : "down", "slow" ou "" (rien à signaler) ; detail : les membres touchés,
+// pour le message.
+func groupVerdict(g db.GroupSet, states map[model.ID]urlState) (kind, detail string) {
+	g.ParentID = 0
+	v := groupVerdicts([]db.GroupSet{g}, states)[g.ID]
+	if v.Kind == "" {
 		return "", ""
 	}
-	return kind, model.DescribeDomains(names, counted)
+	return v.Kind, model.DescribeDomains(v.Names, v.Counted)
 }
 
 // evalGroups ouvre, met à jour et ferme les incidents de groupe. Appelée à chaque synchronisation.
@@ -88,9 +114,11 @@ func (s *Scheduler) evalGroups(ctx context.Context) {
 		return
 	}
 	now := time.Now()
-	known := map[model.ID]bool{}
+	known := map[model.ID]bool{} // les groupes qui alertent
 	for _, g := range groups {
-		known[g.ID] = true
+		if g.Alerts.Down || g.Alerts.Slow {
+			known[g.ID] = true
+		}
 	}
 	// Un groupe sans alerte, sans domaine ou supprimé de la liste : son incident ouvert n'a plus de raison d'être.
 	for gid, inc := range open {
@@ -127,8 +155,16 @@ func (s *Scheduler) evalGroups(ctx context.Context) {
 	for id, m := range byID {
 		states[id] = s.urlStateOf(m, recent[id])
 	}
+	verdicts := groupVerdicts(groups, states)
 	for _, g := range groups {
-		kind, detail := groupVerdict(g, states)
+		if !known[g.ID] {
+			continue
+		}
+		v := verdicts[g.ID]
+		kind, detail := v.Kind, ""
+		if kind != "" {
+			detail = model.DescribeDomains(v.Names, v.Counted)
+		}
 		cur, has := open[g.ID]
 		switch {
 		case has && kind == "":

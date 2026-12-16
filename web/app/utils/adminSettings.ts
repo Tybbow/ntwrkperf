@@ -27,6 +27,7 @@ export const settingsMenu: SettingsGroup[] = [
     id: 'site', get title() { return tr('menu.site.title') }, icon: 'globe', items: [
       { slug: 'mode', get label() { return tr('menu.site.mode.label') }, get summary() { return tr('menu.site.mode.summary') } },
       { slug: 'langue', get label() { return tr('menu.site.langue.label') }, get summary() { return tr('menu.site.langue.summary') } },
+      { slug: 'affichages', get label() { return tr('menu.site.affichages.label') }, get summary() { return tr('menu.site.affichages.summary') } },
       { slug: 'adresse', get label() { return tr('menu.site.adresse.label') }, get summary() { return tr('menu.site.adresse.summary') } },
     ],
   },
@@ -81,6 +82,7 @@ export const settingsHelp: Record<string, HelpEntry[]> = {
   connecteurs: help('connecteurs', 9),
   abonnes: help('abonnes', 4),
   langue: help('langue', 3),
+  affichages: help('affichages', 3),
   mode: help('mode', 3),
   adresse: help('adresse', 4),
   base: help('base', 9),

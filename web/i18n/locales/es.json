@@ -386,6 +386,10 @@
       "domainsUrls": "{domains} · {urls}",
       "groupCreated": "Grupo «{n}» creado.",
       "groupOpen": "Elegir el grupo {name}",
+      "groupMoveLabel": "Grupo padre de {n}",
+      "groupMoved": "«{n}» está ahora en «{p}».",
+      "groupMovedTop": "«{n}» está ahora en el primer nivel.",
+      "fromSubgroups": "(+ {n} de sus subgrupos)",
       "groupRemoveAsk": "¿Eliminar el grupo «{n}»? Los dominios no se eliminan.",
       "groupRemoved": "Grupo «{n}» eliminado.",
       "inGroup": "En el grupo «{n}»",
@@ -562,6 +566,9 @@
       "cancelChanges": "Cancelar los cambios",
       "close": "Cerrar",
       "configureAlerts": "Alertas",
+      "parent": "En",
+      "topLevel": "Primer nivel",
+      "treeHelp": "Un grupo puede contener otros, hasta tres niveles. Sus dominios incluyen entonces los de sus subgrupos, y para sus reglas de alerta cada subgrupo cuenta como un miembro, con su propio estado. Una suscripción o un conector en un grupo cubre también sus subgrupos.",
       "create": "Crear el grupo",
       "creating": "Creando…",
       "deselectAll": "Deseleccionar todos",
@@ -828,6 +835,12 @@
       "wrongVal": "5 por dirección y por cuarto de hora, 30 para todo el sitio"
     },
     "admin": "Administración",
+    "affichages": {
+      "intro": "Las vistas de la lista de dominios y grupos que ofrece el sitio, y la que ve un visitante al llegar. Cada uno oculta después las que no quiere ver, en su navegador.",
+      "offered": "Vistas ofrecidas",
+      "default": "Por defecto",
+      "needOne": "Conserve al menos una vista."
+    },
     "adresse": {
       "allowed": "Permitida (modo público)",
       "check": "Comprobación",
@@ -1248,7 +1261,12 @@
         "p2": "{scale} Un clic en un dominio abre el detalle de sus URL, fase por fase: DNS, conexión, TLS, espera del servidor y descarga.",
         "title": "Entender la lista de dominios"
       },
-      "scale": "La disponibilidad abarca 24 h y sigue la página de inicio del sitio. El p95 es el tiempo por debajo del cual el 95 % de las solicitudes recibieron su respuesta."
+      "scale": "La disponibilidad abarca 24 h y sigue la página de inicio del sitio. El p95 es el tiempo por debajo del cual el 95 % de las solicitudes recibieron su respuesta.",
+      "map": {
+        "title": "El mapa",
+        "p1": "La lista dibujada como un árbol: el sitio, sus grupos y subgrupos, sus dominios, sus URL y el certificado de cada URL https. Cada punto tiene el color de su estado, y el estado de un grupo sigue sus reglas Y / O: se ve de un vistazo qué rama está afectada.",
+        "p2": "Un dominio en línea está plegado; un dominio afectado está desplegado, hasta la URL y el certificado en cuestión. «Solo lo que va mal» deja solo las ramas afectadas. {scale}"
+      }
     },
     "incident": "Incidente",
     "incidentDown": "Caída",
@@ -1280,7 +1298,9 @@
     "tallyOnline": "{tally} en línea",
     "titleDomain": "Monitorización por dominio",
     "titleGroup": "Monitorización por grupo",
-    "withSubs": "Incluidas mis suscripciones"
+    "withSubs": "Incluidas mis suscripciones",
+    "viewsMenu": "Elegir las vistas",
+    "viewsMenuHelp": "Las vistas que se muestran aquí, para este navegador. Siempre queda una."
   },
   "dp": {
     "chartTitle": "Latencia p95 por URL ({range})",
@@ -1386,6 +1406,7 @@
     "source": "Código fuente",
     "terms": "Condiciones de uso",
     "viewFavicons": "Favicons",
+    "viewMap": "Mapa",
     "viewGrid": "Cuadrícula",
     "viewHoneycomb": "Panal",
     "viewList": "Lista"
@@ -1420,6 +1441,20 @@
       "3": {
         "term": "Quitar",
         "text": "Elimina la suscripción sin avisar a la persona. Puede volver a suscribirse."
+      }
+    },
+    "affichages": {
+      "0": {
+        "term": "Vistas ofrecidas",
+        "text": "Las que aparecen encima de la lista. Una vista desmarcada desaparece para todos, y un enlace compartido que la pide muestra la vista por defecto."
+      },
+      "1": {
+        "term": "Por defecto",
+        "text": "La de un visitante que aún no ha elegido nada. Después, la última vista elegida se conserva en su navegador."
+      },
+      "2": {
+        "term": "Elección de cada uno",
+        "text": "Cada uno, visitante o cuenta, oculta las vistas que no quiere ver con el botón junto a las vistas. Esta elección se queda en su navegador."
       }
     },
     "acces": {
@@ -2030,6 +2065,22 @@
     "notFoundText": "El elemento no existe o se ha eliminado.",
     "unavailable": "El servicio no está disponible momentáneamente. Inténtelo de nuevo en un instante."
   },
+  "map": {
+    "label": "Mapa de grupos, dominios y URL",
+    "onlyIssues": "Solo lo que va mal",
+    "expand": "Desplegar todo",
+    "collapse": "Plegar lo que va bien",
+    "help": "Un clic en un punto despliega o pliega, un clic en un nombre abre su página.",
+    "allGood": "Todo va bien: nada que mostrar.",
+    "cert": "Certificado",
+    "certOk": "nada que señalar",
+    "certFindings": "{n} hallazgo | {n} hallazgos",
+    "certCrit": "rechazado",
+    "certWarn": "por revisar",
+    "since": "desde hace {dur}",
+    "open": "Desplegar {name}",
+    "close": "Plegar {name}"
+  },
   "menu": {
     "donnees": {
       "base": {
@@ -2073,6 +2124,10 @@
       "langue": {
         "label": "Idioma del sitio",
         "summary": "Francés, inglés, alemán, español, portugués"
+      },
+      "affichages": {
+        "label": "Vistas",
+        "summary": "Lista, cuadrícula, colmena, favicons, mapa"
       },
       "mode": {
         "label": "Modo del sitio",
@@ -2596,6 +2651,98 @@
     "slow": "Lentas",
     "uptime": "Disponibilidad ({range})",
     "urlsUp": "URL en línea"
+  },
+  "tls": {
+    "title": "Certificado y TLS",
+    "checked": "Inspeccionado {ago}",
+    "viaProxy": "a través del proxy",
+    "hint": "Una vez al día, y en cuanto las mediciones ven otro certificado: la cadena servida, la versión y la suite negociadas, y lo que el servidor todavía acepta. Solo unas pocas negociaciones, sin petición HTTP.",
+    "unavailable": "No se ha podido leer la inspección.",
+    "pending": "Aún no inspeccionado: la primera inspección se hace en los minutos siguientes a añadir la URL.",
+    "lastError": "Última inspección imposible: {error}. Se sigue mostrando el último resultado obtenido.",
+    "negotiated": "Negociado",
+    "accepted": "Versiones aceptadas",
+    "versionOn": "Aceptada por el servidor",
+    "versionOff": "Rechazada por el servidor",
+    "ip": "Dirección inspeccionada",
+    "findings": "Hallazgos",
+    "nothing": "Nada que señalar.",
+    "notChecked": "No buscado: los fallos de implementación (ROBOT, POODLE-TLS, Heartbleed) y la compresión TLS, que requieren un escáner dedicado.",
+    "chain": "Cadena servida ({n})",
+    "leaf": "Sitio",
+    "intermediate": "Intermedio {n}",
+    "root": "Raíz",
+    "until": "quedan {n} d",
+    "expiredSince": "caducado hace {n} d",
+    "issuer": "Emitido por",
+    "validity": "Validez",
+    "sans": "Nombres cubiertos",
+    "key": "Clave",
+    "changes": "Cambios de certificado",
+    "newAuthority": "Nueva autoridad: {from} → {to}",
+    "renewed": "Renovado por {by}",
+    "f": {
+      "expired": {
+        "title": "Certificado caducado",
+        "text": "Los navegadores rechazan la conexión ({detail})."
+      },
+      "not_yet_valid": {
+        "title": "Certificado aún no válido",
+        "text": "Empieza el {detail}: reloj del servidor o certificado instalado demasiado pronto."
+      },
+      "name_mismatch": {
+        "title": "El nombre de la URL no está cubierto",
+        "text": "El certificado cubre: {detail}."
+      },
+      "self_signed": {
+        "title": "Certificado autofirmado",
+        "text": "Ninguna autoridad lo avala: los navegadores muestran una alerta."
+      },
+      "incomplete_chain": {
+        "title": "Cadena incompleta",
+        "text": "El intermedio ({detail}) no se sirve: los navegadores suelen encontrarlo, los clientes de API y las aplicaciones rara vez."
+      },
+      "untrusted": {
+        "title": "Autoridad desconocida",
+        "text": "La cadena no lleva a ninguna raíz reconocida ({detail})."
+      },
+      "weak_signature": {
+        "title": "Firma débil",
+        "text": "MD5 o SHA-1: {detail}."
+      },
+      "weak_key": {
+        "title": "Clave demasiado corta",
+        "text": "{detail} bits: menos de 2.048 en RSA, o de 256 en ECDSA."
+      },
+      "tls10": {
+        "title": "TLS 1.0 aceptado",
+        "text": "Versión abandonada por los navegadores desde 2020."
+      },
+      "tls11": {
+        "title": "TLS 1.1 aceptado",
+        "text": "Versión abandonada por los navegadores desde 2020."
+      },
+      "rc4": {
+        "title": "Suites RC4 aceptadas",
+        "text": "Cifrado roto ({detail})."
+      },
+      "3des": {
+        "title": "Suites 3DES aceptadas",
+        "text": "Vulnerables a SWEET32 en conexiones largas ({detail})."
+      },
+      "cbc": {
+        "title": "Suites CBC aceptadas en TLS 1.2",
+        "text": "Más frágiles que las suites AEAD (GCM, ChaCha20): basta con quitarlas de la configuración del servidor ({detail})."
+      },
+      "no_pfs": {
+        "title": "Intercambio de clave RSA aceptado",
+        "text": "Sin confidencialidad persistente: la clave del servidor, robada algún día, descifra los intercambios grabados ({detail})."
+      },
+      "no_tls13": {
+        "title": "TLS 1.3 rechazado",
+        "text": "No se ofrece la versión más reciente y rápida."
+      }
+    }
   },
   "toast": {
     "close": "Cerrar la notificación"

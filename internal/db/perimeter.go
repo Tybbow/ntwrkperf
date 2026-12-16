@@ -81,10 +81,12 @@ func (s *Store) UserPerimeter(ctx context.Context, u model.User, private bool) (
 			return p, err
 		}
 	}
-	// Les groupes de domaines ouverts à ses groupes d'utilisateurs, avec leur niveau.
-	rows, err := s.DB.QueryContext(ctx, `SELECT a.group_id, a.level, COALESCE(dgm.domain_id, 0)
+	// Les groupes de domaines ouverts à ses groupes d'utilisateurs, avec leur niveau. Un groupe ouvert ouvre aussi ses
+	// sous-groupes et leurs domaines.
+	rows, err := s.DB.QueryContext(ctx, `SELECT t.group_id, a.level, COALESCE(dgm.domain_id, 0)
 		FROM user_group_access a JOIN user_group_members m ON m.user_group_id = a.user_group_id
-		LEFT JOIN domain_group_members dgm ON dgm.group_id = a.group_id
+		JOIN domain_group_tree t ON t.ancestor_id = a.group_id
+		LEFT JOIN domain_group_members dgm ON dgm.group_id = t.group_id
 		WHERE m.user_id = $1`, uid)
 	if err != nil {
 		return p, err

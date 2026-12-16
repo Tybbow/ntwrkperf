@@ -178,7 +178,7 @@ func TestAPIAccountSubscriptions(t *testing.T) {
 	if err := store.SetDomainPublic(ctx, hidden.DomainID, false); err != nil {
 		t.Fatal(err)
 	}
-	g, err := store.CreateGroup(ctx, "test-abos-groupe")
+	g, err := store.CreateGroup(ctx, "test-abos-groupe", nil)
 	if err != nil {
 		t.Fatal(err)
 	}

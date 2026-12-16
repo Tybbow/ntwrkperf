@@ -72,7 +72,7 @@ func (s *Store) GroupAlertsOverview(ctx context.Context) (GroupAlertsOverview, e
 	// Les URL actives de chaque groupe, et leurs cases d'alerte.
 	rows, err := s.DB.QueryContext(ctx, `SELECT gm.group_id, COUNT(DISTINCT gm.domain_id), COUNT(m.id),
 			COUNT(m.id) FILTER (WHERE m.alert_enabled), COUNT(m.id) FILTER (WHERE m.alert_slow)
-		FROM domain_group_members gm LEFT JOIN monitors m ON m.domain_id = gm.domain_id AND m.enabled
+		FROM domain_group_all_members gm LEFT JOIN monitors m ON m.domain_id = gm.domain_id AND m.enabled
 		GROUP BY gm.group_id`)
 	if err != nil {
 		return out, err

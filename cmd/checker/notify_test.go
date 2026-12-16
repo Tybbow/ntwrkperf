@@ -205,3 +205,18 @@ func TestSlowCauseTranslated(t *testing.T) {
 		t.Errorf("un texte d'une autre forme reste tel quel : %q", got)
 	}
 }
+
+// Un certificat qui change d'autorité s'annonce avec l'ancienne et la nouvelle, et ne se fond pas avec une alerte d'expiration
+// de la même URL.
+func TestCertChangeNotice(t *testing.T) {
+	exp := time.Date(2027, 1, 12, 10, 0, 0, 0, time.UTC)
+	changed := db.CertNotice{MonitorID: 1, Domain: "a.example", NotAfter: exp, Level: "changed", Kind: "certificate", Detail: "Let's Encrypt → Sectigo"}
+	if got := certLine("fr", changed, exp.Add(-48*time.Hour)); !strings.Contains(got, "Let's Encrypt → Sectigo") || !strings.Contains(got, "12/01/2027") {
+		t.Errorf("ligne : %q", got)
+	}
+	warn := changed
+	warn.Level, warn.Detail = "warn", ""
+	if got := dedupeCerts([]db.CertNotice{warn, changed}); len(got) != 2 {
+		t.Errorf("deux alertes différentes : %+v", got)
+	}
+}

@@ -59,7 +59,7 @@ type Alert struct {
 	StartedAt  time.Time  `json:"started_at"`
 	ResolvedAt *time.Time `json:"resolved_at,omitempty"`
 	ExpiresAt  *time.Time `json:"expires_at,omitempty"` // certificate, domain : fin du certificat ou du nom de domaine
-	Level      string     `json:"level,omitempty"`      // certificate, domain : warn (orange) ou crit (rouge)
+	Level      string     `json:"level,omitempty"`      // certificate, domain : warn (orange) ou crit (rouge) ; certificate : changed (autre autorité, dite dans cause)
 	Link       string     `json:"link,omitempty"`
 }
 

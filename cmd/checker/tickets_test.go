@@ -51,7 +51,7 @@ func TestTicketConnectors(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	g, _ := store.CreateGroup(ctx, "test-tickets-Production")
+	g, _ := store.CreateGroup(ctx, "test-tickets-Production", nil)
 	store.SetGroupDomains(ctx, g.ID, []model.ID{a.DomainID, b.DomainID})
 	store.SetGroupAlerts(ctx, g.ID, model.GroupAlerts{Down: true, DownDomain: "any", DownGroup: "any", SlowDomain: "any", SlowGroup: "any"})
 	for _, m := range []model.Monitor{a, b} {

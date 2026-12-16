@@ -386,6 +386,10 @@
       "domainsUrls": "{domains} · {urls}",
       "groupCreated": "Gruppe „{n}“ angelegt.",
       "groupOpen": "Gruppe {name} wählen",
+      "groupMoveLabel": "Übergeordnete Gruppe von {n}",
+      "groupMoved": "„{n}“ ist jetzt in „{p}“.",
+      "groupMovedTop": "„{n}“ ist jetzt auf der obersten Ebene.",
+      "fromSubgroups": "(+ {n} aus Untergruppen)",
       "groupRemoveAsk": "Die Gruppe „{n}“ löschen? Die Domänen werden nicht gelöscht.",
       "groupRemoved": "Gruppe „{n}“ gelöscht.",
       "inGroup": "In der Gruppe „{n}“",
@@ -562,6 +566,9 @@
       "cancelChanges": "Änderungen verwerfen",
       "close": "Schließen",
       "configureAlerts": "Alarme",
+      "parent": "In",
+      "topLevel": "Oberste Ebene",
+      "treeHelp": "Eine Gruppe kann andere enthalten, höchstens drei Ebenen tief. Ihre Domains umfassen dann die ihrer Untergruppen, und für ihre Alarmregeln zählt jede Untergruppe als ein Mitglied mit eigenem Zustand. Ein Abonnement oder Connector auf einer Gruppe deckt auch ihre Untergruppen ab.",
       "create": "Gruppe anlegen",
       "creating": "Wird angelegt …",
       "deselectAll": "Alle abwählen",
@@ -828,6 +835,12 @@
       "wrongVal": "5 pro Adresse und Viertelstunde, 30 für die ganze Website"
     },
     "admin": "Verwaltung",
+    "affichages": {
+      "intro": "Die Ansichten der Domain- und Gruppenliste, die die Website anbietet, und diejenige, die ein Besucher beim Eintreffen sieht. Jeder blendet danach die aus, die er nicht sehen will, in seinem Browser.",
+      "offered": "Angebotene Ansichten",
+      "default": "Standard",
+      "needOne": "Behalten Sie mindestens eine Ansicht."
+    },
     "adresse": {
       "allowed": "Erlaubt (öffentlicher Modus)",
       "check": "Prüfung",
@@ -1248,7 +1261,12 @@
         "p2": "{scale} Ein Klick auf eine Domäne öffnet die Details ihrer URLs, Phase für Phase: DNS, Verbindung, TLS, Serverwartezeit und Download.",
         "title": "Die Domänenliste verstehen"
       },
-      "scale": "Die Verfügbarkeit bezieht sich auf 24 Stunden und folgt der Startseite der Website. Der p95 ist die Zeit, in der 95 % der Anfragen ihre Antwort erhalten haben."
+      "scale": "Die Verfügbarkeit bezieht sich auf 24 Stunden und folgt der Startseite der Website. Der p95 ist die Zeit, in der 95 % der Anfragen ihre Antwort erhalten haben.",
+      "map": {
+        "title": "Die Karte",
+        "p1": "Die Liste als Baum: die Website, ihre Gruppen und Untergruppen, deren Domains, deren URLs und das Zertifikat jeder https-URL. Jeder Punkt hat die Farbe seines Zustands, und der Zustand einer Gruppe folgt ihren UND/ODER-Regeln: Man sieht sofort, welcher Zweig betroffen ist.",
+        "p2": "Eine erreichbare Domain ist zugeklappt; eine betroffene Domain ist aufgeklappt, bis zur verantwortlichen URL und zum Zertifikat. „Nur was nicht stimmt“ behält nur die betroffenen Zweige. {scale}"
+      }
     },
     "incident": "Vorfall",
     "incidentDown": "Ausfall",
@@ -1280,7 +1298,9 @@
     "tallyOnline": "{tally} online",
     "titleDomain": "Monitoring pro Domäne",
     "titleGroup": "Monitoring pro Gruppe",
-    "withSubs": "Einschließlich meiner Abonnements"
+    "withSubs": "Einschließlich meiner Abonnements",
+    "viewsMenu": "Ansichten wählen",
+    "viewsMenuHelp": "Die hier gezeigten Ansichten, für diesen Browser. Eine bleibt immer."
   },
   "dp": {
     "chartTitle": "p95-Latenz pro URL ({range})",
@@ -1386,6 +1406,7 @@
     "source": "Quellcode",
     "terms": "Nutzungsbedingungen",
     "viewFavicons": "Favicons",
+    "viewMap": "Karte",
     "viewGrid": "Raster",
     "viewHoneycomb": "Wabe",
     "viewList": "Liste"
@@ -1420,6 +1441,20 @@
       "3": {
         "term": "Entfernen",
         "text": "Löscht das Abonnement, ohne die Person zu benachrichtigen. Sie kann erneut abonnieren."
+      }
+    },
+    "affichages": {
+      "0": {
+        "term": "Angebotene Ansichten",
+        "text": "Die über der Liste erscheinen. Eine abgewählte Ansicht verschwindet für alle, und ein geteilter Link, der sie verlangt, zeigt die Standardansicht."
+      },
+      "1": {
+        "term": "Standard",
+        "text": "Die eines Besuchers, der noch nichts gewählt hat. Danach wird die zuletzt gewählte Ansicht in seinem Browser beibehalten."
+      },
+      "2": {
+        "term": "Wahl jedes Einzelnen",
+        "text": "Jeder, Besucher oder Konto, blendet mit der Schaltfläche neben den Ansichten die aus, die er nicht sehen will. Diese Wahl bleibt in seinem Browser."
       }
     },
     "acces": {
@@ -2030,6 +2065,22 @@
     "notFoundText": "Das Element existiert nicht oder wurde gelöscht.",
     "unavailable": "Der Dienst ist vorübergehend nicht erreichbar. Versuchen Sie es gleich noch einmal."
   },
+  "map": {
+    "label": "Karte der Gruppen, Domains und URLs",
+    "onlyIssues": "Nur was nicht stimmt",
+    "expand": "Alles aufklappen",
+    "collapse": "Was in Ordnung ist zuklappen",
+    "help": "Ein Klick auf einen Punkt klappt auf oder zu, ein Klick auf einen Namen öffnet seine Seite.",
+    "allGood": "Alles in Ordnung: nichts zu zeigen.",
+    "cert": "Zertifikat",
+    "certOk": "nichts zu melden",
+    "certFindings": "{n} Befund | {n} Befunde",
+    "certCrit": "abgelehnt",
+    "certWarn": "zu prüfen",
+    "since": "seit {dur}",
+    "open": "{name} aufklappen",
+    "close": "{name} zuklappen"
+  },
   "menu": {
     "donnees": {
       "base": {
@@ -2073,6 +2124,10 @@
       "langue": {
         "label": "Sprache der Website",
         "summary": "Französisch, Englisch, Deutsch, Spanisch, Portugiesisch"
+      },
+      "affichages": {
+        "label": "Ansichten",
+        "summary": "Liste, Raster, Wabe, Favicons, Karte"
       },
       "mode": {
         "label": "Modus der Website",
@@ -2596,6 +2651,98 @@
     "slow": "Langsam",
     "uptime": "Verfügbarkeit ({range})",
     "urlsUp": "URLs online"
+  },
+  "tls": {
+    "title": "Zertifikat und TLS",
+    "checked": "Geprüft {ago}",
+    "viaProxy": "über den Proxy",
+    "hint": "Einmal am Tag und sobald die Messungen ein anderes Zertifikat sehen: die ausgelieferte Kette, die ausgehandelte Version und Suite und was der Server noch akzeptiert. Nur wenige Handshakes, keine HTTP-Anfrage.",
+    "unavailable": "Die Prüfung konnte nicht gelesen werden.",
+    "pending": "Noch nicht geprüft: Die erste Prüfung erfolgt wenige Minuten nach dem Hinzufügen der URL.",
+    "lastError": "Letzte Prüfung fehlgeschlagen: {error}. Das zuletzt erhaltene Ergebnis bleibt angezeigt.",
+    "negotiated": "Ausgehandelt",
+    "accepted": "Akzeptierte Versionen",
+    "versionOn": "Vom Server akzeptiert",
+    "versionOff": "Vom Server abgelehnt",
+    "ip": "Geprüfte Adresse",
+    "findings": "Befunde",
+    "nothing": "Nichts zu melden.",
+    "notChecked": "Nicht geprüft: Implementierungsfehler (ROBOT, POODLE-TLS, Heartbleed) und TLS-Kompression, die einen eigenen Scanner erfordern.",
+    "chain": "Ausgelieferte Kette ({n})",
+    "leaf": "Website",
+    "intermediate": "Zwischenzertifikat {n}",
+    "root": "Wurzel",
+    "until": "noch {n} T.",
+    "expiredSince": "seit {n} T. abgelaufen",
+    "issuer": "Ausgestellt von",
+    "validity": "Gültigkeit",
+    "sans": "Abgedeckte Namen",
+    "key": "Schlüssel",
+    "changes": "Zertifikatswechsel",
+    "newAuthority": "Neue Zertifizierungsstelle: {from} → {to}",
+    "renewed": "Erneuert durch {by}",
+    "f": {
+      "expired": {
+        "title": "Zertifikat abgelaufen",
+        "text": "Browser verweigern die Verbindung ({detail})."
+      },
+      "not_yet_valid": {
+        "title": "Zertifikat noch nicht gültig",
+        "text": "Es beginnt am {detail}: Serveruhr oder zu früh installiertes Zertifikat."
+      },
+      "name_mismatch": {
+        "title": "Der Name der URL ist nicht abgedeckt",
+        "text": "Das Zertifikat deckt ab: {detail}."
+      },
+      "self_signed": {
+        "title": "Selbstsigniertes Zertifikat",
+        "text": "Keine Zertifizierungsstelle bürgt dafür: Browser zeigen eine Warnung."
+      },
+      "incomplete_chain": {
+        "title": "Unvollständige Kette",
+        "text": "Das Zwischenzertifikat ({detail}) wird nicht ausgeliefert: Browser finden es oft, API-Clients und Apps selten."
+      },
+      "untrusted": {
+        "title": "Unbekannte Zertifizierungsstelle",
+        "text": "Die Kette führt zu keiner anerkannten Wurzel ({detail})."
+      },
+      "weak_signature": {
+        "title": "Schwache Signatur",
+        "text": "MD5 oder SHA-1: {detail}."
+      },
+      "weak_key": {
+        "title": "Schlüssel zu kurz",
+        "text": "{detail} Bit: unter 2.048 bei RSA oder 256 bei ECDSA."
+      },
+      "tls10": {
+        "title": "TLS 1.0 akzeptiert",
+        "text": "Von den Browsern seit 2020 aufgegebene Version."
+      },
+      "tls11": {
+        "title": "TLS 1.1 akzeptiert",
+        "text": "Von den Browsern seit 2020 aufgegebene Version."
+      },
+      "rc4": {
+        "title": "RC4-Suiten akzeptiert",
+        "text": "Gebrochene Verschlüsselung ({detail})."
+      },
+      "3des": {
+        "title": "3DES-Suiten akzeptiert",
+        "text": "Anfällig für SWEET32 bei langen Verbindungen ({detail})."
+      },
+      "cbc": {
+        "title": "CBC-Suiten in TLS 1.2 akzeptiert",
+        "text": "Schwächer als AEAD-Suiten (GCM, ChaCha20): Es genügt, sie aus der Serverkonfiguration zu entfernen ({detail})."
+      },
+      "no_pfs": {
+        "title": "RSA-Schlüsselaustausch akzeptiert",
+        "text": "Ohne Forward Secrecy: Der eines Tages gestohlene Serverschlüssel entschlüsselt aufgezeichnete Verbindungen ({detail})."
+      },
+      "no_tls13": {
+        "title": "TLS 1.3 abgelehnt",
+        "text": "Die neueste und schnellste Version wird nicht angeboten."
+      }
+    }
   },
   "toast": {
     "close": "Benachrichtigung schließen"

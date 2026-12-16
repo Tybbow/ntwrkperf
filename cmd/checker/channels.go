@@ -196,7 +196,7 @@ func composeChannel(cfg mail.Config, opens, resolves []db.Notice, certs []db.Cer
 		}
 		raise("certificate")
 		msg.Alerts = append(msg.Alerts, channel.Alert{Event: "certificate", Domain: c.Domain, MonitorID: c.MonitorID.String(), Name: c.MonitorName,
-			URL: c.URL, ExpiresAt: &exp, Level: c.Level, StartedAt: time.Now().UTC(), Link: link(c.MonitorID)})
+			URL: c.URL, ExpiresAt: &exp, Level: c.Level, Cause: c.Detail, StartedAt: time.Now().UTC(), Link: link(c.MonitorID)})
 	}
 	for _, n := range resolves {
 		event := "resolved"

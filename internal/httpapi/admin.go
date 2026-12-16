@@ -34,20 +34,33 @@ func (s *Server) siteInfo(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, in)
 }
 
-// putSite : PUT /api/settings/site {presentation, language} : active ou désactive la page de présentation, et règle la
-// langue par défaut du site. Chaque champ est facultatif, mais il en faut au moins un.
+// putSite : PUT /api/settings/site {presentation, private, language, views, default_view} : le mode du site, sa langue par
+// défaut, et les affichages proposés (views et default_view vont ensemble). Chaque champ est facultatif, mais il en faut au
+// moins un.
 func (s *Server) putSite(w http.ResponseWriter, r *http.Request) {
 	var in struct {
-		Presentation *bool   `json:"presentation"`
-		Private      *bool   `json:"private"`
-		Language     *string `json:"language"`
+		Presentation *bool     `json:"presentation"`
+		Private      *bool     `json:"private"`
+		Language     *string   `json:"language"`
+		Views        *[]string `json:"views"`
+		DefaultView  *string   `json:"default_view"`
 	}
 	if !decodeBody(w, r, &in) {
 		return
 	}
-	if in.Presentation == nil && in.Private == nil && in.Language == nil {
-		writeErr(w, http.StatusBadRequest, "presentation, private (true ou false) ou language requis")
+	if in.Presentation == nil && in.Private == nil && in.Language == nil && in.Views == nil {
+		writeErr(w, http.StatusBadRequest, "presentation, private (true ou false), language ou views requis")
 		return
+	}
+	if in.Views != nil {
+		def := ""
+		if in.DefaultView != nil {
+			def = *in.DefaultView
+		}
+		if err := s.store.SetViews(r.Context(), *in.Views, def); err != nil {
+			dbErr(w, err)
+			return
+		}
 	}
 	if in.Private != nil && *in.Private && s.hasher == nil {
 		writeErr(w, http.StatusBadRequest, "le mode privé demande les comptes : définissez PASSWORD_PEPPER dans le fichier .env")

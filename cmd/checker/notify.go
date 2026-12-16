@@ -396,6 +396,9 @@ func dedupeCerts(cs []db.CertNotice) []db.CertNotice {
 	var out []db.CertNotice
 	for _, c := range cs {
 		k := key{c.Kind, c.MonitorID}
+		if c.Level == "changed" { // un changement d'autorité ne remplace pas une alerte d'expiration, ni l'inverse
+			k.kind = "changed"
+		}
 		if c.Kind == "domain" {
 			k.id = c.DomainID
 		}
@@ -450,6 +453,9 @@ func certsByDomain(cs []db.CertNotice) [][]db.CertNotice {
 
 // certLine : « Expire le 12/01/2027, dans 5 jours : urgent » (rouge) ou « : à renouveler » (orange).
 func certLine(lang string, c db.CertNotice, now time.Time) string {
+	if c.Level == "changed" { // « A changé d'autorité : Let's Encrypt → Sectigo. Le nouveau expire le 12/01/2027. »
+		return i18n.T(lang, "cert.changed", c.Detail, dateOf(lang, c.NotAfter.In(now.Location())))
+	}
 	days := int(math.Ceil(c.NotAfter.Sub(now).Hours() / 24))
 	var left string
 	if days <= 0 {

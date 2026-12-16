@@ -85,6 +85,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("PATCH /api/groups/{id}", s.renameGroup)
 	mux.HandleFunc("DELETE /api/groups/{id}", s.deleteGroup)
 	mux.HandleFunc("PUT /api/groups/{id}/domains", s.setGroupDomains)
+	mux.HandleFunc("PUT /api/groups/{id}/parent", s.setGroupParent)
 
 	mux.HandleFunc("GET /api/monitors", s.listMonitors)
 	mux.HandleFunc("POST /api/monitors", s.createMonitor)
@@ -99,6 +100,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/monitors/{id}/series", s.monitorSeries)
 	mux.HandleFunc("GET /api/monitors/{id}/errors", s.monitorErrors)
 	mux.HandleFunc("GET /api/monitors/{id}/codes", s.monitorCodes)
+	mux.HandleFunc("GET /api/monitors/{id}/tls", s.monitorTLS)
 	mux.HandleFunc("GET /api/monitors/{id}/alert", s.getAlert)
 	mux.HandleFunc("PUT /api/monitors/{id}/alert", s.putAlert)
 

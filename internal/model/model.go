@@ -98,6 +98,7 @@ type Check struct {
 	TotalMs     float64    `json:"total_ms"`
 	SizeBytes   int64      `json:"size_bytes"`
 	TLSExpiry   *time.Time `json:"tls_expiry,omitempty"`
+	CertSHA256  string     `json:"-"`                     // empreinte du certificat vu par la mesure (pas gardée) : un changement relance l'inspection
 	IP          string     `json:"ip,omitempty"`          // adresse du serveur contacté (résolue par le DNS)
 	DNSServer   string     `json:"dns_server,omitempty"`  // serveur DNS interrogé pour la résolution
 	Maintenance bool       `json:"maintenance,omitempty"` // la réponse contient le mot de maintenance de l'URL : ni incident ni alerte
@@ -137,16 +138,17 @@ func (c Check) Report() string {
 // MonitorView est un monitor accompagné de son dernier résultat.
 type MonitorView struct {
 	Monitor
-	LastCheck   *Check     `json:"last_check"`
-	Status      string     `json:"status"`
-	Violations  []string   `json:"violations"`   // phases au-delà du seuil sur le dernier check
-	StatusSince *time.Time `json:"status_since"` // début de la série réussite/échec en cours (détail uniquement)
-	FailStreak  int        `json:"fail_streak"`  // échecs consécutifs sur les derniers checks lus (au plus 20)
-	Uptime24h   *float64   `json:"uptime_24h"`
-	P95Total24h *float64   `json:"p95_total_24h"`
-	Baseline    *Baseline  `json:"baseline,omitempty"` // temps habituel (détail d'une URL qui alerte sur les lenteurs)
-	IconManual  bool       `json:"icon_manual"`        // icône du domaine saisie à la main : jamais remplacée automatiquement
-	IconV       int64      `json:"icon_v"`             // icône du domaine : 0 = pas d'image ; voir DomainSummary.IconV
+	LastCheck   *Check      `json:"last_check"`
+	Status      string      `json:"status"`
+	Violations  []string    `json:"violations"`   // phases au-delà du seuil sur le dernier check
+	StatusSince *time.Time  `json:"status_since"` // début de la série réussite/échec en cours (détail uniquement)
+	FailStreak  int         `json:"fail_streak"`  // échecs consécutifs sur les derniers checks lus (au plus 20)
+	Uptime24h   *float64    `json:"uptime_24h"`
+	P95Total24h *float64    `json:"p95_total_24h"`
+	Baseline    *Baseline   `json:"baseline,omitempty"` // temps habituel (détail d'une URL qui alerte sur les lenteurs)
+	IconManual  bool        `json:"icon_manual"`        // icône du domaine saisie à la main : jamais remplacée automatiquement
+	IconV       int64       `json:"icon_v"`             // icône du domaine : 0 = pas d'image ; voir DomainSummary.IconV
+	TLS         *TLSSummary `json:"tls,omitempty"`      // résumé de l'inspection TLS de son hôte (absent : http, ou pas encore inspecté)
 }
 
 // Icon est l'image d'un domaine : son favicon.
@@ -311,11 +313,14 @@ type Bucket struct {
 
 // Group : un groupe de domaines, avec les domaines qu'il réunit.
 type Group struct {
-	ID        ID          `json:"id"`
-	Name      string      `json:"name"`
-	CreatedAt time.Time   `json:"created_at"`
-	DomainIDs []ID        `json:"domain_ids"`
-	Alerts    GroupAlerts `json:"alerts"`
+	ID        ID        `json:"id"`
+	Name      string    `json:"name"`
+	CreatedAt time.Time `json:"created_at"`
+	ParentID  *ID       `json:"parent_id"`  // le groupe qui le contient (null : premier niveau)
+	DomainIDs []ID      `json:"domain_ids"` // ses domaines à lui (ceux qu'on choisit)
+	// AllDomainIDs : ses domaines et ceux de ses sous-groupes, sans doublon : ce que la liste montre quand on filtre sur lui.
+	AllDomainIDs []ID        `json:"all_domain_ids"`
+	Alerts       GroupAlerts `json:"alerts"`
 }
 
 // GroupAlerts : quand un groupe est en panne ou lent. Deux règles par type d'alerte : une pour dire quand un domaine est
@@ -446,7 +451,14 @@ type SiteInfo struct {
 	Language string `json:"language"`
 	// ProxyDisplay : ce que montrent les mesures faites par le proxy (detailed, proxy ou none). Seul le mode est public.
 	ProxyDisplay string `json:"proxy_display"`
+	// Views : les affichages de la liste que le site propose (Paramètres > Site > Affichages), DefaultView celui d'un
+	// visiteur qui n'a rien choisi. Chacun masque ensuite ceux qu'il ne veut pas voir, dans son navigateur.
+	Views       []string `json:"views"`
+	DefaultView string   `json:"default_view"`
 }
+
+// AllViews : les affichages de la liste des domaines (et des groupes), dans l'ordre des boutons.
+var AllViews = []string{"liste", "grille", "ruche", "favicons", "carte"}
 
 // AdminStats : le tableau de bord de l'espace d'administration.
 type AdminStats struct {

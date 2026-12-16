@@ -79,7 +79,7 @@ func TestNotifyAccounts(t *testing.T) {
 	mine, quiet := mk("https://notif-compte-ana.example/", space, true), mk("https://notif-compte-silence.example/", space, false)
 	other := mk("https://notif-compte-autre.example/", 0, true)
 	// Cléo lit un groupe de domaines du site, qui contient `other`.
-	g, _ := store.CreateGroup(ctx, "notif-compte groupe")
+	g, _ := store.CreateGroup(ctx, "notif-compte groupe", nil)
 	store.SetGroupDomains(ctx, g.ID, []model.ID{other.DomainID})
 	ug, err := store.SaveUserGroup(ctx, 0, "notif-compte équipe", "", []model.GroupAccess{{GroupID: g.ID, Level: "read"}})
 	if err != nil {

@@ -333,7 +333,7 @@ func TestSubscribeToGroupAPI(t *testing.T) {
 	}
 	clean()
 	t.Cleanup(clean)
-	g, err := store.CreateGroup(t.Context(), "test-api-abo Production")
+	g, err := store.CreateGroup(t.Context(), "test-api-abo Production", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -414,7 +414,7 @@ func TestGroupAlertsOverviewAPI(t *testing.T) {
 		return m
 	}
 	a, b := mk("https://test-vue-a.example/", true, false), mk("https://test-vue-b.example/", true, true)
-	g, _ := store.CreateGroup(ctx, "test-vue-alertes Production")
+	g, _ := store.CreateGroup(ctx, "test-vue-alertes Production", nil)
 	store.SetGroupDomains(ctx, g.ID, []model.ID{a.DomainID})
 	store.SetGroupAlerts(ctx, g.ID, model.GroupAlerts{Down: true, DownDomain: "all", DownGroup: "any", SlowDomain: "any", SlowGroup: "any"})
 	if _, err := store.CreateChannel(ctx, db.ChannelInput{Name: "test-vue-alertes Équipe", Kind: "slack", Enabled: true, GroupIDs: []model.ID{g.ID}, Config: channel.Config{URL: "https://hooks.example/a"}}); err != nil {
@@ -497,8 +497,8 @@ func TestCreateMonitorInGroups(t *testing.T) {
 	clean()
 	t.Cleanup(clean)
 	ctx := t.Context()
-	g1, _ := store.CreateGroup(ctx, "test-ajout-groupe A")
-	g2, _ := store.CreateGroup(ctx, "test-ajout-groupe B")
+	g1, _ := store.CreateGroup(ctx, "test-ajout-groupe A", nil)
+	g2, _ := store.CreateGroup(ctx, "test-ajout-groupe B", nil)
 	s := New(store, "k", "", mail.Config{})
 	call := func(body string) (int, string) {
 		req := httptest.NewRequest("POST", "/api/monitors", strings.NewReader(body))

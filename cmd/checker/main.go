@@ -83,13 +83,14 @@ func main() {
 	go store.LogLoop(ctx, logs)
 	sched := NewScheduler(store, *syncEvery)
 	sched.DNSEnv = *dnsName
-	icons, notices, channels, beats, expiry, upkeep := make(chan struct{}), make(chan struct{}), make(chan struct{}), make(chan struct{}), make(chan struct{}), make(chan struct{})
+	icons, notices, channels, beats, expiry, upkeep, tlsDone := make(chan struct{}), make(chan struct{}), make(chan struct{}), make(chan struct{}), make(chan struct{}), make(chan struct{}), make(chan struct{})
 	go func() { sched.MaintenanceLoop(ctx); close(upkeep) }()
 	go func() { beatLoop(ctx, store, sched.guard); close(beats) }()
 	go func() { expiryLoop(ctx, store, rdap.NewClient()); close(expiry) }()
 	go func() { iconLoop(ctx, store); close(icons) }()
 	go func() { notifyLoop(ctx, store, mailCfg); close(notices) }()
 	go func() { channelLoop(ctx, store, mailCfg); close(channels) }()
+	go func() { tlsLoop(ctx, store, sched.tls); close(tlsDone) }()
 	sched.Run(ctx)
 	<-upkeep
 	<-beats
@@ -97,6 +98,7 @@ func main() {
 	<-icons
 	<-notices
 	<-channels
+	<-tlsDone
 	slog.Info("checker arrêté")
 }
 

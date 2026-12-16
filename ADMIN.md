@@ -41,6 +41,10 @@ Un groupe réunit des domaines sous un nom, par exemple « Production » ou « C
 
 À l'**ajout d'une URL**, le formulaire propose les groupes à cocher : le domaine de l'URL les rejoint (sans quitter ses autres groupes). Un domaine peut être dans plusieurs groupes. Supprimer un domaine le retire de ses groupes. Les groupes servent de filtre : quand il en existe, la liste des domaines a un sélecteur « Groupe » à côté de la recherche, qui s'applique aux quatre affichages (`?groupe=<identifiant>` dans l'adresse). La gestion des groupes n'est que dans l'administration, en mode interne comme en mode public, pour ne pas révéler l'adresse secrète.
 
+#### Sous-groupes
+
+Un groupe peut en contenir d'autres, sur **trois niveaux** au plus (« Monde › Europe › France »). Le choix **Dans** de chaque groupe le range dans un autre (ou au premier niveau), et le formulaire de création propose le parent. Une boucle (un groupe dans l'un de ses sous-groupes) et un quatrième niveau sont refusés. Les domaines d'un groupe comprennent ceux de ses sous-groupes : le filtre de la liste, les décomptes, l'historique et l'accès des comptes les comptent. Pour ses règles d'alerte, chaque sous-groupe compte comme **un membre**, touché selon ses propres règles (même si ses alertes sont coupées) : un groupe en ET n'est en panne que si tous ses domaines et tous ses sous-groupes le sont. Un abonné, un connecteur ou un groupe d'utilisateurs qui suit un groupe reçoit aussi les incidents de ses sous-groupes. Supprimer un groupe remonte ses sous-groupes au premier niveau.
+
 #### Alertes d'un groupe
 
 Le bouton **Alertes** de chaque groupe (à côté de Renommer et Supprimer) ouvre une fenêtre qui décide quand le groupe entier est en panne ou lent. Deux règles par type d'alerte, **ET** ou **OU** :
@@ -58,7 +62,7 @@ La page **Paramètres > Notifications > Alertes par groupe** montre, en lecture 
 
 #### Affichage par groupe
 
-À côté du sélecteur de période, **Domaines / Groupes / Mes sites** (visible quand des groupes existent ou qu'un compte est connecté) change l'affichage. **Mes sites** (`?affichage=perso`) ne garde que les domaines des espaces dont le compte connecté est propriétaire ; la case **Y compris mes abonnements** (`&abonnements=1`, retenue par le navigateur) y ajoute les domaines auxquels il est abonné, directement ou par un groupe suivi. Un ancien lien en `?affichage=mes` marche encore. **Groupes** fait passer la liste en mode groupes : une entrée par groupe dans les quatre affichages (liste, grille, ruche, favicons), avec son état, ses décomptes, sa disponibilité sur la période et son historique. En ET, un groupe peut rester en ligne alors qu'un domaine est en panne : les décomptes le montrent toujours. L'entrée **Sans groupe** réunit les domaines qui ne sont dans aucun groupe (`?groupe=aucun`). Un clic ouvre la liste des domaines du groupe.
+À côté du sélecteur de période, **Domaines / Groupes / Mes sites** (visible quand des groupes existent ou qu'un compte est connecté) change l'affichage. **Mes sites** (`?affichage=perso`) ne garde que les domaines des espaces dont le compte connecté est propriétaire ; la case **Y compris mes abonnements** (`&abonnements=1`, retenue par le navigateur) y ajoute les domaines auxquels il est abonné, directement ou par un groupe suivi. Un ancien lien en `?affichage=mes` marche encore. **Groupes** fait passer la liste en mode groupes : une entrée par groupe dans tous les affichages (liste, grille, ruche, favicons, carte), chaque sous-groupe sous son parent, avec son état, ses décomptes, sa disponibilité sur la période et son historique. En ET, un groupe peut rester en ligne alors qu'un domaine est en panne : les décomptes le montrent toujours. L'entrée **Sans groupe** réunit les domaines qui ne sont dans aucun groupe (`?groupe=aucun`). Un clic ouvre la liste des domaines du groupe.
 
 ### Alertes
 
@@ -66,7 +70,7 @@ Chaque URL a deux cases dans **URL surveillées** : **Panne** (l'URL ne répond 
 
 - **Panne** : un incident s'ouvre après N échecs de suite (3 par défaut) et se ferme à la première réussite.
 - **Lenteur** : au-delà des seuils réglés sur l'URL, phase par phase. Sans seuil Total, l'URL est comparée à son temps habituel : médiane et écart de ses requêtes réussies des 7 derniers jours, recalculés chaque heure, sans alerte avant 24 h de mesures. Dans **Paramètres > Notifications > Alertes**, la *sensibilité* (3 écarts habituels par défaut) et l'*écart minimal* (300 ms) règlent le déclenchement.
-- **Certificat** : une alerte quand il passe sous le seuil orange, une sous le seuil rouge (30 et 7 jours par défaut). Les mêmes seuils colorent la date dans l'interface. Un certificat renouvelé repart de zéro.
+- **Certificat** : une alerte quand il passe sous le seuil orange, une sous le seuil rouge (30 et 7 jours par défaut). Les mêmes seuils colorent la date dans l'interface. Un certificat renouvelé repart de zéro. Le checker inspecte aussi chaque hôte https une fois par jour (et dès que la mesure voit un autre certificat) : la chaîne, la version et la suite négociées, ce que le serveur accepte encore (TLS 1.0, RC4, 3DES, CBC, échange RSA) et les défauts du certificat, sur la fiche de l'URL. Un certificat qui **change d'autorité** (Let's Encrypt → une autre) envoie une alerte de certificat ; un renouvellement par la même autorité est seulement noté.
 - **Nom de domaine** : une alerte quand le nom de domaine approche de sa fin (30 et 7 jours par défaut). La date est lue une fois par jour dans l'annuaire public du registre (RDAP). Seul le nom du domaine lui est envoyé. Certaines extensions ne publient pas cette date. Elle s'affiche sur la page du domaine.
 - **Maintenance** : dans « Réponse attendue » du formulaire d'une URL, un mot qui apparaît dans la page de maintenance. Si la réponse le contient, quel que soit le code, il n'y a ni incident ni alerte, et la page reçue est gardée.
 
@@ -167,6 +171,10 @@ Le réglage **Mode du site** choisit ce que voient les visiteurs :
 - **Privé** : connexion obligatoire. Un visiteur anonyme ne voit que la page de connexion et les liens des mails d'abonnement, rien ne se référence, et chaque compte ne voit que les domaines des groupes ouverts à ses groupes d'utilisateurs. Demande les comptes (`PASSWORD_PEPPER`). Une installation existante ne change pas de mode.
 - **Public** : `/` est une page de présentation, avec ses balises de référencement, un `sitemap.xml` (les pages du site et celle de chaque domaine, pas celles des URL) et un `llms.txt`, guide du site pour les assistants IA (en anglais, avec des liens absolus : il demande `PUBLIC_URL`). La liste des domaines passe à `/domaines`. Le pied de page complet mène aux pages légales. Leur contenu (éditeur, contact, hébergeur) est dans `web/app/utils/legal.ts` : remplacez-le par le vôtre et faites relire les textes pour votre situation. Les textes existent en français et en anglais (l'allemand, l'espagnol et le portugais affichent l'anglais).
 
+### Affichages
+
+**Paramètres > Site public > Affichages** choisit les affichages de la liste que le site propose (liste, grille, ruche, favicons, carte : au moins un) et celui d'un visiteur qui n'a rien choisi. Chacun, visiteur ou compte, masque ensuite ceux qu'il ne veut pas voir avec le bouton à côté des affichages : ce choix reste dans son navigateur (cookie `monitoring-vues-masquees`). La **carte** dessine la liste en arbre : le site, ses groupes et sous-groupes (ou ses domaines), leurs URL et le certificat de chaque URL https, chaque point de la couleur de son état.
+
 ### Langues
 
 L'interface existe en français, anglais, allemand, espagnol et portugais. La langue est dans l'adresse de chaque page publique (`/fr/`, `/en/`, `/de/`, `/es/`, `/pt/`) et un sélecteur dans l'en-tête la change. Une adresse sans langue (`/` et les anciens liens) mène à la langue du navigateur, mémorisée dans un cookie `lang`, sinon à la langue par défaut du site, réglée dans **Paramètres > Site public > Langue du site**. Cette langue est aussi celle des alertes du système, des connecteurs et des tickets. Les abonnés reçoivent leurs mails dans la langue de la page où ils se sont abonnés, modifiable sur la page « Mon abonnement ». L'administration garde son adresse secrète sans préfixe : sa langue suit le sélecteur, sinon la langue du site. `ADMIN_PATH` ne peut pas être un code de langue. Restent en français les messages d'erreur de l'API et les résultats des essais (proxy, SMTP). Les traductions allemande, espagnole et portugaise n'ont pas été relues par une personne dont c'est la langue : les corrections sont les bienvenues.
@@ -262,6 +270,10 @@ A group brings domains together under a name, for example "Production" or "Clien
 
 When **adding a URL**, the form offers the groups to tick: the URL's domain joins them (without leaving its other groups). A domain can be in several groups. Deleting a domain removes it from its groups. Groups work as a filter: when any exist, the domain list has a "Groupe" selector next to the search box, which applies to all four views (`?groupe=<identifier>` in the address). Groups are only managed in the administration area, in internal mode as in public mode, so the secret address is never revealed.
 
+#### Subgroups
+
+A group can contain others, up to **three levels** ("World › Europe › France"). Each group's **Dans** (in) choice puts it inside another (or at the top level), and the creation form offers the parent. A loop (a group inside one of its subgroups) and a fourth level are refused. A group's domains include those of its subgroups: the list filter, the counts, the history and account access count them. For its alert rules, each subgroup counts as **one member**, hit according to its own rules (even when its alerts are off): an AND group is down only if all its domains and all its subgroups are. A subscriber, a connector or a user group that follows a group also receives the incidents of its subgroups. Deleting a group moves its subgroups to the top level.
+
 #### Group alerts
 
 The **Alertes** button of each group (next to Renommer and Supprimer) opens a window that decides when the whole group is down or slow. Two rules per alert type, **AND** or **OR**:
@@ -279,7 +291,7 @@ The **Paramètres > Notifications > Alertes par groupe** page shows, read-only, 
 
 #### Display by group
 
-Next to the period selector, **Domains / Groups / My sites** (shown when groups exist or an account is signed in) changes the display. **My sites** (`?affichage=perso`) keeps only the domains of the spaces the signed-in account owns; the **Including my subscriptions** box (`&abonnements=1`, remembered by the browser) adds the domains it is subscribed to, directly or through a followed group. An old `?affichage=mes` link still works. **Groups** switches the list to groups: one entry per group in the four views (list, grid, honeycomb, favicons), with its state, counts, availability over the period and history. With AND, a group can stay online while a domain is down: the counts always show it. The **Sans groupe** entry gathers domains that are in no group (`?groupe=aucun`). A click opens the group's domains.
+Next to the period selector, **Domains / Groups / My sites** (shown when groups exist or an account is signed in) changes the display. **My sites** (`?affichage=perso`) keeps only the domains of the spaces the signed-in account owns; the **Including my subscriptions** box (`&abonnements=1`, remembered by the browser) adds the domains it is subscribed to, directly or through a followed group. An old `?affichage=mes` link still works. **Groups** switches the list to groups: one entry per group in every view (list, grid, honeycomb, favicons, map), each subgroup under its parent, with its state, counts, availability over the period and history. With AND, a group can stay online while a domain is down: the counts always show it. The **Sans groupe** entry gathers domains that are in no group (`?groupe=aucun`). A click opens the group's domains.
 
 ### Alerts
 
@@ -287,7 +299,7 @@ Each URL has two checkboxes in **URL surveillées**: **Panne** (outage: the URL 
 
 - **Outage**: an incident opens after N failures in a row (3 by default) and closes on the first success.
 - **Slowness**: beyond the thresholds set on the URL, phase by phase. With no Total threshold, the URL is compared to its usual time: median and spread of its successful requests over the last 7 days, recomputed every hour, with no alert before 24 hours of measurements. In **Paramètres > Notifications > Alertes**, the *sensitivity* (3 usual spreads by default) and the *minimum gap* (300 ms) tune the trigger.
-- **Certificate**: one alert when it goes under the orange threshold, one under the red threshold (30 and 7 days by default). The same thresholds colour the date in the interface. A renewed certificate starts over.
+- **Certificate**: one alert when it goes under the orange threshold, one under the red threshold (30 and 7 days by default). The same thresholds colour the date in the interface. A renewed certificate starts over. The checker also inspects each https host once a day (and as soon as the check sees another certificate): the chain, the negotiated version and suite, what the server still accepts (TLS 1.0, RC4, 3DES, CBC, RSA exchange) and the certificate's defects, on the URL page. A certificate that **changes authority** (Let's Encrypt → another) sends a certificate alert; a renewal by the same authority is only recorded.
 - **Domain name**: one alert when the domain name approaches its end (30 and 7 days by default). The date is read once a day from the registry's public directory (RDAP). Only the domain name is sent to it. Some extensions do not publish this date. It shows on the domain page.
 - **Maintenance**: in the URL form's "Réponse attendue" (expected response), a word that appears on the maintenance page. If the response contains it, whatever the status code, there is no incident and no alert, and the received page is kept.
 
@@ -387,6 +399,10 @@ The **Mode du site** (site mode) setting chooses what visitors see:
 - **Internal** (default): `/` is the domain list. The site asks search engines not to index it.
 - **Private**: sign-in required. An anonymous visitor sees only the sign-in page and the subscription email links, nothing is indexed, and each account sees only the domains of the groups opened to its user groups. Requires accounts (`PASSWORD_PEPPER`). An existing installation does not change mode.
 - **Public**: `/` is a presentation page, with its search-engine tags, a `sitemap.xml` (the site's pages and each domain's page, not the URL pages) and an `llms.txt`, a guide to the site for AI assistants (in English, with absolute links: it needs `PUBLIC_URL`). The domain list moves to `/domaines`. The full footer links to the legal pages, written in French and English (German, Spanish and Portuguese show the English). Their content (publisher, contact, host) is in `web/app/utils/legal.ts`: replace it with your own and have the texts reviewed for your situation.
+
+### Displays
+
+**Paramètres > Site public > Affichages** (displays) chooses the list displays the site offers (list, grid, honeycomb, favicons, map: at least one) and the one a visitor sees before choosing anything. Everyone, visitor or account, then hides the ones they do not want with the button next to the displays: the choice stays in their browser (cookie `monitoring-vues-masquees`). The **map** draws the list as a tree: the site, its groups and subgroups (or its domains), their URLs and the certificate of each https URL, each dot in the colour of its state.
 
 ### Languages
 

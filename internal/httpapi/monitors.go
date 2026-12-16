@@ -1,9 +1,11 @@
 package httpapi
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net"
 	"net/http"
 	"strconv"
@@ -136,8 +138,26 @@ func (s *Server) listMonitors(w http.ResponseWriter, r *http.Request) {
 		dbErr(w, err)
 		return
 	}
+	s.addTLSSummaries(r.Context(), views)
 	sortViews(views)
 	writeJSON(w, http.StatusOK, views)
+}
+
+// addTLSSummaries : le résumé de l'inspection TLS de chaque URL https déjà inspectée. Une erreur de lecture le laisse absent :
+// la liste reste utile sans lui.
+func (s *Server) addTLSSummaries(ctx context.Context, views []model.MonitorView) {
+	sums, err := s.store.TLSSummaries(ctx)
+	if err != nil {
+		slog.Error("résumés des inspections TLS", "err", err)
+		return
+	}
+	for i := range views {
+		if k, ok := model.TLSKeyOf(views[i].Monitor); ok {
+			if sum, found := sums[k]; found {
+				views[i].TLS = &sum
+			}
+		}
+	}
 }
 
 func (s *Server) getMonitor(w http.ResponseWriter, r *http.Request) {
@@ -584,6 +604,27 @@ func (s *Server) monitorStats(w http.ResponseWriter, r *http.Request) {
 	}
 	shapeAvgs(&st.AvgConnectMs, &st.AvgProxyMs, st.PxConnect, s.proxyDisplay(r.Context()))
 	writeJSON(w, http.StatusOK, st)
+}
+
+// monitorTLS : GET /api/monitors/{id}/tls. L'inspection TLS de l'hôte de l'URL (report null tant qu'aucune n'a réussi, ou pour
+// une adresse http) et ses derniers changements de certificat. Lisible comme la page de l'URL : le certificat d'un site est
+// public, n'importe qui peut le lire en s'y connectant.
+func (s *Server) monitorTLS(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathID(w, r)
+	if !ok {
+		return
+	}
+	m, err := s.store.GetMonitor(r.Context(), id)
+	if err != nil {
+		dbErr(w, err)
+		return
+	}
+	out, err := s.store.MonitorTLS(r.Context(), m)
+	if err != nil {
+		dbErr(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, out)
 }
 
 // ---------- alertes ----------

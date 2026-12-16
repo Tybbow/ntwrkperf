@@ -54,7 +54,7 @@ const idRe = `[0-9A-Za-z]{10}`
 
 // Ce qu'un compte ordinaire peut lire : le reste (réglages, abonnés, connecteurs, journaux, comptes…) est réservé aux administrateurs.
 var userReads = regexp.MustCompile(`^/api/(overview|site|domains|domains/series|domains/` + idRe + `|domains/` + idRe + `/(series|icon)` +
-	`|monitors|monitors/` + idRe + `|monitors/` + idRe + `/(checks|checks/` + idRe + `/trace|export|stats|series|errors|codes|alert)` +
+	`|monitors|monitors/` + idRe + `|monitors/` + idRe + `/(checks|checks/` + idRe + `/trace|export|stats|series|errors|codes|alert|tls)` +
 	`|groups|groups/(overview|series|incidents)|incidents|subscription|auth/me|auth/account|auth/subscriptions|spaces|spaces/` + idRe + `/members)$`)
 
 // Ce qu'un compte ordinaire peut écrire, hors gestion d'une URL : fermer sa session et gérer son propre abonnement aux alertes.

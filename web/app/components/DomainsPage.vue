@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { RouteLocationRaw } from 'vue-router'
-import type { CountSeries, DomainSummary, Group, GroupOverview, Overview } from '~/utils/types'
+import type { CountSeries, DomainSummary, Group, GroupOverview, Monitor, Overview } from '~/utils/types'
 
 const { t } = useI18n()
 const { range, label: rangeLabel } = useRange()
@@ -36,7 +36,10 @@ const { data: groupSeries, refresh: r6 } = useApi<CountSeries[]>('/api/groups/se
 const refreshGroups = () => (inGroups.value ? Promise.all([r5(), r6()]) : Promise.resolve())
 onMounted(refreshGroups)
 watch([inGroups, range], () => { refreshGroups() })
-useLive(r1, r2, r3, r4, refreshGroups, async () => { if (mine.value) await Promise.all([loadSpaces(), loadSubs()]) })
+// La carte dessine aussi les URL : lues seulement quand elle est affichée.
+const { data: allMonitors, refresh: r7 } = useApi<Monitor[]>('/api/monitors', { immediate: false })
+const refreshMap = () => (view.value === 'carte' ? r7() : Promise.resolve())
+useLive(r1, r2, r3, r4, refreshGroups, refreshMap, async () => { if (mine.value) await Promise.all([loadSpaces(), loadSubs()]) })
 
 const seriesById = computed(() => new Map((series.value ?? []).map(s => [s.id, s])))
 const groupSeriesById = computed(() => new Map((groupSeries.value ?? []).map(s => [s.id, s])))
@@ -55,16 +58,20 @@ const route = useRoute()
 const router = useRouter()
 const bare = useBarePath()
 const localePath = useLocalePath()
-type View = 'liste' | 'grille' | 'ruche' | 'favicons'
-const saved = useCookie<View>('monitoring-vue', { default: () => 'liste', maxAge: 60 * 60 * 24 * 365 })
+// Les affichages que le site propose, moins ceux que ce navigateur a masqués (voir useViews). Une adresse qui demande un
+// affichage absent montre celui par défaut.
+const { offered: offeredViews, available: views, hidden: hiddenViews, fallback: defaultView, setShown: setViewShown } = useViews()
+const saved = useCookie<string>('monitoring-vue', { default: () => '', maxAge: 60 * 60 * 24 * 365 })
 const view = computed<View>(() => {
-  const v = route.query.vue
-  return v === 'liste' || v === 'grille' || v === 'ruche' || v === 'favicons' ? v : saved.value
+  const asked = route.query.vue ?? saved.value
+  return isView(asked) && views.value.includes(asked) ? asked : defaultView.value
 })
+const VIEW_LABEL: Record<View, string> = { liste: 'footer.viewList', grille: 'footer.viewGrid', ruche: 'footer.viewHoneycomb', favicons: 'footer.viewFavicons', carte: 'footer.viewMap' }
+watch(view, (v) => { if (v === 'carte') r7() }, { immediate: true })
 // Texte d'aide sous la liste : il explique la vue affichée (et se lit par les moteurs de recherche).
 const howtoOf = (name: string) => ({ title: t(`dom.howto.${name}.title`), paras: [t(`dom.howto.${name}.p1`), t(`dom.howto.${name}.p2`, { scale: t('dom.howto.scale') })] })
-const HOWTO_KEY: Record<View, string> = { liste: 'list', grille: 'grid', ruche: 'honeycomb', favicons: 'favicons' }
-const howto = computed(() => howtoOf(byGroup.value ? 'group' : HOWTO_KEY[view.value]))
+const HOWTO_KEY: Record<View, string> = { liste: 'list', grille: 'grid', ruche: 'honeycomb', favicons: 'favicons', carte: 'map' }
+const howto = computed(() => howtoOf(byGroup.value && view.value !== 'carte' ? 'group' : HOWTO_KEY[view.value]))
 function setView(v: View) {
   saved.value = v
   router.replace({ query: { ...route.query, vue: v, page: undefined } })
@@ -166,14 +173,14 @@ const groupId = computed({
 })
 const shown = computed(() => {
   const q = search.value.trim().toLowerCase()
-  const members = group.value ? new Set(group.value.domain_ids) : null
+  const members = group.value ? new Set(group.value.all_domain_ids ?? group.value.domain_ids) : null // avec ses sous-groupes
   const grouped = noGroup.value ? new Set((groups.value ?? []).flatMap(g => g.domain_ids)) : null
   const spaces = mine.value ? new Set(mySpaceIds.value ?? []) : null
   // Y compris mes abonnements : les domaines suivis directement, et ceux des groupes suivis.
   const followed = new Set<string>()
   if (mine.value && withSubs.value && mySubs.value) {
     for (const id of mySubs.value.domains) followed.add(id)
-    for (const g of groups.value ?? []) if (mySubs.value.groups.includes(g.id)) for (const id of g.domain_ids) followed.add(id)
+    for (const g of groups.value ?? []) if (mySubs.value.groups.includes(g.id)) for (const id of g.all_domain_ids ?? g.domain_ids) followed.add(id)
   }
   const all = mine.value && withSubs.value && !!mySubs.value?.all // abonné à tous les domaines
   return (domains.value ?? []).filter(d => d.name.toLowerCase().includes(q) && (!members || members.has(d.id)) && (!grouped || !grouped.has(d.id)) && (!spaces || all || (!!d.space_id && spaces.has(d.space_id)) || followed.has(d.id)))
@@ -181,30 +188,43 @@ const shown = computed(() => {
 
 // ---- affichage par groupe ----
 // Chaque groupe se lit comme un domaine : un état, des décomptes, une disponibilité sur la période et un historique.
-interface GroupRow extends GroupOverview { uptime: number | null }
+interface GroupRow extends GroupOverview { uptime: number | null; depth: number; path: string }
 const byGroup = computed(() => mode.value === 'groupes' && (groupsOv.value?.length ?? 0) > 0)
 // Les groupes arrivent après la page : tant qu'ils ne sont pas lus, la page attend au lieu d'afficher les domaines un instant.
 const groupsPending = computed(() => mode.value === 'groupes' && !groupsOv.value && !gOvErr.value)
 const groupMode = computed(() => byGroup.value || groupsPending.value)
+// Rangés en arbre : chaque groupe suivi de ses sous-groupes, et entre frères, ce qui ne va pas d'abord. « Sans groupe » en dernier.
+// Une recherche montre les groupes qui correspondent, à plat, avec leur chemin.
 const groupRows = computed<GroupRow[]>(() => {
   const q = search.value.trim().toLowerCase()
-  return (groupsOv.value ?? [])
-    .filter(g => g.name.toLowerCase().includes(q))
-    .map((g) => {
+  const list = groupsOv.value ?? []
+  const byStatus = (a: GroupOverview, b: GroupOverview) => statusRank[a.status] - statusRank[b.status] || a.name.localeCompare(b.name, langTag(), { numeric: true })
+  const tree = groupTree(list.filter(g => !g.ungrouped), byStatus)
+  const items = [...tree, ...list.filter(g => g.ungrouped).map(g => ({ group: g, depth: 0, path: [g.name] }))]
+  return items
+    .filter(it => it.group.name.toLowerCase().includes(q))
+    .map(({ group: g, depth, path }) => {
       const b = groupSeriesById.value.get(g.id)?.buckets ?? []
       const checks = b.reduce((n, x) => n + x.checks, 0)
       // « Sans groupe » vient de l'API avec son nom français : on l'affiche dans la langue de la page.
-      return { ...g, name: g.ungrouped ? t('dom.noGroup') : g.name, uptime: checks ? (100 * b.reduce((n, x) => n + x.successes, 0)) / checks : null }
+      const name = g.ungrouped ? t('dom.noGroup') : g.name
+      return { ...g, name, depth: q ? 0 : depth, path: g.ungrouped ? name : path.join(' › '), uptime: checks ? (100 * b.reduce((n, x) => n + x.successes, 0)) / checks : null }
     })
-    .sort((a, b) => statusRank[a.status] - statusRank[b.status] || a.name.localeCompare(b.name, langTag(), { numeric: true }))
 })
+// La carte par groupe : les groupes que la recherche garde (avec elle, à plat : leur parent peut manquer).
+const mapGroups = computed(() => {
+  const keep = new Set(groupRows.value.map(g => g.id))
+  return (groups.value ?? []).filter(g => keep.has(g.id))
+})
+// Le filtre par groupe : l'arbre, chaque sous-groupe en retrait.
+const groupOptions = computed(() => groupTree(groups.value ?? []).map(it => ({ id: it.group.id, label: `${'\u00a0\u00a0\u00a0'.repeat(it.depth)}${it.depth ? '↳ ' : ''}${it.group.name}` })))
 // Lien d'un groupe : la liste de ses domaines (filtre ?groupe=), dans l'affichage par domaine.
 function groupLink(g: { id: string; ungrouped?: boolean }): RouteLocationRaw {
   return { path: bare.value, query: { ...carry.value, groupe: g.ungrouped ? 'aucun' : g.id, affichage: 'domaines' } }
 }
 // La ruche et les favicons savent dessiner des domaines : on leur donne les groupes sous cette forme.
 const groupsAsDomains = computed<DomainSummary[]>(() => groupRows.value.map(g => ({
-  id: g.id, name: g.name, created_at: '', monitors: g.monitors, status: g.status, counts: g.counts, open_incidents: g.open_incident ? 1 : 0,
+  id: g.id, name: g.path, created_at: '', monitors: g.monitors, status: g.status, counts: g.counts, open_incidents: g.open_incident ? 1 : 0,
   uptime_24h: g.uptime, uptime_source: 'home', uptime_urls_24h: g.uptime, p95_total_24h: null, tls_expiry: null, domain_expiry: null, icon_v: 0,
 })))
 const groupTo = (d: DomainSummary) => groupLink({ id: d.id, ungrouped: groupRows.value.find(g => g.id === d.id)?.ungrouped })
@@ -259,19 +279,32 @@ function tally(d: DomainSummary) {
           <select v-if="groups?.length && !groupMode" v-model="groupId" class="group-select" :aria-label="t('dom.filterGroup')">
             <option value="">{{ t('dom.allGroups') }}</option>
             <option value="aucun">{{ t('dom.noGroup') }}</option>
-            <option v-for="g in groups" :key="g.id" :value="g.id">{{ g.name }} ({{ g.domain_ids.length }})</option>
+            <option v-for="o in groupOptions" :key="o.id" :value="o.id">{{ o.label }} ({{ (groups.find(g => g.id === o.id)?.all_domain_ids ?? []).length }})</option>
           </select>
           <div class="toggle" role="group" :aria-label="t('dom.display')">
-            <button type="button" :aria-pressed="view === 'liste'" @click="setView('liste')">{{ t('footer.viewList') }}</button>
-            <button type="button" :aria-pressed="view === 'grille'" @click="setView('grille')">{{ t('footer.viewGrid') }}</button>
-            <button type="button" :aria-pressed="view === 'ruche'" @click="setView('ruche')">{{ t('footer.viewHoneycomb') }}</button>
-            <button type="button" :aria-pressed="view === 'favicons'" @click="setView('favicons')">{{ t('footer.viewFavicons') }}</button>
+            <button v-for="v in views" :key="v" type="button" :aria-pressed="view === v" @click="setView(v)">{{ t(VIEW_LABEL[v]) }}</button>
           </div>
+          <details v-if="offeredViews.length > 1" class="views-menu">
+            <summary :aria-label="t('dom.viewsMenu')" :title="t('dom.viewsMenu')">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10" /></svg>
+            </summary>
+            <div class="views-pop">
+              <p class="muted small">{{ t('dom.viewsMenuHelp') }}</p>
+              <label v-for="v in offeredViews" :key="v" class="opt">
+                <input type="checkbox" :checked="!hiddenViews.has(v)" :disabled="!hiddenViews.has(v) && views.length === 1" @change="setViewShown(v, ($event.target as HTMLInputElement).checked)">
+                {{ t(VIEW_LABEL[v]) }}
+              </label>
+            </div>
+          </details>
         </div>
         <!-- Affichage par groupe : une entrée par groupe, dans les mêmes quatre vues. Un clic ouvre la liste de ses domaines. -->
         <p v-if="groupsPending" class="muted">…</p>
         <template v-else-if="byGroup">
           <p v-if="!groupRows.length" class="muted">{{ search ? t('dom.noGroupMatchSearch', { search }) : t('dom.noGroupMatch') }}</p>
+          <ImpactMap
+            v-else-if="view === 'carte'" :domains="domains ?? []" :monitors="allMonitors ?? null" :groups="mapGroups" :overview="groupsOv ?? []"
+            :ungrouped-label="t('dom.noGroup')" :group-to="groupLink"
+          />
           <HoneycombView v-else-if="view === 'ruche'" :domains="groupsAsDomains" :query="carry" :series="groupSeriesById" group :to="groupTo" />
           <FaviconWall v-else-if="view === 'favicons'" :domains="groupsAsDomains" :query="carry" :series="groupSeriesById" group :to="groupTo" :icons="groupIcons" />
           <ul v-else-if="view === 'grille'" class="cards">
@@ -279,7 +312,7 @@ function tally(d: DomainSummary) {
               <div class="card-head one">
                 <span class="dname">
                   <StatusDot :status="g.status" />
-                  <NuxtLink :to="localePath(groupLink(g))" @click.stop>{{ g.name }}</NuxtLink>
+                  <NuxtLink :to="localePath(groupLink(g))" @click.stop>{{ g.path }}</NuxtLink>
                 </span>
                 <span class="muted tally">{{ t('dom.nDomains', { n: g.domains }, g.domains) }} · {{ t('dom.tallyOnline', { tally: groupTally(g) }) }}</span>
               </div>
@@ -311,7 +344,8 @@ function tally(d: DomainSummary) {
               <tbody>
                 <tr v-for="g in groupRows" :key="g.id" class="clickable" :class="`st-${g.status}`" @click="navigateTo(localePath(groupLink(g)))">
                   <td>
-                    <span class="dname">
+                    <span class="dname" :style="{ paddingLeft: `${g.depth * 22}px` }">
+                      <span v-if="g.depth" class="sub-mark" aria-hidden="true">↳</span>
                       <StatusDot :status="g.status" />
                       <NuxtLink :to="localePath(groupLink(g))" @click.stop>{{ g.name }}</NuxtLink>
                       <span v-if="g.open_incident" class="muted small">{{ g.open_incident === 'down' ? t('dom.openDown') : t('dom.openSlow') }}</span>
@@ -335,6 +369,7 @@ function tally(d: DomainSummary) {
           {{ t(withSubs ? 'dom.mineEmptySubs' : 'dom.mineEmpty') }} <NuxtLinkLocale to="/mes-urls">{{ t('dom.mineAdd') }}</NuxtLinkLocale><template v-if="withSubs"> · <NuxtLinkLocale to="/mes-abonnements">{{ t('dom.mineSubsLink') }}</NuxtLinkLocale></template>
         </p>
         <p v-else-if="!shown.length" class="muted">{{ noMatch }}</p>
+        <ImpactMap v-else-if="view === 'carte'" :domains="shown" :monitors="allMonitors ?? null" />
         <HoneycombView v-else-if="view === 'ruche'" :domains="shown" :query="carry" :series="seriesById" />
         <FaviconWall v-else-if="view === 'favicons'" :domains="shown" :query="carry" :series="seriesById" />
         <ul v-else-if="view === 'grille'" class="cards">
@@ -481,4 +516,12 @@ function tally(d: DomainSummary) {
 .sort.on .arrow { opacity: 1; }
 /* Liste des domaines compacte : cellules resserrées, texte à 1 rem. */
 .table-scroll .grid-table td { padding-top: 5px; padding-bottom: 5px; font-size: 1rem; }
+.sub-mark { color: var(--ink-3); margin-right: 2px; }
+.views-menu { position: relative; }
+.views-menu summary { list-style: none; cursor: pointer; display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid var(--line); border-radius: var(--radius); color: var(--ink-2); }
+.views-menu summary::-webkit-details-marker { display: none; }
+.views-menu[open] summary, .views-menu summary:hover { color: var(--ink); background: var(--surface-2); }
+.views-pop { position: absolute; right: 0; top: calc(100% + 6px); z-index: 5; display: grid; gap: 6px; min-width: 220px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); box-shadow: 0 8px 24px rgb(0 0 0 / .4); }
+.views-pop .opt { display: flex; align-items: center; gap: 8px; font-size: var(--step--1); cursor: pointer; }
+.views-pop p { margin: 0 0 4px; }
 </style>

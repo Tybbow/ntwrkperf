@@ -130,6 +130,24 @@ ALTER TABLE domain_groups ADD COLUMN IF NOT EXISTS down_group_rule  TEXT    NOT 
 ALTER TABLE domain_groups ADD COLUMN IF NOT EXISTS slow_domain_rule TEXT    NOT NULL DEFAULT 'any';
 ALTER TABLE domain_groups ADD COLUMN IF NOT EXISTS slow_group_rule  TEXT    NOT NULL DEFAULT 'any';
 
+-- Sous-groupes : un groupe peut en contenir d'autres, sur trois niveaux au plus (vérifié à l'écriture, SetGroupParent).
+-- Supprimer un groupe remonte ses sous-groupes au premier niveau. Les domaines d'un groupe comprennent ceux de ses
+-- sous-groupes (domain_group_all_members) : filtre de la liste, périmètre des comptes, décomptes. Pour ses règles ET / OU,
+-- chaque sous-groupe compte comme un membre, avec son propre état. domain_group_tree : chaque groupe avec lui-même et
+-- ses descendants (ancestor_id contient group_id).
+ALTER TABLE domain_groups ADD COLUMN IF NOT EXISTS parent_id BIGINT REFERENCES domain_groups(id) ON DELETE SET NULL;
+CREATE INDEX IF NOT EXISTS idx_domain_groups_parent ON domain_groups(parent_id);
+CREATE OR REPLACE VIEW domain_group_tree AS
+    WITH RECURSIVE t(ancestor_id, group_id, depth) AS (
+        SELECT id, id, 0 FROM domain_groups
+        UNION ALL
+        SELECT t.ancestor_id, g.id, t.depth + 1 FROM t JOIN domain_groups g ON g.parent_id = t.group_id WHERE t.depth < 5
+    )
+    SELECT ancestor_id, group_id FROM t;
+CREATE OR REPLACE VIEW domain_group_all_members AS
+    SELECT DISTINCT t.ancestor_id AS group_id, m.domain_id
+    FROM domain_group_tree t JOIN domain_group_members m ON m.group_id = t.group_id;
+
 -- Incidents de groupe : un seul ouvert à la fois par groupe (panne ou lenteur). À part de incidents, dont chaque ligne
 -- appartient à une URL. Un domaine ou un groupe supprimé emporte ses incidents.
 CREATE TABLE IF NOT EXISTS group_incidents (
@@ -465,6 +483,36 @@ ALTER TABLE cert_alerts ALTER COLUMN monitor_id DROP NOT NULL;
 ALTER TABLE cert_alerts ADD COLUMN IF NOT EXISTS kind      TEXT NOT NULL DEFAULT 'certificate';
 ALTER TABLE cert_alerts ADD COLUMN IF NOT EXISTS domain_id BIGINT REFERENCES domains(id) ON DELETE CASCADE;
 CREATE UNIQUE INDEX IF NOT EXISTS idx_cert_alerts_domain ON cert_alerts(domain_id, not_after, level) WHERE domain_id IS NOT NULL;
+-- detail : pour un certificat qui change d'autorité (level = changed), l'ancienne et la nouvelle (« Let's Encrypt → Sectigo »).
+ALTER TABLE cert_alerts ADD COLUMN IF NOT EXISTS detail TEXT NOT NULL DEFAULT '';
+
+-- Inspection TLS d'un hôte (voir model.TLSReport) : une ligne par hôte, port et IP imposée, que partagent les URL qui les ont
+-- en commun. report : la dernière inspection réussie ; last_error : l'échec de la dernière, vide si elle a réussi (le dernier
+-- rapport réussi reste affiché). Les changements de certificat (autre empreinte) vont dans tls_changes.
+CREATE TABLE IF NOT EXISTS tls_reports (
+    host        TEXT        NOT NULL,
+    port        TEXT        NOT NULL,
+    target_ip   TEXT        NOT NULL DEFAULT '',
+    checked_at  TIMESTAMPTZ NOT NULL,
+    report      JSONB,
+    leaf_sha256 TEXT        NOT NULL DEFAULT '',
+    last_error  TEXT        NOT NULL DEFAULT '',
+    PRIMARY KEY (host, port, target_ip)
+);
+CREATE TABLE IF NOT EXISTS tls_changes (
+    id            BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    host          TEXT        NOT NULL,
+    port          TEXT        NOT NULL,
+    target_ip     TEXT        NOT NULL DEFAULT '',
+    changed_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+    old_sha256    TEXT        NOT NULL,
+    new_sha256    TEXT        NOT NULL,
+    old_issuer    TEXT        NOT NULL DEFAULT '',
+    new_issuer    TEXT        NOT NULL DEFAULT '',
+    old_not_after TIMESTAMPTZ,
+    new_not_after TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS idx_tls_changes_key ON tls_changes(host, port, target_ip, changed_at DESC);
 
 -- Groupes suivis par un canal (en plus de ses domaines), et ce que chaque canal a déjà reçu des incidents de groupe.
 CREATE TABLE IF NOT EXISTS channel_groups (

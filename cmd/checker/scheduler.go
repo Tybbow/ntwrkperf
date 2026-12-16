@@ -27,6 +27,7 @@ type Scheduler struct {
 	guard       *netGuard    // garde-fou « panne de mon réseau » (voir network.go)
 	proxyWarned atomic.Int64 // dernier avertissement « proxy » écrit (secondes Unix)
 	certSeen    sync.Map     // URL -> dernière alerte de certificat enregistrée (évite d'écrire à chaque requête)
+	tls         *tlsWatch    // empreintes des certificats inspectés : un autre certificat relance l'inspection (voir tls.go)
 
 	wg      sync.WaitGroup
 	running map[model.ID]*job
@@ -39,7 +40,7 @@ type job struct {
 }
 
 func NewScheduler(s *db.Store, syncEvery time.Duration) *Scheduler {
-	return &Scheduler{store: s, syncEvery: syncEvery, guard: newNetGuard(), running: map[model.ID]*job{}}
+	return &Scheduler{store: s, syncEvery: syncEvery, guard: newNetGuard(), tls: newTLSWatch(), running: map[model.ID]*job{}}
 }
 
 // Run relit les URL toutes les syncEvery et fait tourner leurs mesures. L'entretien de la base (cumuls, purges) a sa propre
@@ -299,6 +300,7 @@ func (s *Scheduler) check(ctx context.Context, m model.Monitor) {
 	s.keepPage(wctx, m, c, page)
 	s.warnProxy(m, c)
 	s.certAlert(wctx, m, c)
+	s.tls.seen(m, c.CertSHA256)
 	slog.Debug("check", "monitor", m.Name, "ok", c.Success, "status", c.StatusCode,
 		"total_ms", round(c.TotalMs), "dl_ms", round(c.DownloadMs), "err", c.Error)
 	s.trackIncident(wctx, m, c)
@@ -336,6 +338,9 @@ func (s *Scheduler) purge(ctx context.Context) {
 	}
 	if err := s.store.PurgeCertAlerts(ctx); err != nil {
 		slog.Error("purge des alertes de certificat", "err", err)
+	}
+	if err := s.store.PurgeTLS(ctx); err != nil {
+		slog.Error("purge des inspections TLS", "err", err)
 	}
 	if err := s.store.PurgeTickets(ctx); err != nil {
 		slog.Error("purge des tickets", "err", err)

@@ -41,19 +41,19 @@ func TestGroups(t *testing.T) {
 		doms = append(doms, m.DomainID)
 	}
 
-	g, err := s.CreateGroup(ctx, "  test-groupe   Production ")
+	g, err := s.CreateGroup(ctx, "  test-groupe   Production ", nil)
 	if err != nil || g.Name != "test-groupe Production" || len(g.DomainIDs) != 0 {
 		t.Fatalf("création : %+v %v (espaces de début, de fin et doublons retirés)", g, err)
 	}
-	if _, err := s.CreateGroup(ctx, "TEST-GROUPE PRODUCTION"); !errors.Is(err, ErrInvalid) {
+	if _, err := s.CreateGroup(ctx, "TEST-GROUPE PRODUCTION", nil); !errors.Is(err, ErrInvalid) {
 		t.Fatalf("nom en double (majuscules comprises) : %v, attendu ErrInvalid", err)
 	}
 	for _, bad := range []string{"", "   ", strings.Repeat("x", 61)} {
-		if _, err := s.CreateGroup(ctx, bad); !errors.Is(err, ErrInvalid) {
+		if _, err := s.CreateGroup(ctx, bad, nil); !errors.Is(err, ErrInvalid) {
 			t.Fatalf("nom %q : %v, attendu ErrInvalid", bad, err)
 		}
 	}
-	g2, err := s.CreateGroup(ctx, "test-groupe Clients")
+	g2, err := s.CreateGroup(ctx, "test-groupe Clients", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -162,7 +162,7 @@ func TestGroupAlertsAndSubscribers(t *testing.T) {
 	if err := s.CreateMonitor(ctx, m); err != nil {
 		t.Fatal(err)
 	}
-	g, err := s.CreateGroup(ctx, "test-regles A")
+	g, err := s.CreateGroup(ctx, "test-regles A", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -193,16 +193,16 @@ func TestGroupAlertsAndSubscribers(t *testing.T) {
 		t.Fatalf("groupe inconnu : %v, attendu sql.ErrNoRows", err)
 	}
 
-	// Seuls les groupes qui alertent et ont des domaines sont évalués par le checker.
-	if sets, _ := s.AlertGroups(ctx); func() bool {
+	// Tous les groupes sont lus pour l'évaluation, même sans domaine à eux : ils peuvent avoir des sous-groupes.
+	if sets, _ := s.AlertGroups(ctx); !func() bool {
 		for _, x := range sets {
-			if x.ID == g.ID {
+			if x.ID == g.ID && len(x.Domains) == 0 {
 				return true
 			}
 		}
 		return false
 	}() {
-		t.Fatal("un groupe sans domaine ne s'évalue pas")
+		t.Fatal("un groupe sans domaine est lu, sans domaine")
 	}
 	if _, err := s.SetGroupDomains(ctx, g.ID, []model.ID{m.DomainID}); err != nil {
 		t.Fatal(err)

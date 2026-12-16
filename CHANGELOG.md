@@ -1,5 +1,30 @@
 # Changelog
 
+## 2.3.0 (16 décembre 2026)
+
+Trois chantiers inspirés d'une visite de ManageEngine Applications Manager : le certificat comme objet à part entière, les sous-groupes et la vue Carte.
+
+**Mise à jour** : nouvelles tables `tls_reports` et `tls_changes`, nouvelles colonnes `domain_groups.parent_id` et `cert_alerts.detail`, ajoutées toutes seules au démarrage. Les premières inspections TLS ont lieu deux minutes après le démarrage du checker, puis dix hôtes toutes les cinq minutes.
+
+### Certificat et TLS
+- Le checker inspecte chaque hôte https une fois par jour, et aussitôt qu'une mesure voit un certificat d'une autre empreinte, par le même chemin que la mesure (DNS, IP imposée, proxy ; adresses publiques seulement pour une URL d'espace). Quelques négociations TLS, sans requête HTTP.
+- Fiche d'une URL : carte « Certificat et TLS » avec la chaîne servie (émetteur, noms couverts, validité, clé, signature, empreinte SHA-256 de chaque certificat), la version et la suite négociées, les versions acceptées et les constats : certificat expiré ou pas encore valable, nom non couvert, autosigné, chaîne incomplète, autorité inconnue, signature ou clé faible, TLS 1.0 ou 1.1 acceptés, suites RC4, 3DES ou CBC acceptées, échange de clé RSA, TLS 1.3 refusé. L'historique des changements de certificat est gardé un an.
+- Un certificat qui change d'autorité (Let's Encrypt → une autre) envoie une alerte de certificat (mail, comptes, connecteurs) ; un renouvellement par la même autorité est seulement noté.
+- API : `GET /api/monitors/{id}/tls`, et un résumé `tls` (worst, findings) pour chaque URL de `GET /api/monitors`.
+
+### Sous-groupes
+- Un groupe peut en contenir d'autres, sur trois niveaux au plus (« Dans » sur chaque groupe, ou à la création). Une boucle et un quatrième niveau sont refusés. Supprimer un groupe remonte ses sous-groupes au premier niveau.
+- Les domaines d'un groupe comprennent ceux de ses sous-groupes : filtre de la liste, décomptes, historique et accès des comptes.
+- Règles d'alerte ET / OU : chaque sous-groupe compte comme un membre, touché selon ses propres règles (même si ses alertes sont coupées) ; l'état remonte de proche en proche, dans le checker comme à l'écran.
+- Un abonnement, un connecteur ou un accès de compte sur un groupe couvre aussi ses sous-groupes.
+- Liste par groupe et filtre « Groupe » rangés en arbre.
+- API : `parent_id` et `all_domain_ids` dans `GET /api/groups`, `parent_id` dans `POST /api/groups`, `PUT /api/groups/{id}/parent`.
+
+### Vue Carte et affichages
+- Nouvel affichage **Carte** : la liste dessinée en arbre, de gauche à droite (le site, ses groupes et sous-groupes ou ses domaines, leurs URL, le certificat de chaque URL https). Chaque point a la couleur de son état ; ce qui va bien est replié, ce qui est touché est déplié jusqu'à la cause ; « Seulement ce qui ne va pas » ne garde que les branches touchées.
+- **Paramètres > Site public > Affichages** : l'administration choisit les affichages proposés (au moins un) et celui par défaut. Chacun masque ensuite ceux qu'il ne veut pas voir, avec un bouton à côté des affichages ; le choix reste dans son navigateur (cookie `monitoring-vues-masquees`).
+- API : `views` et `default_view` dans `GET /api/site` et `PUT /api/settings/site`.
+
 ## 2.2.1 (16 décembre 2026)
 
 - Correction : au rafraîchissement de la liste des domaines, le sélecteur montrait « Domaines » et « Mes sites », puis le bouton « Groupes » arrivait et décalait les autres. Les groupes sont maintenant lus pendant le rendu serveur, comme le compte et les domaines : les trois boutons arrivent ensemble.

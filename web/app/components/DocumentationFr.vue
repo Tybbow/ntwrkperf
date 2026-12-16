@@ -57,7 +57,7 @@ const READS = [
   { path: '/api/domains/{id}/icon', params: '', role: 'L\'image de l\'icône du domaine (favicon). Renvoie 404 s\'il n\'en a pas. Le champ icon_v du domaine vaut 0 sans icône, sinon un numéro qui change avec l\'image : l\'ajouter à l\'adresse (?v=) renouvelle le cache du navigateur.' },
   { path: '/api/domains/series', params: 'range, tz, points, fields', role: 'Historique (tranches de temps) de tous les domaines. fields=counts ne renvoie que les comptes de chaque tranche (t, checks, successes, violations) : c\'est ce qui trace les barres d\'historique de la liste, en bien plus léger et plus rapide.' },
   { path: '/api/domains/{id}/series', params: 'range, tz, points', role: 'Historique de chaque URL d\'un domaine.' },
-  { path: '/api/groups', params: '', role: 'Les groupes de domaines : id, name, created_at et domain_ids (les identifiants des domaines du groupe, liste vide si le groupe n\'en a pas) et alerts (les règles d\'alerte du groupe). Libre : la liste des domaines filtre par groupe.' },
+  { path: '/api/groups', params: '', role: 'Les groupes de domaines : id, name, created_at, parent_id (le groupe qui le contient, null au premier niveau), domain_ids (ses domaines à lui, liste vide s\'il n\'en a pas), all_domain_ids (avec ceux de ses sous-groupes) et alerts (les règles d\'alerte du groupe). Libre : la liste des domaines filtre par groupe.' },
   { path: '/api/groups/overview', params: '', role: 'L\'état de chaque groupe, tel que la liste le montre : status (selon les règles ET / OU du groupe), counts (URL par état), domains_down, domains_degraded et open_incident. L\'entrée « Sans groupe » (ungrouped: true) réunit les domaines qui ne sont dans aucun groupe.' },
   { path: '/api/groups/alerts', params: '', role: 'Clé d\'API requise. Les alertes de chaque groupe avec ceux qui les reçoivent : alerts (les règles), urls (leurs cases Panne et Lenteur), channels (les connecteurs), subscribers et pending (les abonnés), open_incident, et everyone (ce qui reçoit tout). Données privées.' },
   { path: '/api/groups/series', params: 'range, tz, points', role: 'L\'historique de chaque groupe : les comptes (requêtes, réussies, au-delà d\'un seuil) de chaque tranche, somme de ses domaines.' },
@@ -69,10 +69,11 @@ const READS = [
   { path: '/api/monitors/{id}/stats', params: 'range, tz', role: 'Statistiques de la période : disponibilité, moyennes par phase, médiane, p95, p99, moyenne tronquée, min, max. Les requêtes se partagent en trois parts qui font 100 % : up_pct (disponibles), down_pct (indisponibles) et maintenance_pct (le site a répondu avec le mot de maintenance de l\'URL), avec maintenance, le nombre de requêtes en maintenance. uptime_pct, lui, reste réussies sur requêtes : la maintenance y compte comme réussie. Au-delà des mesures brutes, les chiffres viennent des résumés par heure et par jour, sans médiane ni p99 : estimated vaut alors true (le p95 et la moyenne tronquée sont des estimations, voir Indicateurs), et maintenance_unknown vaut true si un résumé trop ancien pour compter la maintenance est lu (maintenance_pct est alors null).' },
   { path: '/api/monitors/{id}/series', params: 'range, tz, points, status', role: 'Historique de l\'URL par tranche de temps : moyennes, p95, moyenne tronquée, min, max. status limite aux requêtes d\'un code ou d\'une classe (status=2xx,404 ; 0xx : sans réponse).' },
   { path: '/api/monitors/{id}/codes', params: 'range, tz', role: 'Les codes HTTP reçus sur la période, avec le nombre de requêtes de chacun (code 0 : aucune réponse).' },
+  { path: '/api/monitors/{id}/tls', params: '', role: 'L\'inspection TLS de l\'hôte de l\'URL : report (null tant qu\'aucune n\'a réussi, ou pour une adresse http) avec version et cipher négociés, alpn, chain (chaque certificat servi : subject, issuer, issuer_org, sans, not_before, not_after, sha256, signature_algorithm, key_algorithm, key_bits), accepted (versions acceptées) et findings (code, level crit, warn ou info, detail) ; last_error (l\'échec de la dernière inspection), checked_at et changes (les derniers changements de certificat). La liste GET /api/monitors en donne un résumé par URL : tls.worst et tls.findings.' },
   { path: '/api/monitors/{id}/errors', params: 'range, tz', role: 'Erreurs de la période, regroupées.' },
   { path: '/api/monitors/{id}/alert', params: '', role: 'Réglages d\'alerte de l\'URL.' },
   { path: '/api/incidents', params: 'status, domain_id, monitor_id, range, tz, limit', role: 'Incidents (panne ou lenteur).' },
-  { path: '/api/site', params: '', role: 'Le mode du site (presentation : true en mode public, private : true en mode privé), la langue par défaut (language), le nombre de domaines, d\'URL et de requêtes enregistrées, et alerts (l\'abonnement par mail est disponible).' },
+  { path: '/api/site', params: '', role: 'Le mode du site (presentation : true en mode public, private : true en mode privé), la langue par défaut (language), le nombre de domaines, d\'URL et de requêtes enregistrées, alerts (l\'abonnement par mail est disponible), views (les affichages proposés) et default_view (celui par défaut).' },
   { path: '/api/settings/mail', params: '', role: 'Clé d\'API requise. Réglages d\'envoi des mails : configuré ou non, origine (base, ou aucun réglage), serveur, port, identifiant, expéditeur, adresse de l\'interface, fuseau horaire, password_set. Jamais le mot de passe.' },
   { path: '/api/subscribers', params: '', role: 'Clé d\'API requise. Les adresses abonnées aux alertes, confirmées ou non, avec leurs domaines.' },
   { path: '/api/admin/system', params: '', role: 'Clé d\'API requise. Version installée, version de Go, présence de SECRETS_KEY et de la configuration mail (jamais les valeurs), et checker : le dernier battement du checker (at, started, network_down_since), null s\'il n\'a jamais démarré.' },
@@ -107,11 +108,12 @@ const WRITES = [
   { call: 'POST /api/credentials', role: 'Clé d\'API requise. Crée un identifiant. Corps JSON : name, kind, secret, et username (basic) ou header_name (header). Demande SECRETS_KEY dans le .env.' },
   { call: 'PATCH /api/credentials/{id}', role: 'Clé d\'API requise. Modifie les champs envoyés. Un secret absent ou vide garde l\'ancien. Les URL qui l\'utilisent sont relancées.' },
   { call: 'DELETE /api/credentials/{id}', role: 'Clé d\'API requise. Supprime un identifiant (400 s\'il est encore utilisé).' },
-  { call: 'POST /api/groups', role: 'Clé d\'API requise. Crée un groupe vide. Corps JSON : name (60 caractères au plus, unique sans tenir compte des majuscules). 400 si le nom est vide ou déjà pris. 200 groupes au plus.' },
+  { call: 'POST /api/groups', role: 'Clé d\'API requise. Crée un groupe vide. Corps JSON : name (60 caractères au plus, unique sans tenir compte des majuscules) et parent_id (facultatif : le groupe qui le contient). 400 si le nom est vide ou déjà pris, ou si le parent dépasserait trois niveaux. 200 groupes au plus.' },
+  { call: 'PUT /api/groups/{id}/parent', role: 'Clé d\'API requise. Range le groupe dans un autre. Corps JSON : parent_id (null : au premier niveau). 400 si cela formerait une boucle (un groupe dans l\'un de ses sous-groupes) ou dépasserait trois niveaux.' },
   { call: 'PATCH /api/groups/{id}', role: 'Clé d\'API requise. Renomme le groupe, sans toucher à ses domaines. Corps JSON : name (mêmes règles qu\'à la création).' },
   { call: 'PUT /api/groups/{id}/domains', role: 'Clé d\'API requise. Les domaines du groupe deviennent cette liste. Corps JSON : domain_ids. Un domaine peut être dans plusieurs groupes. 400 si un identifiant n\'est pas un domaine.' },
   { call: 'PUT /api/groups/{id}/alerts', role: 'Clé d\'API requise. Règle les alertes du groupe. Corps JSON, tous les champs facultatifs : down et slow (alerter), down_domain, down_group, slow_domain et slow_group (« any » : un seul suffit, OU ; « all » : tous ensemble, ET). 400 si une règle est inconnue.' },
-  { call: 'DELETE /api/groups/{id}', role: 'Clé d\'API requise. Supprime le groupe, pas ses domaines.' },
+  { call: 'DELETE /api/groups/{id}', role: 'Clé d\'API requise. Supprime le groupe, pas ses domaines. Ses sous-groupes remontent au premier niveau.' },
   { call: 'POST /api/subscriptions', role: 'Abonne une adresse aux pannes d\'un domaine. Corps JSON : email et domain_id, ou email et all: true pour tous les domaines, et language (fr, en, de, es ou pt : la langue des mails, celle de la page par défaut). Une adresse nouvelle reçoit un mail de confirmation (un au plus toutes les 10 minutes). Réponse : status pending, pending_recent, already ou subscribed.' },
   { call: 'POST /api/subscription/confirm', role: 'Confirme un abonnement. Corps JSON : token.' },
   { call: 'POST /api/subscription/language', role: 'Change la langue des mails d\'un abonné. Corps JSON : token et language (fr, en, de, es ou pt).' },
@@ -134,7 +136,7 @@ const WRITES = [
   { call: 'POST /api/spaces/{id}/members', role: 'Admin de l\'espace. Invite une adresse. Corps JSON : email et role (user : lit, ou admin : gère les URL et invite). Un compte qui existe est ajouté tel quel ; sinon un compte est créé et l\'invitation part (invite_url si le mail n\'est pas parti). 20 invitations par espace et par jour. PATCH /api/spaces/{id}/members/{user} change le rôle (corps : role), DELETE retire le membre. Le propriétaire reste admin et ne peut pas quitter son espace.' },
   { call: 'PATCH /api/domains/{id}', role: 'Compte qui gère le domaine. Rend le domaine d\'un espace public (visible de tous) ou privé (ses membres seulement) : corps JSON is_public. Un domaine du site n\'a pas de visibilité (400).' },
   { call: 'GET /api/settings/accounts', role: 'Clé d\'API requise. Les réglages des comptes : signup_open (inscription libre), local (par adresse mail), google et microsoft (enabled, client_id, secret_set : jamais le secret), max_urls, min_interval, invites_per_day, defaults et mail_configured. PUT /api/settings/accounts les enregistre (un secret vide garde l\'ancien ; le secret est chiffré avec SECRETS_KEY).' },
-  { call: 'PUT /api/settings/site', role: 'Clé d\'API requise. Choisit la page d\'accueil du site et sa langue par défaut. Corps JSON, au moins un champ : presentation (true : présentation en mode public, false : liste des domaines en mode interne), private (true : mode privé, qui demande PASSWORD_PEPPER) et language (fr, en, de, es ou pt).' },
+  { call: 'PUT /api/settings/site', role: 'Clé d\'API requise. Choisit la page d\'accueil du site et sa langue par défaut. Corps JSON, au moins un champ : presentation (true : présentation en mode public, false : liste des domaines en mode interne), private (true : mode privé, qui demande PASSWORD_PEPPER), language (fr, en, de, es ou pt), views (les affichages proposés : liste, grille, ruche, favicons, carte, au moins un) avec default_view (l\'un d\'eux).' },
 ]
 const FIELDS = [
   { name: 'status', role: 'up, degraded, down, nodata ou paused (voir États).' },
@@ -148,7 +150,7 @@ const FIELDS = [
 
 const PARAMS = [
   { name: 'range', where: 'Toutes les pages', values: '1h, 6h, 24h (défaut), 7d, 30d', role: 'Période affichée' },
-  { name: 'vue', where: 'Domaines', values: 'liste (défaut), grille, ruche, favicons', role: 'Affichage des domaines' },
+  { name: 'vue', where: 'Domaines', values: 'liste (défaut), grille, ruche, favicons, carte', role: 'Affichage des domaines (parmi ceux que le site propose)' },
   { name: 'tri', where: 'Domaines (liste)', values: 'domaine, en-ligne, historique, p95, dispo, panne, lente - absent : par état', role: 'Colonne qui trie la liste' },
   { name: 'ordre', where: 'Domaines (liste)', values: 'asc (défaut), desc', role: 'Sens du tri' },
   { name: 'page', where: 'Domaines (liste, grille)', values: 'numéro, 1 par défaut', role: 'Page affichée' },
@@ -214,14 +216,27 @@ const PARAMS = [
             <dt>Domaines</dt>
             <dd>
               <p>
-                Tous les domaines, en liste (affichage par défaut), en grille, en ruche ou en favicons : état, historique,
+                Tous les domaines, en liste (affichage par défaut), en grille, en ruche, en favicons ou en carte : état, historique,
                 p95 et disponibilité sur 24 h, nombre d'URL en panne ou lentes. Survoler ces deux nombres affiche les URL
                 concernées. L'icône du site est affichée entre la pastille d'état et le nom du domaine en liste, en haut à
                 droite de la carte en grille.
               </p>
               <p>
                 <strong>Groupe.</strong> Quand des groupes existent, un sélecteur à côté de la recherche ne garde que les domaines
-                d'un groupe, dans les quatre affichages. Le choix est dans l'adresse (<code>?groupe=</code>). <code>?groupe=aucun</code> garde les domaines qui ne sont dans aucun groupe, et <code>?affichage=groupes</code> passe la liste en affichage par groupe.
+                d'un groupe et de ses sous-groupes, dans tous les affichages. Le choix est dans l'adresse (<code>?groupe=</code>). <code>?groupe=aucun</code> garde les domaines qui ne sont dans aucun groupe, et <code>?affichage=groupes</code> passe la liste en affichage par groupe.
+              </p>
+              <p>
+                <strong>Carte.</strong> La liste dessinée en arbre, de gauche à droite : le site, ses groupes et leurs sous-groupes (par
+                groupe) ou ses domaines (par domaine), puis les URL de chaque domaine et le certificat de chaque URL https. Chaque
+                point a la couleur de son état, et l'état d'un groupe suit ses règles ET / OU, ses sous-groupes compris : on voit
+                d'un coup quelle branche est touchée. Un domaine en ligne est replié, un domaine touché est déplié jusqu'à l'URL et
+                au certificat en cause ; un clic sur un point déplie ou replie, un clic sur un nom ouvre sa page. « Seulement ce
+                qui ne va pas » ne garde que les branches touchées.
+              </p>
+              <p>
+                <strong>Affichages.</strong> L'administration choisit ceux que le site propose et celui par défaut (Paramètres >
+                Site > Affichages). Chacun masque ensuite ceux qu'il ne veut pas voir avec le bouton à côté des affichages ; ce
+                choix reste dans son navigateur.
               </p>
               <p>
                 <strong>Tri.</strong> Par défaut, la liste met en tête les domaines en panne, puis lents, puis sans données,
@@ -411,6 +426,19 @@ const PARAMS = [
             <dt>Adresse IP</dt><dd>Adresse du serveur contacté (dernier saut en cas de redirection). Elle est suivie de « résolue par le DNS », ou de « imposée, sans DNS » quand l'URL a une IP à contacter, ou « sans résolution DNS » quand l'adresse est écrite dans l'URL.</dd>
             <dt>Serveur DNS</dt><dd>Serveur qui a répondu à la résolution.</dd>
             <dt>Certificat</dt><dd>Date d'expiration du certificat HTTPS. Affichée en orange puis en rouge sous des seuils réglables dans l'administration (30 et 7 jours par défaut).</dd>
+            <dt>Certificat et TLS</dt>
+            <dd>
+              Une fois par jour, et aussitôt qu'une mesure voit un certificat d'une autre empreinte, le checker inspecte l'hôte de
+              chaque URL https, par le même chemin que la mesure (DNS, IP imposée, proxy) : quelques négociations TLS, sans requête
+              HTTP. La fiche de l'URL montre la chaîne servie (chaque certificat : émetteur, noms couverts, validité, clé,
+              signature, empreinte SHA-256), la version et la suite négociées, les versions acceptées et les constats :
+              certificat expiré ou pas encore valable, nom non couvert, autosigné, chaîne incomplète (intermédiaire non servi),
+              autorité inconnue, signature ou clé faible, TLS 1.0 ou 1.1 acceptés, suites RC4, 3DES ou CBC acceptées, échange de
+              clé RSA (sans confidentialité persistante), TLS 1.3 refusé. Ne sont pas cherchées les failles d'implémentation
+              (ROBOT, POODLE-TLS, Heartbleed) ni la compression TLS, qui demandent un scanner dédié. Les changements de certificat
+              sont gardés un an ; un changement d'autorité (Let's Encrypt → une autre) envoie une alerte de certificat, un
+              simple renouvellement par la même autorité est seulement noté.
+            </dd>
           </dl>
         </section>
 
@@ -773,8 +801,12 @@ API_KEY=une-cle-longue                # pour les scripts (en-tête X-API-Key)</c
               tous les groupes permet d'en créer, d'en renommer et d'en supprimer (les domaines ne sont jamais supprimés avec). Pour
               verser des domaines dans un groupe, on le choisit, on sélectionne des domaines dans le rectangle « Domaines » (un
               champ de recherche en filtre la liste), puis on clique sur la flèche vers la droite. La flèche vers la gauche les retire. Un domaine peut être dans plusieurs groupes. La
-              liste des domaines a ensuite un sélecteur « Groupe » qui ne garde que les domaines du groupe, dans les quatre
+              liste des domaines a ensuite un sélecteur « Groupe » qui ne garde que les domaines du groupe, dans tous les
               affichages. La gestion des groupes n'est que dans l'administration, en mode interne comme en mode public.
+              Un groupe peut en contenir d'autres, sur trois niveaux au plus (« Dans » sur chaque groupe, ou à la création) : ses
+              domaines comprennent alors ceux de ses sous-groupes, et pour ses règles d'alerte chaque sous-groupe compte comme un
+              membre, touché selon ses propres règles. Un abonnement, un connecteur ou un accès de compte sur un groupe couvre
+              aussi ses sous-groupes. Supprimer un groupe remonte ses sous-groupes au premier niveau.
               Un groupe peut aussi alerter : le bouton « Alertes » de la liste ouvre une fenêtre avec deux règles ET / OU par type d'alerte (panne, lenteur) disent
               quand un domaine est touché (une ou toutes ses URL) et quand le groupe l'est (un ou tous ses domaines). L'incident
               du groupe est annoncé aux abonnés du groupe, à ceux de tous les domaines et aux connecteurs qui suivent le groupe. À côté de la

@@ -16,9 +16,10 @@ const (
 	maxGroups    = 200
 )
 
-// ListGroups : tous les groupes par nom, chacun avec les domaines qu'il réunit.
+// ListGroups : tous les groupes par nom, chacun avec son parent, ses domaines et ceux de ses sous-groupes (voir
+// model.FillGroupTree).
 func (s *Store) ListGroups(ctx context.Context) ([]model.Group, error) {
-	rows, err := s.DB.QueryContext(ctx, `SELECT g.id, g.name, g.created_at, m.domain_id,
+	rows, err := s.DB.QueryContext(ctx, `SELECT g.id, g.name, g.created_at, g.parent_id, m.domain_id,
 			g.alert_down, g.alert_slow, g.down_domain_rule, g.down_group_rule, g.slow_domain_rule, g.slow_group_rule
 		FROM domain_groups g LEFT JOIN domain_group_members m ON m.group_id = g.id
 		ORDER BY lower(g.name), g.id, m.domain_id`)
@@ -29,12 +30,16 @@ func (s *Store) ListGroups(ctx context.Context) ([]model.Group, error) {
 	out := []model.Group{}
 	for rows.Next() {
 		var (
-			g model.Group
-			d sql.NullInt64
+			g      model.Group
+			d, par sql.NullInt64
 		)
 		a := &g.Alerts
-		if err := rows.Scan(&g.ID, &g.Name, &g.CreatedAt, &d, &a.Down, &a.Slow, &a.DownDomain, &a.DownGroup, &a.SlowDomain, &a.SlowGroup); err != nil {
+		if err := rows.Scan(&g.ID, &g.Name, &g.CreatedAt, &par, &d, &a.Down, &a.Slow, &a.DownDomain, &a.DownGroup, &a.SlowDomain, &a.SlowGroup); err != nil {
 			return nil, err
+		}
+		if par.Valid {
+			p := model.ID(par.Int64)
+			g.ParentID = &p
 		}
 		if p, ok := perimeterOf(ctx); ok && !p.GroupsAll && !p.Groups[g.ID] {
 			continue // groupe hors du périmètre du compte
@@ -51,7 +56,11 @@ func (s *Store) ListGroups(ctx context.Context) ([]model.Group, error) {
 			last.DomainIDs = append(last.DomainIDs, model.ID(d.Int64))
 		}
 	}
-	return out, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	model.FillGroupTree(out)
+	return out, nil
 }
 
 // cleanGroupName : espaces de début, de fin et doublons retirés, longueur vérifiée.
@@ -66,8 +75,8 @@ func cleanGroupName(name string) (string, error) {
 	return name, nil
 }
 
-// CreateGroup crée un groupe vide. Le nom est unique, sans tenir compte des majuscules.
-func (s *Store) CreateGroup(ctx context.Context, name string) (model.Group, error) {
+// CreateGroup crée un groupe vide, au premier niveau ou dans parent. Le nom est unique, sans tenir compte des majuscules.
+func (s *Store) CreateGroup(ctx context.Context, name string, parent *model.ID) (model.Group, error) {
 	name, err := cleanGroupName(name)
 	if err != nil {
 		return model.Group{}, err
@@ -85,7 +94,75 @@ func (s *Store) CreateGroup(ctx context.Context, name string) (model.Group, erro
 	if err != nil && strings.Contains(err.Error(), "domain_groups_name_key") {
 		return model.Group{}, invalid("un groupe porte déjà ce nom")
 	}
-	return g, err
+	if err != nil || parent == nil {
+		return g, err
+	}
+	created, err := s.SetGroupParent(ctx, g.ID, parent)
+	if err != nil {
+		s.DB.ExecContext(ctx, `DELETE FROM domain_groups WHERE id = $1`, g.ID) // le parent est refusé : rien n'est créé
+		return model.Group{}, err
+	}
+	return created, nil
+}
+
+// groupTreeLock : les déplacements de groupes passent un par un, pour qu'aucun couple ne forme une boucle ni ne dépasse la
+// profondeur permise.
+const groupTreeLock = 727277
+
+// SetGroupParent range le groupe dans parent (nil : au premier niveau). Refusé si parent est le groupe lui-même ou l'un de ses
+// sous-groupes (une boucle), ou si le groupe et ses sous-groupes dépasseraient trois niveaux.
+func (s *Store) SetGroupParent(ctx context.Context, id model.ID, parent *model.ID) (model.Group, error) {
+	tx, err := s.DB.BeginTx(ctx, nil)
+	if err != nil {
+		return model.Group{}, err
+	}
+	defer tx.Rollback()
+	if _, err := tx.ExecContext(ctx, `SELECT pg_advisory_xact_lock($1)`, groupTreeLock); err != nil {
+		return model.Group{}, err
+	}
+	var exists bool
+	if err := tx.QueryRowContext(ctx, `SELECT true FROM domain_groups WHERE id = $1`, id).Scan(&exists); err != nil {
+		return model.Group{}, err // sql.ErrNoRows : groupe introuvable
+	}
+	if parent != nil {
+		if *parent == id {
+			return model.Group{}, invalid("un groupe ne peut pas se contenir lui-même")
+		}
+		// Profondeur du parent (1 : premier niveau) et hauteur du groupe déplacé (1 : sans sous-groupe).
+		var depth int
+		err := tx.QueryRowContext(ctx, `WITH RECURSIVE up(id, parent_id, n) AS (
+				SELECT id, parent_id, 1 FROM domain_groups WHERE id = $1
+				UNION ALL SELECT g.id, g.parent_id, up.n + 1 FROM up JOIN domain_groups g ON g.id = up.parent_id WHERE up.n < 10
+			) SELECT max(n) FROM up`, *parent).Scan(&depth)
+		if err != nil || depth == 0 {
+			return model.Group{}, invalid("le groupe parent n'existe pas")
+		}
+		var inside bool
+		if err := tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM domain_group_tree WHERE ancestor_id = $1 AND group_id = $2)`,
+			id, *parent).Scan(&inside); err != nil {
+			return model.Group{}, err
+		}
+		if inside {
+			return model.Group{}, invalid("un groupe ne peut pas aller dans l'un de ses sous-groupes")
+		}
+		var height int
+		if err := tx.QueryRowContext(ctx, `WITH RECURSIVE down(id, n) AS (
+				SELECT id, 1 FROM domain_groups WHERE id = $1
+				UNION ALL SELECT g.id, down.n + 1 FROM down JOIN domain_groups g ON g.parent_id = down.id WHERE down.n < 10
+			) SELECT max(n) FROM down`, id).Scan(&height); err != nil {
+			return model.Group{}, err
+		}
+		if depth+height > model.MaxGroupDepth {
+			return model.Group{}, invalid("trois niveaux de groupes au plus : un groupe, ses sous-groupes et les leurs")
+		}
+	}
+	if _, err := tx.ExecContext(ctx, `UPDATE domain_groups SET parent_id = $2 WHERE id = $1`, id, parent); err != nil {
+		return model.Group{}, err
+	}
+	if err := tx.Commit(); err != nil {
+		return model.Group{}, err
+	}
+	return s.group(ctx, id)
 }
 
 // RenameGroup change le nom du groupe, sans toucher à ses domaines. Même règles qu'à la création.
@@ -107,7 +184,7 @@ func (s *Store) RenameGroup(ctx context.Context, id model.ID, name string) (mode
 	return s.group(ctx, id)
 }
 
-// DeleteGroup supprime le groupe, pas ses domaines.
+// DeleteGroup supprime le groupe, pas ses domaines. Ses sous-groupes remontent au premier niveau.
 func (s *Store) DeleteGroup(ctx context.Context, id model.ID) error {
 	res, err := s.DB.ExecContext(ctx, `DELETE FROM domain_groups WHERE id = $1`, id)
 	if err != nil {

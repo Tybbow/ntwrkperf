@@ -124,14 +124,15 @@ func groupSubject(lang string, opens, resolves []db.GroupNotice) string {
 	return strings.Join(parts, " - ")
 }
 
-// forSubscriberGroups : les annonces que reçoit cet abonné : tous les groupes s'il suit tous les domaines, sinon ses groupes.
+// forSubscriberGroups : les annonces que reçoit cet abonné : tous les groupes s'il suit tous les domaines, sinon ses groupes et
+// leurs sous-groupes.
 func forSubscriberGroups(sub model.Subscriber, ns []db.GroupNotice) []db.GroupNotice {
 	if sub.AllDomains {
 		return ns
 	}
 	var out []db.GroupNotice
 	for _, n := range ns {
-		if slices.ContainsFunc(sub.Groups, func(g model.GroupRef) bool { return g.ID == n.GroupID }) {
+		if slices.ContainsFunc(sub.Groups, func(g model.GroupRef) bool { return slices.Contains(n.Within, g.ID) }) { // son groupe ou un parent
 			out = append(out, n)
 		}
 	}

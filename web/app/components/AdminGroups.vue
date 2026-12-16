@@ -9,6 +9,13 @@ const { api } = useAdmin()
 const { data: domains, error: dErr } = useApi<DomainSummary[]>('/api/domains')
 const { data: groups, error: gErr, refresh } = useApi<Group[]>('/api/groups')
 
+// Les groupes en arbre : chacun suivi de ses sous-groupes (trois niveaux au plus).
+const tree = computed(() => groupTree(groups.value ?? []))
+const pathOf = (id: string) => tree.value.find(it => it.group.id === id)?.path.join(' › ') ?? ''
+const parentsFor = (g: Group) => possibleParents(groups.value ?? [], g.id)
+// Les domaines que ses sous-groupes ajoutent au groupe (ils comptent dans la liste quand on filtre sur lui).
+const fromSubgroups = (g: Group) => g.all_domain_ids.filter(id => !g.domain_ids.includes(id)).length
+
 const chosenId = ref<string | null>(null)
 const chosen = computed(() => (groups.value ?? []).find(g => g.id === chosenId.value) ?? null)
 // Sans choix (ou si le groupe choisi a disparu), le premier groupe est ouvert.
@@ -90,13 +97,23 @@ async function run<T>(job: () => Promise<T>, done?: string): Promise<T | undefin
 }
 
 const name = ref('')
+const newParent = ref('') // '' : premier niveau
+const createParents = computed(() => possibleParents(groups.value ?? [], null))
 async function create() {
-  const created = await run(() => api<Group>('groups', { method: 'POST', body: { name: name.value } }))
+  const created = await run(() => api<Group>('groups', { method: 'POST', body: { name: name.value, parent_id: newParent.value || null } }))
   if (created) {
     message.value = L.created(created.name)
     name.value = ''
     chosenId.value = created.id
   }
+}
+
+// Ranger un groupe dans un autre (ou au premier niveau) : enregistré tout de suite.
+async function moveGroup(g: Group, parent: string) {
+  const p = parent || null
+  if (p === g.parent_id) return
+  const done = await run(() => api<Group>(`groups/${g.id}/parent`, { method: 'PUT', body: { parent_id: p } }))
+  if (done) message.value = L.moved(g.name, p ? (groups.value ?? []).find(x => x.id === p)?.name ?? '' : null)
 }
 
 const asking = ref<string | null>(null) // groupe dont on demande la confirmation de suppression
@@ -165,8 +182,9 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warnUnload))
       <section class="card" aria-labelledby="g-list">
         <h2 id="g-list" class="card-title">{{ L.listTitle }}</h2>
         <p v-if="!groups.length" class="muted empty">{{ L.empty }}</p>
-        <ul v-else class="list">
-          <li v-for="g in groups" :key="g.id" class="item" :class="{ on: g.id === chosenId }">
+        <p v-if="groups.length" class="muted help">{{ L.treeHelp }}</p>
+        <ul v-if="groups.length" class="list">
+          <li v-for="{ group: g, depth } in tree" :key="g.id" class="item" :class="{ on: g.id === chosenId }" :style="{ '--depth': depth }">
             <form v-if="renaming === g.id" class="renaming" @submit.prevent="rename(g)">
               <input :id="`rename-${g.id}`" v-model="renameValue" type="text" class="input" :aria-label="L.renameLabel(g.name)" required maxlength="60" autocomplete="off" @keydown.esc="renaming = null">
               <button type="submit" class="btn primary" :disabled="busy || !renameValue.trim()">{{ L.renameSave }}</button>
@@ -174,8 +192,8 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warnUnload))
             </form>
             <template v-else>
               <button type="button" class="pick" :aria-pressed="g.id === chosenId" :aria-label="L.open(g.name)" @click="chosenId = g.id">
-                <strong>{{ g.name }}</strong>
-                <span class="muted">{{ L.members(membersOf(g).length) }}<template v-if="g.alerts.down || g.alerts.slow"> · {{ L.alertsOn(g.alerts) }}</template><template v-if="dirtyOf(g)"> · <em class="unsaved">{{ L.unsavedShort }}</em></template></span>
+                <strong><span v-if="depth" class="sub-mark" aria-hidden="true">↳ </span>{{ g.name }}</strong>
+                <span class="muted">{{ L.members(membersOf(g).length) }}<template v-if="fromSubgroups(g)">{{ ` ${L.fromSubgroups(fromSubgroups(g))}` }}</template><template v-if="g.alerts.down || g.alerts.slow"> · {{ L.alertsOn(g.alerts) }}</template><template v-if="dirtyOf(g)"> · <em class="unsaved">{{ L.unsavedShort }}</em></template></span>
               </button>
               <div v-if="asking === g.id" class="ask">
                 <span>{{ L.removeAsk(g.name) }}</span>
@@ -183,6 +201,13 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warnUnload))
                 <button type="button" class="btn" @click="asking = null">{{ L.cancel }}</button>
               </div>
               <div v-else class="acts">
+                <label class="move">
+                  <span class="muted">{{ L.parent }}</span>
+                  <select class="input" :value="g.parent_id ?? ''" :disabled="busy" :aria-label="L.moveLabel(g.name)" @change="moveGroup(g, ($event.target as HTMLSelectElement).value)">
+                    <option value="">{{ L.topLevel }}</option>
+                    <option v-for="it in parentsFor(g)" :key="it.group.id" :value="it.group.id">{{ it.path.join(' › ') }}</option>
+                  </select>
+                </label>
                 <button type="button" class="btn" :disabled="busy" @click="startRename(g)">{{ L.rename }}</button>
                 <button type="button" class="btn" :disabled="busy" @click="alertsFor = g">{{ L.configureAlerts }}</button>
                 <button type="button" class="btn" :disabled="busy" @click="asking = g.id; renaming = null">{{ L.remove }}</button>
@@ -196,12 +221,19 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warnUnload))
             <span>{{ L.name }}</span>
             <input v-model="name" type="text" class="input" :placeholder="L.namePlaceholder" required maxlength="60" autocomplete="off">
           </label>
+          <label v-if="groups.length" class="field">
+            <span>{{ L.parent }}</span>
+            <select v-model="newParent" class="input">
+              <option value="">{{ L.topLevel }}</option>
+              <option v-for="it in createParents" :key="it.group.id" :value="it.group.id">{{ it.path.join(' › ') }}</option>
+            </select>
+          </label>
           <button type="submit" class="btn primary" :disabled="busy || !name.trim()">{{ busy ? L.creating : L.create }}</button>
         </form>
       </section>
 
       <section class="card" aria-labelledby="g-move">
-        <h2 id="g-move" class="card-title">{{ chosen ? L.inGroup(chosen.name) : L.domains }}</h2>
+        <h2 id="g-move" class="card-title">{{ chosen ? L.inGroup(pathOf(chosen.id) || chosen.name) : L.domains }}</h2>
         <p v-if="!chosen" class="muted empty">{{ L.pick }}</p>
         <p v-else-if="!sorted.length" class="muted empty">{{ L.noDomains }}</p>
         <template v-else>
@@ -273,6 +305,10 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warnUnload))
 .list { list-style: none; margin: 0; padding: 0; display: grid; border: 1px solid var(--line-soft); border-radius: var(--radius); }
 .item { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 6px 8px 6px 6px; }
 .item + .item { border-top: 1px solid var(--line-soft); }
+.item { padding-left: calc(6px + var(--depth, 0) * 22px); }
+.sub-mark { color: var(--ink-3); font-weight: 400; }
+.move { display: flex; align-items: center; gap: 6px; font-size: var(--step--1); }
+.move .input { padding: 5px 8px; font-size: var(--step--1); max-width: 220px; }
 .item.on { background: var(--surface-2); }
 .pick { display: grid; gap: 1px; flex: 1 1 200px; min-width: 0; text-align: left; font: inherit; color: inherit; background: none; border: 0; padding: 6px 10px; border-radius: var(--radius); cursor: pointer; }
 .pick:hover { background: var(--surface-2); }

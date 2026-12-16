@@ -21,15 +21,16 @@ func (s *Server) listGroups(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, groups)
 }
 
-// createGroup : POST /api/groups {name}.
+// createGroup : POST /api/groups {name, parent_id?} : au premier niveau, ou dans le groupe parent_id.
 func (s *Server) createGroup(w http.ResponseWriter, r *http.Request) {
 	var in struct {
-		Name string `json:"name"`
+		Name     string    `json:"name"`
+		ParentID *model.ID `json:"parent_id"`
 	}
 	if !decodeBody(w, r, &in) {
 		return
 	}
-	g, err := s.store.CreateGroup(r.Context(), in.Name)
+	g, err := s.store.CreateGroup(r.Context(), in.Name, in.ParentID)
 	if err != nil {
 		dbErr(w, err)
 		return
@@ -57,7 +58,28 @@ func (s *Server) renameGroup(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, g)
 }
 
-// deleteGroup : DELETE /api/groups/{id}. Les domaines du groupe ne sont pas touchés.
+// setGroupParent : PUT /api/groups/{id}/parent {parent_id} : range le groupe dans parent_id (null : au premier niveau). 400 si
+// cela formerait une boucle ou dépasserait trois niveaux.
+func (s *Server) setGroupParent(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathID(w, r)
+	if !ok {
+		return
+	}
+	var in struct {
+		ParentID *model.ID `json:"parent_id"`
+	}
+	if !decodeBody(w, r, &in) {
+		return
+	}
+	g, err := s.store.SetGroupParent(r.Context(), id, in.ParentID)
+	if err != nil {
+		dbErr(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, g)
+}
+
+// deleteGroup : DELETE /api/groups/{id}. Les domaines du groupe ne sont pas touchés, ses sous-groupes remontent au premier niveau.
 func (s *Server) deleteGroup(w http.ResponseWriter, r *http.Request) {
 	id, ok := pathID(w, r)
 	if !ok {
@@ -172,7 +194,7 @@ func withUngrouped(groups []model.Group, domains []model.DomainSummary) []model.
 	if len(rest) == 0 {
 		return groups
 	}
-	return append(slices.Clone(groups), model.Group{Name: ungroupedName, DomainIDs: rest,
+	return append(slices.Clone(groups), model.Group{Name: ungroupedName, DomainIDs: rest, AllDomainIDs: rest,
 		Alerts: model.GroupAlerts{DownDomain: model.RuleAny, DownGroup: model.RuleAny, SlowDomain: model.RuleAny, SlowGroup: model.RuleAny}})
 }
 
@@ -181,7 +203,8 @@ type groupOverview struct {
 	ID              model.ID          `json:"id"`
 	Ungrouped       bool              `json:"ungrouped"` // l'entrée « Sans groupe » : ses domaines ne sont dans aucun groupe
 	Name            string            `json:"name"`
-	DomainIDs       []model.ID        `json:"domain_ids"`
+	ParentID        *model.ID         `json:"parent_id"`
+	DomainIDs       []model.ID        `json:"domain_ids"` // ses domaines et ceux de ses sous-groupes
 	Domains         int               `json:"domains"`
 	Monitors        int               `json:"monitors"`
 	Counts          model.Counts      `json:"counts"`           // URL par état
@@ -193,8 +216,9 @@ type groupOverview struct {
 }
 
 // groupsOverview : GET /api/groups/overview. L'état de chaque groupe suit ses règles ET / OU sur la dernière mesure de
-// chaque URL, même quand ses alertes sont coupées. Les décomptes restent toujours visibles : en ET, un groupe peut être « en
-// ligne » avec un domaine en panne.
+// chaque URL, même quand ses alertes sont coupées ; un sous-groupe y compte comme un membre, avec son propre état. Les
+// décomptes portent sur ses domaines et ceux de ses sous-groupes, et restent toujours visibles : en ET, un groupe peut être
+// « en ligne » avec un domaine en panne.
 func (s *Server) groupsOverview(w http.ResponseWriter, r *http.Request) {
 	groups, err := s.store.ListGroups(r.Context())
 	if err != nil {
@@ -216,38 +240,66 @@ func (s *Server) groupsOverview(w http.ResponseWriter, r *http.Request) {
 	for _, d := range summaries {
 		names[d.ID] = d.Name
 	}
+	// L'état de chaque domaine, d'après la dernière mesure de ses URL.
+	tallies := map[model.ID]model.DomainTally{}
+	for _, d := range summaries {
+		t := model.DomainTally{Name: d.Name}
+		for _, v := range byDomain[d.ID] {
+			switch v.Status {
+			case model.StatusDown:
+				t.Known, t.Down, t.Slow = t.Known+1, t.Down+1, t.Slow+1
+			case model.StatusDegraded:
+				t.Known, t.Slow = t.Known+1, t.Slow+1
+			case model.StatusUp:
+				t.Known++
+			}
+		}
+		tallies[d.ID] = t
+	}
+	tree := make([]model.TreeGroup, 0, len(groups))
+	for _, g := range groups {
+		tg := model.TreeGroup{ID: g.ID, Name: g.Name, Alerts: g.Alerts, DomainIDs: g.DomainIDs}
+		if g.ParentID != nil {
+			tg.ParentID = *g.ParentID
+		}
+		if g.ID != 0 { // « Sans groupe » s'évalue à part : il n'est le parent de personne
+			tree = append(tree, tg)
+		}
+	}
+	verdicts := model.EvaluateGroups(tree, tallies, false)
 	out := make([]groupOverview, 0, len(groups))
 	for _, g := range groups {
-		o := groupOverview{ID: g.ID, Ungrouped: g.ID == 0, Name: g.Name, DomainIDs: g.DomainIDs, Alerts: g.Alerts, OpenIncident: open[g.ID].Kind}
-		var tallies []model.DomainTally
-		for _, did := range g.DomainIDs {
+		all := g.AllDomainIDs
+		if g.ID == 0 {
+			all = g.DomainIDs
+		}
+		o := groupOverview{ID: g.ID, Ungrouped: g.ID == 0, Name: g.Name, ParentID: g.ParentID, DomainIDs: all, Alerts: g.Alerts, OpenIncident: open[g.ID].Kind}
+		for _, did := range all {
 			views := byDomain[did]
 			if len(views) == 0 && names[did] == "" {
 				continue // domaine disparu entre deux lectures
 			}
 			o.Domains++
-			t := model.DomainTally{Name: names[did]}
 			for _, v := range views {
 				o.Monitors++
 				o.Counts.Add(v.Status)
-				switch v.Status {
-				case model.StatusDown:
-					t.Known, t.Down, t.Slow = t.Known+1, t.Down+1, t.Slow+1
-				case model.StatusDegraded:
-					t.Known, t.Slow = t.Known+1, t.Slow+1
-				case model.StatusUp:
-					t.Known++
-				}
 			}
-			switch {
+			switch t := tallies[did]; {
 			case t.Down > 0:
 				o.DomainsDown++
 			case t.Slow > 0:
 				o.DomainsDegraded++
 			}
-			tallies = append(tallies, t)
 		}
-		kind, _, counted := g.Alerts.Evaluate(tallies, false)
+		v, ok := verdicts[g.ID]
+		if !ok { // « Sans groupe »
+			var list []model.DomainTally
+			for _, did := range all {
+				list = append(list, tallies[did])
+			}
+			v.Kind, _, v.Counted = g.Alerts.Evaluate(list, false)
+		}
+		kind, counted := v.Kind, v.Counted
 		switch {
 		case kind == "down":
 			o.Status = model.StatusDown
@@ -297,16 +349,22 @@ func (s *Server) groupsSeries(w http.ResponseWriter, r *http.Request) {
 	floor := s.minStep(r.Context(), from)
 	steps := make([]time.Duration, len(groups))
 	byStep := map[time.Duration]map[model.ID]bool{}
+	domainsOf := func(g model.Group) []model.ID { // ses domaines et ceux de ses sous-groupes (« Sans groupe » : les siens)
+		if g.ID == 0 {
+			return g.DomainIDs
+		}
+		return g.AllDomainIDs
+	}
 	for i, g := range groups {
 		var all []model.Monitor
-		for _, d := range g.DomainIDs {
+		for _, d := range domainsOf(g) {
 			all = append(all, byDomain[d]...)
 		}
 		steps[i] = chooseStep(to.Sub(from), points, max(minInterval(all), floor))
 		if byStep[steps[i]] == nil {
 			byStep[steps[i]] = map[model.ID]bool{}
 		}
-		for _, d := range g.DomainIDs {
+		for _, d := range domainsOf(g) {
 			byStep[steps[i]][d] = true
 		}
 	}
@@ -329,7 +387,7 @@ func (s *Server) groupsSeries(w http.ResponseWriter, r *http.Request) {
 	out := make([]model.CountSeries, 0, len(groups))
 	for i, g := range groups {
 		sum := model.CountSeries{ID: g.ID, StepSeconds: int(steps[i].Seconds()), Buckets: []model.CountBucket{}}
-		for _, d := range g.DomainIDs {
+		for _, d := range domainsOf(g) {
 			for j, b := range domainSeries[steps[i]][d].Buckets {
 				if j == len(sum.Buckets) {
 					sum.Buckets = append(sum.Buckets, model.CountBucket{T: b.T})

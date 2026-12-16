@@ -64,7 +64,7 @@ func TestGroupIncidentsEndToEnd(t *testing.T) {
 	add(a, true, 3)
 	add(b, true, 3)
 
-	g, err := store.CreateGroup(ctx, "test-grp-Production")
+	g, err := store.CreateGroup(ctx, "test-grp-Production", nil)
 	if err != nil {
 		t.Fatal(err)
 	}

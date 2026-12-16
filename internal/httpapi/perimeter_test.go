@@ -53,8 +53,8 @@ func TestAPIPerimeter(t *testing.T) {
 		return m
 	}
 	mA, mB, mU := mk("https://test-peri-a.example/"), mk("https://test-peri-b.example/"), mk("https://test-peri-u.example/")
-	gA, _ := store.CreateGroup(ctx, "test-peri A")
-	gB, _ := store.CreateGroup(ctx, "test-peri B")
+	gA, _ := store.CreateGroup(ctx, "test-peri A", nil)
+	gB, _ := store.CreateGroup(ctx, "test-peri B", nil)
 	store.SetGroupDomains(ctx, gA.ID, []model.ID{mA.DomainID})
 	store.SetGroupDomains(ctx, gB.ID, []model.ID{mB.DomainID})
 

@@ -68,7 +68,7 @@ func TestLanguageSettingAndSubscriberLanguage(t *testing.T) {
 	}
 
 	// Abonné : la langue de la page d'abonnement est retenue, sans écraser un choix déjà fait.
-	g, err := store.CreateGroup(t.Context(), "test-langue Production")
+	g, err := store.CreateGroup(t.Context(), "test-langue Production", nil)
 	if err != nil {
 		t.Fatal(err)
 	}

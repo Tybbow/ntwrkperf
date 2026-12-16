@@ -102,6 +102,7 @@ func run(ctx context.Context, m model.Monitor, out *Response, tr *Trace) model.C
 		tlsStart, tlsDone   time.Time
 		wroteReq, firstByte time.Time
 		tlsExpiry           *time.Time
+		certSHA             string // empreinte SHA-256 du certificat du site (dernier saut)
 		ip, dnsServer       string
 	)
 	// Redirections : chaque phase additionne tous les sauts, pour que la somme des phases fasse le temps total.
@@ -190,6 +191,7 @@ func run(ctx context.Context, m model.Monitor, out *Response, tr *Trace) model.C
 			if err == nil && len(cs.PeerCertificates) > 0 {
 				t := cs.PeerCertificates[0].NotAfter.UTC()
 				tlsExpiry = &t
+				certSHA = Fingerprint(cs.PeerCertificates[0])
 			}
 			mu.Unlock()
 		},
@@ -222,6 +224,7 @@ func run(ctx context.Context, m model.Monitor, out *Response, tr *Trace) model.C
 		chk.ProxyMs = ms(proxyTotal)
 		chk.ViaProxy = viaProxy
 		chk.TLSExpiry = tlsExpiry
+		chk.CertSHA256 = certSHA
 		chk.IP = ip
 		chk.DNSServer = dnsServer
 	}
@@ -269,46 +272,8 @@ func run(ctx context.Context, m model.Monitor, out *Response, tr *Trace) model.C
 		}
 	}
 
-	// Résolveur Go : sa fonction Dial reçoit l'adresse du serveur DNS réellement interrogé.
 	onServer := func(host string) { mu.Lock(); dnsServer = host; mu.Unlock() }
-	resolver := &net.Resolver{
-		PreferGo: true,
-		Dial: func(ctx context.Context, network, address string) (net.Conn, error) {
-			if a := primaryDNS(); a != "" {
-				address = a
-			}
-			if host, _, err := net.SplitHostPort(address); err == nil {
-				onServer(host)
-			}
-			var d net.Dialer
-			return d.DialContext(ctx, network, address)
-		},
-	}
-	dialer := &net.Dialer{Timeout: 30 * time.Second, Resolver: resolver}
-	// Une URL d'espace (créée par un compte) ne joint que des adresses publiques : vérifié à la connexion, donc aussi après une
-	// redirection ou un changement de DNS. Elle ne passe pas par le proxy, dont on ne maîtrise pas la destination.
-	restricted := m.SpaceID != 0
-	if restricted {
-		dialer.Control = netguard.Control
-	}
-	servers := DNSAddrs() // plus d'un : le principal puis ses secours, voir lookupWithFallback
-
-	// IP imposée : la connexion part vers cette adresse, mais l'URL garde son nom (Host et SNI), comme curl --resolve.
-	// Seul l'hôte de l'URL est redirigé : une redirection vers un autre site se résout normalement.
-	urlHost := strings.ToLower(req.URL.Hostname())
-	network := map[string]string{"4": "tcp4", "6": "tcp6"}[m.IPVersion]
-	dial := func(ctx context.Context, nw, addr string) (net.Conn, error) {
-		if network != "" {
-			nw = network
-		}
-		host, port, err := net.SplitHostPort(addr)
-		if err == nil && m.TargetIP != "" && strings.ToLower(host) == urlHost {
-			addr = net.JoinHostPort(m.TargetIP, port)
-		} else if err == nil && len(servers) > 1 && net.ParseIP(host) == nil {
-			return dialWithFallback(ctx, dialer, servers, nw, host, port, onServer)
-		}
-		return dialer.DialContext(ctx, nw, addr)
-	}
+	dial, restricted := connDialer(m, req.URL.Hostname(), onServer)
 	// Le proxy : celui de l'administration (ou de l'environnement). L'IP imposée est celle du serveur, pas celle d'un proxy.
 	var viaProxyFunc func(*http.Request) (*url.URL, error)
 	if m.TargetIP == "" && !restricted {
@@ -509,4 +474,51 @@ func cleanErr(err error) string {
 func inMaintenance(word string, body []byte) bool {
 	word = strings.ToLower(strings.TrimSpace(word))
 	return word != "" && strings.Contains(strings.ToLower(string(body)), word)
+}
+
+// connDialer fabrique la connexion d'une URL, la même pour la mesure et pour l'inspection du certificat :
+//   - le résolveur Go, dont la fonction Dial reçoit l'adresse du serveur DNS réellement interrogé (onServer) ;
+//   - restricted : une URL d'espace (créée par un compte) ne joint que des adresses publiques, vérifié à la connexion, donc
+//     aussi après une redirection ou un changement de DNS ; elle ne passe pas par le proxy, dont on ne maîtrise pas la destination ;
+//   - l'IP imposée : la connexion part vers cette adresse, mais l'URL garde son nom (Host et SNI), comme curl --resolve. Seul
+//     l'hôte de l'URL (urlHost) est redirigé : une redirection vers un autre site se résout normalement ;
+//   - les serveurs DNS de secours (voir lookupWithFallback).
+func connDialer(m model.Monitor, urlHost string, onServer func(string)) (dial func(ctx context.Context, nw, addr string) (net.Conn, error), restricted bool) {
+	if onServer == nil {
+		onServer = func(string) {}
+	}
+	resolver := &net.Resolver{
+		PreferGo: true,
+		Dial: func(ctx context.Context, network, address string) (net.Conn, error) {
+			if a := primaryDNS(); a != "" {
+				address = a
+			}
+			if host, _, err := net.SplitHostPort(address); err == nil {
+				onServer(host)
+			}
+			var d net.Dialer
+			return d.DialContext(ctx, network, address)
+		},
+	}
+	dialer := &net.Dialer{Timeout: 30 * time.Second, Resolver: resolver}
+	restricted = m.SpaceID != 0
+	if restricted {
+		dialer.Control = netguard.Control
+	}
+	servers := DNSAddrs()
+	urlHost = strings.ToLower(urlHost)
+	network := map[string]string{"4": "tcp4", "6": "tcp6"}[m.IPVersion]
+	dial = func(ctx context.Context, nw, addr string) (net.Conn, error) {
+		if network != "" {
+			nw = network
+		}
+		host, port, err := net.SplitHostPort(addr)
+		if err == nil && m.TargetIP != "" && strings.ToLower(host) == urlHost {
+			addr = net.JoinHostPort(m.TargetIP, port)
+		} else if err == nil && len(servers) > 1 && net.ParseIP(host) == nil {
+			return dialWithFallback(ctx, dialer, servers, nw, host, port, onServer)
+		}
+		return dialer.DialContext(ctx, nw, addr)
+	}
+	return dial, restricted
 }

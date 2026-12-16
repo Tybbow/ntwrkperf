@@ -3,7 +3,9 @@ package db
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -141,6 +143,9 @@ func (s *Store) SiteInfo(ctx context.Context) (model.SiteInfo, error) {
 	if in.Private, err = s.Private(ctx); err != nil {
 		return in, err
 	}
+	if in.Views, in.DefaultView, err = s.Views(ctx); err != nil {
+		return in, err
+	}
 	var last24h int64
 	// Domaines et URL visibles de tous (ceux du site, et ceux des espaces rendus publics) : la page de présentation ne dit rien
 	// des espaces privés. Le nombre de mesures reste celui de tout le service.
@@ -238,3 +243,57 @@ func (s *Store) TableSizes(ctx context.Context) ([]TableSize, error) {
 
 // pgIdent met un nom de table entre guillemets (il vient du catalogue de PostgreSQL, jamais d'une saisie).
 func pgIdent(name string) string { return `"` + strings.ReplaceAll(name, `"`, `""`) + `"` }
+
+// Affichages proposés (Paramètres > Site > Affichages), gardés dans app_settings sous la clé « views ».
+const settingViews = "views"
+
+type viewsSetting struct {
+	Enabled []string `json:"enabled"`
+	Default string   `json:"default"`
+}
+
+// Views : les affichages proposés et celui par défaut. Rien d'enregistré : tous, la liste par défaut. Un affichage inconnu
+// (retiré d'une version) est ignoré.
+func (s *Store) Views(ctx context.Context) ([]string, string, error) {
+	raw, found, err := s.Setting(ctx, settingViews)
+	if err != nil || !found {
+		return slices.Clone(model.AllViews), "liste", err
+	}
+	var v viewsSetting
+	if err := json.Unmarshal([]byte(raw), &v); err != nil {
+		return slices.Clone(model.AllViews), "liste", nil
+	}
+	enabled := []string{}
+	for _, name := range model.AllViews { // dans l'ordre des boutons
+		if slices.Contains(v.Enabled, name) {
+			enabled = append(enabled, name)
+		}
+	}
+	if len(enabled) == 0 {
+		enabled = slices.Clone(model.AllViews)
+	}
+	if !slices.Contains(enabled, v.Default) {
+		v.Default = enabled[0]
+	}
+	return enabled, v.Default, nil
+}
+
+// SetViews enregistre les affichages proposés : au moins un, connus, et celui par défaut parmi eux.
+func (s *Store) SetViews(ctx context.Context, enabled []string, def string) error {
+	if len(enabled) == 0 {
+		return invalid("il faut garder au moins un affichage")
+	}
+	for _, v := range enabled {
+		if !slices.Contains(model.AllViews, v) {
+			return invalid("affichage inconnu : " + v + " (" + strings.Join(model.AllViews, ", ") + ")")
+		}
+	}
+	if !slices.Contains(enabled, def) {
+		return invalid("l'affichage par défaut doit être l'un des affichages proposés")
+	}
+	raw, err := json.Marshal(viewsSetting{Enabled: enabled, Default: def})
+	if err != nil {
+		return err
+	}
+	return s.SetSetting(ctx, settingViews, string(raw))
+}

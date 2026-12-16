@@ -511,6 +511,8 @@ const nextPoll = computed(() => {
         </section>
       </div>
 
+      <TlsCard v-if="m.url.startsWith('https://')" :monitor-id="m.id" />
+
       <section class="block">
         <h2 class="section-title">{{ t('mon.errors', { range: rangeLabel }) }}</h2>
         <table v-if="errors?.length" class="grid-table errs">

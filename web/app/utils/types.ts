@@ -75,6 +75,7 @@ export interface Monitor {
   icon_url: string // icône du domaine : adresse de l'image ('' = aucune) ; en entrée, vide = recherche automatique
   icon_manual: boolean // saisie à la main : jamais remplacée par la recherche automatique
   icon_v: number // 0 = pas d'image ; sinon change avec l'image
+  tls?: { worst: '' | 'warn' | 'crit'; findings: number } // résumé de l'inspection TLS (absent : http, ou pas encore inspecté)
   alert_enabled: boolean // alerter les pannes
   alert_slow: boolean // alerter aussi les lenteurs (seuils réglés, sinon temps habituel de l'URL)
   maintenance_word?: string // si la réponse contient ce mot : maintenance (ni incident ni alerte) ; privé
@@ -113,14 +114,16 @@ export interface GroupAlerts {
   slow_group: GroupRule
 }
 
-export interface Group { id: string; name: string; created_at: string; domain_ids: string[]; alerts: GroupAlerts }
+// domain_ids : ses domaines à lui ; all_domain_ids : avec ceux de ses sous-groupes. parent_id : null au premier niveau.
+export interface Group { id: string; name: string; created_at: string; parent_id: string | null; domain_ids: string[]; all_domain_ids: string[]; alerts: GroupAlerts }
 
 /** L'état d'un groupe tel que la liste le montre (GET /api/groups/overview). */
 export interface GroupOverview {
   id: string
   ungrouped: boolean // l'entrée « Sans groupe » : ses domaines ne sont dans aucun groupe
   name: string
-  domain_ids: string[]
+  parent_id: string | null
+  domain_ids: string[] // avec ceux de ses sous-groupes
   domains: number
   monitors: number
   counts: Counts
@@ -225,6 +228,37 @@ export interface Stats {
   maintenance_unknown?: boolean // une partie de la période vient de résumés qui ne comptaient pas la maintenance
 }
 
+// Inspection TLS d'une URL https (GET /api/monitors/{id}/tls).
+export interface TlsFinding { code: string; level: 'crit' | 'warn' | 'info'; detail?: string }
+export interface TlsCert {
+  subject: string
+  subject_org?: string
+  issuer: string
+  issuer_org?: string
+  sans?: string[]
+  not_before: string
+  not_after: string
+  sha256: string
+  signature_algorithm: string
+  key_algorithm: string
+  key_bits?: number
+}
+export interface TlsReport {
+  host: string
+  port: string
+  ip?: string
+  via_proxy: boolean
+  checked_at: string
+  version: string
+  cipher: string
+  alpn?: string
+  chain: TlsCert[]
+  accepted: string[]
+  findings: TlsFinding[]
+}
+export interface TlsChange { changed_at: string; old_sha256: string; new_sha256: string; old_issuer: string; new_issuer: string; old_not_after: string | null; new_not_after: string | null }
+export interface MonitorTls { report: TlsReport | null; last_error?: string; checked_at: string | null; changes: TlsChange[] }
+
 export interface ErrorGroup { error: string; status_code: number; count: number; first: string; last: string }
 
 export interface Incident {
@@ -294,6 +328,8 @@ export interface SiteInfo {
   cert_warn_days: number // certificat en orange sous ce nombre de jours
   cert_crit_days: number // en rouge sous celui-ci
   language: string // langue par défaut du site (fr, en, de, es, pt)
+  views?: string[] // affichages de la liste proposés par le site (Paramètres > Site > Affichages)
+  default_view?: string // celui d'un visiteur qui n'a rien choisi
 }
 
 /** GET /<admin>/_api/admin/stats : le tableau de bord de l'administration. */

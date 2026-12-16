@@ -151,7 +151,7 @@ func (s *Store) RefreshBaselines(ctx context.Context) error {
 		       percentile_cont(0.5) WITHIN GROUP (ORDER BY c.total_ms),
 		       percentile_cont(0.95) WITHIN GROUP (ORDER BY c.total_ms)
 		FROM checks c JOIN monitors m ON m.id = c.monitor_id AND m.enabled
-			AND (m.alert_slow OR EXISTS (SELECT 1 FROM domain_group_members gm JOIN domain_groups g ON g.id = gm.group_id AND g.alert_slow
+			AND (m.alert_slow OR EXISTS (SELECT 1 FROM domain_group_all_members gm JOIN domain_groups g ON g.id = gm.group_id AND g.alert_slow
 			                             WHERE gm.domain_id = m.domain_id))
 		WHERE c.success AND NOT c.maintenance AND c.checked_at > now() - make_interval(secs => $1)
 		GROUP BY c.monitor_id
@@ -211,8 +211,9 @@ type CertNotice struct {
 	DomainID    model.ID
 	Domain      string
 	NotAfter    time.Time
-	Level       string // warn (orange) ou crit (rouge)
+	Level       string // warn (orange), crit (rouge) ou changed (le certificat a changé d'autorité)
 	Kind        string // certificate (une URL) ou domain (le nom de domaine, sans URL)
+	Detail      string // changed : « ancienne autorité → nouvelle »
 }
 
 const certWindow = 24 * time.Hour // une alerte plus vieille n'est plus annoncée
@@ -224,7 +225,7 @@ func (s *Store) AddCertAlert(ctx context.Context, monitorID model.ID, notAfter t
 	return err
 }
 
-const certCols = `a.id, COALESCE(m.id, 0), COALESCE(m.name, ''), COALESCE(m.url, ''), d.id, d.name, a.not_after, a.level, a.kind
+const certCols = `a.id, COALESCE(m.id, 0), COALESCE(m.name, ''), COALESCE(m.url, ''), d.id, d.name, a.not_after, a.level, a.kind, a.detail
 	FROM cert_alerts a LEFT JOIN monitors m ON m.id = a.monitor_id JOIN domains d ON d.id = COALESCE(m.domain_id, a.domain_id)`
 
 func scanCerts(rows interface {
@@ -235,7 +236,7 @@ func scanCerts(rows interface {
 	var out []CertNotice
 	for rows.Next() {
 		var n CertNotice
-		if err := rows.Scan(&n.ID, &n.MonitorID, &n.MonitorName, &n.URL, &n.DomainID, &n.Domain, &n.NotAfter, &n.Level, &n.Kind); err != nil {
+		if err := rows.Scan(&n.ID, &n.MonitorID, &n.MonitorName, &n.URL, &n.DomainID, &n.Domain, &n.NotAfter, &n.Level, &n.Kind, &n.Detail); err != nil {
 			return nil, err
 		}
 		out = append(out, n)

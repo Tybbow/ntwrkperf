@@ -192,3 +192,63 @@ func cleanDial(err error) string {
 	}
 	return err.Error()
 }
+
+// Addr : l'adresse hôte:port du proxy, avec le port par défaut de son schéma (80 en http, 443 en https).
+func Addr(u *url.URL) string {
+	if u.Port() != "" {
+		return u.Host
+	}
+	if u.Scheme == "https" {
+		return net.JoinHostPort(u.Hostname(), "443")
+	}
+	return net.JoinHostPort(u.Hostname(), "80")
+}
+
+// Tunnel ouvre un tunnel CONNECT vers target (hôte:port) à travers le proxy u, sur conn déjà connectée au proxy : TLS d'abord
+// pour un proxy https (insecure : sans vérifier son certificat, comme la mesure quand « TLS ignoré » est coché), puis la
+// demande, avec les identifiants de u, et la réponse. Renvoie la connexion du tunnel ; conn est fermée en cas d'échec.
+func Tunnel(ctx context.Context, conn net.Conn, u *url.URL, target string, insecure bool) (net.Conn, error) {
+	if dl, ok := ctx.Deadline(); ok {
+		conn.SetDeadline(dl)
+	}
+	if u.Scheme == "https" {
+		tc := tls.Client(conn, &tls.Config{ServerName: u.Hostname(), InsecureSkipVerify: insecure})
+		if err := tc.HandshakeContext(ctx); err != nil {
+			conn.Close()
+			return nil, fmt.Errorf("négociation TLS avec le proxy impossible : %w", errors.New(cleanDial(err)))
+		}
+		conn = tc
+	}
+	req := &http.Request{Method: http.MethodConnect, URL: &url.URL{Opaque: target}, Host: target, Header: http.Header{}}
+	if u.User != nil {
+		pass, _ := u.User.Password()
+		req.SetBasicAuth(u.User.Username(), pass)
+		req.Header.Set("Proxy-Authorization", req.Header.Get("Authorization"))
+		req.Header.Del("Authorization")
+	}
+	if err := req.Write(conn); err != nil {
+		conn.Close()
+		return nil, fmt.Errorf("envoi au proxy impossible : %w", errors.New(cleanDial(err)))
+	}
+	br := bufio.NewReader(conn)
+	resp, err := http.ReadResponse(br, req)
+	if err != nil {
+		conn.Close()
+		return nil, errors.New("le proxy n'a pas répondu comme un proxy HTTP")
+	}
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		conn.Close()
+		return nil, fmt.Errorf("proxy : %s", Explain(resp.StatusCode))
+	}
+	conn.SetDeadline(time.Time{})
+	return &bufferedConn{Conn: conn, r: br}, nil
+}
+
+// bufferedConn : la connexion du tunnel, qui relit d'abord ce que la lecture de la réponse du proxy a déjà mis en mémoire.
+type bufferedConn struct {
+	net.Conn
+	r *bufio.Reader
+}
+
+func (c *bufferedConn) Read(p []byte) (int, error) { return c.r.Read(p) }

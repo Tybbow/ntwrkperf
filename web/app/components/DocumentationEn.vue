@@ -56,7 +56,7 @@ const READS = [
   { path: '/api/domains/{id}/icon', params: '', role: 'The domain icon image (favicon). Returns 404 if it has none. The domain icon_v field is 0 without an icon, otherwise a number that changes with the image: adding it to the address (?v=) renews the browser cache.' },
   { path: '/api/domains/series', params: 'range, tz, points, fields', role: 'History (time slices) of all domains. fields=counts returns only the counts of each slice (t, checks, successes, violations): this is what draws the history bars of the list, much lighter and faster.' },
   { path: '/api/domains/{id}/series', params: 'range, tz, points', role: 'History of each URL of a domain.' },
-  { path: '/api/groups', params: '', role: 'The domain groups: id, name, created_at and domain_ids (the identifiers of the domains in the group, empty list if it has none) and alerts (the group alert rules). Open: the domain list filters by group.' },
+  { path: '/api/groups', params: '', role: 'The domain groups: id, name, created_at, parent_id (the group containing it, null at the top level), domain_ids (its own domains, empty list if it has none), all_domain_ids (with those of its subgroups) and alerts (the group alert rules). Open: the domain list filters by group.' },
   { path: '/api/groups/overview', params: '', role: 'The state of each group, as the list shows it: status (following the group AND / OR rules), counts (URLs by state), domains_down, domains_degraded and open_incident. The “No group” entry (ungrouped: true) gathers the domains that are in no group.' },
   { path: '/api/groups/alerts', params: '', role: 'API key required. The alerts of each group with who receives them: alerts (the rules), urls (their Outage and Slowness boxes), channels (the connectors), subscribers and pending (the subscribers), open_incident, and everyone (what receives everything). Private data.' },
   { path: '/api/groups/series', params: 'range, tz, points', role: 'The history of each group: the counts (requests, successful, over a threshold) of each slice, summed over its domains.' },
@@ -68,10 +68,11 @@ const READS = [
   { path: '/api/monitors/{id}/stats', params: 'range, tz', role: 'Statistics of the period: availability, averages per phase, median, p95, p99, trimmed mean, min, max. Requests split into three shares that add up to 100%: up_pct (available), down_pct (unavailable) and maintenance_pct (the site answered with the URL maintenance word), with maintenance, the number of requests in maintenance. uptime_pct, for its part, stays successful over requests: maintenance counts as successful there. Beyond the raw measurements, the figures come from the hour and day summaries, with no median or p99: estimated is then true (the p95 and the trimmed mean are estimates, see Indicators), and maintenance_unknown is true if a summary too old to count maintenance is read (maintenance_pct is then null).' },
   { path: '/api/monitors/{id}/series', params: 'range, tz, points, status', role: 'History of the URL by time slice: averages, p95, trimmed mean, min, max. status limits to the requests of a code or a class (status=2xx,404; 0xx: no response).' },
   { path: '/api/monitors/{id}/codes', params: 'range, tz', role: 'The HTTP codes received over the period, with the number of requests of each (code 0: no response).' },
+  { path: '/api/monitors/{id}/tls', params: '', role: 'The TLS inspection of the URL host: report (null until one has succeeded, or for an http address) with the negotiated version and cipher, alpn, chain (each certificate served: subject, issuer, issuer_org, sans, not_before, not_after, sha256, signature_algorithm, key_algorithm, key_bits), accepted (accepted versions) and findings (code, level crit, warn or info, detail); last_error (the failure of the last inspection), checked_at and changes (the latest certificate changes). The GET /api/monitors list gives a summary per URL: tls.worst and tls.findings.' },
   { path: '/api/monitors/{id}/errors', params: 'range, tz', role: 'Errors of the period, grouped.' },
   { path: '/api/monitors/{id}/alert', params: '', role: 'Alert settings of the URL.' },
   { path: '/api/incidents', params: 'status, domain_id, monitor_id, range, tz, limit', role: 'Incidents (outage or slowness).' },
-  { path: '/api/site', params: '', role: 'The site mode (presentation: true in public mode, private: true in private mode), the default language (language), the number of domains, URLs and recorded requests, and alerts (email subscription is available).' },
+  { path: '/api/site', params: '', role: 'The site mode (presentation: true in public mode, private: true in private mode), the default language (language), the number of domains, URLs and recorded requests, alerts (email subscription is available), views (the displays offered) and default_view (the default one).' },
   { path: '/api/settings/mail', params: '', role: 'API key required. Mail sending settings: configured or not, origin (database, or no settings), server, port, user, sender, interface address, time zone, password_set. Never the password.' },
   { path: '/api/subscribers', params: '', role: 'API key required. The addresses subscribed to alerts, confirmed or not, with their domains.' },
   { path: '/api/admin/system', params: '', role: 'API key required. Installed version, Go version, presence of SECRETS_KEY and of the mail configuration (never the values), and checker: the last checker heartbeat (at, started, network_down_since), null if it never started.' },
@@ -106,7 +107,8 @@ const WRITES = [
   { call: 'POST /api/credentials', role: 'API key required. Creates a credential. JSON body: name, kind, secret, and username (basic) or header_name (header). Requires SECRETS_KEY in the .env.' },
   { call: 'PATCH /api/credentials/{id}', role: 'API key required. Changes the fields sent. A missing or empty secret keeps the old one. The URLs that use it are restarted.' },
   { call: 'DELETE /api/credentials/{id}', role: 'API key required. Deletes a credential (400 if it is still in use).' },
-  { call: 'POST /api/groups', role: 'API key required. Creates an empty group. JSON body: name (60 characters at most, unique regardless of case). 400 if the name is empty or taken. 200 groups at most.' },
+  { call: 'POST /api/groups', role: 'API key required. Creates an empty group. JSON body: name (60 characters at most, unique regardless of case) and parent_id (optional: the group containing it). 400 if the name is empty or taken, or if the parent would exceed three levels. 200 groups at most.' },
+  { call: 'PUT /api/groups/{id}/parent', role: 'API key required. Puts the group inside another. JSON body: parent_id (null: top level). 400 if this would form a loop (a group inside one of its subgroups) or exceed three levels.' },
   { call: 'PATCH /api/groups/{id}', role: 'API key required. Renames the group, without touching its domains. JSON body: name (same rules as at creation).' },
   { call: 'PUT /api/groups/{id}/domains', role: 'API key required. The group domains become this list. JSON body: domain_ids. A domain can be in several groups. 400 if an identifier is not a domain.' },
   { call: 'PUT /api/groups/{id}/alerts', role: 'API key required. Sets the group alerts. JSON body, all fields optional: down and slow (alert), down_domain, down_group, slow_domain and slow_group (“any”: one is enough, OR; “all”: all together, AND). 400 if a rule is unknown.' },
@@ -133,7 +135,7 @@ const WRITES = [
   { call: 'POST /api/spaces/{id}/members', role: 'Space admin. Invites an address. JSON body: email and role (user: reads, or admin: manages the URLs and invites). An existing account is added as it is; otherwise an account is created and the invitation goes out (invite_url if the email did not go out). 20 invitations per space and per day. PATCH /api/spaces/{id}/members/{user} changes the role (body: role), DELETE removes the member. The owner stays admin and cannot leave their space.' },
   { call: 'PATCH /api/domains/{id}', role: 'Account that manages the domain. Makes a space domain public (visible to everyone) or private (its members only): JSON body is_public. A site domain has no visibility (400).' },
   { call: 'GET /api/settings/accounts', role: 'API key required. The account settings: signup_open (open sign-up), local (by email address), google and microsoft (enabled, client_id, secret_set: never the secret), max_urls, min_interval, invites_per_day, defaults and mail_configured. PUT /api/settings/accounts saves them (an empty secret keeps the old one; the secret is encrypted with SECRETS_KEY).' },
-  { call: 'PUT /api/settings/site', role: 'API key required. Chooses the site home page and its default language. JSON body, at least one field: presentation (true: presentation in public mode, false: domain list in internal mode), private (true: private mode, which requires PASSWORD_PEPPER) and language (fr, en, de, es or pt).' },
+  { call: 'PUT /api/settings/site', role: 'API key required. Chooses the site home page and its default language. JSON body, at least one field: presentation (true: presentation in public mode, false: domain list in internal mode), private (true: private mode, which requires PASSWORD_PEPPER), language (fr, en, de, es or pt), views (the displays offered: liste, grille, ruche, favicons, carte, at least one) with default_view (one of them).' },
 ]
 const FIELDS = [
   { name: 'status', role: 'up, degraded, down, nodata or paused (see States).' },
@@ -148,7 +150,7 @@ const FIELDS = [
 // The values of the URL parameters stay in French (they are what the application reads).
 const PARAMS = [
   { name: 'range', where: 'All pages', values: '1h, 6h, 24h (default), 7d, 30d', role: 'Period shown' },
-  { name: 'vue', where: 'Domains', values: 'liste (default), grille, ruche, favicons', role: 'How the domains are shown (list, grid, honeycomb, favicons)' },
+  { name: 'vue', where: 'Domains', values: 'liste (default), grille, ruche, favicons, carte', role: 'How the domains are shown (list, grid, honeycomb, favicons, map), among those the site offers' },
   { name: 'tri', where: 'Domains (list)', values: 'domaine, en-ligne, historique, p95, dispo, panne, lente - absent: by state', role: 'Column that sorts the list' },
   { name: 'ordre', where: 'Domains (list)', values: 'asc (default), desc', role: 'Sort direction' },
   { name: 'page', where: 'Domains (list, grid)', values: 'number, 1 by default', role: 'Page shown' },
@@ -214,14 +216,27 @@ const PARAMS = [
             <dt>Domains</dt>
             <dd>
               <p>
-                All domains, as a list (default view), a grid, a honeycomb or favicons: state, history,
+                All domains, as a list (default view), a grid, a honeycomb, favicons or a map: state, history,
                 p95 and 24 h availability, number of URLs down or slow. Hovering over these two numbers shows the URLs
                 concerned. The site icon is shown between the state dot and the domain name in the list, at the top
                 right of the card in the grid.
               </p>
               <p>
                 <strong>Group.</strong> When groups exist, a selector next to the search keeps only the domains
-                of one group, in all four views. The choice is in the address (<code>?groupe=</code>). <code>?groupe=aucun</code> keeps the domains that are in no group, and <code>?affichage=groupes</code> switches the list to the by-group view.
+                of one group and its subgroups, in every view. The choice is in the address (<code>?groupe=</code>). <code>?groupe=aucun</code> keeps the domains that are in no group, and <code>?affichage=groupes</code> switches the list to the by-group view.
+              </p>
+              <p>
+                <strong>Map.</strong> The list drawn as a tree, from left to right: the site, its groups and their subgroups (by group)
+                or its domains (by domain), then the URLs of each domain and the certificate of each https URL. Each dot has the
+                colour of its state, and a group's state follows its AND / OR rules, subgroups included: you see at once which
+                branch is hit. A domain that is up is collapsed, a domain that is hit is expanded down to the URL and certificate
+                at fault; clicking a dot expands or collapses it, clicking a name opens its page. “Only what is wrong” keeps only
+                the branches that are hit.
+              </p>
+              <p>
+                <strong>Displays.</strong> The administration chooses those the site offers and the default one (Settings > Site >
+                Displays). Everyone can then hide the ones they do not want with the button next to the displays; this choice
+                stays in their browser.
               </p>
               <p>
                 <strong>Sorting.</strong> By default, the list puts the domains that are down first, then slow, then without data,
@@ -411,6 +426,18 @@ const PARAMS = [
             <dt>IP address</dt><dd>Address of the server contacted (last hop in case of redirect). It is followed by “resolved by DNS”, or “forced, no DNS” when the URL has an IP to contact, or “no DNS resolution” when the address is written in the URL.</dd>
             <dt>DNS server</dt><dd>Server that answered the resolution.</dd>
             <dt>Certificate</dt><dd>Expiry date of the HTTPS certificate. Shown in orange then red under thresholds adjustable in the administration (30 and 7 days by default).</dd>
+            <dt>Certificate and TLS</dt>
+            <dd>
+              Once a day, and as soon as a check sees a certificate with another fingerprint, the checker inspects the host of each
+              https URL, by the same path as the check (DNS, forced IP, proxy): a few TLS handshakes, no HTTP request. The URL
+              page shows the chain served (each certificate: issuer, names covered, validity, key, signature, SHA-256
+              fingerprint), the negotiated version and suite, the accepted versions and the findings: certificate expired or not
+              yet valid, name not covered, self-signed, incomplete chain (intermediate not served), unknown authority, weak
+              signature or key, TLS 1.0 or 1.1 accepted, RC4, 3DES or CBC suites accepted, RSA key exchange (no forward secrecy),
+              TLS 1.3 refused. Implementation flaws (ROBOT, POODLE-TLS, Heartbleed) and TLS compression are not checked: they
+              need a dedicated scanner. Certificate changes are kept for a year; a change of authority (Let's Encrypt → another)
+              sends a certificate alert, a plain renewal by the same authority is only recorded.
+            </dd>
           </dl>
         </section>
 
@@ -770,8 +797,12 @@ API_KEY=une-cle-longue                # for scripts (X-API-Key header)</code></p
               all the groups lets you create, rename and delete them (the domains are never deleted with them). To
               put domains in a group, choose it, select domains in the “Domains” rectangle (a
               search field filters the list), then click the right arrow. The left arrow removes them. A domain can be in several groups. The
-              domain list then has a “Group” selector that keeps only the domains of the group, in all four
-              views. Group management is only in the administration, in internal mode as in public mode.
+              domain list then has a “Group” selector that keeps only the domains of the group, in every
+              view. Group management is only in the administration, in internal mode as in public mode.
+              A group can contain others, up to three levels (“In” on each group, or at creation): its domains then include
+              those of its subgroups, and for its alert rules each subgroup counts as one member, hit according to its own rules.
+              A subscription, a connector or an account access on a group also covers its subgroups. Deleting a group moves its
+              subgroups to the top level.
               A group can also alert: the “Alerts” button of the list opens a window with two AND / OR rules per alert type (outage, slowness) that say
               when a domain is affected (one or all of its URLs) and when the group is (one or all of its domains). The group
               incident is announced to the group's subscribers, to those of all domains and to the connectors that follow the group. Next to the
