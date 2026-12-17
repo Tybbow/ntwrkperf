@@ -2370,6 +2370,21 @@
     "prev": "Previous page",
     "show": "Show"
   },
+  "period": {
+    "button": "Calculation period",
+    "buttonLabel": "See the period actually analysed for these statistics",
+    "title": "Calculation period",
+    "requested": "Requested period",
+    "effective": "Period actually analysed",
+    "resolution": "Resolution",
+    "range": "{from} – {to}",
+    "res": {
+      "raw": "raw measurements",
+      "hourly": "hourly summaries",
+      "daily": "daily summaries"
+    },
+    "info": "The raw measurements are no longer available over all or part of this period. The statistics use complete summaries (one hour or one day), read in full: the bounds of the calculation can therefore differ from the requested ones."
+  },
   "phase": {
     "connect": {
       "hint": "TCP open (SYN / SYN-ACK)",

@@ -405,6 +405,9 @@ const nextPoll = computed(() => {
         </div>
       </header>
 
+      <!-- Seulement quand la période lue n'est pas celle demandée (mesures brutes purgées) ; ne concerne que ces statistiques,
+           pas les graphiques, qui sont découpés en tranches entières. -->
+      <PeriodNote v-if="stats?.coverage" :coverage="stats.coverage" :since="stats.since" :until="stats.until" />
       <dl class="metrics" :aria-label="t('mon.metricsLabel', { range: rangeLabel })">
         <Metric :label="t('mon.m.uptime')" :value="fmtPct(stats?.up_pct)" :tone="uptimeTone" :hint="t('mon.m.uptimeHint', { range: rangeLabel })" />
         <Metric :label="t('mon.m.downtime')" :value="fmtPct(stats?.down_pct)" :tone="downTone" :hint="t('mon.m.downtimeHint', { range: rangeLabel })" />

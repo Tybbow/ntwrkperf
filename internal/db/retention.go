@@ -92,14 +92,15 @@ func (s *Store) RollupChecks(ctx context.Context, r model.Retention) error {
 }
 
 // Version des cumuls : 2 = avec les moyennes des requêtes réussies (colonnes ok_*) ; 3 = avec le nombre de requêtes en
-// maintenance et la connexion des requêtes passées par un proxy. Gardée dans app_settings, pour ne recalculer qu'une fois.
+// maintenance et la connexion des requêtes passées par un proxy ; 4 = sans les requêtes en maintenance dans les durées
+// (mesurées et ok_*). Gardée dans app_settings, pour ne recalculer qu'une fois.
 const (
 	settingRollupVersion = "rollup_version"
-	rollupVersion        = "3"
+	rollupVersion        = "4"
 )
 
 // rebuildRollups recalcule une fois, depuis les mesures brutes encore gardées, les cumuls faits par une version précédente.
-// Une tranche dont le début est déjà purgé garde son ancien cumul (v < 3) : il compte plus de requêtes que ce qui reste.
+// Une tranche dont le début est déjà purgé garde son ancien cumul (v < 4) : il compte plus de requêtes que ce qui reste.
 // Le calcul se fait jour par jour : une base de 40 jours n'est pas triée d'un bloc.
 func (s *Store) rebuildRollups(ctx context.Context, r model.Retention) error {
 	v, _, err := s.Setting(ctx, settingRollupVersion)
@@ -174,7 +175,9 @@ func (s *Store) rollup(ctx context.Context, table string, step time.Duration) er
 // cumul qui en compte autant (recalcul d'une formule).
 //
 // Deux populations : les requêtes « mesurées » (réussies, ou en échec avec une durée : avg_*, p95, comme les graphiques) et
-// les requêtes réussies seulement (ok_* : les statistiques d'une URL).
+// les requêtes réussies seulement (ok_* : les statistiques d'une URL). Ni l'une ni l'autre ne compte les requêtes en
+// maintenance : la page de maintenance répond vite et ne dit rien de la vitesse du site. Elles restent dans checks et
+// successes (la disponibilité).
 func (s *Store) rollupRange(ctx context.Context, table string, step time.Duration, from, to time.Time, rebuild bool) error {
 	replace := `EXCLUDED.checks > ` + table + `.checks`
 	if rebuild {
@@ -188,7 +191,7 @@ func (s *Store) rollupRange(ctx context.Context, table string, step time.Duratio
 			maintenance, px_connect_ms, ok_px_connect_ms)
 		WITH x AS (
 			SELECT c.monitor_id, date_bin($1::interval, c.checked_at, timestamptz '1970-01-01 00:00:00+00') AS t, c.success,
-				(c.success OR c.total_ms > 0) AS measured, c.maintenance,
+				((c.success OR c.total_ms > 0) AND NOT c.maintenance) AS measured, (c.success AND NOT c.maintenance) AS ok, c.maintenance,
 				CASE WHEN c.via_proxy THEN c.connect_ms ELSE 0 END AS px_connect_ms,
 				c.dns_ms, c.connect_ms, c.proxy_ms, c.tls_ms, c.ttfb_ms, c.download_ms, c.total_ms, c.size_bytes,
 				m.max_dns_ms, m.max_connect_ms, m.max_tls_ms, m.max_ttfb_ms, m.max_download_ms, m.max_total_ms
@@ -197,8 +200,8 @@ func (s *Store) rollupRange(ctx context.Context, table string, step time.Duratio
 		), y AS (
 			SELECT x.*, row_number() OVER (PARTITION BY monitor_id, t ORDER BY NOT measured, total_ms) AS rn,
 				COUNT(*) FILTER (WHERE measured) OVER (PARTITION BY monitor_id, t) AS n_ok,
-				row_number() OVER (PARTITION BY monitor_id, t ORDER BY NOT success, total_ms) AS rn_s,
-				COUNT(*) FILTER (WHERE success) OVER (PARTITION BY monitor_id, t) AS n_s
+				row_number() OVER (PARTITION BY monitor_id, t ORDER BY NOT ok, total_ms) AS rn_s,
+				COUNT(*) FILTER (WHERE ok) OVER (PARTITION BY monitor_id, t) AS n_s
 			FROM x
 		)
 		SELECT monitor_id, t, COUNT(*), COUNT(*) FILTER (WHERE success), COUNT(*) FILTER (WHERE measured),
@@ -212,13 +215,13 @@ func (s *Store) rollupRange(ctx context.Context, table string, step time.Duratio
 			AVG(total_ms) FILTER (WHERE measured AND rn <= n_ok - floor(n_ok * 0.05)),
 			MIN(total_ms) FILTER (WHERE measured), MAX(total_ms) FILTER (WHERE measured), AVG(size_bytes) FILTER (WHERE measured),
 			AVG(proxy_ms) FILTER (WHERE measured),
-			3, AVG(dns_ms) FILTER (WHERE success), AVG(connect_ms) FILTER (WHERE success), AVG(proxy_ms) FILTER (WHERE success),
-			AVG(tls_ms) FILTER (WHERE success), AVG(ttfb_ms) FILTER (WHERE success), AVG(download_ms) FILTER (WHERE success),
-			AVG(total_ms) FILTER (WHERE success),
-			percentile_cont(0.95) WITHIN GROUP (ORDER BY total_ms) FILTER (WHERE success),
-			AVG(total_ms) FILTER (WHERE success AND rn_s <= n_s - floor(n_s * 0.05)),
-			MIN(total_ms) FILTER (WHERE success), MAX(total_ms) FILTER (WHERE success), AVG(size_bytes) FILTER (WHERE success),
-			COUNT(*) FILTER (WHERE maintenance), AVG(px_connect_ms) FILTER (WHERE measured), AVG(px_connect_ms) FILTER (WHERE success)
+			4, AVG(dns_ms) FILTER (WHERE ok), AVG(connect_ms) FILTER (WHERE ok), AVG(proxy_ms) FILTER (WHERE ok),
+			AVG(tls_ms) FILTER (WHERE ok), AVG(ttfb_ms) FILTER (WHERE ok), AVG(download_ms) FILTER (WHERE ok),
+			AVG(total_ms) FILTER (WHERE ok),
+			percentile_cont(0.95) WITHIN GROUP (ORDER BY total_ms) FILTER (WHERE ok),
+			AVG(total_ms) FILTER (WHERE ok AND rn_s <= n_s - floor(n_s * 0.05)),
+			MIN(total_ms) FILTER (WHERE ok), MAX(total_ms) FILTER (WHERE ok), AVG(size_bytes) FILTER (WHERE ok),
+			COUNT(*) FILTER (WHERE maintenance), AVG(px_connect_ms) FILTER (WHERE measured), AVG(px_connect_ms) FILTER (WHERE ok)
 		FROM y GROUP BY 1, 2
 		ON CONFLICT (monitor_id, t) DO UPDATE SET checks = EXCLUDED.checks, successes = EXCLUDED.successes,
 			measured = EXCLUDED.measured, violations = EXCLUDED.violations, avg_dns_ms = EXCLUDED.avg_dns_ms,

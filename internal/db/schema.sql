@@ -465,6 +465,8 @@ ALTER TABLE checks_daily ADD COLUMN IF NOT EXISTS v SMALLINT NOT NULL DEFAULT 1,
 -- (contribution de la connexion TCP des requêtes passées par un proxy à la moyenne de la connexion : somme de leurs
 -- connect_ms divisée par toutes les requêtes ; ok_ : réussies seulement). La mise en forme « une seule phase Proxy » n'y
 -- déplace que la connexion des requêtes proxifiées.
+-- v = 4 : les requêtes en maintenance (page de maintenance, souvent 200 et rapide) ne comptent plus dans les durées (avg_*, p95,
+-- ok_*) : elles restent dans checks et successes (la disponibilité).
 ALTER TABLE checks_hourly ADD COLUMN IF NOT EXISTS maintenance INT,
     ADD COLUMN IF NOT EXISTS px_connect_ms DOUBLE PRECISION,
     ADD COLUMN IF NOT EXISTS ok_px_connect_ms DOUBLE PRECISION;

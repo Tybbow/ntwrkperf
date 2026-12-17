@@ -2370,6 +2370,21 @@
     "prev": "Página anterior",
     "show": "Mostrar"
   },
+  "period": {
+    "button": "Período de cálculo",
+    "buttonLabel": "Ver el período realmente analizado en estas estadísticas",
+    "title": "Período de cálculo",
+    "requested": "Período solicitado",
+    "effective": "Período realmente analizado",
+    "resolution": "Resolución",
+    "range": "{from} – {to}",
+    "res": {
+      "raw": "mediciones en bruto",
+      "hourly": "resúmenes de una hora",
+      "daily": "resúmenes de un día"
+    },
+    "info": "Las mediciones en bruto ya no están disponibles en todo o parte de este período. Las estadísticas usan resúmenes completos (una hora o un día), leídos enteros: los límites del cálculo pueden por tanto diferir de los solicitados."
+  },
   "phase": {
     "connect": {
       "hint": "Apertura TCP (SYN / SYN-ACK)",

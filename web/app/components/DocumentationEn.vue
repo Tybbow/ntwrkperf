@@ -65,7 +65,7 @@ const READS = [
   { path: '/api/monitors/{id}', params: '', role: 'One URL, with in addition status_since (start of the current state).' },
   { path: '/api/monitors/{id}/checks', params: 'range, tz, from, to, before, before_id, limit', role: 'Request log, from the most recent to the oldest, in pages of 1000 at most.' },
   { path: '/api/monitors/{id}/export', params: 'range, tz, format, precision', role: 'All the requests of the period in a single response, from oldest to most recent: CSV (default) or JSON (format=json). precision=hour or day returns instead the summaries by hour or by day (requetes, reussies, depassements, averages per phase, p95, trimmed mean, min, max, size), which go back well beyond the raw measurements: this is how a whole month can be fetched (range=last_month&precision=day) even after the 9th of the month. Two exports at a time at most: beyond that, 429 (retry a few seconds later).' },
-  { path: '/api/monitors/{id}/stats', params: 'range, tz', role: 'Statistics of the period: availability, averages per phase, median, p95, p99, trimmed mean, min, max. Requests split into three shares that add up to 100%: up_pct (available), down_pct (unavailable) and maintenance_pct (the site answered with the URL maintenance word), with maintenance, the number of requests in maintenance. uptime_pct, for its part, stays successful over requests: maintenance counts as successful there. Beyond the raw measurements, the figures come from the hour and day summaries, with no median or p99: estimated is then true (the p95 and the trimmed mean are estimates, see Indicators), and maintenance_unknown is true if a summary too old to count maintenance is read (maintenance_pct is then null).' },
+  { path: '/api/monitors/{id}/stats', params: 'range, tz', role: 'Statistics of the period: availability, averages per phase, median, p95, p99, trimmed mean, min, max. Requests split into three shares that add up to 100%: up_pct (available), down_pct (unavailable) and maintenance_pct (the site answered with the URL maintenance word), with maintenance, the number of requests in maintenance. uptime_pct, for its part, stays successful over requests: maintenance counts as successful there. Beyond the raw measurements, the figures come from the hour and day summaries, with no median or p99: estimated is then true (the p95 and the trimmed mean are estimates, see Indicators), and maintenance_unknown is true if a summary too old to count maintenance is read (maintenance_pct is then null). since and until are the requested bounds; coverage says what was read: effective_from and effective_to (UTC, [from, to[: start of the first segment read, end of the last one, not the first or last measurement), resolutions (raw, hourly, daily, from the oldest part to the most recent), segments (resolution, from, to: the detail of a period mixing several resolutions) and bounds_adjusted (true when the period read is not exactly the period requested: a summary is read whole, or not at all). Raw measurements only: the requested bounds, bounds_adjusted false. A period without any measurement keeps the bounds of what was read, with checks at 0.' },
   { path: '/api/monitors/{id}/series', params: 'range, tz, points, status', role: 'History of the URL by time slice: averages, p95, trimmed mean, min, max. status limits to the requests of a code or a class (status=2xx,404; 0xx: no response).' },
   { path: '/api/monitors/{id}/codes', params: 'range, tz', role: 'The HTTP codes received over the period, with the number of requests of each (code 0: no response).' },
   { path: '/api/domains/{id}/tls', params: '', role: 'The TLS inspection of each https host of the domain (www, the apex, another port…): host, port, target_ip, monitors (the URLs sharing it) and the same fields as /api/monitors/{id}/tls. The /api/domains list gives a summary per domain: tls (worst, findings, not_after, hosts).' },
@@ -530,6 +530,20 @@ const PARAMS = [
               are no longer shown. A summary is read whole: a period that starts or ends mid-hour (or mid-day) counts the
               whole hour if it starts within the period, not at all otherwise.
             </dd>
+            <dt>Calculation period</dt>
+            <dd>
+              When the raw measurements have been purged, a period is read from summaries read whole: the period actually
+              analysed can then differ from the period requested. The page of a URL flags it with the “Calculation period”
+              button above the indicators, only when the bounds have moved; it gives the requested period, the period actually
+              analysed and the resolution (raw measurements, hourly summaries, daily summaries). Example: one full hour of
+              failures (60 requests, 00:00 - 01:00) followed by one full successful hour (60 requests, 01:00 - 02:00).
+              Requested from 00:30 to 01:30, the period gives 50% while the raw measurements exist, with the requested
+              bounds. Once purged, only the 01:00 - 02:00 summary starts within the period: availability is 100%, over the
+              analysed period 01:00 - 02:00. The calculation is the same, it is the population that is no longer the same:
+              read it with those bounds. A period mixing several resolutions (days, then hours, then raw measurements) is
+              detailed segment by segment. A slice without measurements does not move the bounds. The charts, cut into whole
+              slices, are not concerned. Dates follow the time zone and format of your browser; the API returns them in UTC.
+            </dd>
             <dt>p99</dt><dd>Only one request in a hundred is slower.</dd>
             <dt>Minimum, maximum</dt><dd>The fastest and the slowest request.</dd>
             <dt>Failures</dt><dd>Failed requests out of the total number of requests of the period.</dd>
@@ -612,7 +626,7 @@ const PARAMS = [
           <dl class="defs">
             <dt>Outage</dt><dd>Opens after N failures in a row. Closes at the first success.</dd>
             <dt>Slowness</dt><dd>Opens after N successful requests in a row over a threshold. Closes at the first normal request. Without a Total threshold, a URL that alerts on slowness is compared with its usual time (median and spread of its last 7 days, recomputed every hour, no alert before 24 h of measurements).</dd>
-            <dt>Maintenance</dt><dd>If the response contains the maintenance word of the URL (“Expected response”), no incident or alert: open incidents do not move, and the page received is kept.</dd>
+            <dt>Maintenance</dt><dd>If the response contains the maintenance word of the URL (“Expected response”), no incident or alert: open incidents do not move, and the page received is kept. Its timings count in no average or p95 (the maintenance page answers fast and says nothing about the speed of the site); the request still counts in availability.</dd>
           </dl>
           <p>
             Each URL has two boxes in the administration list: <strong>Outage</strong> and <strong>Slowness</strong>.

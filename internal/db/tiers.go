@@ -70,6 +70,42 @@ func (s *Store) rawComplete(ctx context.Context, table string, by GroupBy, ids [
 	return ok, err
 }
 
+// coverage décrit ce que ce plan lit, sans rien relire en base : une tranche de cumul se lit en entier dès que son début est
+// dans [de, à[ (voir les requêtes de MonitorStats), donc [a, b[ lu en cumuls de pas d couvre [ceilTo(a, d), ceilTo(b, d)[.
+// Les mesures brutes se lisent exactement sur [raw, to[. Seuls les segments qui ont au moins une tranche sont listés.
+func (p tierPlan) coverage(from, to time.Time) model.Coverage {
+	const day = 24 * time.Hour
+	c := model.Coverage{Resolutions: []string{}, Segments: []model.CoverageSegment{}}
+	add := func(res string, a, b time.Time) {
+		if a.Before(b) {
+			c.Segments = append(c.Segments, model.CoverageSegment{Resolution: res, From: a.UTC(), To: b.UTC()})
+			c.Resolutions = append(c.Resolutions, res)
+		}
+	}
+	if from.Before(p.hourly) {
+		add(model.ResolutionDaily, ceilTo(from, day), ceilTo(p.hourly, day))
+	}
+	if p.hourly.Before(p.raw) {
+		add(model.ResolutionHourly, ceilTo(p.hourly, time.Hour), ceilTo(p.raw, time.Hour))
+	}
+	if p.raw.Before(to) {
+		add(model.ResolutionRaw, p.raw, to)
+	}
+	if len(c.Segments) == 0 {
+		c.EffectiveFrom, c.EffectiveTo = from.UTC(), to.UTC()
+		return c
+	}
+	first, last := c.Segments[0], c.Segments[len(c.Segments)-1]
+	c.EffectiveFrom, c.EffectiveTo = first.From, last.To
+	c.BoundsAdjusted = !first.From.Equal(from) || !last.To.Equal(to)
+	for i := 1; i < len(c.Segments); i++ {
+		if !c.Segments[i-1].To.Equal(c.Segments[i].From) { // un trou ou un recouvrement entre deux résolutions
+			c.BoundsAdjusted = true
+		}
+	}
+	return c
+}
+
 // planTiers cherche les frontières. hourlyOK et dailyOK disent si la tranche demandée est un multiple d'une heure et
 // d'un jour : sans cela, un cumul ne se découpe pas.
 //

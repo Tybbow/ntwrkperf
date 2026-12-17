@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http/httptest"
 	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -87,3 +88,70 @@ func TestDomainsSeriesCountsOnly(t *testing.T) {
 		t.Fatalf("pas : %v contre %v", light["step_seconds"], full["step_seconds"])
 	}
 }
+
+// GET /api/monitors/{id}/stats : les champs d'avant sont là, et « coverage » dit ce qui a été lu (période récente : les mesures
+// brutes, aux bornes demandées, sans ajustement).
+func TestMonitorStatsCoverage(t *testing.T) {
+	dsn := os.Getenv("TEST_DATABASE_URL")
+	if dsn == "" {
+		t.Skip("TEST_DATABASE_URL non défini (PostgreSQL requis)")
+	}
+	conn, err := db.Open(dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { conn.Close() })
+	store := db.NewStore(conn)
+	ctx := context.Background()
+	if err := model.UseIDKey([]byte("une-clé-de-test-assez-longue")); err != nil {
+		t.Fatal(err)
+	}
+	m := &model.Monitor{Name: "test-couverture", URL: "https://test-couverture.example/", Enabled: true, IntervalSeconds: 60}
+	if err := store.CreateMonitor(ctx, m); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { conn.Exec(`DELETE FROM domains WHERE name = 'test-couverture.example'`) })
+	if err := store.InsertCheck(ctx, &model.Check{MonitorID: m.ID, CheckedAt: time.Now().Add(-time.Hour), Success: true, StatusCode: 200, TotalMs: 60}); err != nil {
+		t.Fatal(err)
+	}
+	s := New(store, "k", "", mail.Config{})
+	req := httptest.NewRequest("GET", "/api/monitors/"+m.ID.String()+"/stats?range=24h", nil)
+	req.Header.Set("X-API-Key", "k")
+	w := httptest.NewRecorder()
+	s.Handler().ServeHTTP(w, req)
+	if w.Code != 200 {
+		t.Fatalf("%d %s", w.Code, w.Body.String())
+	}
+	var out struct {
+		Since    time.Time `json:"since"`
+		Until    time.Time `json:"until"`
+		Checks   int       `json:"checks"`
+		Estimate bool      `json:"estimated"`
+		Coverage struct {
+			From     time.Time `json:"effective_from"`
+			To       time.Time `json:"effective_to"`
+			Res      []string  `json:"resolutions"`
+			Adjusted bool      `json:"bounds_adjusted"`
+			Segments []struct {
+				Resolution string    `json:"resolution"`
+				From       time.Time `json:"from"`
+				To         time.Time `json:"to"`
+			} `json:"segments"`
+		} `json:"coverage"`
+	}
+	if err := json.Unmarshal(w.Body.Bytes(), &out); err != nil {
+		t.Fatal(err)
+	}
+	c := out.Coverage
+	if out.Checks != 1 || out.Estimate || c.Adjusted || len(c.Res) != 1 || c.Res[0] != "raw" || len(c.Segments) != 1 ||
+		!c.From.Equal(out.Since) || !c.To.Equal(out.Until) || c.From.Location() != time.UTC {
+		t.Fatalf("stats : %+v (attendu les bornes demandées, lues en brut, en UTC, sans ajustement)", out)
+	}
+	for _, k := range []string{"uptime_pct", "up_pct", "down_pct", "maintenance_pct", "p95_total_ms", "trim_mean_total_ms"} {
+		if !bytesContains(w.Body.Bytes(), `"`+k+`"`) {
+			t.Errorf("champ %s absent", k)
+		}
+	}
+}
+
+func bytesContains(b []byte, s string) bool { return strings.Contains(string(b), s) }

@@ -271,9 +271,45 @@ type Stats struct {
 	// sont alors la moyenne pondérée de ceux de chaque cumul, pas ceux de l'ensemble des requêtes : une estimation, qui peut
 	// sous-estimer une lenteur concentrée sur quelques tranches. La médiane et le p99 sont vides.
 	Estimated bool `json:"estimated"`
+	// Coverage : la période réellement lue pour ces statistiques, par rapport à la période demandée (Since, Until).
+	Coverage Coverage `json:"coverage"`
 	// PxConnect : part de AvgConnectMs due aux requêtes passées par un proxy (leur connexion divisée par toutes les
 	// requêtes). Sert à la mise en forme « une seule phase Proxy » ; nil si inconnue (cumuls anciens).
 	PxConnect *float64 `json:"-"`
+}
+
+// Résolutions de lecture : une période se lit dans les mesures brutes, dans les cumuls d'une heure ou dans ceux d'un jour.
+const (
+	ResolutionRaw    = "raw"
+	ResolutionHourly = "hourly"
+	ResolutionDaily  = "daily"
+)
+
+// CoverageSegment : un morceau de la période lu à une seule résolution, [From, To[ en UTC.
+type CoverageSegment struct {
+	Resolution string    `json:"resolution"`
+	From       time.Time `json:"from"`
+	To         time.Time `json:"to"`
+}
+
+// Coverage dit ce que les statistiques ont réellement lu. Un cumul (une heure, un jour) se lit en entier ou pas du tout,
+// parce qu'on ne sait pas répartir ses requêtes : la période lue peut donc déborder de celle qu'on a demandée (la tranche
+// qui contient une borne se lit en entier) ou s'en écarter (une tranche commencée avant la borne demandée n'est pas lue).
+// Les bornes demandées sont celles de Stats.Since et Stats.Until ; toutes les dates sont en UTC, intervalles [de, à[.
+//
+//   - EffectiveFrom, EffectiveTo : début du premier segment, fin du dernier. Ce ne sont pas la première et la dernière mesure.
+//   - Resolutions : les résolutions lues, de la plus ancienne partie à la plus récente.
+//   - Segments : le détail, pour une période qui mêle plusieurs résolutions.
+//   - BoundsAdjusted : la période lue n'est pas exactement la période demandée (une borne déplacée, ou un trou ou un
+//     recouvrement entre deux segments). Sans rapport avec l'absence de mesures : une période vide lue en brut n'est pas ajustée.
+//
+// Une période sans aucune mesure garde les bornes de ce qui a été lu : checks vaut 0 dans les statistiques.
+type Coverage struct {
+	EffectiveFrom  time.Time         `json:"effective_from"`
+	EffectiveTo    time.Time         `json:"effective_to"`
+	Resolutions    []string          `json:"resolutions"`
+	BoundsAdjusted bool              `json:"bounds_adjusted"`
+	Segments       []CoverageSegment `json:"segments"`
 }
 
 // FillShares calcule les trois parts des requêtes : disponibles, indisponibles et en maintenance. Une requête en maintenance

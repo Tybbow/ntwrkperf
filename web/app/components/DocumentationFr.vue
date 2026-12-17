@@ -66,7 +66,7 @@ const READS = [
   { path: '/api/monitors/{id}', params: '', role: 'Une URL, avec en plus status_since (début de l\'état en cours).' },
   { path: '/api/monitors/{id}/checks', params: 'range, tz, from, to, before, before_id, limit', role: 'Journal des requêtes, de la plus récente à la plus ancienne, par pages de 1000 au plus.' },
   { path: '/api/monitors/{id}/export', params: 'range, tz, format, precision', role: 'Toutes les requêtes de la période en une seule réponse, du plus ancien au plus récent : CSV (défaut) ou JSON (format=json). precision=hour ou day renvoie à la place les résumés par heure ou par jour (requetes, reussies, depassements, moyennes par phase, p95, moyenne tronquée, min, max, taille), qui remontent bien après les mesures brutes : c\'est ce qui permet de relever un mois entier (range=last_month&precision=day) même après le 9 du mois. Deux exports à la fois au plus : au-delà, 429 (réessayer quelques secondes après).' },
-  { path: '/api/monitors/{id}/stats', params: 'range, tz', role: 'Statistiques de la période : disponibilité, moyennes par phase, médiane, p95, p99, moyenne tronquée, min, max. Les requêtes se partagent en trois parts qui font 100 % : up_pct (disponibles), down_pct (indisponibles) et maintenance_pct (le site a répondu avec le mot de maintenance de l\'URL), avec maintenance, le nombre de requêtes en maintenance. uptime_pct, lui, reste réussies sur requêtes : la maintenance y compte comme réussie. Au-delà des mesures brutes, les chiffres viennent des résumés par heure et par jour, sans médiane ni p99 : estimated vaut alors true (le p95 et la moyenne tronquée sont des estimations, voir Indicateurs), et maintenance_unknown vaut true si un résumé trop ancien pour compter la maintenance est lu (maintenance_pct est alors null).' },
+  { path: '/api/monitors/{id}/stats', params: 'range, tz', role: 'Statistiques de la période : disponibilité, moyennes par phase, médiane, p95, p99, moyenne tronquée, min, max. Les requêtes se partagent en trois parts qui font 100 % : up_pct (disponibles), down_pct (indisponibles) et maintenance_pct (le site a répondu avec le mot de maintenance de l\'URL), avec maintenance, le nombre de requêtes en maintenance. uptime_pct, lui, reste réussies sur requêtes : la maintenance y compte comme réussie. Au-delà des mesures brutes, les chiffres viennent des résumés par heure et par jour, sans médiane ni p99 : estimated vaut alors true (le p95 et la moyenne tronquée sont des estimations, voir Indicateurs), et maintenance_unknown vaut true si un résumé trop ancien pour compter la maintenance est lu (maintenance_pct est alors null). since et until sont les bornes demandées ; coverage dit ce qui a été lu : effective_from et effective_to (UTC, [de, à[ : début du premier segment lu, fin du dernier, pas la première ni la dernière mesure), resolutions (raw, hourly, daily, de la partie la plus ancienne à la plus récente), segments (resolution, from, to : le détail d\'une période qui mêle plusieurs résolutions) et bounds_adjusted (true quand la période lue n\'est pas exactement la période demandée : un résumé se lit en entier, ou pas du tout). Mesures brutes seules : les bornes demandées, bounds_adjusted false. Une période sans mesure garde les bornes de ce qui a été lu, avec checks à 0.' },
   { path: '/api/monitors/{id}/series', params: 'range, tz, points, status', role: 'Historique de l\'URL par tranche de temps : moyennes, p95, moyenne tronquée, min, max. status limite aux requêtes d\'un code ou d\'une classe (status=2xx,404 ; 0xx : sans réponse).' },
   { path: '/api/monitors/{id}/codes', params: 'range, tz', role: 'Les codes HTTP reçus sur la période, avec le nombre de requêtes de chacun (code 0 : aucune réponse).' },
   { path: '/api/domains/{id}/tls', params: '', role: 'L\'inspection TLS de chaque hôte https du domaine (www, l\'apex, un autre port…) : host, port, target_ip, monitors (les URL qui le partagent) et les mêmes champs que /api/monitors/{id}/tls. La liste /api/domains en donne un résumé par domaine : tls (worst, findings, not_after, hosts).' },
@@ -535,6 +535,21 @@ const PARAMS = [
               période qui commence ou finit en cours d'heure (ou de jour) compte l'heure entière si elle commence dans la
               période, pas du tout sinon.
             </dd>
+            <dt>Période de calcul</dt>
+            <dd>
+              Quand les mesures brutes sont purgées, une période se lit dans des résumés lus en entier : la période
+              réellement analysée peut alors différer de la période demandée. La page d'une URL le signale par le bouton
+              « Période de calcul » au-dessus des indicateurs, seulement quand les bornes ont bougé ; il donne la période
+              demandée, la période effectivement analysée et la résolution (mesures brutes, résumés d'une heure, résumés d'un
+              jour). Exemple : une heure entière en échec (60 requêtes, 00:00 - 01:00) suivie d'une heure entière réussie
+              (60 requêtes, 01:00 - 02:00). Demandée de 00:30 à 01:30, la période donne 50 % tant que les mesures brutes
+              existent, avec les bornes demandées. Une fois purgées, seul le résumé de 01:00 à 02:00 commence dans la
+              période : la disponibilité est de 100 %, sur la période analysée 01:00 - 02:00. Le calcul est le même, c'est
+              la population qui n'est plus la même : à lire avec ces bornes. Une période mêlant plusieurs résolutions
+              (jours, puis heures, puis mesures brutes) est détaillée segment par segment. L'absence de mesures dans une
+              tranche ne déplace pas les bornes. Les graphiques, découpés en tranches entières, ne sont pas concernés.
+              Les dates sont celles du fuseau et du format de votre navigateur ; l'API les rend en UTC.
+            </dd>
             <dt>p99</dt><dd>Seule une requête sur cent est plus lente.</dd>
             <dt>Minimum, maximum</dt><dd>La requête la plus rapide et la plus lente.</dd>
             <dt>Échecs</dt><dd>Requêtes en échec sur le nombre total de requêtes de la période.</dd>
@@ -617,7 +632,7 @@ const PARAMS = [
           <dl class="defs">
             <dt>Panne</dt><dd>S'ouvre après N échecs de suite. Se ferme à la première réussite.</dd>
             <dt>Lenteur</dt><dd>S'ouvre après N requêtes réussies de suite au-delà d'un seuil. Se ferme à la première requête normale. Sans seuil Total, une URL qui alerte sur les lenteurs est comparée à son temps habituel (médiane et écart de ses 7 derniers jours, recalculés chaque heure, sans alerte avant 24 h de mesures).</dd>
-            <dt>Maintenance</dt><dd>Si la réponse contient le mot de maintenance de l'URL (« Réponse attendue »), ni incident ni alerte : les incidents ouverts ne bougent pas, et la page reçue est gardée.</dd>
+            <dt>Maintenance</dt><dd>Si la réponse contient le mot de maintenance de l'URL (« Réponse attendue »), ni incident ni alerte : les incidents ouverts ne bougent pas, et la page reçue est gardée. Ses durées ne comptent dans aucune moyenne ni aucun p95 (la page de maintenance répond vite et ne dit rien de la vitesse du site) ; la requête reste comptée dans la disponibilité.</dd>
           </dl>
           <p>
             Chaque URL a deux cases dans la liste d'administration : <strong>Panne</strong> et <strong>Lenteur</strong>.

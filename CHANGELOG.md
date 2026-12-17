@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.4.0 (17 décembre 2026)
+
+**Mise à jour** : aucune table ni colonne à ajouter (le calcul des bornes se fait sans nouvelle requête). Les résumés par heure et par jour passent en version 4. Ceux dont les mesures brutes existent encore (40 jours) sont recalculés une fois au démarrage, ce qui peut prendre un moment sur une grande base. Les plus anciens gardent leurs durées d'avant : la maintenance y reste comptée.
+
+- Les requêtes **en maintenance** (la réponse contient le mot de maintenance de l'URL) ne comptent plus dans les durées : moyennes par phase, médiane, p95, p99, moyenne tronquée, minimum, maximum, p95 24 h du domaine, graphiques et résumés par heure et par jour. Une page de maintenance qui répond 200 en quelques millisecondes faussait le p95. Elles restent comptées dans la disponibilité, comme avant (la maintenance est une part à part qui fait 100 % avec disponible et indisponible).
+- **Transparence de la période de calcul** : quand les mesures brutes sont purgées, une période se lit dans des résumés par heure ou par jour, lus en entier ; la période réellement analysée peut alors différer de celle demandée (demandée de 00:30 à 01:30, lue de 01:00 à 02:00). `GET /api/monitors/{id}/stats` gagne un objet `coverage` : `effective_from` et `effective_to` (UTC, [de, à[), `resolutions` (`raw`, `hourly`, `daily`), `segments` (le détail d'une période qui mêle plusieurs résolutions) et `bounds_adjusted`. `since` et `until` restent les bornes demandées. Aucun calcul ne change : mêmes valeurs qu'avant, seules les bornes sont dites. Les bornes viennent du plan de lecture réellement exécuté, sans requête de plus.
+- Page d'une URL : un bouton « Période de calcul » au-dessus des indicateurs, seulement quand les bornes ont été déplacées. Il donne la période demandée, la période effectivement analysée et la résolution, dans le fuseau et le format du navigateur. Il ne concerne que ces indicateurs, pas les graphiques (découpés en tranches entières), et ne se confond pas avec « ≈ » (estimation du p95).
+- Documentation (Indicateurs et API) : la différence entre période demandée et période analysée, avec un exemple chiffré.
+
 ## 2.3.3 (17 décembre 2026)
 
 Aucune mise à jour particulière : seulement l'interface.

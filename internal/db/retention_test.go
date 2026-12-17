@@ -447,3 +447,68 @@ func TestTiersKeepPopulationAtEveryStage(t *testing.T) {
 		t.Errorf("cumul ancien : maintenance inconnue %v, part %v, %d requêtes", st.MaintenanceUnknown, st.MaintenancePct, st.Checks)
 	}
 }
+
+// Une requête en maintenance reste réussie (disponibilité) mais ne compte dans aucune durée : sa page répond vite et fausserait
+// le p95 et les moyennes. Même résultat dans les mesures brutes, dans les cumuls (recalculés depuis une version plus ancienne
+// tant que les mesures brutes existent) et dans le graphique.
+func TestMaintenanceStaysOutOfDurations(t *testing.T) {
+	s, ctx := openRetentionStore(t)
+	m := &model.Monitor{Name: "test-maintenance", URL: "https://test-maintenance.example/", Enabled: true}
+	if err := s.CreateMonitor(ctx, m); err != nil {
+		t.Fatal(err)
+	}
+	s.DB.Exec(`DELETE FROM checks_hourly`)
+	s.DB.Exec(`DELETE FROM checks_daily`)
+	t.Cleanup(func() {
+		s.DB.Exec(`DELETE FROM domains WHERE name = 'test-maintenance.example'`)
+		s.DB.Exec(`DELETE FROM checks_hourly`)
+		s.DB.Exec(`DELETE FROM checks_daily`)
+	})
+	at := time.Now().UTC().Truncate(24*time.Hour).AddDate(0, 0, -3).Add(10 * time.Hour)
+	for i, c := range []struct {
+		maint bool
+		total float64
+	}{{false, 100}, {false, 100}, {false, 100}, {true, 5}, {true, 5}, {true, 5}, {true, 5}} {
+		if err := s.InsertCheck(ctx, &model.Check{MonitorID: m.ID, CheckedAt: at.Add(time.Duration(i) * time.Minute), Success: true,
+			StatusCode: 200, TotalMs: c.total, Maintenance: c.maint}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	from, to := at.Add(-24*time.Hour), time.Now()
+	check := func(label string) {
+		t.Helper()
+		st, err := s.MonitorStats(ctx, m.ID, from, to)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if st.Checks != 7 || st.Successes != 7 || st.UptimePct == nil || *st.UptimePct != 100 {
+			t.Fatalf("%s : %d requêtes, %d réussies, disponibilité %v (attendu 7, 7, 100 : la maintenance reste réussie)", label, st.Checks, st.Successes, st.UptimePct)
+		}
+		if st.P95TotalMs == nil || math.Abs(*st.P95TotalMs-100) > 0.01 || st.AvgTotalMs == nil || math.Abs(*st.AvgTotalMs-100) > 0.01 || *st.MinTotalMs != 100 {
+			t.Fatalf("%s : p95 %v, moyenne %v, minimum %v (attendu 100 : la maintenance n'a pas de durée)", label, st.P95TotalMs, st.AvgTotalMs, st.MinTotalMs)
+		}
+	}
+	check("mesures brutes")
+	if err := s.RollupChecks(ctx, model.DefaultRetention()); err != nil {
+		t.Fatal(err)
+	}
+	// Un cumul de la version 3 garde la maintenance dans ses durées : il est recalculé une fois, depuis les mesures brutes.
+	s.DB.Exec(`UPDATE checks_hourly SET v = 3, ok_avg_total_ms = 55, ok_p95_total_ms = 55, avg_total_ms = 55, p95_total_ms = 55 WHERE monitor_id = $1`, m.ID)
+	s.DB.Exec(`DELETE FROM app_settings WHERE key = 'rollup_version'`)
+	if err := s.RollupChecks(ctx, model.DefaultRetention()); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.DB.ExecContext(ctx, `DELETE FROM checks WHERE monitor_id = $1`, m.ID); err != nil {
+		t.Fatal(err)
+	}
+	check("cumuls")
+	series, err := s.Series(ctx, ByMonitor, []model.ID{m.ID}, from.Truncate(time.Hour), to, time.Hour)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, b := range series[0].Buckets {
+		if b.Checks > 0 && (b.AvgTotalMs == nil || math.Abs(*b.AvgTotalMs-100) > 0.01 || b.Successes != 7) {
+			t.Fatalf("série : moyenne %v, %d réussies (attendu 100 et 7)", b.AvgTotalMs, b.Successes)
+		}
+	}
+}

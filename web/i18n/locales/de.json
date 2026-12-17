@@ -2370,6 +2370,21 @@
     "prev": "Vorherige Seite",
     "show": "Anzeigen"
   },
+  "period": {
+    "button": "Berechnungszeitraum",
+    "buttonLabel": "Den tatsächlich analysierten Zeitraum dieser Statistiken ansehen",
+    "title": "Berechnungszeitraum",
+    "requested": "Angeforderter Zeitraum",
+    "effective": "Tatsächlich analysierter Zeitraum",
+    "resolution": "Auflösung",
+    "range": "{from} – {to}",
+    "res": {
+      "raw": "Rohmessungen",
+      "hourly": "Stundenwerte",
+      "daily": "Tageswerte"
+    },
+    "info": "Die Rohmessungen sind für diesen Zeitraum ganz oder teilweise nicht mehr verfügbar. Die Statistiken verwenden vollständige Zusammenfassungen (eine Stunde oder ein Tag), die ganz gelesen werden: Die Grenzen der Berechnung können daher von den angeforderten abweichen."
+  },
   "phase": {
     "connect": {
       "hint": "TCP-Aufbau (SYN / SYN-ACK)",

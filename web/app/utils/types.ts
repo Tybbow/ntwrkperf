@@ -203,8 +203,20 @@ export interface Series { id: string; step_seconds: number; buckets: Bucket[] }
 export type CountBucket = Pick<Bucket, 't' | 'checks' | 'successes' | 'violations'>
 export interface CountSeries { id: string; step_seconds: number; buckets: CountBucket[] }
 
+/** Ce que les statistiques ont réellement lu, par rapport à la période demandée (since, until) : voir model.Coverage côté API. */
+export type Resolution = 'raw' | 'hourly' | 'daily'
+export interface Coverage {
+  effective_from: string // UTC, début du premier segment lu
+  effective_to: string // UTC, fin (exclue) du dernier
+  resolutions: Resolution[]
+  bounds_adjusted: boolean // la période lue n'est pas exactement la période demandée
+  segments: { resolution: Resolution; from: string; to: string }[]
+}
+
 export interface Stats {
   since: string
+  until: string
+  coverage?: Coverage // absent d'une API plus ancienne
   checks: number
   successes: number
   uptime_pct: number | null

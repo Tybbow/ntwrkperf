@@ -2370,6 +2370,21 @@
     "prev": "Page précédente",
     "show": "Afficher"
   },
+  "period": {
+    "button": "Période de calcul",
+    "buttonLabel": "Voir la période réellement analysée pour ces statistiques",
+    "title": "Période de calcul",
+    "requested": "Période demandée",
+    "effective": "Période effectivement analysée",
+    "resolution": "Résolution",
+    "range": "{from} – {to}",
+    "res": {
+      "raw": "mesures brutes",
+      "hourly": "cumuls d'une heure",
+      "daily": "cumuls d'un jour"
+    },
+    "info": "Les mesures brutes ne sont plus disponibles sur tout ou partie de cette période. Les statistiques utilisent des cumuls complets (une heure ou un jour), lus en entier : les bornes du calcul peuvent donc différer de celles demandées."
+  },
   "phase": {
     "connect": {
       "hint": "Ouverture TCP (SYN / SYN-ACK)",

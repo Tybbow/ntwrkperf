@@ -227,19 +227,21 @@ func (s *Store) MonitorStats(ctx context.Context, monitorID model.ID, from, to t
 		return st, err
 	}
 	rawFrom := plan.raw
+	st.Coverage = plan.coverage(from, to)
+	var okRaw int // requêtes réussies hors maintenance : celles dont on calcule les durées
 	err = s.DB.QueryRowContext(ctx, `SELECT
-		COUNT(*), COUNT(*) FILTER (WHERE success), COUNT(*) FILTER (WHERE maintenance),
-		AVG(dns_ms) FILTER (WHERE success), AVG(connect_ms) FILTER (WHERE success), AVG(proxy_ms) FILTER (WHERE success),
-		AVG(tls_ms) FILTER (WHERE success), AVG(ttfb_ms) FILTER (WHERE success),
-		AVG(download_ms) FILTER (WHERE success), AVG(total_ms) FILTER (WHERE success),
-		MIN(total_ms) FILTER (WHERE success),
-		percentile_cont(0.5)  WITHIN GROUP (ORDER BY total_ms) FILTER (WHERE success),
-		percentile_cont(0.95) WITHIN GROUP (ORDER BY total_ms) FILTER (WHERE success),
-		percentile_cont(0.99) WITHIN GROUP (ORDER BY total_ms) FILTER (WHERE success),
-		MAX(total_ms) FILTER (WHERE success), AVG(size_bytes) FILTER (WHERE success),
-		AVG(CASE WHEN via_proxy THEN connect_ms ELSE 0 END) FILTER (WHERE success)
+		COUNT(*), COUNT(*) FILTER (WHERE success), COUNT(*) FILTER (WHERE maintenance), COUNT(*) FILTER (WHERE success AND NOT maintenance),
+		AVG(dns_ms) FILTER (WHERE success AND NOT maintenance), AVG(connect_ms) FILTER (WHERE success AND NOT maintenance), AVG(proxy_ms) FILTER (WHERE success AND NOT maintenance),
+		AVG(tls_ms) FILTER (WHERE success AND NOT maintenance), AVG(ttfb_ms) FILTER (WHERE success AND NOT maintenance),
+		AVG(download_ms) FILTER (WHERE success AND NOT maintenance), AVG(total_ms) FILTER (WHERE success AND NOT maintenance),
+		MIN(total_ms) FILTER (WHERE success AND NOT maintenance),
+		percentile_cont(0.5)  WITHIN GROUP (ORDER BY total_ms) FILTER (WHERE success AND NOT maintenance),
+		percentile_cont(0.95) WITHIN GROUP (ORDER BY total_ms) FILTER (WHERE success AND NOT maintenance),
+		percentile_cont(0.99) WITHIN GROUP (ORDER BY total_ms) FILTER (WHERE success AND NOT maintenance),
+		MAX(total_ms) FILTER (WHERE success AND NOT maintenance), AVG(size_bytes) FILTER (WHERE success AND NOT maintenance),
+		AVG(CASE WHEN via_proxy THEN connect_ms ELSE 0 END) FILTER (WHERE success AND NOT maintenance)
 		FROM checks WHERE monitor_id=$1 AND checked_at >= $2 AND checked_at < $3`, monitorID, rawFrom, to).Scan(
-		&st.Checks, &st.Successes, &st.Maintenance, &st.AvgDNSMs, &st.AvgConnectMs, &st.AvgProxyMs, &st.AvgTLSMs, &st.AvgTTFBMs,
+		&st.Checks, &st.Successes, &st.Maintenance, &okRaw, &st.AvgDNSMs, &st.AvgConnectMs, &st.AvgProxyMs, &st.AvgTLSMs, &st.AvgTTFBMs,
 		&st.AvgDownload, &st.AvgTotalMs, &st.MinTotalMs, &st.P50TotalMs, &st.P95TotalMs, &st.P99TotalMs,
 		&st.MaxTotalMs, &st.AvgSizeBytes, &st.PxConnect)
 	if err != nil {
@@ -252,13 +254,13 @@ func (s *Store) MonitorStats(ctx context.Context, monitorID model.ID, from, to t
 	// Moyenne tronquée : on écarte floor(5 %) des checks réussis les plus lents.
 	err = s.DB.QueryRowContext(ctx, `SELECT AVG(total_ms) FROM (
 			SELECT total_ms, row_number() OVER (ORDER BY total_ms) AS rn, COUNT(*) OVER () AS n
-			FROM checks WHERE monitor_id=$1 AND checked_at >= $2 AND checked_at < $3 AND success) t
+			FROM checks WHERE monitor_id=$1 AND checked_at >= $2 AND checked_at < $3 AND success AND NOT maintenance) t
 		WHERE rn <= n - floor(n * 0.05)`, monitorID, rawFrom, to).Scan(&st.TrimMeanMs)
 	if err != nil {
 		return st, err
 	}
 	if rawFrom.After(from) {
-		err = s.addRollupStats(ctx, &st, monitorID, from, plan)
+		err = s.addRollupStats(ctx, &st, monitorID, from, plan, okRaw)
 	}
 	st.FillShares()
 	return st, err
@@ -270,7 +272,9 @@ func okCol(col string) string {
 	return `CASE WHEN r.v >= 2 THEN r.ok_` + col + ` ELSE r.` + col + ` END`
 }
 
-const okWeight = `CASE WHEN r.v >= 2 THEN r.successes ELSE r.measured END`
+// Depuis la version 4, un cumul écarte la maintenance de ses durées : la page de maintenance répond vite (souvent 200), elle
+// ne dit rien de la vitesse du site. Un cumul plus ancien (v = 2 ou 3) la garde, tant que ses mesures brutes sont purgées.
+const okWeight = `CASE WHEN r.v >= 4 THEN r.successes - r.maintenance WHEN r.v >= 2 THEN r.successes ELSE r.measured END`
 
 // okAvg : moyenne d'une colonne de cumul sur les requêtes réussies, pondérée par leur nombre dans chaque ligne.
 func okAvg(col string) string {
@@ -279,7 +283,7 @@ func okAvg(col string) string {
 
 // addRollupStats ajoute aux statistiques des mesures brutes celles des cumuls de [from, plan.raw[. Comme pour les mesures
 // brutes, les durées ne portent que sur les requêtes réussies (colonnes ok_* des cumuls).
-func (s *Store) addRollupStats(ctx context.Context, st *model.Stats, monitorID model.ID, from time.Time, plan tierPlan) error {
+func (s *Store) addRollupStats(ctx context.Context, st *model.Stats, monitorID model.ID, from time.Time, plan tierPlan, okRaw int) error {
 	var checks, successes, weight, maintenance int
 	var maintUnknown, pxUnknown bool
 	var dns, connect, proxy, tls, ttfb, download, total, p95, trim, minMs, maxMs, size, px *float64
@@ -292,7 +296,7 @@ func (s *Store) addRollupStats(ctx context.Context, st *model.Stats, monitorID m
 		okAvg("avg_download_ms"), okAvg("avg_total_ms"), okAvg("p95_total_ms"), okAvg("trim_mean_ms")}, ", ")+`,
 			MIN(`+okCol("min_total_ms")+`), MAX(`+okCol("max_total_ms")+`), `+okAvg("avg_size_bytes")+`,
 			COALESCE(SUM(maintenance), 0), COALESCE(bool_or(maintenance IS NULL), false), COALESCE(bool_or(v < 3), false),
-			SUM(ok_px_connect_ms * successes) / NULLIF(SUM(successes) FILTER (WHERE ok_px_connect_ms IS NOT NULL), 0)
+			SUM(ok_px_connect_ms * `+okWeight+`) / NULLIF(SUM(`+okWeight+`) FILTER (WHERE ok_px_connect_ms IS NOT NULL), 0)
 		FROM (SELECT `+cols+` FROM checks_daily WHERE monitor_id = $1 AND t >= $2 AND t < $3
 			UNION ALL SELECT `+cols+` FROM checks_hourly WHERE monitor_id = $1 AND t >= $3 AND t < $4) r`,
 		monitorID, from, plan.hourly, plan.raw).Scan(&checks, &successes, &weight, &dns, &connect, &proxy, &tls, &ttfb, &download,
@@ -303,9 +307,9 @@ func (s *Store) addRollupStats(ctx context.Context, st *model.Stats, monitorID m
 	if pxUnknown {
 		st.PxConnect = nil
 	} else {
-		st.PxConnect = pxWeighted(st.PxConnect, st.AvgConnectMs, st.Successes, px, connect, weight)
+		st.PxConnect = pxWeighted(st.PxConnect, st.AvgConnectMs, okRaw, px, connect, weight)
 	}
-	w := st.Successes // les moyennes des mesures brutes ne portent que sur les requêtes réussies
+	w := okRaw // les moyennes des mesures brutes ne portent que sur les requêtes réussies, hors maintenance
 	st.AvgDNSMs, st.AvgConnectMs = weighted(st.AvgDNSMs, w, dns, weight), weighted(st.AvgConnectMs, w, connect, weight)
 	st.AvgProxyMs = weighted(st.AvgProxyMs, w, proxy, weight)
 	st.AvgTLSMs, st.AvgTTFBMs = weighted(st.AvgTLSMs, w, tls, weight), weighted(st.AvgTTFBMs, w, ttfb, weight)
@@ -360,7 +364,7 @@ func (s *Store) ListDomains(ctx context.Context, id model.ID) ([]model.DomainSum
 		LEFT JOIN dm ON dm.domain_id = d.id
 		LEFT JOIN domain_icons ic ON ic.domain_id = d.id
 		LEFT JOIN LATERAL (
-			SELECT percentile_cont(0.95) WITHIN GROUP (ORDER BY ch.total_ms) FILTER (WHERE ch.success) AS p95
+			SELECT percentile_cont(0.95) WITHIN GROUP (ORDER BY ch.total_ms) FILTER (WHERE ch.success AND NOT ch.maintenance) AS p95
 			FROM checks ch JOIN monitors mc ON mc.id = ch.monitor_id
 			WHERE mc.domain_id = d.id AND ch.checked_at > now() - interval '24 hours') c ON true
 		WHERE ($1::bigint = 0 OR d.id = $1)
