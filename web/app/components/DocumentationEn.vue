@@ -51,7 +51,7 @@ const RANGES_DOC = [
 
 const READS = [
   { path: '/api/overview', params: '', role: 'Overview: number of domains and URLs, overall state, open incidents, 24 h availability, and checker (empty when all is well, stopped when the checker has sent no heartbeat for 3 minutes, network when its network is interrupted).' },
-  { path: '/api/domains', params: '', role: 'All domains with state, counters (up, slow, down…), 24 h availability and p95, tls_expiry (the certificate closest to its end) and domain_expiry (the end of the domain name, read from the RDAP directory, null if unknown).' },
+  { path: '/api/domains', params: '', role: 'All domains with state, counters (up, slow, failing…), 24 h availability and p95, tls_expiry (the certificate closest to its end) and domain_expiry (the end of the domain name, read from the RDAP directory, null if unknown).' },
   { path: '/api/domains/{id}', params: '', role: 'One domain and the list of its URLs (urls field).' },
   { path: '/api/domains/{id}/icon', params: '', role: 'The domain icon image (favicon). Returns 404 if it has none. The domain icon_v field is 0 without an icon, otherwise a number that changes with the image: adding it to the address (?v=) renews the browser cache.' },
   { path: '/api/domains/series', params: 'range, tz, points, fields', role: 'History (time slices) of all domains. fields=counts returns only the counts of each slice (t, checks, successes, violations): this is what draws the history bars of the list, much lighter and faster.' },
@@ -78,6 +78,7 @@ const READS = [
   { path: '/api/subscribers', params: '', role: 'API key required. The addresses subscribed to alerts, confirmed or not, with their domains.' },
   { path: '/api/admin/system', params: '', role: 'API key required. Installed version, Go version, presence of SECRETS_KEY and of the mail configuration (never the values), and checker: the last checker heartbeat (at, started, network_down_since), null if it never started.' },
   { path: '/api/admin/tables', params: '', role: 'API key required. The size of each database table (name, rows, bytes, partitions), from largest to smallest. The raw measurements (checks) count as a single table, with the number of its daily partitions.' },
+  { path: '/api/admin/platform', params: 'window (1h, 24h, 7d, 14d)', role: 'API key required. Platform health: the state of each component (components: checker, collection, database, tasks, notifications, api, with state normal, degraded, stopped, unknown or stale, reason, hint, age_seconds), the checker\'s last state (checker: slots, result categories, histograms, tasks, sending, network, connections, resources), the window of the last 5 minutes (checker_window: coverage, reconciled), the API\'s state, the database (ping_ms, partitions), trends and the timeline (events). alert_mode: the internal alerts setting (GET and PUT /api/settings/platform). See ADMIN.md, “Platform health”.' },
   { path: '/api/settings/logs', params: '', role: 'API key required. The log settings (config: level, files, max_size_mb, max_files, min_free_unit, min_free), their original values (defaults), stored, and the state of the files (status: dir, files, total_bytes, free_bytes, low).' },
   { path: '/api/settings/proxy', params: '', role: 'API key required. The outgoing proxy: enabled, url, user, no_proxy (excluded hosts), display (detailed, proxy or none: what the proxy times show), password_set, and active (the administration proxy applies). Never the password.' },
   { path: '/api/settings/dns', params: '', role: 'API key required. The DNS server in force: value (systeme, cloudflare, google or an IP, or a comma-separated list with up to two backups), source (interface or env), env (DNS_SERVER from .env), address (address queried).' },
@@ -218,7 +219,7 @@ const PARAMS = [
             <dd>
               <p>
                 All domains, as a list (default view), a grid, a honeycomb, favicons or a map: state, history,
-                p95 and 24 h availability, number of URLs down or slow. Hovering over these two numbers shows the URLs
+                p95 and 24 h availability, number of URLs failing or slow. Hovering over these two numbers shows the URLs
                 concerned. The site icon is shown between the state dot and the domain name in the list, at the top
                 right of the card in the grid.
               </p>
@@ -230,9 +231,10 @@ const PARAMS = [
                 <strong>Map.</strong> The list drawn as a tree, from left to right: the site, its groups and their subgroups (by group)
                 or its domains (by domain), then the URLs of each domain. Each dot has the colour of its state, and a group's
                 state follows its AND / OR rules, subgroups included: you see at once which branch is hit. A domain that is up is
-                collapsed, a domain that is hit is expanded down to the URL at fault; clicking a dot expands or collapses it,
-                clicking a name opens its page, clicking the padlock opens the certificate. “Only what is wrong” keeps only the
-                branches that are hit; “Domains in no group” (by group) adds those that are in no group, hidden by default.
+                collapsed, a domain that is hit is expanded down to the URL at fault; clicking a domain's dot expands or collapses its URLs,
+                clicking a name opens its page, clicking the padlock opens the certificate and the TLS configuration. “Anomalies only”
+                keeps only the branches where a URL is failing or slow, “Collapse branches without anomaly” folds the domains that
+                are fine without hiding them; “Domains in no group” (by group) adds those that are in no group, hidden by default.
               </p>
               <p>
                 <strong>Displays.</strong> The administration chooses those the site offers and the default one (Settings > Site >
@@ -240,10 +242,10 @@ const PARAMS = [
                 Displays”.
               </p>
               <p>
-                <strong>Sorting.</strong> By default, the list puts the domains that are down first, then slow, then without data,
+                <strong>Sorting.</strong> By default, the list puts the failing domains first, then slow, then without data,
                 each in alphabetical order, like the grid and the honeycomb. A click on a column header sorts the
                 domains, a second click reverses the direction. “Online” sorts on the share of URLs that are up, “History” on
-                the number of periods with an outage or slowness. In the left sidebar, “down” and
+                the number of periods with failures or slowness. In the left sidebar, “failing” and
                 “slow” lead to this list.
               </p>
               <p>
@@ -254,15 +256,15 @@ const PARAMS = [
                 <strong>Honeycomb.</strong> The domains are laid out in one large cell that grows with their number: one
                 cell per domain, with its first two letters. It fills from top to bottom, line by line: the
                 domains in trouble are at the top left. The inside is green as long as the site answers, the outline is
-                red if at least one URL is down, yellow if at least one URL is slow (an outage wins over
+                red if at least one URL is failing, yellow if at least one URL is slow (a failure wins over
                 slowness), grey without data or paused. The 24 h availability is written under the letters. Hovering over a
-                cell shows the state of the moment: availability, URLs up, down, slow, p95, certificate, and
+                cell shows the state of the moment: availability, URLs up, failing, slow, p95, certificate, and
                 the history of the period, as in the list.
               </p>
               <p>
                 <strong>Favicons.</strong> All the domains are gathered in one large rectangle: each domain is
                 represented by the icon of its site, on a faded light tile. The outline is green when all URLs
-                are up, red (at least one URL down) or yellow (at least one URL slow) with a glow when something is
+                are up, red (at least one URL failing) or yellow (at least one URL slow) with a glow when something is
                 wrong. A paused domain is greyed out. As in the honeycomb, the domains in trouble are at the top
                 left. Hovering over an icon shows the domain name and the same figures and history as the honeycomb. A click opens its
                 page. Without an icon, the tile shows the first two letters of the name.
@@ -495,17 +497,26 @@ const PARAMS = [
             <dd>
               Share of successful requests (on a URL page, without those in maintenance, counted separately: see below). For a domain, two figures: the <strong>site availability</strong>, that of its home
               page (the URL marked as such in the administration, only one per domain), answers “is the site open?”. The
-              <strong>average URL availability</strong> shows the state of the whole. A secondary page that is down lowers
-              the second, not the first: it appears in the Down and Slow columns. Without a home page defined,
+              <strong>average URL availability</strong> shows the state of the whole. A secondary page that is failing lowers
+              the second, not the first: it appears in the Failing and Slow columns. Without a home page defined,
               the site takes the average of the URLs, and the domain page says so. Each URL weighs the same, whatever its
-              frequency. The global availability (left sidebar) is the average of the availability of the sites. Below it, a ring shows the share of URLs that are down (red), slow (amber), up (green) and without data (grey), with the number of URLs to watch in the centre.
+              frequency. The global availability (left sidebar) is the average of the availability of the sites. Below it, a ring shows the share of URLs that are failing (red), slow (amber), up (green) and without data (grey), with the number of URLs to watch in the centre.
+            </dd>
+            <dt>Observed availability</dt>
+            <dd>
+              The probe makes point-in-time checks: availability rests on the checks carried out, and an outage between two
+              checks can go unnoticed. Example: two checks succeeded, at 10:00 and at 10:01. A restart between 10:00:20 and
+              10:00:28 was not seen: the observed success rate is 100% over these two checks, and the state of the service
+              between them remains unknown. A higher frequency reduces these blind spots without proving absolute
+              continuity. An HTTP 200 code is not a success by itself: the check also verifies the expected text, headers and
+              timeout, and a maintenance page can answer 200. Missing data is neither an outage nor availability.
             </dd>
             <dt>Unavailability</dt>
             <dd>Share of failed requests (unexpected code, timeout, expected text missing…).</dd>
             <dt>Maintenance</dt>
             <dd>
               Share of requests where the site answered with the maintenance word of the URL (“Expected response” field). Neither
-              available nor down: availability, unavailability and maintenance together make 100% of the requests.
+              available nor unavailable (a maintenance page can answer 200): availability, unavailability and maintenance together make 100% of the requests.
               It is counted in the raw measurements and in the hour and day summaries. Summaries made before this version did
               not count it: for a period that reads them, it shows as “Unknown”, and those requests count as available.
             </dd>
@@ -634,13 +645,14 @@ const PARAMS = [
             orange and red certificate thresholds) are in Settings > Notifications > Alerts.
           </p>
           <p>
-            The start of an incident is the time of the first request of the series. A URL has only one incident
+            The start of an incident is the time of the first failure observed in the series; its end, that of the first
+            successful check after it. Between two checks, the state of the site remains unknown. A URL has only one incident
             open at a time, and none if its alerts are turned off. Pausing a URL closes its current
             incident.
           </p>
           <p>
-            Between the first failure and the N-th, the URL is already down everywhere (red dot), but with no incident or
-            email. The URL page, the “Down” window and the Incidents page say so: “No incident yet:
+            Between the first failure and the N-th, the URL is already “failing” everywhere (red dot: its last check failed), but
+            with no incident or email: the outage is only confirmed at the N-th. The URL page, the “Failing” window and the Incidents page say so: “No incident yet:
             1 failure in a row out of 3”. The cause is given alongside: the step where the request stopped, or what the
             code received means when all the phases succeeded (403: access denied, often robot filtering).
           </p>

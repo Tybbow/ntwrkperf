@@ -19,6 +19,13 @@ export default defineEventHandler(async (event) => {
   }
   if (!(await hasSession(event, cfg))) throw createError({ statusCode: 401, statusMessage: 'Session expirée : reconnectez-vous.' })
   const out = await relay(event, path, 'admin')
+  // La santé de la plateforme : le serveur web y ajoute ce que lui seul sait (les appels qu'il n'a pas pu transmettre).
+  if (method === 'GET' && path === 'admin/platform' && out && typeof out === 'object') {
+    const web = webTelemetry()
+    const o = out as { components?: unknown[]; web?: unknown }
+    o.web = web
+    if (Array.isArray(o.components)) o.components.push(web.component)
+  }
   if (method === 'PUT' && path === 'settings/site') forgetSite() // le nouveau mode compte tout de suite pour ce serveur web
   return out
 })

@@ -535,7 +535,7 @@
       "intro": "How alerts are defined for each group, and who receives them. Settings are made in the Groups tab.",
       "noGroups": "No group yet: create some in the Groups tab.",
       "none": "none",
-      "off": "alert off",
+      "off": "alert disabled",
       "paused": "disabled",
       "slow": "Slowness",
       "subscribers": "Email subscribers",
@@ -561,7 +561,7 @@
       "add": "Add to the group",
       "alertDown": "Alert when the group is down",
       "alertSlow": "Alert when the group is slow",
-      "alertsHelp": "A URL that is down also counts as slow. These rules are also used for the group’s status shown in the list, even without an alert. Who receives: the connectors that follow this group, the group’s subscribers and those of all domains.",
+      "alertsHelp": "A failing URL also counts as slow. These rules are also used for the group’s status shown in the list, even without an alert. Who receives: the connectors that follow this group, the group’s subscribers and those of all domains.",
       "alertsIntro": "Receive one alert when the whole group is affected, rather than one per URL. To receive only the group’s alert, untick the Outage and Slowness alerts of its URLs (Monitored URLs page).",
       "alertsLeave": "Alert changes are not saved. Discard them?",
       "alertsUnsaved": "Unsaved alerts",
@@ -598,9 +598,9 @@
       "removeConfirm": "Delete the group",
       "rename": "Rename",
       "renameSave": "Save",
-      "ruleDomainDown": "A domain is down when",
+      "ruleDomainDown": "A domain is failing when",
       "ruleDomainSlow": "A domain is slow when",
-      "ruleGroupDown": "The group is down when",
+      "ruleGroupDown": "The group is failing when",
       "ruleGroupSlow": "The group is slow when",
       "saveAlerts": "Save the alerts",
       "saveDomains": "Save the domains",
@@ -797,7 +797,7 @@
       "filters": {
         "all": "All",
         "degraded": "Slow",
-        "down": "Down",
+        "down": "Failing",
         "paused": "Paused"
       },
       "home": "home page",
@@ -806,6 +806,7 @@
       "nounMany": "URLs",
       "nounOne": "URL",
       "pause": "Pause",
+      "pauseHint": "Stops the checks of this URL, and so its measurements and alerts, until it is resumed.",
       "paused": "paused",
       "remove": "Delete",
       "removeAsk": "Delete this URL and all its history (requests, incidents)? The domain disappears with its last URL. This action is permanent.",
@@ -1162,6 +1163,232 @@
       "stopped": "No longer responding: check the checker service (docker compose logs checker).",
       "title": "Version and status",
       "version": "Version"
+    },
+    "sante": {
+      "title": "Platform health",
+      "intro": "ntwrkperf monitors itself: is the checker running, does it produce the expected measurements on time, and where is a delay or a loss? Refreshed every 15 seconds.",
+      "states": "Component states",
+      "age": "data from {age} ago",
+      "lead": "Lead:",
+      "collection": "Measurement collection",
+      "noTelemetry": "The checker does not publish its state yet: it is stopped, or older than version 2.4.1.",
+      "nothingExpected": "No measurement expected: no URL is active.",
+      "window": "Period",
+      "sinceBoot": "since the checker started, {ago}",
+      "fromTo": "from {from} to {to}",
+      "coverage": "Collection coverage",
+      "coverageNote": "Share of finished slots whose result is in the database. Failures of the measured sites do not lower it.",
+      "slots": "Slots",
+      "slot": {
+        "eligible": "Expected",
+        "missed": "Missed (never started)",
+        "started": "Started",
+        "persisted": "Result saved",
+        "ignored": "Set aside (checker network)",
+        "writeFailed": "Write lost",
+        "cancelled": "Abandoned (change, shutdown)",
+        "inFlight": "In progress"
+      },
+      "reconciled": "The counts reconcile: expected = missed + started, and each started slot has exactly one outcome.",
+      "notReconciled": "The counts do not reconcile: a slot was counted twice or lost without being counted. Please report it.",
+      "targetFailures": "Failures of the measured sites",
+      "targetFailuresNote": "Checks carried out whose result is a failure (status, timeout, DNS…). This is the state of the sites, not of the collection.",
+      "lateness": "Start delay",
+      "writeLatency": "Writing a result",
+      "lastWrite": "Last result saved",
+      "lastSync": "last reload of the URLs {ago}",
+      "manual": "On-demand measurements",
+      "manualNote": "“Poll now” since the API started: outside the slots, counted separately.",
+      "network": "Probe network",
+      "guard": "Network guard",
+      "guardOff": "turned off in the settings",
+      "guardInactive": "inactive (the test addresses never answered)",
+      "guardDown": "checker network interrupted",
+      "guardUp": "checker network up",
+      "transitions": "{n} switch(es) since start",
+      "lastRecovery": "last recovery {ago}",
+      "dnsFallbacks": "Resolutions by a fallback DNS",
+      "failureCats": "Failures by category",
+      "cat": {
+        "timeout": "timeout",
+        "dns": "DNS",
+        "connect": "connection",
+        "tls": "TLS",
+        "proxy": "proxy",
+        "http": "response",
+        "other": "other"
+      },
+      "database": "Database",
+      "ping": "Round trip seen from the API",
+      "unreachable": "unreachable",
+      "partitions": "Measurement partitions",
+      "partitionsUntil": "until {day}",
+      "pool": "Connections",
+      "poolOpen": "Open",
+      "poolInUse": "In use",
+      "poolWaits": "Waits",
+      "poolWaitMs": "Waiting time",
+      "tasks": "Background tasks",
+      "task": {
+        "name": "Task",
+        "every": "Rhythm",
+        "last": "Last run",
+        "success": "Last success",
+        "failures": "Failures",
+        "duration": "Duration",
+        "running": "running",
+        "untracked": "not tracked",
+        "maintenance": "Database upkeep",
+        "partitions": "Partitions",
+        "rollup": "Summaries",
+        "purge": "Measurement purge",
+        "baselines": "Usual time",
+        "channels": "Connectors",
+        "mail_subscribers": "Subscriber emails",
+        "mail_groups": "Group emails",
+        "mail_accounts": "Account emails",
+        "icons": "Icons",
+        "expiry": "Domain expiry",
+        "tls": "TLS inspections"
+      },
+      "sending": "Sending",
+      "noSending": "Nothing sent since the checker started.",
+      "channel": "Channel",
+      "sent": "Successful runs",
+      "failed": "Failed runs",
+      "waiting": "Waiting for a retry",
+      "waitingSince": "failing for {ago}",
+      "apiWeb": "API and web server",
+      "route": "Route group",
+      "requests": "Requests",
+      "err4xx": "4xx",
+      "err5xx": "5xx",
+      "timeouts": "Timeouts",
+      "avg": "Average duration",
+      "webRelay": "Web server, last 5 minutes: {count} relayed calls, {failed} without an answer from the API, {timeouts} timeouts.",
+      "resources": "Process resources",
+      "process": "Process",
+      "rss": "Resident memory",
+      "heap": "Object memory",
+      "goroutines": "Goroutines",
+      "gc": "Garbage collector",
+      "cpu": "CPU time",
+      "limits": "Container limits",
+      "uptime": "Up for",
+      "notMeasured": "not measured",
+      "noLimit": "no known limit",
+      "cores": "{n} core(s)",
+      "trends": "Trends",
+      "windowLabel": "Window",
+      "win": {
+        "1h": "1 hour",
+        "24h": "24 hours",
+        "7d": "7 days",
+        "14d": "14 days"
+      },
+      "signal": "Signal",
+      "curve": "Curve",
+      "lastValue": "Last value",
+      "maxValue": "Maximum",
+      "tr": {
+        "coverage": "Collection coverage",
+        "missed": "Missed slots",
+        "late": "Start delay (p95)",
+        "write": "Writing a result (p95)",
+        "writeFailed": "Lost writes",
+        "targets": "Failures of the measured sites",
+        "apiP95": "API request duration (p95)",
+        "api5xx": "API 5xx errors",
+        "rss": "Checker memory"
+      },
+      "trendNote": "One point every {step}, from the samples kept 14 days. Restarts in the window: {n} (the curve breaks: the counters start again from zero).",
+      "events": "Timeline",
+      "noEvents": "No state change in the window.",
+      "alerts": "Internal alerts",
+      "alertMode": "When the platform is degraded",
+      "mode": {
+        "off": "Do nothing",
+        "observe": "Timeline only (default)",
+        "notify": "Notify the system alerts"
+      },
+      "alertNote": "An episode opens after 5 minutes of degradation and closes after one normal minute; at most one message when it opens and one when it ends, to the system alert addresses and connectors. A stopped checker and its interrupted network already have their own messages.",
+      "minutes": "{n} min",
+      "delivered": "message sent",
+      "notDelivered": "message not sent",
+      "state": {
+        "normal": "Normal",
+        "degraded": "Degraded",
+        "stopped": "Stopped",
+        "unknown": "Unknown",
+        "stale": "Stale data"
+      },
+      "comp": {
+        "checker": "Checker",
+        "collection": "Collection",
+        "database": "Database",
+        "tasks": "Background tasks",
+        "notifications": "Sending",
+        "api": "API",
+        "web": "Web server",
+        "platform": "Platform"
+      },
+      "reason": {
+        "db_unreachable": "The database is unreachable: the heartbeat cannot be read. Nothing proves the checker is stopped.",
+        "never_started": "The checker has never sent a heartbeat.",
+        "no_heartbeat": "No heartbeat for {minutes} min.",
+        "late_heartbeat": "Last heartbeat {seconds} s ago (one every 15 s expected).",
+        "old_checker": "The checker does not publish its detailed state (older than version 2.4.1).",
+        "network_down": "The checker's network is interrupted: its failed measurements are set aside.",
+        "checker_state": "Depends on the checker's state.",
+        "nothing_expected": "No measurement expected: no URL is active.",
+        "no_slots": "The checker beats, but no measurement has started for {minutes} min.",
+        "write_failed": "{count} result(s) lost: writing to the database failed.",
+        "coverage_low": "Coverage of {pct}: {missed} missed slot(s), {ignored} set aside, {write_failed} lost write(s).",
+        "late": "Measurements start {p95_ms} late (p95), beyond {limit_ms}.",
+        "no_recent_write": "No result saved for {minutes} min.",
+        "unreachable": "PostgreSQL does not answer the API.",
+        "slow_ping": "Round trip of {ms} to PostgreSQL.",
+        "no_partition_today": "Today's measurement partition does not exist.",
+        "slow_writes": "Writing a result: {p95_ms} (p95).",
+        "pool_wait": "Waiting for a free connection: {ms} over the window.",
+        "task_stuck": "Task “{task}” has been running for too long.",
+        "task_failed": "Last run of “{task}” failed.",
+        "task_late": "“{task}” has not succeeded for more than two rhythms.",
+        "channel_failing": "Channel {kind}: {waiting} failing for more than 15 minutes.",
+        "errors": "{errors} 5xx response(s) out of {count} requests.",
+        "timeouts": "{count} request(s) timed out.",
+        "relay_errors": "{failed} call(s) without an answer from the API and {timeouts} timeout(s) out of {count}.",
+        "relay_timeouts": "{timeouts} relayed call(s) timed out."
+      },
+      "hint": {
+        "check_db": "check that PostgreSQL is running (docker compose ps, logs of the db service) and that the disk is not full.",
+        "start_checker": "start the checker service (docker compose up -d checker).",
+        "checker_logs": "read the checker logs (docker compose logs checker): stop, fatal error, restart loop.",
+        "checker_load": "the checker may be overloaded: CPU, memory, number of URLs and measurement durations (see Resources).",
+        "checker_network": "check the connection of the checker's machine (network, firewall, proxy).",
+        "checker_blocked": "the scheduler seems blocked: checker logs, then restart it if nothing moves.",
+        "coverage": "see which slot line grows: missed (measurements longer than the interval), set aside (network), lost writes (database).",
+        "db_load": "PostgreSQL load: slow queries, disk, upkeep in progress (summaries, purge).",
+        "partitions": "see the “Partitions” task and the checker logs (table creation rights).",
+        "db_pool": "too many simultaneous queries to the database: API or checker load.",
+        "task_logs": "read the checker logs for this task.",
+        "channel_settings": "test the connector in Settings > Notifications (address, token, outbound network access).",
+        "api_logs": "read the API logs (docker compose logs api) for the routes concerned."
+      },
+      "event": {
+        "process_start": "Start",
+        "network_down": "Network interrupted",
+        "network_up": "Network restored",
+        "write_failed": "Writes failing",
+        "write_recovered": "Writes restored",
+        "sync_failed": "URL reload failing",
+        "sync_recovered": "URL reload restored",
+        "task_failed": "Task failing",
+        "task_recovered": "Task restored",
+        "platform_degraded": "Platform degraded",
+        "platform_notified": "Internal alert",
+        "platform_recovered": "Platform restored"
+      }
     }
   },
   "banner": {
@@ -1171,6 +1398,7 @@
   },
   "bell": {
     "empty": "No notifications yet.",
+    "failed": "The notifications cannot be loaded right now.",
     "groupDown": "Group outage: {name}",
     "groupsFailed": "Group incidents cannot be read right now: the list may be incomplete.",
     "groupLabel": "group {name}",
@@ -1224,9 +1452,9 @@
     "levelNav": "Group level",
     "colDomain": "Domain",
     "colDomains": "Domains",
-    "colDomainsDown": "Domains down",
+    "colDomainsDown": "Domains failing",
     "colDomainsSlow": "Slow domains",
-    "colDown": "Down",
+    "colDown": "Failing",
     "colGroup": "Group",
     "colHistory": "History ({range})",
     "colOnline": "Online",
@@ -1250,12 +1478,12 @@
       "docs": "Measurements, thresholds and incidents are explained in the {link}.",
       "docsLink": "documentation",
       "favicons": {
-        "p1": "Each tile is the icon of a site. The outline is green when all its URLs are online, red if at least one is down, yellow if at least one is slow. A paused domain is greyed out. Domains in trouble are at the top left.",
+        "p1": "Each tile is the icon of a site. The outline is green when all its URLs are online, red if at least one is failing, yellow if at least one is slow. A paused domain is greyed out. Domains in trouble are at the top left.",
         "p2": "Hover over an icon to see the domain name, its figures and history. Clicking opens the detail of its URLs, phase by phase.",
         "title": "Understanding the favicon wall"
       },
       "grid": {
-        "p1": "Each card is a domain. Its dot gives the status of its worst URL. Next come the availability, the p95 and the number of URLs that are down or slow. The bar at the bottom shows the history of the period, slice by slice: red for an outage, yellow for slowness.",
+        "p1": "Each card is a domain. Its dot gives the status of its worst URL. Next come the availability, the p95 and the number of URLs that are failing or slow. The bar at the bottom shows the history of the period, slice by slice: red for failures, yellow for slowness.",
         "p2": "{scale} Clicking a card opens the detail of the domain’s URLs.",
         "title": "Understanding the domain grid"
       },
@@ -1265,20 +1493,20 @@
         "title": "Understanding the group display"
       },
       "honeycomb": {
-        "p1": "Each cell is a domain, with its first two letters and its 24-hour availability. Domains in trouble are at the top left. The inside is green as long as the site responds. The outline is red if at least one URL is down, yellow if at least one URL is slow (an outage wins over slowness), grey without data or when paused.",
+        "p1": "Each cell is a domain, with its first two letters and its 24-hour availability. Domains in trouble are at the top left. The inside is green as long as the site responds. The outline is red if at least one URL is failing, yellow if at least one URL is slow (a failure wins over slowness), grey without data or when paused.",
         "p2": "Hover over a cell to see its figures and history. Clicking opens the detail of its URLs, phase by phase.",
         "title": "Understanding the honeycomb"
       },
       "list": {
-        "p1": "Each row is a domain, with all its monitored URLs. The dot gives the status of its worst URL: online, slow (a time threshold exceeded), down or no data. “Online” counts the URLs that respond. “History” shows, slice by slice, the outage periods (red) and slow periods (yellow).",
+        "p1": "Each row is a domain, with all its monitored URLs. The dot gives the status of its worst URL: online, slow (a time threshold exceeded), failing (last check failed) or no data. “Online” counts the URLs that respond. “History” shows, slice by slice, the periods with failures (red) and slow periods (yellow).",
         "p2": "{scale} Clicking a domain opens the detail of its URLs, phase by phase: DNS, connection, TLS, server wait and download.",
         "title": "Understanding the domain list"
       },
-      "scale": "Availability covers 24 hours and follows the site home page. The p95 is the time under which 95% of requests got their response.",
+      "scale": "Availability covers 24 hours and follows the site home page: it rests on the checks carried out, and an outage between two checks can go unnoticed. The p95 is the time under which 95% of successful checks (maintenance excluded) got their response.",
       "map": {
         "title": "The map",
         "p1": "The list drawn as a tree: the site, its groups and their subgroups, their domains and their URLs. Each dot has the colour of its state, and a group's state follows its AND / OR rules: you see at once which branch is hit. The padlock after a domain name sums up its certificate and opens its details.",
-        "p2": "A domain that is up is collapsed; a domain that is hit is expanded down to the URL at fault. “Only what is wrong” keeps only the branches that are hit, and “Domains in no group” adds those that are in no group. {scale}"
+        "p2": "A domain that is up is collapsed; a domain that is hit is expanded down to the URL at fault. “Anomalies only” keeps only the branches where a URL is failing or slow, and “Domains in no group” adds those that are in no group. {scale}"
       }
     },
     "incident": "Incident",
@@ -1347,7 +1575,7 @@
       "incidentsNone": " No incident is open.",
       "incidentsOpen": " {n} incident is open. | {n} incidents are open.",
       "nameExp": "Its domain name is registered for {n} more day. | Its domain name is registered for {n} more days.",
-      "nowDown": "Right now, {n} URL is down: {names}. | Right now, {n} URLs are down: {names}.",
+      "nowDown": "Right now, {n} URL is failing: {names}. | Right now, {n} URLs are failing: {names}.",
       "nowNone": "No recent measurement yet.",
       "nowOk": "Right now, all its active URLs respond normally.",
       "nowSlow": "Right now, {n} URL is responding slowly: {names}. | Right now, {n} URLs are responding slowly: {names}.",
@@ -1361,7 +1589,7 @@
     "summaryTitle": "Monitoring of {name}",
     "title": "Monitoring for {name}",
     "urls": "Monitored URLs",
-    "ssl": "Monitored domain SSL",
+    "ssl": "Domain TLS certificate",
     "sslOpen": "View the certificate and TLS configuration"
   },
   "err": {
@@ -1981,6 +2209,28 @@
         "term": "Updating",
         "text": "git pull, then docker compose up -d --build. Data is in a volume and stays."
       }
+    },
+    "sante": {
+      "0": {
+        "term": "Components",
+        "text": "Normal, degraded, stopped, unknown (nothing allows a conclusion, for example the database is unreachable) or stale data (the last published state is too old)."
+      },
+      "1": {
+        "term": "Slots",
+        "text": "An active URL has one slot per interval. A missed slot never started (the previous measurement overran). A saved 503 is a check carried out: it does not lower the coverage."
+      },
+      "2": {
+        "term": "Delay and writing",
+        "text": "Delay: gap between a slot's due time and the start of its measurement. Writing: time to save a result in the database. Quantiles estimated from buckets."
+      },
+      "3": {
+        "term": "Trends",
+        "text": "One sample every 5 minutes per process, kept 14 days; the timeline is kept 30 days. A restart resets the counters: no difference is computed across two starts."
+      },
+      "4": {
+        "term": "Internal alerts",
+        "text": "Off or observe-only by default. In “notify” mode, one message when an episode opens and one when it ends, never in a loop. A fully stopped platform cannot report itself: set up external monitoring of /health."
+      }
     }
   },
   "hist": {
@@ -1995,8 +2245,10 @@
     "colAffected": "Affected domains",
     "colDetail": "Detail",
     "colDuration": "Duration",
+    "colDurationHint": "From the first failure observed to the first successful check after the incident (or until now if it is ongoing).",
     "colGroup": "Group",
     "colStart": "Start",
+    "colStartHint": "First failure observed in the series that opened the incident. The state between two checks remains unknown.",
     "colState": "Status",
     "colType": "Type",
     "emptyAll": "No incident over {range}.",
@@ -2018,14 +2270,14 @@
     "title": "Incidents"
   },
   "iss": {
-    "downSince": "Down for {duration}. 24 h avail.: {pct}",
+    "downSince": "Failing for {duration}. 24 h avail.: {pct}",
     "lastRequest": "Last request {ago}",
     "loadFail": "Could not load.",
     "loading": "Loading…",
     "more": "+ {n} more: open the domain to see everything.",
     "none": "No URL in this state any more.",
     "threshold": "(threshold {limit})",
-    "titleDown": "URLs down",
+    "titleDown": "URLs failing",
     "titleSlow": "Slow URLs",
     "total": "Total {total}. p95 24 h: {p95}",
     "totalTime": "Total time"
@@ -2059,15 +2311,15 @@
     "greenUrl": "Green outline: all URLs online",
     "grey": "Grey: no data or paused",
     "label": "Legend",
-    "redGroup": "Red outline: group down, according to its rules",
-    "redUrl": "Red outline: at least one URL down",
+    "redGroup": "Red outline: group failing, according to its rules",
+    "redUrl": "Red outline: at least one URL failing",
     "yellowGroup": "Yellow outline: group slow, according to its rules",
     "yellowUrl": "Yellow outline: at least one URL slow"
   },
   "live": {
     "auto": "Auto update",
     "failed": "Data from {ago}, refresh failing",
-    "paused": "Paused",
+    "paused": "Refresh paused",
     "updated": "Updated {ago}"
   },
   "load": {
@@ -2080,11 +2332,15 @@
   },
   "map": {
     "label": "Map of groups, domains and URLs",
-    "onlyIssues": "Only what is wrong",
+    "onlyIssues": "Anomalies only",
+    "issuesHint": "Keeps only the branches where a URL is failing or slow.",
     "expand": "Expand all",
-    "collapse": "Collapse what is fine",
-    "help": "Click a dot to expand or collapse, a name to open its page, a padlock to open the certificate.",
-    "allGood": "All good: nothing to show.",
+    "collapse": "Collapse branches without anomaly",
+    "allGood": "No anomaly: nothing to show.",
+    "helpLabel": "Using the map",
+    "helpDot": "Domain dot: expand or collapse its URLs.",
+    "helpName": "Name: open the item's page.",
+    "helpLock": "Padlock: view the certificate and TLS configuration.",
     "since": "for {dur}",
     "open": "Expand {name}",
     "close": "Collapse {name}",
@@ -2189,6 +2445,10 @@
         "summary": "Level, files, rotation, archive for support"
       },
       "title": "System and security",
+      "sante": {
+        "label": "Platform health",
+        "summary": "Collection, database, background tasks, sending and resources"
+      },
       "version": {
         "label": "Version and status",
         "summary": "Version, checker status and heartbeat"
@@ -2264,17 +2524,17 @@
       "estimatedHint": "Estimate: part of the period can now only be read from the hourly or daily summaries, and the value is the weighted average of each summary's value. It can underestimate slowness concentrated in a few hours.",
       "failures": "Failures",
       "maintenance": "Maintenance",
-      "maintenanceHint": "Share of requests where the site answered with the URL's maintenance word over {range}: neither available nor down",
+      "maintenanceHint": "Share of requests where the site answered with the URL's maintenance word over {range}: neither available nor unavailable. A maintenance page can answer 200.",
       "maintenanceUnknown": "Unknown",
       "maintenanceUnknownHint": "Part of the period is read from summaries made before they counted maintenance: its share is unknown, and those requests count as available.",
       "median": "Median",
       "medianHint": "50% of successful requests are faster",
-      "p95Hint": "95% of successful requests are faster",
+      "p95Hint": "95% of successful checks (maintenance excluded) are faster",
       "p99Hint": "The slowest 1% exceed this value",
       "trim": "Trimmed mean",
       "trimHint": "Average without the slowest 5% of successful requests",
       "uptime": "Availability",
-      "uptimeHint": "Share of requests available over {range}. Availability, unavailability and maintenance add up to 100%."
+      "uptimeHint": "Share of checks available over {range}. Availability, unavailability and maintenance add up to 100%. This rate rests on the checks carried out: an outage between two checks can go unnoticed."
     },
     "maint": "Under maintenance: the response contains “{word}”. No incident, no alert.",
     "maintDefault": "the maintenance word",
@@ -2292,7 +2552,7 @@
     },
     "noCode": "none",
     "noErrors": "No error over the period.",
-    "noRequest": "No request yet. The first check arrives within {n} s at most.",
+    "noRequest": "No check yet. The first one arrives within {n} s at most.",
     "none": "none",
     "now": "now",
     "pageBtn": "Page",
@@ -2307,8 +2567,8 @@
     "resultMaintenance": "Maintenance",
     "resultOk": "OK",
     "s": {
-      "down": "Down.",
-      "downSince": "Down for {dur}.",
+      "down": "Last check failed.",
+      "downSince": "Failing for {dur}.",
       "noResult": "No result for {dur}.",
       "paused": "Monitoring paused.",
       "slow": "Slow: {phases} over the threshold.",
@@ -2399,7 +2659,7 @@
       "label": "Download"
     },
     "proxy": {
-      "hint": "Proxy response to the CONNECT request (depending on the display chosen, also its TCP connection)",
+      "hint": "Proxy response to the CONNECT request, and the TLS handshake with it for an https proxy (depending on the display chosen, also its TCP connection)",
       "label": "Proxy"
     },
     "tls": {
@@ -2589,13 +2849,13 @@
   },
   "statusName": {
     "degraded": "Slow",
-    "down": "Down",
+    "down": "Failing",
     "nodata": "No data",
     "paused": "Paused",
     "up": "Online"
   },
   "statusWord": {
-    "down": "down",
+    "down": "failing",
     "nodata": "no data",
     "paused": "paused",
     "slow": "slow",
@@ -2658,7 +2918,7 @@
     "mailLanguage": "Language of the emails"
   },
   "tile": {
-    "label": "{name}: {status}, availability {uptime}, {down} down, {slow} slow"
+    "label": "{name}: {status}, availability {uptime}, {down} failing, {slow} slow"
   },
   "time": {
     "agoD": "{n} d ago",
@@ -2669,7 +2929,7 @@
   },
   "tip": {
     "cert": "Certificate",
-    "down": "Down",
+    "down": "Failing",
     "history": "History ({range})",
     "noHome": "No home page defined: average of the URLs.",
     "slow": "Slow",

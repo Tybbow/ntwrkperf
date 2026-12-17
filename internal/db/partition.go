@@ -270,3 +270,14 @@ func ensureInitialPartitions(ctx context.Context, conn *sql.Conn) error {
 	}
 	return tx.Commit()
 }
+
+// PartitionSpan : le nombre de partitions journalières de checks et le dernier jour couvert (UTC), pour l'autosurveillance :
+// une mesure n'a pas de place si le jour courant n'a pas sa partition.
+func (s *Store) PartitionSpan(ctx context.Context) (count int, last *time.Time, err error) {
+	ps, err := s.partitions(ctx)
+	if err != nil || len(ps) == 0 {
+		return 0, nil, err
+	}
+	d := ps[len(ps)-1].Day
+	return len(ps), &d, nil
+}

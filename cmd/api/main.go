@@ -112,7 +112,8 @@ func main() {
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	go watchLoop(ctx, store, mailCfg)
+	go watchLoop(ctx, store, mailCfg, api.PlatformInput)
+	go platformLoop(ctx, store, api)
 	go proxyLoop(ctx, store)
 	go store.LogLoop(ctx, logs)
 	// Arrêt : plus de nouvelle connexion, et les requêtes en cours (un export, un test d'URL) ont 10 s pour finir. main

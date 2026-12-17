@@ -561,7 +561,7 @@
       "add": "Zur Gruppe hinzufügen",
       "alertDown": "Alarmieren, wenn die Gruppe ausgefallen ist",
       "alertSlow": "Alarmieren, wenn die Gruppe langsam ist",
-      "alertsHelp": "Eine ausgefallene URL zählt auch als langsam. Diese Regeln bestimmen auch den in der Liste angezeigten Status der Gruppe, selbst ohne Alarm. Empfänger: die Konnektoren, die dieser Gruppe folgen, die Abonnenten der Gruppe und die aller Domänen.",
+      "alertsHelp": "Eine fehlgeschlagene URL zählt auch als langsam. Diese Regeln bestimmen auch den in der Liste angezeigten Status der Gruppe, selbst ohne Alarm. Empfänger: die Konnektoren, die dieser Gruppe folgen, die Abonnenten der Gruppe und die aller Domänen.",
       "alertsIntro": "Erhalten Sie einen Alarm, wenn die ganze Gruppe betroffen ist, statt einen pro URL. Um nur den Alarm der Gruppe zu erhalten, deaktivieren Sie die Alarme Ausfall und Verlangsamung ihrer URLs (Seite Überwachte URLs).",
       "alertsLeave": "Alarmänderungen sind nicht gespeichert. Verwerfen?",
       "alertsUnsaved": "Nicht gespeicherte Alarme",
@@ -598,9 +598,9 @@
       "removeConfirm": "Gruppe löschen",
       "rename": "Umbenennen",
       "renameSave": "Speichern",
-      "ruleDomainDown": "Eine Domäne ist ausgefallen, wenn",
+      "ruleDomainDown": "Eine Domäne ist fehlgeschlagen, wenn",
       "ruleDomainSlow": "Eine Domäne ist langsam, wenn",
-      "ruleGroupDown": "Die Gruppe ist ausgefallen, wenn",
+      "ruleGroupDown": "Die Gruppe ist fehlgeschlagen, wenn",
       "ruleGroupSlow": "Die Gruppe ist langsam, wenn",
       "saveAlerts": "Alarme speichern",
       "saveDomains": "Domänen speichern",
@@ -797,7 +797,7 @@
       "filters": {
         "all": "Alle",
         "degraded": "Langsam",
-        "down": "Ausgefallen",
+        "down": "Fehlgeschlagen",
         "paused": "Pausiert"
       },
       "home": "Startseite",
@@ -806,6 +806,7 @@
       "nounMany": "URLs",
       "nounOne": "URL",
       "pause": "Pausieren",
+      "pauseHint": "Stoppt die Prüfungen dieser URL, also ihre Messungen und Alarme, bis zur Fortsetzung.",
       "paused": "pausiert",
       "remove": "Löschen",
       "removeAsk": "Diese URL und ihren gesamten Verlauf (Anfragen, Vorfälle) löschen? Die Domäne verschwindet mit ihrer letzten URL. Diese Aktion ist endgültig.",
@@ -1162,6 +1163,232 @@
       "stopped": "Antwortet nicht mehr: Prüfen Sie den Checker-Dienst (docker compose logs checker).",
       "title": "Version und Status",
       "version": "Version"
+    },
+    "sante": {
+      "title": "Zustand der Plattform",
+      "intro": "ntwrkperf überwacht sich selbst: Läuft der Checker, liefert er die erwarteten Messungen rechtzeitig, und wo liegt eine Verzögerung oder ein Verlust? Alle 15 Sekunden aktualisiert.",
+      "states": "Zustand der Komponenten",
+      "age": "Daten von vor {age}",
+      "lead": "Hinweis:",
+      "collection": "Erfassung der Messungen",
+      "noTelemetry": "Der Checker veröffentlicht seinen Zustand noch nicht: Er ist angehalten oder älter als Version 2.4.1.",
+      "nothingExpected": "Keine Messung erwartet: Keine URL ist aktiv.",
+      "window": "Zeitraum",
+      "sinceBoot": "seit dem Start des Checkers, {ago}",
+      "fromTo": "vom {from} bis {to}",
+      "coverage": "Abdeckung der Erfassung",
+      "coverageNote": "Anteil der beendeten Zeitfenster, deren Ergebnis in der Datenbank ist. Ausfälle der gemessenen Websites senken ihn nicht.",
+      "slots": "Zeitfenster",
+      "slot": {
+        "eligible": "Erwartet",
+        "missed": "Verpasst (nie gestartet)",
+        "started": "Gestartet",
+        "persisted": "Ergebnis gespeichert",
+        "ignored": "Zurückgestellt (Netzwerk des Checkers)",
+        "writeFailed": "Schreiben verloren",
+        "cancelled": "Abgebrochen (Änderung, Stopp)",
+        "inFlight": "Laufend"
+      },
+      "reconciled": "Die Zählungen gehen auf: erwartet = verpasst + gestartet, und jedes gestartete Zeitfenster hat genau einen Ausgang.",
+      "notReconciled": "Die Zählungen gehen nicht auf: Ein Zeitfenster wurde doppelt gezählt oder ungezählt verloren. Bitte melden.",
+      "targetFailures": "Ausfälle der gemessenen Websites",
+      "targetFailuresNote": "Durchgeführte Prüfungen mit fehlgeschlagenem Ergebnis (Code, Zeitüberschreitung, DNS…). Das ist der Zustand der Websites, nicht der Erfassung.",
+      "lateness": "Startverzögerung",
+      "writeLatency": "Schreiben eines Ergebnisses",
+      "lastWrite": "Letztes gespeichertes Ergebnis",
+      "lastSync": "letztes Neuladen der URLs {ago}",
+      "manual": "Messungen auf Abruf",
+      "manualNote": "„Jetzt abfragen“ seit dem Start der API: außerhalb der Zeitfenster, getrennt gezählt.",
+      "network": "Netzwerk der Sonde",
+      "guard": "Netzwerk-Schutz",
+      "guardOff": "in den Einstellungen ausgeschaltet",
+      "guardInactive": "inaktiv (die Testadressen haben nie geantwortet)",
+      "guardDown": "Netzwerk des Checkers unterbrochen",
+      "guardUp": "Netzwerk des Checkers in Betrieb",
+      "transitions": "{n} Wechsel seit dem Start",
+      "lastRecovery": "letzte Rückkehr {ago}",
+      "dnsFallbacks": "Auflösungen durch ein Ersatz-DNS",
+      "failureCats": "Ausfälle nach Kategorie",
+      "cat": {
+        "timeout": "Zeitüberschreitung",
+        "dns": "DNS",
+        "connect": "Verbindung",
+        "tls": "TLS",
+        "proxy": "Proxy",
+        "http": "Antwort",
+        "other": "andere"
+      },
+      "database": "Datenbank",
+      "ping": "Umlaufzeit aus Sicht der API",
+      "unreachable": "nicht erreichbar",
+      "partitions": "Messpartitionen",
+      "partitionsUntil": "bis {day}",
+      "pool": "Verbindungen",
+      "poolOpen": "Offen",
+      "poolInUse": "Benutzt",
+      "poolWaits": "Wartevorgänge",
+      "poolWaitMs": "Wartezeit",
+      "tasks": "Hintergrundaufgaben",
+      "task": {
+        "name": "Aufgabe",
+        "every": "Rhythmus",
+        "last": "Letzter Lauf",
+        "success": "Letzter Erfolg",
+        "failures": "Fehler",
+        "duration": "Dauer",
+        "running": "läuft",
+        "untracked": "nicht verfolgt",
+        "maintenance": "Datenbankpflege",
+        "partitions": "Partitionen",
+        "rollup": "Zusammenfassungen",
+        "purge": "Löschen der Messungen",
+        "baselines": "Übliche Zeit",
+        "channels": "Konnektoren",
+        "mail_subscribers": "Mails an Abonnenten",
+        "mail_groups": "Mails der Gruppen",
+        "mail_accounts": "Mails der Konten",
+        "icons": "Symbole",
+        "expiry": "Ablauf der Domains",
+        "tls": "TLS-Prüfungen"
+      },
+      "sending": "Versand",
+      "noSending": "Seit dem Start des Checkers wurde nichts versendet.",
+      "channel": "Kanal",
+      "sent": "Erfolgreiche Durchläufe",
+      "failed": "Fehlgeschlagene Durchläufe",
+      "waiting": "Wartet auf neuen Versuch",
+      "waitingSince": "fehlerhaft seit {ago}",
+      "apiWeb": "API und Webserver",
+      "route": "Routengruppe",
+      "requests": "Anfragen",
+      "err4xx": "4xx",
+      "err5xx": "5xx",
+      "timeouts": "Zeitüberschreitungen",
+      "avg": "Mittlere Dauer",
+      "webRelay": "Webserver, letzte 5 Minuten: {count} weitergeleitete Aufrufe, {failed} ohne Antwort der API, {timeouts} Zeitüberschreitungen.",
+      "resources": "Ressourcen der Prozesse",
+      "process": "Prozess",
+      "rss": "Residenter Speicher",
+      "heap": "Objektspeicher",
+      "goroutines": "Goroutinen",
+      "gc": "Garbage Collector",
+      "cpu": "Prozessorzeit",
+      "limits": "Grenzen des Containers",
+      "uptime": "Läuft seit",
+      "notMeasured": "nicht gemessen",
+      "noLimit": "keine bekannte Grenze",
+      "cores": "{n} Kern(e)",
+      "trends": "Tendenzen",
+      "windowLabel": "Fenster",
+      "win": {
+        "1h": "1 Stunde",
+        "24h": "24 Stunden",
+        "7d": "7 Tage",
+        "14d": "14 Tage"
+      },
+      "signal": "Signal",
+      "curve": "Kurve",
+      "lastValue": "Letzter Wert",
+      "maxValue": "Maximum",
+      "tr": {
+        "coverage": "Abdeckung der Erfassung",
+        "missed": "Verpasste Zeitfenster",
+        "late": "Startverzögerung (p95)",
+        "write": "Schreiben eines Ergebnisses (p95)",
+        "writeFailed": "Verlorene Schreibvorgänge",
+        "targets": "Ausfälle der gemessenen Websites",
+        "apiP95": "Dauer der API-Anfragen (p95)",
+        "api5xx": "5xx-Fehler der API",
+        "rss": "Speicher des Checkers"
+      },
+      "trendNote": "Ein Punkt alle {step}, aus den 14 Tage aufbewahrten Stichproben. Starts im Fenster: {n} (die Kurve bricht ab: die Zähler beginnen wieder bei null).",
+      "events": "Chronik",
+      "noEvents": "Keine Zustandsänderung im Fenster.",
+      "alerts": "Interne Alarme",
+      "alertMode": "Wenn die Plattform beeinträchtigt ist",
+      "mode": {
+        "off": "Nichts tun",
+        "observe": "Nur Chronik (Standard)",
+        "notify": "Die Systemalarme benachrichtigen"
+      },
+      "alertNote": "Eine Episode beginnt nach 5 Minuten Beeinträchtigung und endet nach einer normalen Minute; höchstens eine Nachricht zu Beginn und eine am Ende, an die Adressen und Konnektoren der Systemalarme. Ein angehaltener Checker und sein unterbrochenes Netzwerk haben bereits eigene Nachrichten.",
+      "minutes": "{n} Min.",
+      "delivered": "Nachricht gesendet",
+      "notDelivered": "Nachricht nicht gesendet",
+      "state": {
+        "normal": "Normal",
+        "degraded": "Beeinträchtigt",
+        "stopped": "Angehalten",
+        "unknown": "Unbekannt",
+        "stale": "Veraltete Daten"
+      },
+      "comp": {
+        "checker": "Checker",
+        "collection": "Erfassung",
+        "database": "Datenbank",
+        "tasks": "Hintergrundaufgaben",
+        "notifications": "Versand",
+        "api": "API",
+        "web": "Webserver",
+        "platform": "Plattform"
+      },
+      "reason": {
+        "db_unreachable": "Die Datenbank ist nicht erreichbar: Der Herzschlag kann nicht gelesen werden. Nichts beweist, dass der Checker angehalten ist.",
+        "never_started": "Der Checker hat noch nie einen Herzschlag gesendet.",
+        "no_heartbeat": "Kein Herzschlag seit {minutes} Min.",
+        "late_heartbeat": "Letzter Herzschlag vor {seconds} s (einer alle 15 s erwartet).",
+        "old_checker": "Der Checker veröffentlicht seinen ausführlichen Zustand nicht (älter als Version 2.4.1).",
+        "network_down": "Das Netzwerk des Checkers ist unterbrochen: Seine fehlgeschlagenen Messungen werden zurückgestellt.",
+        "checker_state": "Hängt vom Zustand des Checkers ab.",
+        "nothing_expected": "Keine Messung erwartet: Keine URL ist aktiv.",
+        "no_slots": "Der Checker schlägt, aber seit {minutes} Min. hat keine Messung begonnen.",
+        "write_failed": "{count} Ergebnis(se) verloren: Das Schreiben in die Datenbank ist fehlgeschlagen.",
+        "coverage_low": "Abdeckung von {pct}: {missed} verpasste(s) Zeitfenster, {ignored} zurückgestellt, {write_failed} verlorene(r) Schreibvorgang/-vorgänge.",
+        "late": "Messungen starten mit {p95_ms} Verzögerung (p95), über {limit_ms}.",
+        "no_recent_write": "Seit {minutes} Min. kein Ergebnis gespeichert.",
+        "unreachable": "PostgreSQL antwortet der API nicht.",
+        "slow_ping": "Umlaufzeit von {ms} zu PostgreSQL.",
+        "no_partition_today": "Die Messpartition für heute existiert nicht.",
+        "slow_writes": "Schreiben eines Ergebnisses: {p95_ms} (p95).",
+        "pool_wait": "Warten auf eine freie Verbindung: {ms} im Fenster.",
+        "task_stuck": "Aufgabe „{task}“ läuft schon zu lange.",
+        "task_failed": "Letzter Lauf von „{task}“ fehlgeschlagen.",
+        "task_late": "„{task}“ war seit mehr als zwei Rhythmen nicht erfolgreich.",
+        "channel_failing": "Kanal {kind}: {waiting} seit mehr als 15 Minuten fehlerhaft.",
+        "errors": "{errors} 5xx-Antwort(en) bei {count} Anfragen.",
+        "timeouts": "{count} Anfrage(n) mit Zeitüberschreitung.",
+        "relay_errors": "{failed} Aufruf(e) ohne Antwort der API und {timeouts} Zeitüberschreitung(en) bei {count}.",
+        "relay_timeouts": "{timeouts} weitergeleitete(r) Aufruf(e) mit Zeitüberschreitung."
+      },
+      "hint": {
+        "check_db": "prüfen Sie, dass PostgreSQL läuft (docker compose ps, Protokolle des Dienstes db) und die Festplatte nicht voll ist.",
+        "start_checker": "starten Sie den Dienst checker (docker compose up -d checker).",
+        "checker_logs": "lesen Sie die Protokolle des Checkers (docker compose logs checker): Stopp, schwerer Fehler, Neustartschleife.",
+        "checker_load": "der Checker ist vielleicht überlastet: Prozessor, Speicher, Anzahl der URLs und Messdauer (siehe Ressourcen).",
+        "checker_network": "prüfen Sie die Verbindung der Maschine des Checkers (Netzwerk, Firewall, Proxy).",
+        "checker_blocked": "der Planer scheint blockiert: Protokolle des Checkers, dann neu starten, wenn sich nichts bewegt.",
+        "coverage": "sehen Sie, welche Zeile der Zeitfenster wächst: verpasst (Messungen länger als das Intervall), zurückgestellt (Netzwerk), verlorene Schreibvorgänge (Datenbank).",
+        "db_load": "Last von PostgreSQL: langsame Abfragen, Festplatte, laufende Pflege (Zusammenfassungen, Löschen).",
+        "partitions": "sehen Sie die Aufgabe „Partitionen“ und die Protokolle des Checkers (Rechte zum Anlegen von Tabellen).",
+        "db_pool": "zu viele gleichzeitige Abfragen an die Datenbank: Last der API oder des Checkers.",
+        "task_logs": "lesen Sie die Protokolle des Checkers zu dieser Aufgabe.",
+        "channel_settings": "testen Sie den Konnektor unter Einstellungen > Benachrichtigungen (Adresse, Token, ausgehender Netzzugang).",
+        "api_logs": "lesen Sie die Protokolle der API (docker compose logs api) zu den betroffenen Routen."
+      },
+      "event": {
+        "process_start": "Start",
+        "network_down": "Netzwerk unterbrochen",
+        "network_up": "Netzwerk wiederhergestellt",
+        "write_failed": "Schreibvorgänge fehlerhaft",
+        "write_recovered": "Schreibvorgänge wiederhergestellt",
+        "sync_failed": "Neuladen der URLs fehlerhaft",
+        "sync_recovered": "Neuladen der URLs wiederhergestellt",
+        "task_failed": "Aufgabe fehlerhaft",
+        "task_recovered": "Aufgabe wiederhergestellt",
+        "platform_degraded": "Plattform beeinträchtigt",
+        "platform_notified": "Interner Alarm",
+        "platform_recovered": "Plattform wiederhergestellt"
+      }
     }
   },
   "banner": {
@@ -1171,6 +1398,7 @@
   },
   "bell": {
     "empty": "Noch keine Benachrichtigungen.",
+    "failed": "Die Benachrichtigungen können gerade nicht geladen werden.",
     "groupDown": "Gruppenausfall: {name}",
     "groupsFailed": "Gruppenvorfälle können gerade nicht gelesen werden: Die Liste ist möglicherweise unvollständig.",
     "groupLabel": "Gruppe {name}",
@@ -1224,9 +1452,9 @@
     "levelNav": "Gruppenebene",
     "colDomain": "Domäne",
     "colDomains": "Domänen",
-    "colDomainsDown": "Ausgefallene Domänen",
+    "colDomainsDown": "Fehlgeschlagene Domänen",
     "colDomainsSlow": "Langsame Domänen",
-    "colDown": "Ausgefallen",
+    "colDown": "Fehlgeschlagen",
     "colGroup": "Gruppe",
     "colHistory": "Verlauf ({range})",
     "colOnline": "Online",
@@ -1250,12 +1478,12 @@
       "docs": "Messungen, Schwellenwerte und Vorfälle werden in der {link} erklärt.",
       "docsLink": "Dokumentation",
       "favicons": {
-        "p1": "Jede Kachel ist das Symbol einer Website. Der Rand ist grün, wenn alle URLs online sind, rot, wenn mindestens eine ausgefallen ist, gelb, wenn mindestens eine langsam ist. Eine pausierte Domäne ist ausgegraut. Domänen mit Problemen stehen oben links.",
+        "p1": "Jede Kachel ist das Symbol einer Website. Der Rand ist grün, wenn alle URLs online sind, rot, wenn mindestens eine fehlgeschlagen ist, gelb, wenn mindestens eine langsam ist. Eine pausierte Domäne ist ausgegraut. Domänen mit Problemen stehen oben links.",
         "p2": "Fahren Sie mit der Maus über ein Symbol, um den Domänennamen, ihre Zahlen und ihren Verlauf zu sehen. Ein Klick öffnet die Details ihrer URLs, Phase für Phase.",
         "title": "Die Favicon-Wand verstehen"
       },
       "grid": {
-        "p1": "Jede Karte ist eine Domäne. Ihr Punkt zeigt den Status der schlechtesten URL. Darunter stehen die Verfügbarkeit, der p95 und die Anzahl ausgefallener oder langsamer URLs. Der Balken unten zeigt den Verlauf des Zeitraums, Abschnitt für Abschnitt: rot für einen Ausfall, gelb für eine Verlangsamung.",
+        "p1": "Jede Karte ist eine Domäne. Ihr Punkt zeigt den Status der schlechtesten URL. Darunter stehen die Verfügbarkeit, der p95 und die Anzahl fehlgeschlagener oder langsamer URLs. Der Balken unten zeigt den Verlauf des Zeitraums, Abschnitt für Abschnitt: rot für Fehlschläge, gelb für eine Verlangsamung.",
         "p2": "{scale} Ein Klick auf eine Karte öffnet die Details der URLs der Domäne.",
         "title": "Das Domänenraster verstehen"
       },
@@ -1265,20 +1493,20 @@
         "title": "Die Gruppenansicht verstehen"
       },
       "honeycomb": {
-        "p1": "Jede Wabenzelle ist eine Domäne, mit ihren ersten zwei Buchstaben und ihrer 24-Stunden-Verfügbarkeit. Domänen mit Problemen stehen oben links. Das Innere ist grün, solange die Website antwortet. Der Rand ist rot, wenn mindestens eine URL ausgefallen ist, gelb, wenn mindestens eine URL langsam ist (ein Ausfall hat Vorrang vor einer Verlangsamung), grau ohne Daten oder bei Pause.",
+        "p1": "Jede Wabenzelle ist eine Domäne, mit ihren ersten zwei Buchstaben und ihrer 24-Stunden-Verfügbarkeit. Domänen mit Problemen stehen oben links. Das Innere ist grün, solange die Website antwortet. Der Rand ist rot, wenn mindestens eine URL fehlgeschlagen ist, gelb, wenn mindestens eine URL langsam ist (ein Fehlschlag hat Vorrang vor einer Verlangsamung), grau ohne Daten oder bei Pause.",
         "p2": "Fahren Sie mit der Maus über eine Zelle, um ihre Zahlen und ihren Verlauf zu sehen. Ein Klick öffnet die Details ihrer URLs, Phase für Phase.",
         "title": "Die Wabe verstehen"
       },
       "list": {
-        "p1": "Jede Zeile ist eine Domäne mit allen überwachten URLs. Der Punkt zeigt den Status der schlechtesten URL: online, langsam (ein Zeitschwellenwert überschritten), ausgefallen oder keine Daten. „Online“ zählt die URLs, die antworten. „Verlauf“ zeigt Abschnitt für Abschnitt die Ausfälle (rot) und die langsamen Phasen (gelb).",
+        "p1": "Jede Zeile ist eine Domäne mit allen überwachten URLs. Der Punkt zeigt den Status der schlechtesten URL: online, langsam (ein Zeitschwellenwert überschritten), fehlgeschlagen (letzte Prüfung fehlgeschlagen) oder keine Daten. „Online“ zählt die URLs, die antworten. „Verlauf“ zeigt Abschnitt für Abschnitt die Phasen mit Fehlschlägen (rot) und die langsamen Phasen (gelb).",
         "p2": "{scale} Ein Klick auf eine Domäne öffnet die Details ihrer URLs, Phase für Phase: DNS, Verbindung, TLS, Serverwartezeit und Download.",
         "title": "Die Domänenliste verstehen"
       },
-      "scale": "Die Verfügbarkeit bezieht sich auf 24 Stunden und folgt der Startseite der Website. Der p95 ist die Zeit, in der 95 % der Anfragen ihre Antwort erhalten haben.",
+      "scale": "Die Verfügbarkeit bezieht sich auf 24 Stunden und folgt der Startseite der Website: Sie beruht auf den durchgeführten Prüfungen, und eine Unterbrechung zwischen zwei Prüfungen kann unbemerkt bleiben. Der p95 ist die Zeit, in der 95 % der erfolgreichen Prüfungen (ohne Wartung) ihre Antwort erhalten haben.",
       "map": {
         "title": "Die Karte",
         "p1": "Die Liste als Baum: die Website, ihre Gruppen und Untergruppen, deren Domains und URLs. Jeder Punkt hat die Farbe seines Zustands, und der Zustand einer Gruppe folgt ihren UND/ODER-Regeln: Man sieht sofort, welcher Zweig betroffen ist. Das Schloss nach dem Namen einer Domain fasst ihr Zertifikat zusammen und öffnet die Details.",
-        "p2": "Eine erreichbare Domain ist zugeklappt; eine betroffene Domain ist bis zur verantwortlichen URL aufgeklappt. „Nur was nicht stimmt“ behält nur die betroffenen Zweige, und „Domains ohne Gruppe“ fügt die hinzu, die in keiner Gruppe sind. {scale}"
+        "p2": "Eine erreichbare Domain ist zugeklappt; eine betroffene Domain ist bis zur verantwortlichen URL aufgeklappt. „Nur Auffälligkeiten“ behält nur die Zweige, in denen eine URL fehlschlägt oder langsam ist, und „Domains ohne Gruppe“ fügt die hinzu, die in keiner Gruppe sind. {scale}"
       }
     },
     "incident": "Vorfall",
@@ -1347,7 +1575,7 @@
       "incidentsNone": " Es ist kein Vorfall offen.",
       "incidentsOpen": " {n} Vorfall ist offen. | {n} Vorfälle sind offen.",
       "nameExp": "Der Domainname ist noch {n} Tag registriert. | Der Domainname ist noch {n} Tage registriert.",
-      "nowDown": "Im Moment ist {n} URL ausgefallen: {names}. | Im Moment sind {n} URLs ausgefallen: {names}.",
+      "nowDown": "Im Moment ist {n} URL fehlgeschlagen: {names}. | Im Moment sind {n} URLs fehlgeschlagen: {names}.",
       "nowNone": "Noch keine aktuelle Messung.",
       "nowOk": "Im Moment antworten alle aktiven URLs normal.",
       "nowSlow": "Im Moment antwortet {n} URL langsam: {names}. | Im Moment antworten {n} URLs langsam: {names}.",
@@ -1361,7 +1589,7 @@
     "summaryTitle": "Überwachung von {name}",
     "title": "Monitoring für {name}",
     "urls": "Überwachte URLs",
-    "ssl": "SSL der überwachten Domain",
+    "ssl": "TLS-Zertifikat der Domain",
     "sslOpen": "Zertifikat und TLS-Konfiguration ansehen"
   },
   "err": {
@@ -1981,6 +2209,28 @@
         "term": "Aktualisieren",
         "text": "git pull, dann docker compose up -d --build. Die Daten liegen in einem Volume und bleiben erhalten."
       }
+    },
+    "sante": {
+      "0": {
+        "term": "Komponenten",
+        "text": "Normal, beeinträchtigt, angehalten, unbekannt (nichts erlaubt einen Schluss, zum Beispiel ist die Datenbank nicht erreichbar) oder veraltete Daten (der letzte veröffentlichte Zustand ist zu alt)."
+      },
+      "1": {
+        "term": "Zeitfenster",
+        "text": "Eine aktive URL hat ein Zeitfenster pro Intervall. Ein verpasstes Zeitfenster hat nie begonnen (die vorige Messung lief zu lange). Ein gespeicherter 503 ist eine durchgeführte Prüfung: Er senkt die Abdeckung nicht."
+      },
+      "2": {
+        "term": "Verzögerung und Schreiben",
+        "text": "Verzögerung: Abstand zwischen der Fälligkeit eines Zeitfensters und dem Start seiner Messung. Schreiben: Dauer der Speicherung eines Ergebnisses. Quantile aus Klassen geschätzt."
+      },
+      "3": {
+        "term": "Tendenzen",
+        "text": "Eine Stichprobe alle 5 Minuten je Prozess, 14 Tage aufbewahrt; die Chronik 30 Tage. Ein Neustart setzt die Zähler zurück: Zwischen zwei Starts wird keine Differenz berechnet."
+      },
+      "4": {
+        "term": "Interne Alarme",
+        "text": "Standardmäßig aus oder nur beobachtend. Im Modus „benachrichtigen“ eine Nachricht zu Beginn einer Episode und eine am Ende, nie in Schleife. Eine ganz angehaltene Plattform kann sich nicht melden: Richten Sie eine externe Überwachung von /health ein."
+      }
     }
   },
   "hist": {
@@ -1995,8 +2245,10 @@
     "colAffected": "Betroffene Domänen",
     "colDetail": "Detail",
     "colDuration": "Dauer",
+    "colDurationHint": "Vom ersten beobachteten Fehlschlag bis zur ersten erfolgreichen Prüfung nach dem Vorfall (oder bis jetzt, wenn er andauert).",
     "colGroup": "Gruppe",
     "colStart": "Beginn",
+    "colStartHint": "Erster beobachteter Fehlschlag der Serie, die den Vorfall eröffnet hat. Der Zustand zwischen zwei Prüfungen bleibt unbekannt.",
     "colState": "Status",
     "colType": "Typ",
     "emptyAll": "Kein Vorfall im Zeitraum {range}.",
@@ -2018,14 +2270,14 @@
     "title": "Vorfälle"
   },
   "iss": {
-    "downSince": "Ausgefallen seit {duration}. Verf. 24 Std.: {pct}",
+    "downSince": "Fehlgeschlagen seit {duration}. Verf. 24 Std.: {pct}",
     "lastRequest": "Letzte Anfrage {ago}",
     "loadFail": "Laden nicht möglich.",
     "loading": "Wird geladen …",
     "more": "+ {n} weitere: Öffnen Sie die Domäne, um alles zu sehen.",
     "none": "Keine URL mehr in diesem Zustand.",
     "threshold": "(Schwellenwert {limit})",
-    "titleDown": "Ausgefallene URLs",
+    "titleDown": "Fehlgeschlagene URLs",
     "titleSlow": "Langsame URLs",
     "total": "Gesamt {total}. p95 24 Std.: {p95}",
     "totalTime": "Gesamtzeit"
@@ -2059,15 +2311,15 @@
     "greenUrl": "Grüner Rand: alle URLs online",
     "grey": "Grau: keine Daten oder pausiert",
     "label": "Legende",
-    "redGroup": "Roter Rand: Gruppe ausgefallen, gemäß ihren Regeln",
-    "redUrl": "Roter Rand: mindestens eine URL ausgefallen",
+    "redGroup": "Roter Rand: Gruppe fehlgeschlagen, gemäß ihren Regeln",
+    "redUrl": "Roter Rand: mindestens eine URL fehlgeschlagen",
     "yellowGroup": "Gelber Rand: Gruppe langsam, gemäß ihren Regeln",
     "yellowUrl": "Gelber Rand: mindestens eine URL langsam"
   },
   "live": {
     "auto": "Automatische Aktualisierung",
     "failed": "Daten von {ago}, Aktualisierung fehlgeschlagen",
-    "paused": "Pausiert",
+    "paused": "Aktualisierung pausiert",
     "updated": "Aktualisiert {ago}"
   },
   "load": {
@@ -2080,14 +2332,18 @@
   },
   "map": {
     "label": "Karte der Gruppen, Domains und URLs",
-    "onlyIssues": "Nur was nicht stimmt",
+    "onlyIssues": "Nur Auffälligkeiten",
+    "issuesHint": "Behält nur die Zweige, in denen eine URL fehlschlägt oder langsam ist.",
     "expand": "Alles aufklappen",
-    "collapse": "Was in Ordnung ist zuklappen",
-    "help": "Ein Klick auf einen Punkt klappt auf oder zu, auf einen Namen öffnet seine Seite, auf ein Schloss öffnet das Zertifikat.",
-    "allGood": "Alles in Ordnung: nichts zu zeigen.",
+    "collapse": "Zweige ohne Auffälligkeit einklappen",
+    "allGood": "Keine Auffälligkeit: nichts anzuzeigen.",
+    "helpLabel": "Die Karte benutzen",
+    "helpDot": "Punkt einer Domain: ihre URLs auf- oder zuklappen.",
+    "helpName": "Name: die Seite des Elements öffnen.",
+    "helpLock": "Schloss: Zertifikat und TLS-Konfiguration ansehen.",
     "since": "seit {dur}",
     "open": "{name} aufklappen",
-    "close": "{name} zuklappen",
+    "close": "{name} einklappen",
     "ungrouped": "Domains ohne Gruppe"
   },
   "menu": {
@@ -2189,6 +2445,10 @@
         "summary": "Stufe, Dateien, Rotation, Archiv für den Support"
       },
       "title": "System und Sicherheit",
+      "sante": {
+        "label": "Zustand der Plattform",
+        "summary": "Erfassung, Datenbank, Hintergrundaufgaben, Versand und Ressourcen"
+      },
       "version": {
         "label": "Version und Status",
         "summary": "Version, Status und Herzschlag des Checkers"
@@ -2264,17 +2524,17 @@
       "estimatedHint": "Schätzung: Ein Teil des Zeitraums ist nur noch in den Stunden- oder Tageszusammenfassungen lesbar, und der Wert ist der gewichtete Mittelwert der Werte jeder Zusammenfassung. Er kann eine auf wenige Stunden konzentrierte Langsamkeit unterschätzen.",
       "failures": "Fehlschläge",
       "maintenance": "Wartung",
-      "maintenanceHint": "Anteil der Anfragen, bei denen die Website mit dem Wartungswort der URL geantwortet hat, im Zeitraum {range}: weder verfügbar noch ausgefallen",
+      "maintenanceHint": "Anteil der Anfragen, bei denen die Website mit dem Wartungswort der URL geantwortet hat, im Zeitraum {range}: weder verfügbar noch nicht verfügbar. Eine Wartungsseite kann mit 200 antworten.",
       "maintenanceUnknown": "Unbekannt",
       "maintenanceUnknownHint": "Ein Teil des Zeitraums stammt aus Zusammenfassungen, die vor der Zählung der Wartung erstellt wurden: Ihr Anteil ist unbekannt, und diese Anfragen zählen als verfügbar.",
       "median": "Median",
       "medianHint": "50 % der erfolgreichen Anfragen sind schneller",
-      "p95Hint": "95 % der erfolgreichen Anfragen sind schneller",
+      "p95Hint": "95 % der erfolgreichen Prüfungen (ohne Wartung) sind schneller",
       "p99Hint": "Die langsamsten 1 % überschreiten diesen Wert",
       "trim": "Gestutzter Mittelwert",
       "trimHint": "Mittelwert ohne die langsamsten 5 % der erfolgreichen Anfragen",
       "uptime": "Verfügbarkeit",
-      "uptimeHint": "Anteil der verfügbaren Anfragen im Zeitraum {range}. Verfügbarkeit, Nichtverfügbarkeit und Wartung ergeben zusammen 100 %."
+      "uptimeHint": "Anteil der verfügbaren Prüfungen im Zeitraum {range}. Verfügbarkeit, Nichtverfügbarkeit und Wartung ergeben zusammen 100 %. Dieser Wert beruht auf den durchgeführten Prüfungen: Eine Unterbrechung zwischen zwei Prüfungen kann unbemerkt bleiben."
     },
     "maint": "In Wartung: Die Antwort enthält „{word}“. Weder Vorfall noch Alarm.",
     "maintDefault": "das Wartungswort",
@@ -2307,8 +2567,8 @@
     "resultMaintenance": "Wartung",
     "resultOk": "OK",
     "s": {
-      "down": "Ausgefallen.",
-      "downSince": "Ausgefallen seit {dur}.",
+      "down": "Letzte Prüfung fehlgeschlagen.",
+      "downSince": "Fehlgeschlagen seit {dur}.",
       "noResult": "Kein Ergebnis seit {dur}.",
       "paused": "Überwachung pausiert.",
       "slow": "Langsam: {phases} über dem Schwellenwert.",
@@ -2399,7 +2659,7 @@
       "label": "Download"
     },
     "proxy": {
-      "hint": "Antwort des Proxys auf die CONNECT-Anfrage (je nach gewählter Anzeige auch dessen TCP-Verbindung)",
+      "hint": "Antwort des Proxys auf die CONNECT-Anfrage und der TLS-Handshake mit ihm bei einem https-Proxy (je nach gewählter Anzeige auch dessen TCP-Verbindung)",
       "label": "Proxy"
     },
     "tls": {
@@ -2589,13 +2849,13 @@
   },
   "statusName": {
     "degraded": "Langsam",
-    "down": "Ausgefallen",
+    "down": "Fehlgeschlagen",
     "nodata": "Keine Daten",
     "paused": "Pausiert",
     "up": "Online"
   },
   "statusWord": {
-    "down": "ausgefallen",
+    "down": "fehlgeschlagen",
     "nodata": "keine Daten",
     "paused": "pausiert",
     "slow": "langsam",
@@ -2658,7 +2918,7 @@
     "mailLanguage": "Sprache der E-Mails"
   },
   "tile": {
-    "label": "{name}: {status}, Verfügbarkeit {uptime}, {down} ausgefallen, {slow} langsam"
+    "label": "{name}: {status}, Verfügbarkeit {uptime}, {down} fehlgeschlagen, {slow} langsam"
   },
   "time": {
     "agoD": "vor {n} T",
@@ -2669,7 +2929,7 @@
   },
   "tip": {
     "cert": "Zertifikat",
-    "down": "Ausgefallen",
+    "down": "Fehlgeschlagen",
     "history": "Verlauf ({range})",
     "noHome": "Keine Startseite festgelegt: Durchschnitt der URLs.",
     "slow": "Langsam",

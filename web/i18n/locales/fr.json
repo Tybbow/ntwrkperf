@@ -535,7 +535,7 @@
       "intro": "Comment les alertes sont définies pour chaque groupe, et qui les reçoit. Le réglage se fait dans l'onglet Groupes.",
       "noGroups": "Aucun groupe pour l'instant : créez-en dans l'onglet Groupes.",
       "none": "aucun",
-      "off": "alerte coupée",
+      "off": "alerte désactivée",
       "paused": "désactivé",
       "slow": "Lenteur",
       "subscribers": "Abonnés par mail",
@@ -561,7 +561,7 @@
       "add": "Ajouter au groupe",
       "alertDown": "Alerter quand le groupe est en panne",
       "alertSlow": "Alerter quand le groupe est lent",
-      "alertsHelp": "Une URL en panne compte aussi comme lente. Ces règles servent aussi à l'état du groupe affiché dans la liste, même sans alerte. Qui reçoit : les connecteurs qui suivent ce groupe, les abonnés au groupe et ceux de tous les domaines.",
+      "alertsHelp": "Une URL en échec compte aussi comme lente. Ces règles servent aussi à l'état du groupe affiché dans la liste, même sans alerte. Qui reçoit : les connecteurs qui suivent ce groupe, les abonnés au groupe et ceux de tous les domaines.",
       "alertsIntro": "Recevez une alerte quand le groupe entier est touché, plutôt qu'une par URL. Pour ne recevoir que celle du groupe, décochez les alertes Panne et Lenteur de ses URL (page URL surveillées).",
       "alertsLeave": "Des modifications d'alertes ne sont pas enregistrées. Les abandonner ?",
       "alertsUnsaved": "Alertes non enregistrées",
@@ -598,9 +598,9 @@
       "removeConfirm": "Supprimer le groupe",
       "rename": "Renommer",
       "renameSave": "Enregistrer",
-      "ruleDomainDown": "Un domaine est en panne quand",
+      "ruleDomainDown": "Un domaine est en échec quand",
       "ruleDomainSlow": "Un domaine est lent quand",
-      "ruleGroupDown": "Le groupe est en panne quand",
+      "ruleGroupDown": "Le groupe est en échec quand",
       "ruleGroupSlow": "Le groupe est lent quand",
       "saveAlerts": "Enregistrer les alertes",
       "saveDomains": "Enregistrer les domaines",
@@ -792,12 +792,12 @@
         "state": "État"
       },
       "edit": "Modifier",
-      "empty": "Aucune URL surveillée. Ajoutez la première : son domaine apparaît dès le premier check.",
+      "empty": "Aucune URL surveillée. Ajoutez la première : son domaine apparaît dès le premier contrôle.",
       "emptyFilter": "Aucune URL ne correspond.",
       "filters": {
         "all": "Toutes",
         "degraded": "Lentes",
-        "down": "En panne",
+        "down": "En échec",
         "paused": "En pause"
       },
       "home": "accueil",
@@ -806,6 +806,7 @@
       "nounMany": "URL",
       "nounOne": "URL",
       "pause": "Mettre en pause",
+      "pauseHint": "Arrête les contrôles de cette URL, donc ses mesures et ses alertes, jusqu'à la reprise.",
       "paused": "en pause",
       "remove": "Supprimer",
       "removeAsk": "Supprimer cette URL et tout son historique (requêtes, incidents) ? Le domaine disparaît avec sa dernière URL. Cette action est définitive.",
@@ -1162,6 +1163,232 @@
       "stopped": "Ne répond plus : vérifiez le service checker (docker compose logs checker).",
       "title": "Version et état",
       "version": "Version"
+    },
+    "sante": {
+      "title": "Santé de la plateforme",
+      "intro": "ntwrkperf se surveille lui-même : le checker tourne-t-il, produit-il les mesures attendues à temps, et où se situe un retard ou une perte ? Relu toutes les 15 secondes.",
+      "states": "État des composants",
+      "age": "données d'il y a {age}",
+      "lead": "Piste :",
+      "collection": "Collecte des mesures",
+      "noTelemetry": "Le checker ne publie pas encore son état : il est arrêté, ou d'une version antérieure à la 2.4.1.",
+      "nothingExpected": "Aucune mesure attendue : aucune URL n'est active.",
+      "window": "Période",
+      "sinceBoot": "depuis le démarrage du checker, {ago}",
+      "fromTo": "du {from} au {to}",
+      "coverage": "Couverture de la collecte",
+      "coverageNote": "Part des créneaux finis dont le résultat est en base. Les échecs des sites mesurés ne la diminuent pas.",
+      "slots": "Créneaux",
+      "slot": {
+        "eligible": "Attendus",
+        "missed": "Manqués (jamais démarrés)",
+        "started": "Démarrés",
+        "persisted": "Résultat enregistré",
+        "ignored": "Écartés (réseau du checker)",
+        "writeFailed": "Écriture perdue",
+        "cancelled": "Abandonnés (modification, arrêt)",
+        "inFlight": "En cours"
+      },
+      "reconciled": "Les comptes se rapprochent : attendus = manqués + démarrés, et chaque démarré a une seule issue.",
+      "notReconciled": "Les comptes ne se rapprochent pas : un créneau a été compté deux fois ou perdu sans être compté. Signalez-le.",
+      "targetFailures": "Échecs des sites mesurés",
+      "targetFailuresNote": "Contrôles réalisés dont le résultat est un échec (code, délai, DNS…). C'est l'état des sites, pas celui de la collecte.",
+      "lateness": "Retard au démarrage",
+      "writeLatency": "Écriture d'un résultat",
+      "lastWrite": "Dernier résultat enregistré",
+      "lastSync": "dernière relecture des URL {ago}",
+      "manual": "Mesures à la demande",
+      "manualNote": "« Interroger maintenant » depuis le démarrage de l'API : hors des créneaux, comptées à part.",
+      "network": "Réseau de la sonde",
+      "guard": "Garde-fou réseau",
+      "guardOff": "coupé dans les réglages",
+      "guardInactive": "inactif (les adresses de test n'ont jamais répondu)",
+      "guardDown": "réseau du checker interrompu",
+      "guardUp": "réseau du checker en marche",
+      "transitions": "{n} bascule(s) depuis le démarrage",
+      "lastRecovery": "dernier retour {ago}",
+      "dnsFallbacks": "Résolutions par un DNS de secours",
+      "failureCats": "Échecs par catégorie",
+      "cat": {
+        "timeout": "délai",
+        "dns": "DNS",
+        "connect": "connexion",
+        "tls": "TLS",
+        "proxy": "proxy",
+        "http": "réponse",
+        "other": "autre"
+      },
+      "database": "Base de données",
+      "ping": "Aller-retour vu de l'API",
+      "unreachable": "injoignable",
+      "partitions": "Partitions de mesures",
+      "partitionsUntil": "jusqu'au {day}",
+      "pool": "Connexions",
+      "poolOpen": "Ouvertes",
+      "poolInUse": "Utilisées",
+      "poolWaits": "Attentes",
+      "poolWaitMs": "Temps d'attente",
+      "tasks": "Tâches de fond",
+      "task": {
+        "name": "Tâche",
+        "every": "Rythme",
+        "last": "Dernier passage",
+        "success": "Dernière réussite",
+        "failures": "Échecs",
+        "duration": "Durée",
+        "running": "en cours",
+        "untracked": "non suivie",
+        "maintenance": "Entretien de la base",
+        "partitions": "Partitions",
+        "rollup": "Cumuls",
+        "purge": "Purge des mesures",
+        "baselines": "Temps habituel",
+        "channels": "Connecteurs",
+        "mail_subscribers": "Mails aux abonnés",
+        "mail_groups": "Mails des groupes",
+        "mail_accounts": "Mails des comptes",
+        "icons": "Icônes",
+        "expiry": "Échéances des domaines",
+        "tls": "Inspections TLS"
+      },
+      "sending": "Envois",
+      "noSending": "Aucun envoi depuis le démarrage du checker.",
+      "channel": "Canal",
+      "sent": "Passages réussis",
+      "failed": "Passages en échec",
+      "waiting": "En attente d'un essai",
+      "waitingSince": "en échec depuis {ago}",
+      "apiWeb": "API et serveur web",
+      "route": "Groupe de routes",
+      "requests": "Requêtes",
+      "err4xx": "4xx",
+      "err5xx": "5xx",
+      "timeouts": "Délais dépassés",
+      "avg": "Durée moyenne",
+      "webRelay": "Serveur web, 5 dernières minutes : {count} appels relayés, {failed} sans réponse de l'API, {timeouts} délais dépassés.",
+      "resources": "Ressources des processus",
+      "process": "Processus",
+      "rss": "Mémoire résidente",
+      "heap": "Mémoire des objets",
+      "goroutines": "Goroutines",
+      "gc": "Ramasse-miettes",
+      "cpu": "Temps processeur",
+      "limits": "Limites du conteneur",
+      "uptime": "En marche depuis",
+      "notMeasured": "non mesuré",
+      "noLimit": "aucune limite connue",
+      "cores": "{n} cœur(s)",
+      "trends": "Tendances",
+      "windowLabel": "Fenêtre",
+      "win": {
+        "1h": "1 heure",
+        "24h": "24 heures",
+        "7d": "7 jours",
+        "14d": "14 jours"
+      },
+      "signal": "Signal",
+      "curve": "Courbe",
+      "lastValue": "Dernière valeur",
+      "maxValue": "Maximum",
+      "tr": {
+        "coverage": "Couverture de la collecte",
+        "missed": "Créneaux manqués",
+        "late": "Retard au démarrage (p95)",
+        "write": "Écriture d'un résultat (p95)",
+        "writeFailed": "Écritures perdues",
+        "targets": "Échecs des sites mesurés",
+        "apiP95": "Durée des requêtes de l'API (p95)",
+        "api5xx": "Erreurs 5xx de l'API",
+        "rss": "Mémoire du checker"
+      },
+      "trendNote": "Un point toutes les {step}, d'après les échantillons gardés 14 jours. Démarrages dans la fenêtre : {n} (coupure de la courbe : les compteurs repartent de zéro).",
+      "events": "Chronologie",
+      "noEvents": "Aucun changement d'état dans la fenêtre.",
+      "alerts": "Alertes internes",
+      "alertMode": "Quand la plateforme est dégradée",
+      "mode": {
+        "off": "Ne rien faire",
+        "observe": "Chronologie seulement (par défaut)",
+        "notify": "Prévenir les alertes du système"
+      },
+      "alertNote": "Un épisode s'ouvre après 5 minutes de dégradation et se ferme après une minute normale. Un message au plus à l'ouverture et un au retour, aux adresses et connecteurs des alertes du système. Le checker arrêté et son réseau interrompu ont déjà leurs propres messages.",
+      "minutes": "{n} min",
+      "delivered": "message envoyé",
+      "notDelivered": "message non envoyé",
+      "state": {
+        "normal": "Normal",
+        "degraded": "Dégradé",
+        "stopped": "Arrêté",
+        "unknown": "Inconnu",
+        "stale": "Données périmées"
+      },
+      "comp": {
+        "checker": "Checker",
+        "collection": "Collecte",
+        "database": "Base de données",
+        "tasks": "Tâches de fond",
+        "notifications": "Envois",
+        "api": "API",
+        "web": "Serveur web",
+        "platform": "Plateforme"
+      },
+      "reason": {
+        "db_unreachable": "La base est injoignable : le battement ne peut pas être lu. Rien ne prouve que le checker soit arrêté.",
+        "never_started": "Le checker n'a jamais battu.",
+        "no_heartbeat": "Aucun battement depuis {minutes} min.",
+        "late_heartbeat": "Dernier battement il y a {seconds} s (un toutes les 15 s attendu).",
+        "old_checker": "Le checker ne publie pas son état détaillé (version antérieure à la 2.4.1).",
+        "network_down": "Le réseau du checker est interrompu : ses mesures en échec sont écartées.",
+        "checker_state": "Dépend de l'état du checker.",
+        "nothing_expected": "Aucune mesure attendue : aucune URL n'est active.",
+        "no_slots": "Le checker bat, mais aucune mesure n'a démarré depuis {minutes} min.",
+        "write_failed": "{count} résultat(s) perdu(s) : l'écriture en base a échoué.",
+        "coverage_low": "Couverture de {pct} : {missed} créneau(x) manqué(s), {ignored} écarté(s), {write_failed} écriture(s) perdue(s).",
+        "late": "Les mesures démarrent avec {p95_ms} de retard (p95), au-delà de {limit_ms}.",
+        "no_recent_write": "Aucun résultat enregistré depuis {minutes} min.",
+        "unreachable": "PostgreSQL ne répond pas à l'API.",
+        "slow_ping": "Aller-retour de {ms} vers PostgreSQL.",
+        "no_partition_today": "La partition des mesures d'aujourd'hui n'existe pas.",
+        "slow_writes": "Écriture d'un résultat : {p95_ms} (p95).",
+        "pool_wait": "Attente d'une connexion libre : {ms} sur la fenêtre.",
+        "task_stuck": "Tâche « {task} » en cours depuis trop longtemps.",
+        "task_failed": "Dernier passage de « {task} » en échec.",
+        "task_late": "« {task} » n'a pas réussi depuis plus de deux rythmes.",
+        "channel_failing": "Canal {kind} : {waiting} en échec depuis plus de 15 minutes.",
+        "errors": "{errors} réponse(s) 5xx sur {count} requêtes.",
+        "timeouts": "{count} requête(s) au délai dépassé.",
+        "relay_errors": "{failed} appel(s) sans réponse de l'API et {timeouts} délai(s) dépassé(s) sur {count}.",
+        "relay_timeouts": "{timeouts} appel(s) relayé(s) au délai dépassé."
+      },
+      "hint": {
+        "check_db": "vérifiez que PostgreSQL tourne (docker compose ps, journaux du service db) et que l'espace disque n'est pas plein.",
+        "start_checker": "lancez le service checker (docker compose up -d checker).",
+        "checker_logs": "consultez les journaux du checker (docker compose logs checker) : arrêt, erreur fatale, redémarrages en boucle.",
+        "checker_load": "le checker est peut-être surchargé : processeur, mémoire, nombre d'URL et durée des mesures (voir Ressources).",
+        "checker_network": "vérifiez la connexion de la machine du checker (réseau, pare-feu, proxy).",
+        "checker_blocked": "le planificateur semble bloqué : journaux du checker, puis redémarrez-le si rien n'avance.",
+        "coverage": "voyez quelle ligne des créneaux grossit : manqués (mesures plus longues que l'intervalle), écartés (réseau), écritures perdues (base).",
+        "db_load": "charge de PostgreSQL : requêtes lentes, disque, entretien en cours (cumuls, purge).",
+        "partitions": "voyez la tâche « Partitions » et les journaux du checker (droits de création de table).",
+        "db_pool": "trop de requêtes simultanées vers la base : charge de l'API ou du checker.",
+        "task_logs": "consultez les journaux du checker pour cette tâche.",
+        "channel_settings": "testez le connecteur dans Paramètres > Notifications (adresse, jeton, accès réseau sortant).",
+        "api_logs": "consultez les journaux de l'API (docker compose logs api) pour les routes concernées."
+      },
+      "event": {
+        "process_start": "Démarrage",
+        "network_down": "Réseau interrompu",
+        "network_up": "Réseau rétabli",
+        "write_failed": "Écritures en échec",
+        "write_recovered": "Écritures rétablies",
+        "sync_failed": "Relecture des URL en échec",
+        "sync_recovered": "Relecture des URL rétablie",
+        "task_failed": "Tâche en échec",
+        "task_recovered": "Tâche rétablie",
+        "platform_degraded": "Plateforme dégradée",
+        "platform_notified": "Alerte interne",
+        "platform_recovered": "Plateforme rétablie"
+      }
     }
   },
   "banner": {
@@ -1171,6 +1398,7 @@
   },
   "bell": {
     "empty": "Aucune notification pour l'instant.",
+    "failed": "Impossible de charger les notifications pour l'instant.",
     "groupDown": "Panne du groupe : {name}",
     "groupsFailed": "Les incidents de groupe ne peuvent pas être lus pour l'instant : la liste peut être incomplète.",
     "groupLabel": "groupe {name}",
@@ -1224,9 +1452,9 @@
     "levelNav": "Niveau de groupes",
     "colDomain": "Domaine",
     "colDomains": "Domaines",
-    "colDomainsDown": "Domaines en panne",
+    "colDomainsDown": "Domaines en échec",
     "colDomainsSlow": "Domaines lents",
-    "colDown": "En panne",
+    "colDown": "En échec",
     "colGroup": "Groupe",
     "colHistory": "Historique ({range})",
     "colOnline": "En ligne",
@@ -1235,7 +1463,7 @@
     "colUptime": "Dispo. (24 h)",
     "colUptimeRange": "Dispo. ({range})",
     "display": "Affichage",
-    "emptyText": "Les URL surveillées s'ajoutent depuis l'espace d'administration : leur domaine apparaîtra ici dès le premier check.",
+    "emptyText": "Les URL surveillées s'ajoutent depuis l'espace d'administration : leur domaine apparaîtra ici dès le premier contrôle.",
     "emptyTitle": "Aucun domaine pour l'instant.",
     "fGroup": "dans le groupe « {group} »",
     "fMine": "parmi vos sites",
@@ -1250,12 +1478,12 @@
       "docs": "Les mesures, les seuils et les incidents sont expliqués dans la {link}.",
       "docsLink": "documentation",
       "favicons": {
-        "p1": "Chaque tuile est l'icône d'un site. Le contour est vert quand toutes ses URL sont en ligne, rouge si une au moins est en panne, jaune si une au moins est lente. Un domaine en pause est grisé. Les domaines en difficulté sont en haut à gauche.",
+        "p1": "Chaque tuile est l'icône d'un site. Le contour est vert quand toutes ses URL sont en ligne, rouge si une au moins est en échec, jaune si une au moins est lente. Un domaine en pause est grisé. Les domaines en difficulté sont en haut à gauche.",
         "p2": "Survolez une icône pour voir le nom du domaine, ses chiffres et son historique. Un clic ouvre le détail de ses URL, phase par phase.",
         "title": "Comprendre le mur de favicons"
       },
       "grid": {
-        "p1": "Chaque carte est un domaine. Sa pastille donne l'état de sa plus mauvaise URL. Viennent ensuite la disponibilité, le p95 et le nombre d'URL en panne ou lentes. La barre du bas montre l'historique de la période, tranche par tranche : rouge pour une panne, jaune pour une lenteur.",
+        "p1": "Chaque carte est un domaine. Sa pastille donne l'état de sa plus mauvaise URL. Viennent ensuite la disponibilité, le p95 et le nombre d'URL en échec ou lentes. La barre du bas montre l'historique de la période, tranche par tranche : rouge pour des échecs, jaune pour une lenteur.",
         "p2": "{scale} Un clic sur une carte ouvre le détail des URL du domaine.",
         "title": "Comprendre la grille des domaines"
       },
@@ -1265,20 +1493,20 @@
         "title": "Comprendre l'affichage par groupe"
       },
       "honeycomb": {
-        "p1": "Chaque alvéole est un domaine, avec ses deux premières lettres et sa disponibilité sur 24 h. Les domaines en difficulté sont en haut à gauche. L'intérieur est vert tant que le site répond. Le contour est rouge si une URL au moins est en panne, jaune si une URL au moins est lente (une panne l'emporte sur une lenteur), gris sans données ou en pause.",
+        "p1": "Chaque alvéole est un domaine, avec ses deux premières lettres et sa disponibilité sur 24 h. Les domaines en difficulté sont en haut à gauche. L'intérieur est vert tant que le site répond. Le contour est rouge si une URL au moins est en échec, jaune si une URL au moins est lente (un échec l'emporte sur une lenteur), gris sans données ou en pause.",
         "p2": "Survolez une alvéole pour voir ses chiffres et son historique. Un clic ouvre le détail de ses URL, phase par phase.",
         "title": "Comprendre la ruche"
       },
       "list": {
-        "p1": "Chaque ligne est un domaine, avec toutes ses URL surveillées. La pastille donne l'état de sa plus mauvaise URL : en ligne, lent (un seuil de temps dépassé), en panne ou sans données. « En ligne » compte les URL qui répondent. « Historique » montre, tranche par tranche, les périodes de panne (rouge) et de lenteur (jaune).",
+        "p1": "Chaque ligne est un domaine, avec toutes ses URL surveillées. La pastille donne l'état de sa plus mauvaise URL : en ligne, lent (un seuil de temps dépassé), en échec (dernier contrôle échoué) ou sans données. « En ligne » compte les URL qui répondent. « Historique » montre, tranche par tranche, les périodes avec échecs (rouge) et de lenteur (jaune).",
         "p2": "{scale} Un clic sur un domaine ouvre le détail de ses URL, phase par phase : DNS, connexion, TLS, attente du serveur et téléchargement.",
         "title": "Comprendre la liste des domaines"
       },
-      "scale": "La disponibilité porte sur 24 h et suit la page d'accueil du site. Le p95 est le temps sous lequel 95 % des requêtes ont reçu leur réponse.",
+      "scale": "La disponibilité porte sur 24 h et suit la page d'accueil du site : elle repose sur les contrôles effectués, et une interruption entre deux contrôles peut passer inaperçue. Le p95 est le temps sous lequel 95 % des contrôles réussis (hors maintenance) ont reçu leur réponse.",
       "map": {
         "title": "La carte",
         "p1": "La liste dessinée en arbre : le site, ses groupes et leurs sous-groupes, leurs domaines et leurs URL. Chaque point a la couleur de son état, et l'état d'un groupe suit ses règles ET / OU : on voit d'un coup quelle branche est touchée. Le cadenas après le nom d'un domaine résume son certificat et ouvre son détail.",
-        "p2": "Un domaine en ligne est replié ; un domaine touché est déplié jusqu'à l'URL en cause. « Seulement ce qui ne va pas » ne garde que les branches touchées, et « Domaines sans groupe » ajoute ceux qui ne sont dans aucun groupe. {scale}"
+        "p2": "Un domaine en ligne est replié, un domaine touché est déplié jusqu'à l'URL en cause. « Anomalies uniquement » ne garde que les branches où une URL est en échec ou lente, et « Domaines sans groupe » ajoute ceux qui ne sont dans aucun groupe. {scale}"
       }
     },
     "incident": "Incident",
@@ -1347,7 +1575,7 @@
       "incidentsNone": " Aucun incident n'est ouvert.",
       "incidentsOpen": " {n} incident est ouvert. | {n} incidents sont ouverts.",
       "nameExp": "Son nom de domaine est enregistré encore {n} jour. | Son nom de domaine est enregistré encore {n} jours.",
-      "nowDown": "En ce moment, {n} URL est en panne : {names}. | En ce moment, {n} URL sont en panne : {names}.",
+      "nowDown": "En ce moment, {n} URL est en échec : {names}. | En ce moment, {n} URL sont en échec : {names}.",
       "nowNone": "Aucune mesure récente pour l'instant.",
       "nowOk": "En ce moment, toutes ses URL actives répondent normalement.",
       "nowSlow": "En ce moment, {n} URL répond lentement : {names}. | En ce moment, {n} URL répondent lentement : {names}.",
@@ -1361,7 +1589,7 @@
     "summaryTitle": "Surveillance de {name}",
     "title": "Monitoring pour {name}",
     "urls": "URL surveillées",
-    "ssl": "SSL du domaine surveillé",
+    "ssl": "Certificat TLS du domaine",
     "sslOpen": "Voir le certificat et la configuration TLS"
   },
   "err": {
@@ -1784,11 +2012,11 @@
       },
       "1": {
         "term": "Google et Microsoft",
-        "text": "Il faut déclarer une application chez le fournisseur (console Google Cloud ; portail Microsoft Entra, comptes personnels), y inscrire l'adresse de retour affichée ici, puis saisir son identifiant et son secret. Le secret est chiffré avec SECRETS_KEY et n'est jamais réaffiché."
+        "text": "Il faut déclarer une application chez le fournisseur (console Google Cloud, ou portail Microsoft Entra pour les comptes personnels), y inscrire l'adresse de retour affichée ici, puis saisir son identifiant et son secret. Le secret est chiffré avec SECRETS_KEY et n'est jamais réaffiché."
       },
       "2": {
         "term": "Adresse d'un compte",
-        "text": "Un compte n'est créé ou lié par un fournisseur que si celui-ci garantit l'adresse (Google : adresse vérifiée ; Microsoft : compte personnel). Un compte professionnel Microsoft est refusé."
+        "text": "Un compte n'est créé ou lié par un fournisseur que si celui-ci garantit l'adresse (Google : adresse vérifiée. Microsoft : compte personnel). Un compte professionnel Microsoft est refusé."
       },
       "3": {
         "term": "Limites",
@@ -1806,7 +2034,7 @@
       },
       "2": {
         "term": "Fichiers et rotation",
-        "text": "Un seul fichier (ntwrkperf.log) ou un fichier par service. Quand un fichier atteint la taille réglée, il devient .log.1, le précédent .log.2, etc. ; le plus ancien disparaît. Le nombre de fichiers compte le fichier courant. Chaque ligne reste aussi sur la sortie des conteneurs (docker compose logs)."
+        "text": "Un seul fichier (ntwrkperf.log) ou un fichier par service. Quand un fichier atteint la taille réglée, il devient .log.1, le précédent .log.2, etc. Le plus ancien disparaît. Le nombre de fichiers compte le fichier courant. Chaque ligne reste aussi sur la sortie des conteneurs (docker compose logs)."
       },
       "3": {
         "term": "Espace libre",
@@ -1903,7 +2131,7 @@
       },
       "1": {
         "term": "Adresse",
-        "text": "http://hôte:port ou https://hôte:port. Les identifiants ne se mettent pas dans l'adresse : ils ont leurs propres champs. Le mot de passe est chiffré dans la base (SECRETS_KEY) et n'est jamais réaffiché ; un champ laissé vide le conserve."
+        "text": "http://hôte:port ou https://hôte:port. Les identifiants ne se mettent pas dans l'adresse : ils ont leurs propres champs. Le mot de passe est chiffré dans la base (SECRETS_KEY) et n'est jamais réaffiché : un champ laissé vide le conserve."
       },
       "2": {
         "term": "Exclusions",
@@ -1981,12 +2209,34 @@
         "term": "Mettre à jour",
         "text": "git pull, puis docker compose up -d --build. Les données sont dans un volume et restent."
       }
+    },
+    "sante": {
+      "0": {
+        "term": "Composants",
+        "text": "Normal, dégradé, arrêté, inconnu (rien ne permet de conclure, par exemple la base injoignable) ou données périmées (le dernier état publié est trop vieux)."
+      },
+      "1": {
+        "term": "Créneaux",
+        "text": "Une URL active a un créneau par intervalle. Un créneau manqué n'a jamais démarré (la mesure précédente débordait). Un 503 enregistré est un contrôle réalisé : il ne baisse pas la couverture."
+      },
+      "2": {
+        "term": "Retard et écriture",
+        "text": "Retard : écart entre l'échéance d'un créneau et le démarrage de sa mesure. Écriture : durée de l'enregistrement d'un résultat en base. Quantiles estimés par tranches."
+      },
+      "3": {
+        "term": "Tendances",
+        "text": "Un échantillon toutes les 5 minutes par processus, gardé 14 jours, et la chronologie est gardée 30 jours. Un redémarrage remet les compteurs à zéro : aucun écart n'est calculé entre deux démarrages."
+      },
+      "4": {
+        "term": "Alertes internes",
+        "text": "Désactivées ou en observation par défaut. En mode « prévenir », un message à l'ouverture d'un épisode et un à son retour, jamais en boucle. La plateforme entière arrêtée ne peut pas se signaler : prévoyez une surveillance externe de /health."
+      }
     }
   },
   "hist": {
-    "checks": "{n} check | {n} checks",
+    "checks": "{n} contrôle | {n} contrôles",
     "fails": "{n} échec | {n} échecs",
-    "noCheck": "aucun check",
+    "noCheck": "aucun contrôle",
     "overLimit": "{n} au-delà du seuil",
     "summary": "Historique : {down} périodes avec échecs, {slow} périodes lentes sur {total}"
   },
@@ -1995,8 +2245,10 @@
     "colAffected": "Domaines touchés",
     "colDetail": "Détail",
     "colDuration": "Durée",
+    "colDurationHint": "Du premier échec observé au premier contrôle réussi après l'incident (ou jusqu'à maintenant s'il est en cours).",
     "colGroup": "Groupe",
     "colStart": "Début",
+    "colStartHint": "Premier échec observé de la série qui a ouvert l'incident. L'état entre deux contrôles reste inconnu.",
     "colState": "État",
     "colType": "Type",
     "emptyAll": "Aucun incident sur {range}.",
@@ -2018,14 +2270,14 @@
     "title": "Incidents"
   },
   "iss": {
-    "downSince": "En panne depuis {duration}. Dispo. 24 h : {pct}",
+    "downSince": "En échec depuis {duration}. Dispo. 24 h : {pct}",
     "lastRequest": "Dernière requête {ago}",
     "loadFail": "Chargement impossible.",
     "loading": "Chargement…",
     "more": "+ {n} autres : ouvrez le domaine pour tout voir.",
     "none": "Plus aucune URL dans cet état.",
     "threshold": "(seuil {limit})",
-    "titleDown": "URL en panne",
+    "titleDown": "URL en échec",
     "titleSlow": "URL lentes",
     "total": "Total {total}. p95 24 h : {p95}",
     "totalTime": "Temps total"
@@ -2059,15 +2311,15 @@
     "greenUrl": "Contour vert : toutes les URL en ligne",
     "grey": "Gris : sans données ou en pause",
     "label": "Légende",
-    "redGroup": "Contour rouge : groupe en panne, selon ses règles",
-    "redUrl": "Contour rouge : une URL au moins en panne",
+    "redGroup": "Contour rouge : groupe en échec, selon ses règles",
+    "redUrl": "Contour rouge : une URL au moins en échec",
     "yellowGroup": "Contour jaune : groupe lent, selon ses règles",
     "yellowUrl": "Contour jaune : une URL au moins lente"
   },
   "live": {
     "auto": "Mise à jour auto",
     "failed": "Données du {ago}, actualisation en échec",
-    "paused": "En pause",
+    "paused": "Actualisation en pause",
     "updated": "Mis à jour {ago}"
   },
   "load": {
@@ -2080,14 +2332,18 @@
   },
   "map": {
     "label": "Carte des groupes, domaines et URL",
-    "onlyIssues": "Seulement ce qui ne va pas",
-    "expand": "Tout déplier",
-    "collapse": "Replier ce qui va bien",
-    "help": "Un clic sur un point déplie ou replie, sur un nom ouvre sa page, sur un cadenas ouvre le certificat.",
-    "allGood": "Tout va bien : rien à montrer.",
+    "onlyIssues": "Anomalies uniquement",
+    "issuesHint": "Ne garde que les branches où une URL est en échec ou lente.",
+    "expand": "Tout développer",
+    "collapse": "Réduire les branches sans anomalie",
+    "allGood": "Aucune anomalie : rien à afficher.",
+    "helpLabel": "Utiliser la carte",
+    "helpDot": "Point d'un domaine : développer ou réduire ses URL.",
+    "helpName": "Nom : ouvrir la page de l'élément.",
+    "helpLock": "Cadenas : consulter le certificat et la configuration TLS.",
     "since": "depuis {dur}",
-    "open": "Déplier {name}",
-    "close": "Replier {name}",
+    "open": "Développer {name}",
+    "close": "Réduire {name}",
     "ungrouped": "Domaines sans groupe"
   },
   "menu": {
@@ -2189,6 +2445,10 @@
         "summary": "Niveau, fichiers, rotation, archive pour le support"
       },
       "title": "Système et sécurité",
+      "sante": {
+        "label": "Santé de la plateforme",
+        "summary": "Collecte, base, tâches de fond, envois et ressources"
+      },
       "version": {
         "label": "Version et état",
         "summary": "Version, état et battement du checker"
@@ -2264,17 +2524,17 @@
       "estimatedHint": "Estimation : une partie de la période ne se lit plus que dans les résumés par heure ou par jour, et la valeur est la moyenne pondérée de celles de chaque résumé. Elle peut sous-estimer une lenteur concentrée sur quelques heures.",
       "failures": "Échecs",
       "maintenance": "Maintenance",
-      "maintenanceHint": "Part des requêtes où le site a répondu avec le mot de maintenance de l'URL sur {range} : ni disponible, ni en panne",
+      "maintenanceHint": "Part des requêtes où le site a répondu avec le mot de maintenance de l'URL sur {range} : ni disponibles, ni indisponibles. Une page de maintenance peut répondre 200.",
       "maintenanceUnknown": "Inconnue",
       "maintenanceUnknownHint": "Une partie de la période se lit dans des résumés faits avant qu'ils comptent la maintenance : sa part n'est pas connue, et ces requêtes comptent comme disponibles.",
       "median": "Médiane",
       "medianHint": "50 % des requêtes réussies sont plus rapides",
-      "p95Hint": "95 % des requêtes réussies sont plus rapides",
+      "p95Hint": "95 % des contrôles réussis (hors maintenance) sont plus rapides",
       "p99Hint": "Les 1 % les plus lentes dépassent cette valeur",
       "trim": "Moy. tronquée",
       "trimHint": "Moyenne sans les 5 % de requêtes réussies les plus lentes",
       "uptime": "Disponibilité",
-      "uptimeHint": "Part des requêtes disponibles sur {range}. Disponibilité, indisponibilité et maintenance font 100 %."
+      "uptimeHint": "Part des contrôles disponibles sur {range}. Disponibilité, indisponibilité et maintenance font 100 %. Ce taux repose sur les contrôles effectués : une interruption entre deux contrôles peut passer inaperçue."
     },
     "maint": "En maintenance : la réponse contient « {word} ». Ni incident ni alerte.",
     "maintDefault": "le mot de maintenance",
@@ -2292,7 +2552,7 @@
     },
     "noCode": "aucun",
     "noErrors": "Aucune erreur sur la période.",
-    "noRequest": "Pas encore de requête. Le premier check arrive dans {n} s au plus.",
+    "noRequest": "Pas encore de contrôle. Le premier arrive dans {n} s au plus.",
     "none": "aucun",
     "now": "maintenant",
     "pageBtn": "Page",
@@ -2307,14 +2567,14 @@
     "resultMaintenance": "Maintenance",
     "resultOk": "OK",
     "s": {
-      "down": "En panne.",
-      "downSince": "En panne depuis {dur}.",
+      "down": "Dernier contrôle en échec.",
+      "downSince": "En échec depuis {dur}.",
       "noResult": "Aucun résultat depuis {dur}.",
       "paused": "Surveillance en pause.",
       "slow": "Lente : {phases} au-delà du seuil.",
       "up": "En ligne.",
       "upSince": "En ligne depuis {dur}.",
-      "waiting": "En attente du premier check."
+      "waiting": "En attente du premier contrôle."
     },
     "sizeChange": "Variation",
     "sizeEnd": "Fin",
@@ -2399,7 +2659,7 @@
       "label": "Download"
     },
     "proxy": {
-      "hint": "Réponse du proxy à la demande CONNECT (selon l'affichage choisi, aussi sa connexion TCP)",
+      "hint": "Réponse du proxy à la demande CONNECT, et la négociation TLS avec lui pour un proxy https (selon l'affichage choisi, aussi sa connexion TCP)",
       "label": "Proxy"
     },
     "tls": {
@@ -2589,13 +2849,13 @@
   },
   "statusName": {
     "degraded": "Lent",
-    "down": "En panne",
+    "down": "En échec",
     "nodata": "Sans données",
     "paused": "En pause",
     "up": "En ligne"
   },
   "statusWord": {
-    "down": "en panne",
+    "down": "en échec",
     "nodata": "sans données",
     "paused": "en pause",
     "slow": "lente | lentes",
@@ -2658,7 +2918,7 @@
     "mailLanguage": "Langue des mails"
   },
   "tile": {
-    "label": "{name} : {status}, disponibilité {uptime}, {down} en panne, {slow} lente(s)"
+    "label": "{name} : {status}, disponibilité {uptime}, {down} en échec, {slow} lente(s)"
   },
   "time": {
     "agoD": "il y a {n} j",
@@ -2669,7 +2929,7 @@
   },
   "tip": {
     "cert": "Certificat",
-    "down": "En panne",
+    "down": "En échec",
     "history": "Historique ({range})",
     "noHome": "Aucune page d'accueil définie : moyenne des URL.",
     "slow": "Lente",

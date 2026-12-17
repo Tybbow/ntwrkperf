@@ -1,5 +1,22 @@
 # Changelog
 
+## 2.4.1 (17 décembre 2026)
+
+**Mise à jour** : deux tables nouvelles (`platform_samples`, `platform_events`), créées seules au démarrage. Le battement du checker porte en plus son état détaillé (champ `telemetry`). Retour arrière possible sans rien défaire : une version antérieure ignore ces tables et ce champ (voir ADMIN.md, « Retour arrière »).
+
+- **Santé de la plateforme** (Paramètres > Système) : ntwrkperf se surveille lui-même. L'état de chaque composant (checker, collecte, base, tâches de fond, envois, API, serveur web : normal, dégradé, arrêté, inconnu ou données périmées), l'âge des données, la raison d'un état dégradé et une piste de vérification. En dessous : le parcours des créneaux, le réseau de la sonde, la base, les tâches, les envois, les ressources de chaque processus, les tendances (1 h à 14 jours) et la chronologie.
+- **Contrat de comptage des créneaux** : attendus, manqués (une mesure plus longue que l'intervalle fait perdre des tops au minuteur : ils étaient invisibles), démarrés, en cours, enregistrés, écartés (réseau du checker), écritures perdues, abandonnés (modification ou arrêt). Les comptes se rapprochent toujours, et un 503 enregistré est un contrôle réalisé : les échecs des sites ne baissent pas la couverture de la collecte. Retard au démarrage, durée d'une mesure et écriture d'un résultat en histogrammes. Le planning des mesures ne change pas.
+- **Coût** : des compteurs en mémoire, sans écriture ni appel réseau par mesure (170 à 260 ns par mesure ; sur 200 URL toutes les 5 s, même débit, même temps processeur, +0,6 Mo de mémoire). Un échantillon par processus toutes les 5 minutes, gardé 14 jours ; la chronologie 30 jours. Aucune URL, adresse ni message d'erreur publié : des catégories fermées.
+- **Alertes internes** : en observation seule par défaut (chronologie et journaux). En mode « prévenir », un message à l'ouverture d'un épisode (5 minutes de dégradation) et un à son retour (après une minute normale), jamais en boucle. Le checker arrêté et son réseau interrompu gardent leurs messages ; une panne de la collecte n'ouvre aucun incident sur les sites.
+- API : `GET /api/admin/platform`, `GET/PUT /api/settings/platform`. `GET /health`, `/api/admin/stats`, `/system` et `/tables` gardent leur forme.
+- ADMIN.md : dictionnaire des métriques, seuils justifiés, guide de diagnostic, volume et coût, ce qui demande une surveillance externe.
+- **Vocabulaire** : l'état d'une URL dont le dernier contrôle a échoué s'appelle « En échec » (et non plus « En panne ») : un seul échec suffit, la panne n'est confirmée qu'à l'incident (N échecs de suite). « Panne » reste réservé aux incidents et aux alertes.
+- Carte : « Anomalies uniquement », « Tout développer », « Réduire les branches sans anomalie », et une aide en trois lignes (point d'un domaine, nom, cadenas).
+- « contrôle » remplace « check » dans les textes français ; « Actualisation en pause » (la page) n'est plus confondue avec une URL en pause ; « Certificat TLS du domaine » ; « alerte désactivée » ; infobulle de « Mettre en pause ».
+- Précision des mesures : la disponibilité repose sur les contrôles effectués (une interruption entre deux contrôles peut passer inaperçue, exemple dans la documentation) ; le p95 des listes et des indicateurs est celui des contrôles réussis hors maintenance ; la phase Proxy comprend la négociation TLS avec un proxy https ; le début d'un incident est le premier échec observé.
+- Cloche et page Notifications : une lecture en échec ne s'affiche plus comme « aucune notification ».
+- Glossaire du vocabulaire : `docs/glossaire.md`.
+
 ## 2.4.0 (17 décembre 2026)
 
 **Mise à jour** : aucune table ni colonne à ajouter (le calcul des bornes se fait sans nouvelle requête). Les résumés par heure et par jour passent en version 4. Ceux dont les mesures brutes existent encore (40 jours) sont recalculés une fois au démarrage, ce qui peut prendre un moment sur une grande base. Les plus anciens gardent leurs durées d'avant : la maintenance y reste comptée.

@@ -561,7 +561,7 @@
       "add": "Añadir al grupo",
       "alertDown": "Alertar cuando el grupo esté caído",
       "alertSlow": "Alertar cuando el grupo esté lento",
-      "alertsHelp": "Una URL caída cuenta también como lenta. Estas reglas sirven además para el estado del grupo mostrado en la lista, incluso sin alerta. Quién recibe: los conectores que siguen este grupo, los suscriptores del grupo y los de todos los dominios.",
+      "alertsHelp": "Una URL con fallo cuenta también como lenta. Estas reglas sirven además para el estado del grupo mostrado en la lista, incluso sin alerta. Quién recibe: los conectores que siguen este grupo, los suscriptores del grupo y los de todos los dominios.",
       "alertsIntro": "Reciba una alerta cuando se vea afectado todo el grupo, en lugar de una por URL. Para recibir solo la del grupo, desmarque las alertas Caída y Lentitud de sus URL (página URL supervisadas).",
       "alertsLeave": "Hay cambios de alertas sin guardar. ¿Descartarlos?",
       "alertsUnsaved": "Alertas sin guardar",
@@ -598,9 +598,9 @@
       "removeConfirm": "Eliminar el grupo",
       "rename": "Renombrar",
       "renameSave": "Guardar",
-      "ruleDomainDown": "Un dominio está caído cuando",
+      "ruleDomainDown": "Un dominio tiene fallo cuando",
       "ruleDomainSlow": "Un dominio es lento cuando",
-      "ruleGroupDown": "El grupo está caído cuando",
+      "ruleGroupDown": "El grupo tiene fallo cuando",
       "ruleGroupSlow": "El grupo es lento cuando",
       "saveAlerts": "Guardar las alertas",
       "saveDomains": "Guardar los dominios",
@@ -797,7 +797,7 @@
       "filters": {
         "all": "Todas",
         "degraded": "Lentas",
-        "down": "Caídas",
+        "down": "Con fallo",
         "paused": "En pausa"
       },
       "home": "página de inicio",
@@ -806,6 +806,7 @@
       "nounMany": "URL",
       "nounOne": "URL",
       "pause": "Poner en pausa",
+      "pauseHint": "Detiene las comprobaciones de esta URL, y por tanto sus mediciones y alertas, hasta que se reanude.",
       "paused": "en pausa",
       "remove": "Eliminar",
       "removeAsk": "¿Eliminar esta URL y todo su historial (solicitudes, incidentes)? El dominio desaparece con su última URL. Esta acción es definitiva.",
@@ -1162,6 +1163,232 @@
       "stopped": "Ya no responde: compruebe el servicio checker (docker compose logs checker).",
       "title": "Versión y estado",
       "version": "Versión"
+    },
+    "sante": {
+      "title": "Salud de la plataforma",
+      "intro": "ntwrkperf se supervisa a sí mismo: ¿funciona el checker, produce las mediciones esperadas a tiempo, y dónde hay un retraso o una pérdida? Actualizado cada 15 segundos.",
+      "states": "Estado de los componentes",
+      "age": "datos de hace {age}",
+      "lead": "Pista:",
+      "collection": "Recogida de mediciones",
+      "noTelemetry": "El checker aún no publica su estado: está detenido, o es anterior a la versión 2.4.1.",
+      "nothingExpected": "No se espera ninguna medición: ninguna URL está activa.",
+      "window": "Período",
+      "sinceBoot": "desde el arranque del checker, {ago}",
+      "fromTo": "del {from} al {to}",
+      "coverage": "Cobertura de la recogida",
+      "coverageNote": "Parte de las franjas terminadas cuyo resultado está en la base. Los fallos de los sitios medidos no la reducen.",
+      "slots": "Franjas",
+      "slot": {
+        "eligible": "Esperadas",
+        "missed": "Perdidas (nunca iniciadas)",
+        "started": "Iniciadas",
+        "persisted": "Resultado guardado",
+        "ignored": "Descartadas (red del checker)",
+        "writeFailed": "Escritura perdida",
+        "cancelled": "Abandonadas (cambio, parada)",
+        "inFlight": "En curso"
+      },
+      "reconciled": "Las cuentas cuadran: esperadas = perdidas + iniciadas, y cada franja iniciada tiene una sola salida.",
+      "notReconciled": "Las cuentas no cuadran: una franja se contó dos veces o se perdió sin contarse. Indíquelo.",
+      "targetFailures": "Fallos de los sitios medidos",
+      "targetFailuresNote": "Controles realizados cuyo resultado es un fallo (código, plazo, DNS…). Es el estado de los sitios, no el de la recogida.",
+      "lateness": "Retraso al inicio",
+      "writeLatency": "Escritura de un resultado",
+      "lastWrite": "Último resultado guardado",
+      "lastSync": "última relectura de las URL {ago}",
+      "manual": "Mediciones bajo demanda",
+      "manualNote": "«Consultar ahora» desde el arranque de la API: fuera de las franjas, contadas aparte.",
+      "network": "Red de la sonda",
+      "guard": "Protección de red",
+      "guardOff": "desactivada en los ajustes",
+      "guardInactive": "inactiva (las direcciones de prueba nunca respondieron)",
+      "guardDown": "red del checker interrumpida",
+      "guardUp": "red del checker en marcha",
+      "transitions": "{n} cambio(s) desde el arranque",
+      "lastRecovery": "último restablecimiento {ago}",
+      "dnsFallbacks": "Resoluciones por un DNS de respaldo",
+      "failureCats": "Fallos por categoría",
+      "cat": {
+        "timeout": "plazo",
+        "dns": "DNS",
+        "connect": "conexión",
+        "tls": "TLS",
+        "proxy": "proxy",
+        "http": "respuesta",
+        "other": "otro"
+      },
+      "database": "Base de datos",
+      "ping": "Ida y vuelta visto desde la API",
+      "unreachable": "inaccesible",
+      "partitions": "Particiones de mediciones",
+      "partitionsUntil": "hasta el {day}",
+      "pool": "Conexiones",
+      "poolOpen": "Abiertas",
+      "poolInUse": "En uso",
+      "poolWaits": "Esperas",
+      "poolWaitMs": "Tiempo de espera",
+      "tasks": "Tareas de fondo",
+      "task": {
+        "name": "Tarea",
+        "every": "Ritmo",
+        "last": "Última pasada",
+        "success": "Último éxito",
+        "failures": "Fallos",
+        "duration": "Duración",
+        "running": "en curso",
+        "untracked": "no seguida",
+        "maintenance": "Mantenimiento de la base",
+        "partitions": "Particiones",
+        "rollup": "Resúmenes",
+        "purge": "Purga de mediciones",
+        "baselines": "Tiempo habitual",
+        "channels": "Conectores",
+        "mail_subscribers": "Correos a suscriptores",
+        "mail_groups": "Correos de grupos",
+        "mail_accounts": "Correos de cuentas",
+        "icons": "Iconos",
+        "expiry": "Vencimientos de dominios",
+        "tls": "Inspecciones TLS"
+      },
+      "sending": "Envíos",
+      "noSending": "Ningún envío desde el arranque del checker.",
+      "channel": "Canal",
+      "sent": "Pasadas correctas",
+      "failed": "Pasadas fallidas",
+      "waiting": "En espera de un intento",
+      "waitingSince": "fallando desde hace {ago}",
+      "apiWeb": "API y servidor web",
+      "route": "Grupo de rutas",
+      "requests": "Solicitudes",
+      "err4xx": "4xx",
+      "err5xx": "5xx",
+      "timeouts": "Plazos superados",
+      "avg": "Duración media",
+      "webRelay": "Servidor web, últimos 5 minutos: {count} llamadas retransmitidas, {failed} sin respuesta de la API, {timeouts} plazos superados.",
+      "resources": "Recursos de los procesos",
+      "process": "Proceso",
+      "rss": "Memoria residente",
+      "heap": "Memoria de objetos",
+      "goroutines": "Gorrutinas",
+      "gc": "Recolector de basura",
+      "cpu": "Tiempo de procesador",
+      "limits": "Límites del contenedor",
+      "uptime": "En marcha desde hace",
+      "notMeasured": "no medido",
+      "noLimit": "ningún límite conocido",
+      "cores": "{n} núcleo(s)",
+      "trends": "Tendencias",
+      "windowLabel": "Ventana",
+      "win": {
+        "1h": "1 hora",
+        "24h": "24 horas",
+        "7d": "7 días",
+        "14d": "14 días"
+      },
+      "signal": "Señal",
+      "curve": "Curva",
+      "lastValue": "Último valor",
+      "maxValue": "Máximo",
+      "tr": {
+        "coverage": "Cobertura de la recogida",
+        "missed": "Franjas perdidas",
+        "late": "Retraso al inicio (p95)",
+        "write": "Escritura de un resultado (p95)",
+        "writeFailed": "Escrituras perdidas",
+        "targets": "Fallos de los sitios medidos",
+        "apiP95": "Duración de las solicitudes de la API (p95)",
+        "api5xx": "Errores 5xx de la API",
+        "rss": "Memoria del checker"
+      },
+      "trendNote": "Un punto cada {step}, según las muestras guardadas 14 días. Arranques en la ventana: {n} (la curva se corta: los contadores vuelven a cero).",
+      "events": "Cronología",
+      "noEvents": "Ningún cambio de estado en la ventana.",
+      "alerts": "Alertas internas",
+      "alertMode": "Cuando la plataforma está degradada",
+      "mode": {
+        "off": "No hacer nada",
+        "observe": "Solo cronología (por defecto)",
+        "notify": "Avisar a las alertas del sistema"
+      },
+      "alertNote": "Un episodio se abre tras 5 minutos de degradación y se cierra tras un minuto normal; como mucho un mensaje al abrirse y otro al volver, a las direcciones y conectores de las alertas del sistema. El checker detenido y su red interrumpida ya tienen sus propios mensajes.",
+      "minutes": "{n} min",
+      "delivered": "mensaje enviado",
+      "notDelivered": "mensaje no enviado",
+      "state": {
+        "normal": "Normal",
+        "degraded": "Degradado",
+        "stopped": "Detenido",
+        "unknown": "Desconocido",
+        "stale": "Datos caducados"
+      },
+      "comp": {
+        "checker": "Checker",
+        "collection": "Recogida",
+        "database": "Base de datos",
+        "tasks": "Tareas de fondo",
+        "notifications": "Envíos",
+        "api": "API",
+        "web": "Servidor web",
+        "platform": "Plataforma"
+      },
+      "reason": {
+        "db_unreachable": "La base es inaccesible: el latido no se puede leer. Nada prueba que el checker esté detenido.",
+        "never_started": "El checker nunca ha enviado un latido.",
+        "no_heartbeat": "Ningún latido desde hace {minutes} min.",
+        "late_heartbeat": "Último latido hace {seconds} s (se espera uno cada 15 s).",
+        "old_checker": "El checker no publica su estado detallado (anterior a la versión 2.4.1).",
+        "network_down": "La red del checker está interrumpida: sus mediciones fallidas se descartan.",
+        "checker_state": "Depende del estado del checker.",
+        "nothing_expected": "No se espera ninguna medición: ninguna URL está activa.",
+        "no_slots": "El checker late, pero ninguna medición ha empezado desde hace {minutes} min.",
+        "write_failed": "{count} resultado(s) perdido(s): la escritura en la base ha fallado.",
+        "coverage_low": "Cobertura del {pct}: {missed} franja(s) perdida(s), {ignored} descartada(s), {write_failed} escritura(s) perdida(s).",
+        "late": "Las mediciones empiezan con {p95_ms} de retraso (p95), por encima de {limit_ms}.",
+        "no_recent_write": "Ningún resultado guardado desde hace {minutes} min.",
+        "unreachable": "PostgreSQL no responde a la API.",
+        "slow_ping": "Ida y vuelta de {ms} hacia PostgreSQL.",
+        "no_partition_today": "La partición de mediciones de hoy no existe.",
+        "slow_writes": "Escritura de un resultado: {p95_ms} (p95).",
+        "pool_wait": "Espera de una conexión libre: {ms} en la ventana.",
+        "task_stuck": "La tarea «{task}» lleva demasiado tiempo en curso.",
+        "task_failed": "La última pasada de «{task}» ha fallado.",
+        "task_late": "«{task}» no ha tenido éxito desde hace más de dos ritmos.",
+        "channel_failing": "Canal {kind}: {waiting} fallando desde hace más de 15 minutos.",
+        "errors": "{errors} respuesta(s) 5xx de {count} solicitudes.",
+        "timeouts": "{count} solicitud(es) con plazo superado.",
+        "relay_errors": "{failed} llamada(s) sin respuesta de la API y {timeouts} plazo(s) superado(s) de {count}.",
+        "relay_timeouts": "{timeouts} llamada(s) retransmitida(s) con plazo superado."
+      },
+      "hint": {
+        "check_db": "compruebe que PostgreSQL funciona (docker compose ps, registros del servicio db) y que el disco no está lleno.",
+        "start_checker": "inicie el servicio checker (docker compose up -d checker).",
+        "checker_logs": "consulte los registros del checker (docker compose logs checker): parada, error fatal, reinicios en bucle.",
+        "checker_load": "el checker quizá está sobrecargado: procesador, memoria, número de URL y duración de las mediciones (ver Recursos).",
+        "checker_network": "compruebe la conexión de la máquina del checker (red, cortafuegos, proxy).",
+        "checker_blocked": "el planificador parece bloqueado: registros del checker, y reinícielo si nada avanza.",
+        "coverage": "vea qué línea de las franjas crece: perdidas (mediciones más largas que el intervalo), descartadas (red), escrituras perdidas (base).",
+        "db_load": "carga de PostgreSQL: consultas lentas, disco, mantenimiento en curso (resúmenes, purga).",
+        "partitions": "vea la tarea «Particiones» y los registros del checker (derechos de creación de tablas).",
+        "db_pool": "demasiadas consultas simultáneas a la base: carga de la API o del checker.",
+        "task_logs": "consulte los registros del checker para esta tarea.",
+        "channel_settings": "pruebe el conector en Ajustes > Notificaciones (dirección, token, acceso de red saliente).",
+        "api_logs": "consulte los registros de la API (docker compose logs api) para las rutas afectadas."
+      },
+      "event": {
+        "process_start": "Arranque",
+        "network_down": "Red interrumpida",
+        "network_up": "Red restablecida",
+        "write_failed": "Escrituras fallando",
+        "write_recovered": "Escrituras restablecidas",
+        "sync_failed": "Relectura de las URL fallando",
+        "sync_recovered": "Relectura de las URL restablecida",
+        "task_failed": "Tarea fallando",
+        "task_recovered": "Tarea restablecida",
+        "platform_degraded": "Plataforma degradada",
+        "platform_notified": "Alerta interna",
+        "platform_recovered": "Plataforma restablecida"
+      }
     }
   },
   "banner": {
@@ -1171,6 +1398,7 @@
   },
   "bell": {
     "empty": "Todavía no hay notificaciones.",
+    "failed": "No se pueden cargar las notificaciones por ahora.",
     "groupDown": "Caída del grupo: {name}",
     "groupsFailed": "Los incidentes de grupo no se pueden leer por ahora: la lista puede estar incompleta.",
     "groupLabel": "grupo {name}",
@@ -1224,9 +1452,9 @@
     "levelNav": "Nivel de grupos",
     "colDomain": "Dominio",
     "colDomains": "Dominios",
-    "colDomainsDown": "Dominios caídos",
+    "colDomainsDown": "Dominios con fallo",
     "colDomainsSlow": "Dominios lentos",
-    "colDown": "Caídas",
+    "colDown": "Con fallo",
     "colGroup": "Grupo",
     "colHistory": "Historial ({range})",
     "colOnline": "En línea",
@@ -1250,12 +1478,12 @@
       "docs": "Las mediciones, los umbrales y los incidentes se explican en la {link}.",
       "docsLink": "documentación",
       "favicons": {
-        "p1": "Cada baldosa es el icono de un sitio. El contorno es verde cuando todas sus URL están en línea, rojo si al menos una está caída, amarillo si al menos una es lenta. Un dominio en pausa aparece atenuado. Los dominios con problemas están arriba a la izquierda.",
+        "p1": "Cada baldosa es el icono de un sitio. El contorno es verde cuando todas sus URL están en línea, rojo si al menos una tiene fallo, amarillo si al menos una es lenta. Un dominio en pausa aparece atenuado. Los dominios con problemas están arriba a la izquierda.",
         "p2": "Pase el ratón por un icono para ver el nombre del dominio, sus cifras y su historial. Un clic abre el detalle de sus URL, fase por fase.",
         "title": "Entender el muro de favicons"
       },
       "grid": {
-        "p1": "Cada tarjeta es un dominio. Su punto indica el estado de su peor URL. Después vienen la disponibilidad, el p95 y el número de URL caídas o lentas. La barra inferior muestra el historial del periodo, tramo a tramo: rojo para una caída, amarillo para una lentitud.",
+        "p1": "Cada tarjeta es un dominio. Su punto indica el estado de su peor URL. Después vienen la disponibilidad, el p95 y el número de URL con fallo o lentas. La barra inferior muestra el historial del periodo, tramo a tramo: rojo para fallos, amarillo para una lentitud.",
         "p2": "{scale} Un clic en una tarjeta abre el detalle de las URL del dominio.",
         "title": "Entender la cuadrícula de dominios"
       },
@@ -1265,20 +1493,20 @@
         "title": "Entender la vista por grupo"
       },
       "honeycomb": {
-        "p1": "Cada celda es un dominio, con sus dos primeras letras y su disponibilidad en 24 h. Los dominios con problemas están arriba a la izquierda. El interior es verde mientras el sitio responde. El contorno es rojo si al menos una URL está caída, amarillo si al menos una URL es lenta (una caída prevalece sobre una lentitud), gris sin datos o en pausa.",
+        "p1": "Cada celda es un dominio, con sus dos primeras letras y su disponibilidad en 24 h. Los dominios con problemas están arriba a la izquierda. El interior es verde mientras el sitio responde. El contorno es rojo si al menos una URL tiene fallo, amarillo si al menos una URL es lenta (un fallo prevalece sobre una lentitud), gris sin datos o en pausa.",
         "p2": "Pase el ratón por una celda para ver sus cifras y su historial. Un clic abre el detalle de sus URL, fase por fase.",
         "title": "Entender el panal"
       },
       "list": {
-        "p1": "Cada fila es un dominio, con todas sus URL supervisadas. El punto indica el estado de su peor URL: en línea, lento (se ha superado un umbral de tiempo), caído o sin datos. «En línea» cuenta las URL que responden. «Historial» muestra, tramo a tramo, los periodos de caída (rojo) y de lentitud (amarillo).",
+        "p1": "Cada fila es un dominio, con todas sus URL supervisadas. El punto indica el estado de su peor URL: en línea, lento (se ha superado un umbral de tiempo), con fallo (última comprobación fallida) o sin datos. «En línea» cuenta las URL que responden. «Historial» muestra, tramo a tramo, los periodos con fallos (rojo) y de lentitud (amarillo).",
         "p2": "{scale} Un clic en un dominio abre el detalle de sus URL, fase por fase: DNS, conexión, TLS, espera del servidor y descarga.",
         "title": "Entender la lista de dominios"
       },
-      "scale": "La disponibilidad abarca 24 h y sigue la página de inicio del sitio. El p95 es el tiempo por debajo del cual el 95 % de las solicitudes recibieron su respuesta.",
+      "scale": "La disponibilidad abarca 24 h y sigue la página de inicio del sitio: se basa en las comprobaciones realizadas, y una interrupción entre dos comprobaciones puede pasar desapercibida. El p95 es el tiempo por debajo del cual el 95 % de las comprobaciones correctas (sin mantenimiento) recibieron su respuesta.",
       "map": {
         "title": "El mapa",
         "p1": "La lista dibujada como un árbol: el sitio, sus grupos y subgrupos, sus dominios y sus URL. Cada punto tiene el color de su estado, y el estado de un grupo sigue sus reglas Y / O: se ve de un vistazo qué rama está afectada. El candado tras el nombre de un dominio resume su certificado y abre su detalle.",
-        "p2": "Un dominio en línea está plegado; un dominio afectado está desplegado hasta la URL en cuestión. «Solo lo que va mal» deja solo las ramas afectadas, y «Dominios sin grupo» añade los que no están en ningún grupo. {scale}"
+        "p2": "Un dominio en línea está plegado; un dominio afectado está desplegado hasta la URL en cuestión. «Solo anomalías» deja solo las ramas en las que una URL tiene fallo o es lenta, y «Dominios sin grupo» añade los que no están en ningún grupo. {scale}"
       }
     },
     "incident": "Incidente",
@@ -1347,7 +1575,7 @@
       "incidentsNone": " No hay ningún incidente abierto.",
       "incidentsOpen": " {n} incidente está abierto. | {n} incidentes están abiertos.",
       "nameExp": "Su nombre de dominio está registrado {n} día más. | Su nombre de dominio está registrado {n} días más.",
-      "nowDown": "Ahora mismo, {n} URL está caída: {names}. | Ahora mismo, {n} URL están caídas: {names}.",
+      "nowDown": "Ahora mismo, {n} URL tiene fallo: {names}. | Ahora mismo, {n} URL tienen fallo: {names}.",
       "nowNone": "Todavía no hay mediciones recientes.",
       "nowOk": "Ahora mismo, todas sus URL activas responden con normalidad.",
       "nowSlow": "Ahora mismo, {n} URL responde con lentitud: {names}. | Ahora mismo, {n} URL responden con lentitud: {names}.",
@@ -1361,7 +1589,7 @@
     "summaryTitle": "Supervisión de {name}",
     "title": "Monitorización de {name}",
     "urls": "URL supervisadas",
-    "ssl": "SSL del dominio vigilado",
+    "ssl": "Certificado TLS del dominio",
     "sslOpen": "Ver el certificado y la configuración TLS"
   },
   "err": {
@@ -1981,6 +2209,28 @@
         "term": "Actualizar",
         "text": "git pull y luego docker compose up -d --build. Los datos están en un volumen y se conservan."
       }
+    },
+    "sante": {
+      "0": {
+        "term": "Componentes",
+        "text": "Normal, degradado, detenido, desconocido (nada permite concluir, por ejemplo la base inaccesible) o datos caducados (el último estado publicado es demasiado antiguo)."
+      },
+      "1": {
+        "term": "Franjas",
+        "text": "Una URL activa tiene una franja por intervalo. Una franja perdida nunca empezó (la medición anterior se alargó). Un 503 guardado es un control realizado: no reduce la cobertura."
+      },
+      "2": {
+        "term": "Retraso y escritura",
+        "text": "Retraso: diferencia entre el vencimiento de una franja y el inicio de su medición. Escritura: duración del guardado de un resultado. Cuantiles estimados por tramos."
+      },
+      "3": {
+        "term": "Tendencias",
+        "text": "Una muestra cada 5 minutos por proceso, guardada 14 días; la cronología se guarda 30 días. Un reinicio pone los contadores a cero: no se calcula ninguna diferencia entre dos arranques."
+      },
+      "4": {
+        "term": "Alertas internas",
+        "text": "Desactivadas o en observación por defecto. En modo «avisar», un mensaje al abrirse un episodio y otro al volver, nunca en bucle. La plataforma entera detenida no puede avisar: prevea una supervisión externa de /health."
+      }
     }
   },
   "hist": {
@@ -1995,8 +2245,10 @@
     "colAffected": "Dominios afectados",
     "colDetail": "Detalle",
     "colDuration": "Duración",
+    "colDurationHint": "Desde el primer fallo observado hasta la primera comprobación correcta tras el incidente (o hasta ahora si sigue en curso).",
     "colGroup": "Grupo",
     "colStart": "Inicio",
+    "colStartHint": "Primer fallo observado de la serie que abrió el incidente. El estado entre dos comprobaciones sigue siendo desconocido.",
     "colState": "Estado",
     "colType": "Tipo",
     "emptyAll": "Ningún incidente en {range}.",
@@ -2018,14 +2270,14 @@
     "title": "Incidentes"
   },
   "iss": {
-    "downSince": "Caída desde hace {duration}. Disp. 24 h: {pct}",
+    "downSince": "Con fallo desde hace {duration}. Disp. 24 h: {pct}",
     "lastRequest": "Última solicitud {ago}",
     "loadFail": "No se puede cargar.",
     "loading": "Cargando…",
     "more": "+ {n} más: abra el dominio para verlo todo.",
     "none": "Ya no hay ninguna URL en este estado.",
     "threshold": "(umbral {limit})",
-    "titleDown": "URL caídas",
+    "titleDown": "URL con fallo",
     "titleSlow": "URL lentas",
     "total": "Total {total}. p95 24 h: {p95}",
     "totalTime": "Tiempo total"
@@ -2059,15 +2311,15 @@
     "greenUrl": "Contorno verde: todas las URL en línea",
     "grey": "Gris: sin datos o en pausa",
     "label": "Leyenda",
-    "redGroup": "Contorno rojo: grupo caído, según sus reglas",
-    "redUrl": "Contorno rojo: al menos una URL caída",
+    "redGroup": "Contorno rojo: grupo con fallo, según sus reglas",
+    "redUrl": "Contorno rojo: al menos una URL con fallo",
     "yellowGroup": "Contorno amarillo: grupo lento, según sus reglas",
     "yellowUrl": "Contorno amarillo: al menos una URL lenta"
   },
   "live": {
     "auto": "Actualización automática",
     "failed": "Datos de {ago}, actualización fallida",
-    "paused": "En pausa",
+    "paused": "Actualización en pausa",
     "updated": "Actualizado {ago}"
   },
   "load": {
@@ -2080,11 +2332,15 @@
   },
   "map": {
     "label": "Mapa de grupos, dominios y URL",
-    "onlyIssues": "Solo lo que va mal",
+    "onlyIssues": "Solo anomalías",
+    "issuesHint": "Solo conserva las ramas en las que una URL tiene fallo o es lenta.",
     "expand": "Desplegar todo",
-    "collapse": "Plegar lo que va bien",
-    "help": "Un clic en un punto despliega o pliega, en un nombre abre su página, en un candado abre el certificado.",
-    "allGood": "Todo va bien: nada que mostrar.",
+    "collapse": "Plegar las ramas sin anomalías",
+    "allGood": "Ninguna anomalía: nada que mostrar.",
+    "helpLabel": "Usar el mapa",
+    "helpDot": "Punto de un dominio: desplegar o plegar sus URL.",
+    "helpName": "Nombre: abrir la página del elemento.",
+    "helpLock": "Candado: consultar el certificado y la configuración TLS.",
     "since": "desde hace {dur}",
     "open": "Desplegar {name}",
     "close": "Plegar {name}",
@@ -2189,6 +2445,10 @@
         "summary": "Nivel, archivos, rotación, archivo para el soporte"
       },
       "title": "Sistema y seguridad",
+      "sante": {
+        "label": "Salud de la plataforma",
+        "summary": "Recogida, base, tareas de fondo, envíos y recursos"
+      },
       "version": {
         "label": "Versión y estado",
         "summary": "Versión, estado y latido del checker"
@@ -2264,17 +2524,17 @@
       "estimatedHint": "Estimación: parte del periodo solo puede leerse ya en los resúmenes por hora o por día, y el valor es la media ponderada de los de cada resumen. Puede subestimar una lentitud concentrada en pocas horas.",
       "failures": "Fallos",
       "maintenance": "Mantenimiento",
-      "maintenanceHint": "Porcentaje de solicitudes en las que el sitio respondió con la palabra de mantenimiento de la URL en {range}: ni disponible ni caído",
+      "maintenanceHint": "Porcentaje de solicitudes en las que el sitio respondió con la palabra de mantenimiento de la URL en {range}: ni disponibles ni no disponibles. Una página de mantenimiento puede responder 200.",
       "maintenanceUnknown": "Desconocida",
       "maintenanceUnknownHint": "Parte del periodo se lee en resúmenes hechos antes de que contaran el mantenimiento: su parte es desconocida y esas peticiones cuentan como disponibles.",
       "median": "Mediana",
       "medianHint": "El 50 % de las solicitudes correctas son más rápidas",
-      "p95Hint": "El 95 % de las solicitudes correctas son más rápidas",
+      "p95Hint": "El 95 % de las comprobaciones correctas (sin mantenimiento) son más rápidas",
       "p99Hint": "El 1 % más lento supera este valor",
       "trim": "Media recortada",
       "trimHint": "Media sin el 5 % de solicitudes correctas más lentas",
       "uptime": "Disponibilidad",
-      "uptimeHint": "Porcentaje de solicitudes disponibles en {range}. Disponibilidad, indisponibilidad y mantenimiento suman el 100 %."
+      "uptimeHint": "Porcentaje de comprobaciones disponibles en {range}. Disponibilidad, indisponibilidad y mantenimiento suman el 100 %. Este porcentaje se basa en las comprobaciones realizadas: una interrupción entre dos comprobaciones puede pasar desapercibida."
     },
     "maint": "En mantenimiento: la respuesta contiene «{word}». Ni incidente ni alerta.",
     "maintDefault": "la palabra de mantenimiento",
@@ -2307,8 +2567,8 @@
     "resultMaintenance": "Mantenimiento",
     "resultOk": "OK",
     "s": {
-      "down": "Caída.",
-      "downSince": "Caída desde hace {dur}.",
+      "down": "Última comprobación con fallo.",
+      "downSince": "Con fallo desde hace {dur}.",
       "noResult": "Sin resultados desde hace {dur}.",
       "paused": "Supervisión en pausa.",
       "slow": "Lenta: {phases} por encima del umbral.",
@@ -2399,7 +2659,7 @@
       "label": "Download"
     },
     "proxy": {
-      "hint": "Respuesta del proxy a la solicitud CONNECT (según la visualización elegida, también su conexión TCP)",
+      "hint": "Respuesta del proxy a la solicitud CONNECT, y la negociación TLS con él para un proxy https (según la visualización elegida, también su conexión TCP)",
       "label": "Proxy"
     },
     "tls": {
@@ -2589,13 +2849,13 @@
   },
   "statusName": {
     "degraded": "Lento",
-    "down": "Caído",
+    "down": "Con fallo",
     "nodata": "Sin datos",
     "paused": "En pausa",
     "up": "En línea"
   },
   "statusWord": {
-    "down": "caída | caídas",
+    "down": "con fallo",
     "nodata": "sin datos",
     "paused": "en pausa",
     "slow": "lenta | lentas",
@@ -2658,7 +2918,7 @@
     "mailLanguage": "Idioma de los correos"
   },
   "tile": {
-    "label": "{name}: {status}, disponibilidad {uptime}, {down} caída(s), {slow} lenta(s)"
+    "label": "{name}: {status}, disponibilidad {uptime}, {down} con fallo, {slow} lenta(s)"
   },
   "time": {
     "agoD": "hace {n} d",
@@ -2669,7 +2929,7 @@
   },
   "tip": {
     "cert": "Certificado",
-    "down": "Caídas",
+    "down": "Con fallo",
     "history": "Historial ({range})",
     "noHome": "Ninguna página de inicio definida: media de las URL.",
     "slow": "Lentas",

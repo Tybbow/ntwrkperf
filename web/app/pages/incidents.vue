@@ -83,7 +83,7 @@ function duration(i: Incident) {
     <section v-if="groupData?.length" class="groups" aria-labelledby="groups-title">
       <h2 id="groups-title" class="groups-title">{{ t('inc.groups') }}</h2>
       <table class="grid-table">
-        <thead><tr><th>{{ t('inc.colGroup') }}</th><th>{{ t('inc.colType') }}</th><th>{{ t('inc.colAffected') }}</th><th>{{ t('inc.colStart') }}</th><th class="r">{{ t('inc.colDuration') }}</th><th>{{ t('inc.colState') }}</th></tr></thead>
+        <thead><tr><th>{{ t('inc.colGroup') }}</th><th>{{ t('inc.colType') }}</th><th>{{ t('inc.colAffected') }}</th><th :title="t('inc.colStartHint')">{{ t('inc.colStart') }}</th><th class="r" :title="t('inc.colDurationHint')">{{ t('inc.colDuration') }}</th><th>{{ t('inc.colState') }}</th></tr></thead>
         <tbody>
           <tr v-for="g in groupData" :key="g.id">
             <td><NuxtLinkLocale :to="{ path: '/domaines', query: { groupe: g.group_id, affichage: 'domaines' } }" class="iname">{{ g.group_name }}</NuxtLinkLocale></td>
@@ -100,7 +100,7 @@ function duration(i: Incident) {
     <LoadError v-if="error" :error="error" />
     <LoadingSpinner v-else-if="!data" />
     <table v-else-if="data.length" class="grid-table">
-      <thead><tr><th>URL</th><th>{{ t('inc.colType') }}</th><th>{{ t('inc.colDetail') }}</th><th>{{ t('inc.colStart') }}</th><th class="r">{{ t('inc.colDuration') }}</th><th>{{ t('inc.colState') }}</th></tr></thead>
+      <thead><tr><th>URL</th><th>{{ t('inc.colType') }}</th><th>{{ t('inc.colDetail') }}</th><th :title="t('inc.colStartHint')">{{ t('inc.colStart') }}</th><th class="r" :title="t('inc.colDurationHint')">{{ t('inc.colDuration') }}</th><th>{{ t('inc.colState') }}</th></tr></thead>
       <tbody>
         <tr v-for="i in data" :key="i.id">
           <td>

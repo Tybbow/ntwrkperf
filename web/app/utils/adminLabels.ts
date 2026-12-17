@@ -90,6 +90,7 @@ export const adminLabels = {
     },
     get edit() { return tr('adm.urls.edit') },
     get pause() { return tr('adm.urls.pause') },
+    get pauseHint() { return tr('adm.urls.pauseHint') },
     get resume() { return tr('adm.urls.resume') },
     get remove() { return tr('adm.urls.remove') },
     get removeAsk() { return tr('adm.urls.removeAsk') },

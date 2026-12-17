@@ -52,7 +52,7 @@ const RANGES_DOC = [
 
 const READS = [
   { path: '/api/overview', params: '', role: 'Vue d\'ensemble : nombre de domaines et d\'URL, état global, incidents ouverts, disponibilité 24 h, et checker (vide quand tout va bien, stopped quand le checker ne donne plus de battement depuis 3 minutes, network quand son réseau est interrompu).' },
-  { path: '/api/domains', params: '', role: 'Tous les domaines avec état, compteurs (en ligne, lent, en panne…), disponibilité et p95 sur 24 h, tls_expiry (le certificat le plus proche de sa fin) et domain_expiry (la fin du nom de domaine, lue dans l\'annuaire RDAP, null si inconnue).' },
+  { path: '/api/domains', params: '', role: 'Tous les domaines avec état, compteurs (en ligne, lent, en échec…), disponibilité et p95 sur 24 h, tls_expiry (le certificat le plus proche de sa fin) et domain_expiry (la fin du nom de domaine, lue dans l\'annuaire RDAP, null si inconnue).' },
   { path: '/api/domains/{id}', params: '', role: 'Un domaine et la liste de ses URL (champ urls).' },
   { path: '/api/domains/{id}/icon', params: '', role: 'L\'image de l\'icône du domaine (favicon). Renvoie 404 s\'il n\'en a pas. Le champ icon_v du domaine vaut 0 sans icône, sinon un numéro qui change avec l\'image : l\'ajouter à l\'adresse (?v=) renouvelle le cache du navigateur.' },
   { path: '/api/domains/series', params: 'range, tz, points, fields', role: 'Historique (tranches de temps) de tous les domaines. fields=counts ne renvoie que les comptes de chaque tranche (t, checks, successes, violations) : c\'est ce qui trace les barres d\'historique de la liste, en bien plus léger et plus rapide.' },
@@ -79,6 +79,7 @@ const READS = [
   { path: '/api/subscribers', params: '', role: 'Clé d\'API requise. Les adresses abonnées aux alertes, confirmées ou non, avec leurs domaines.' },
   { path: '/api/admin/system', params: '', role: 'Clé d\'API requise. Version installée, version de Go, présence de SECRETS_KEY et de la configuration mail (jamais les valeurs), et checker : le dernier battement du checker (at, started, network_down_since), null s\'il n\'a jamais démarré.' },
   { path: '/api/admin/tables', params: '', role: 'Clé d\'API requise. La taille de chaque table de la base (name, rows, bytes, partitions), de la plus grosse à la plus petite. Les mesures brutes (checks) comptent pour une seule table, avec le nombre de ses partitions journalières.' },
+  { path: '/api/admin/platform', params: 'window (1h, 24h, 7d, 14d)', role: 'Clé d\'API requise. La santé de la plateforme : l\'état de chaque composant (components : checker, collection, database, tasks, notifications, api, avec state normal, degraded, stopped, unknown ou stale, reason, hint, age_seconds), le dernier état du checker (checker : créneaux, catégories de résultat, histogrammes, tâches, envois, réseau, connexions, ressources), la fenêtre des 5 dernières minutes (checker_window : coverage, reconciled), l\'état de l\'API, la base (ping_ms, partitions), les tendances (trends) et la chronologie (events). alert_mode : le réglage des alertes internes (GET et PUT /api/settings/platform). Voir ADMIN.md, « Santé de la plateforme ».' },
   { path: '/api/settings/logs', params: '', role: 'Clé d\'API requise. Les réglages des journaux (config : level, files, max_size_mb, max_files, min_free_unit, min_free), leurs valeurs d\'origine (defaults), stored, et l\'état des fichiers (status : dir, files, total_bytes, free_bytes, low).' },
   { path: '/api/settings/proxy', params: '', role: 'Clé d\'API requise. Le proxy de sortie : enabled, url, user, no_proxy (hôtes exclus), display (detailed, proxy ou none : ce que montrent les temps du proxy), password_set, et active (le proxy de l\'administration s\'applique). Jamais le mot de passe.' },
   { path: '/api/settings/dns', params: '', role: 'Clé d\'API requise. Le serveur DNS en vigueur : value (systeme, cloudflare, google ou une IP, ou une liste séparée par des virgules avec jusqu\'à deux secours), source (interface ou env), env (DNS_SERVER du .env), address (adresse interrogée).' },
@@ -218,7 +219,7 @@ const PARAMS = [
             <dd>
               <p>
                 Tous les domaines, en liste (affichage par défaut), en grille, en ruche, en favicons ou en carte : état, historique,
-                p95 et disponibilité sur 24 h, nombre d'URL en panne ou lentes. Survoler ces deux nombres affiche les URL
+                p95 et disponibilité sur 24 h, nombre d'URL en échec ou lentes. Survoler ces deux nombres affiche les URL
                 concernées. L'icône du site est affichée entre la pastille d'état et le nom du domaine en liste, en haut à
                 droite de la carte en grille.
               </p>
@@ -231,8 +232,9 @@ const PARAMS = [
                 groupe) ou ses domaines (par domaine), puis les URL de chaque domaine. Chaque point a la couleur de son état, et
                 l'état d'un groupe suit ses règles ET / OU, ses sous-groupes compris : on voit d'un coup quelle branche est
                 touchée. Un domaine en ligne est replié, un domaine touché est déplié jusqu'à l'URL en cause ; un clic sur un point
-                déplie ou replie, un clic sur un nom ouvre sa page, un clic sur le cadenas ouvre le certificat. « Seulement ce qui
-                ne va pas » ne garde que les branches touchées ; « Domaines sans groupe » (par groupe) ajoute ceux qui ne sont
+                développe ou réduit ses URL, un clic sur un nom ouvre sa page, un clic sur le cadenas ouvre le certificat et la configuration TLS.
+                « Anomalies uniquement » ne garde que les branches où une URL est en échec ou lente, « Réduire les branches sans
+                anomalie » replie les domaines qui vont bien sans les masquer, et « Domaines sans groupe » (par groupe) ajoute ceux qui ne sont
                 dans aucun groupe, masqués par défaut.
               </p>
               <p>
@@ -241,10 +243,10 @@ const PARAMS = [
                 veut pas voir dans « Mon compte > Affichages ».
               </p>
               <p>
-                <strong>Tri.</strong> Par défaut, la liste met en tête les domaines en panne, puis lents, puis sans données,
+                <strong>Tri.</strong> Par défaut, la liste met en tête les domaines en échec, puis lents, puis sans données,
                 chacun par ordre alphabétique, comme la grille et la ruche. Un clic sur l'en-tête d'une colonne trie les
                 domaines, un second clic inverse le sens. « En ligne » trie sur la part des URL en ligne, « Historique » sur
-                le nombre de périodes où il y a eu une panne ou une lenteur. Dans la barre de gauche, « en panne » et
+                le nombre de périodes avec des échecs ou une lenteur. Dans la barre de gauche, « en échec » et
                 « lentes » mènent à cette liste.
               </p>
               <p>
@@ -255,15 +257,15 @@ const PARAMS = [
                 <strong>Ruche.</strong> Les domaines sont rangés dans une grande alvéole qui grandit avec leur nombre : une
                 alvéole par domaine, avec ses deux premières lettres. Elle se remplit de haut en bas, ligne par ligne : les
                 domaines en difficulté sont en haut à gauche. L'intérieur est vert tant que le site répond, le contour est
-                rouge si une URL au moins est en panne, jaune si une URL au moins est lente (une panne l'emporte sur une
+                rouge si une URL au moins est en échec, jaune si une URL au moins est lente (un échec l'emporte sur une
                 lenteur), gris sans données ou en pause. La disponibilité sur 24 h est écrite sous les lettres. Survoler une
-                alvéole affiche l'état de l'instant : disponibilité, URL en ligne, en panne, lentes, p95, certificat, et
+                alvéole affiche l'état de l'instant : disponibilité, URL en ligne, en échec, lentes, p95, certificat, et
                 l'historique de la période, comme en liste.
               </p>
               <p>
                 <strong>Favicons.</strong> Tous les domaines sont réunis dans un grand rectangle : chaque domaine y est
                 représenté par l'icône de son site, sur une tuile claire estompée. Le contour est vert quand toutes les URL
-                sont en ligne, rouge (une URL au moins en panne) ou jaune (une URL au moins lente) avec une lueur en cas de
+                sont en ligne, rouge (une URL au moins en échec) ou jaune (une URL au moins lente) avec une lueur en cas de
                 problème. Un domaine en pause est grisé. Comme dans la ruche, les domaines en difficulté sont en haut à
                 gauche. Survoler une icône affiche le nom du domaine et les mêmes chiffres et historique que la ruche. Un clic ouvre sa
                 page. Sans icône, la tuile affiche les deux premières lettres du nom.
@@ -498,17 +500,27 @@ const PARAMS = [
             <dd>
               Part des requêtes réussies (sur la page d'une URL, sans celles en maintenance, comptées à part : voir plus bas). Pour un domaine, deux chiffres : la <strong>disponibilité du site</strong>, celle de sa page
               d'accueil (l'URL marquée comme telle dans l'administration, une seule par domaine), répond à « le site est-il ouvert ? ». La
-              <strong>disponibilité moyenne des URL</strong> montre l'état de l'ensemble. Une page secondaire en panne baisse
-              la seconde, pas la première : elle apparaît dans les colonnes En panne et Lente. Sans page d'accueil définie,
+              <strong>disponibilité moyenne des URL</strong> montre l'état de l'ensemble. Une page secondaire en échec baisse
+              la seconde, pas la première : elle apparaît dans les colonnes En échec et Lente. Sans page d'accueil définie,
               le site prend la moyenne des URL, et la page du domaine le précise. Chaque URL pèse autant, quelle que soit sa
-              fréquence. La disponibilité globale (barre de gauche) est la moyenne des disponibilités des sites. Sous elle, un anneau montre la part des URL en panne (rouge), lentes (ambre), en ligne (vert) et sans données (gris), avec au centre le nombre d'URL à surveiller.
+              fréquence. La disponibilité globale (barre de gauche) est la moyenne des disponibilités des sites. Sous elle, un anneau montre la part des URL en échec (rouge), lentes (ambre), en ligne (vert) et sans données (gris), avec au centre le nombre d'URL à surveiller.
+            </dd>
+            <dt>Disponibilité observée</dt>
+            <dd>
+              La sonde fait des contrôles ponctuels : la disponibilité repose sur les contrôles effectués, et une interruption
+              entre deux contrôles peut passer inaperçue. Exemple : deux contrôles ont réussi, à 10 h 00 et à 10 h 01. Un
+              redémarrage entre 10 h 00 min 20 s et 10 h 00 min 28 s n'a pas été vu : le taux de succès observé est de 100 %
+              sur ces deux contrôles, et l'état du service entre eux reste inconnu. Une fréquence plus élevée réduit ces
+              angles morts sans prouver une continuité absolue. Un code HTTP 200 n'est pas à lui seul un succès : le contrôle
+              vérifie aussi le texte, les en-têtes et le délai attendus, et une page de maintenance peut répondre 200.
+              L'absence de données ne vaut ni panne ni disponibilité.
             </dd>
             <dt>Indisponibilité</dt>
             <dd>Part des requêtes en échec (code inattendu, délai dépassé, texte attendu absent…).</dd>
             <dt>Maintenance</dt>
             <dd>
               Part des requêtes où le site a répondu avec le mot de maintenance de l'URL (champ « Réponse attendue »). Ni
-              disponibles, ni en panne : la disponibilité, l'indisponibilité et la maintenance font ensemble 100 % des requêtes.
+              disponibles, ni indisponibles (une page de maintenance peut répondre 200) : la disponibilité, l'indisponibilité et la maintenance font ensemble 100 % des requêtes.
               Elle est comptée dans les mesures brutes et dans les résumés par heure et par jour. Les résumés faits avant cette
               version ne la comptaient pas : pour une période qui en lit, elle s'affiche « Inconnue », et ces requêtes comptent
               comme disponibles.
@@ -640,13 +652,14 @@ const PARAMS = [
             lenteurs, seuils orange et rouge des certificats) sont dans Paramètres > Notifications > Alertes.
           </p>
           <p>
-            Le début d'un incident est l'heure de la première requête de la série. Une URL n'a qu'un incident
+            Le début d'un incident est l'heure du premier échec observé de la série ; sa fin, celle du premier contrôle réussi
+            après lui. Entre deux contrôles, l'état du site reste inconnu. Une URL n'a qu'un incident
             ouvert à la fois, et aucun si ses alertes sont désactivées. Mettre une URL en pause ferme son
             incident en cours.
           </p>
           <p>
-            Entre le premier échec et le N-ième, l'URL est déjà en panne partout (pastille rouge), mais sans incident ni
-            mail. La page de l'URL, la fenêtre « En panne » et la page Incidents l'indiquent : « Pas encore d'incident :
+            Entre le premier échec et le N-ième, l'URL est déjà « en échec » partout (pastille rouge : son dernier contrôle a échoué), mais
+            sans incident ni mail : la panne n'est confirmée qu'au N-ième. La page de l'URL, la fenêtre « En échec » et la page Incidents l'indiquent : « Pas encore d'incident :
             1 échec de suite sur 3 ». La cause est donnée à côté : l'étape où la requête s'est arrêtée, ou ce que veut
             dire le code reçu quand toutes les phases ont abouti (403 : accès refusé, souvent un filtrage des robots).
           </p>

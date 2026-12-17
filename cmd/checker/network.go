@@ -9,6 +9,7 @@ import (
 
 	"monitoring/internal/db"
 	"monitoring/internal/proxy"
+	"monitoring/internal/telemetry"
 )
 
 // Garde-fou « panne de mon réseau » : quand une mesure échoue, le checker vérifie qu'il atteint encore Internet. Si ce
@@ -35,7 +36,10 @@ type netGuard struct {
 	checked time.Time
 	down    bool
 	since   time.Time
-	dial    func(ctx context.Context, addr string) error // remplacé dans les tests
+	// Autosurveillance : bascules (en marche ↔ interrompu) et dernier retour.
+	transitions  uint64
+	lastRecovery time.Time
+	dial         func(ctx context.Context, addr string) error // remplacé dans les tests
 }
 
 func newNetGuard() *netGuard {
@@ -112,10 +116,33 @@ func (g *netGuard) refresh(ctx context.Context, force bool) {
 	defer g.mu.Unlock()
 	switch {
 	case up:
+		if g.down {
+			g.transitions++
+			g.lastRecovery = time.Now()
+			tel.event("network_up", nil)
+		}
 		g.known, g.down, g.since = true, false, time.Time{}
 	case g.known && !g.down:
 		g.down, g.since = true, time.Now()
+		g.transitions++
+		tel.event("network_down", nil)
 	}
+}
+
+// state : l'état du garde-fou, pour l'autosurveillance.
+func (g *netGuard) state() telemetry.NetState {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	s := telemetry.NetState{Enabled: g.enabled, Known: g.known, Down: g.enabled && g.down, Transitions: g.transitions}
+	if s.Down {
+		t := g.since.UTC()
+		s.Since = &t
+	}
+	if !g.lastRecovery.IsZero() {
+		t := g.lastRecovery.UTC()
+		s.LastRecovery = &t
+	}
+	return s
 }
 
 // Down : le réseau du checker est-il interrompu ? Toujours faux si le garde-fou est coupé ou jamais confirmé.
@@ -137,24 +164,42 @@ func (g *netGuard) Since() *time.Time {
 	return &t
 }
 
-const beatEvery = 15 * time.Second
+const (
+	beatEvery    = 15 * time.Second
+	samplesEvery = 20  // battements entre deux échantillons : 5 minutes
+	purgeEvery   = 240 // battements entre deux ménages des échantillons : 1 heure
+)
 
 // beatLoop écrit un battement toutes les 15 s (l'API prévient s'ils s'arrêtent) et vérifie, au démarrage puis tant que le
 // réseau est jugé interrompu, qu'il l'est toujours.
+//
+// Chaque battement porte l'état du checker (autosurveillance) ; un battement sur vingt (5 minutes) le garde aussi en
+// échantillon, et le ménage des échantillons et des événements trop vieux se fait une fois par heure.
 func beatLoop(ctx context.Context, store *db.Store, g *netGuard) {
-	started := time.Now().UTC()
+	started := tel.proc.Started
+	tel.event("process_start", nil)
 	g.refresh(ctx, true) // au démarrage : le checker atteint-il Internet ? (sinon le garde-fou reste inactif)
 	t := time.NewTicker(beatEvery)
 	defer t.Stop()
-	for {
+	for n := 0; ; n++ {
 		if g.Since() != nil {
 			g.refresh(ctx, false) // le réseau est-il revenu ?
 		}
+		snap := tel.snapshot(store, g)
 		wctx, cancel := context.WithTimeout(ctx, 5*time.Second)
-		err := store.Beat(wctx, db.Heartbeat{At: time.Now().UTC(), Started: started, NetworkDownSince: g.Since()})
+		err := store.Beat(wctx, db.Heartbeat{At: snap.At, Started: started, NetworkDownSince: g.Since(), Telemetry: &snap})
 		cancel()
 		if err != nil && ctx.Err() == nil {
+			tel.beatsFailed.Add(1)
 			slog.Error("battement du checker", "err", err)
+		}
+		tel.publish(ctx, store, snap, n%samplesEvery == 0)
+		if n%purgeEvery == purgeEvery-1 {
+			pctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+			if err := store.PurgePlatform(pctx, time.Now()); err != nil && ctx.Err() == nil {
+				slog.Warn("télémétrie : ménage des échantillons", "err", err)
+			}
+			cancel()
 		}
 		select {
 		case <-ctx.Done():

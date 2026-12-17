@@ -73,7 +73,9 @@ func tlsLoop(ctx context.Context, store *db.Store, w *tlsWatch) {
 	t := time.NewTicker(tlsEvery)
 	defer t.Stop()
 	for {
+		done := tel.pass("tls", tlsEvery)
 		tlsOnce(ctx, store, w, time.Now())
+		done()
 		select {
 		case <-ctx.Done():
 			return

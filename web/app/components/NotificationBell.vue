@@ -12,7 +12,7 @@ const SHOWN = 10 // notifications listées dans la cloche
 const { now } = useLiveState()
 const scoped = useNotificationScope() // « Aussi tout ce qui est public » (compte connecté)
 type Entry = NotificationEntry
-const { data: urls, refresh } = useApi<Incident[]>('/api/incidents', { query: { limit: 30 } })
+const { data: urls, error: urlError, refresh } = useApi<Incident[]>('/api/incidents', { query: { limit: 30 } })
 const { data: groupIncidents, error: groupError, refresh: refreshGroups } = useApi<GroupIncident[]>('/api/groups/incidents', { query: { limit: 30 } })
 // Rien ne s'affiche avant que les deux listes soient là : sinon les incidents de groupe, qui arrivent un instant après, passeraient pour nouveaux.
 const data = computed<Entry[] | null>(() => {
@@ -121,6 +121,8 @@ function open1(i: Entry) { markRead(i.key); close() }
           </button>
         </li>
       </ul>
+      <!-- Une lecture en échec n'est pas une liste vide : « aucune notification » serait faux. -->
+      <p v-else-if="urlError && !urls" class="empty-n" role="alert">{{ t('bell.failed') }}</p>
       <p v-else-if="!groupError" class="empty-n">{{ t('bell.empty') }}</p>
       <p v-if="groupError" class="empty-n" role="alert">{{ t('bell.groupsFailed') }}</p>
       <footer class="panel-foot">

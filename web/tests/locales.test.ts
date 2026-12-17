@@ -97,3 +97,21 @@ test('traductions : aucun texte français en dur dans l\'interface publique', ()
   }
   assert.deepEqual(hits, [])
 })
+
+// Une traduction garde les variables de la phrase française ({name}, {n}…) : sinon une valeur disparaîtrait de l'écran. Le
+// nombre de formes de pluriel (« | »), lui, dépend de la langue (« lente | lentes », mais « slow ») : il n'est pas comparé.
+test('traductions : mêmes variables dans les cinq langues', () => {
+  const flat = (o: Record<string, unknown>, pre = ''): Array<[string, string]> =>
+    Object.entries(o).flatMap(([k, v]) => (v && typeof v === 'object' ? flat(v as Record<string, unknown>, `${pre}${k}.`) : [[`${pre}${k}`, String(v)] as [string, string]]))
+  const read = (c: string) => new Map(flat(JSON.parse(readFileSync(new URL(`../i18n/locales/${c}.json`, import.meta.url), 'utf8'))))
+  const vars = (s: string) => [...new Set([...s.matchAll(/\{(\w+)\}/g)].map(m => m[1]))].sort().join(',')
+  const fr = read('fr')
+  const problems: string[] = []
+  for (const code of LOCALE_CODES.filter(c => c !== 'fr')) {
+    for (const [k, v] of read(code)) {
+      const ref = fr.get(k) ?? ''
+      if (vars(v) !== vars(ref)) problems.push(`${code} ${k} : {${vars(v)}} au lieu de {${vars(ref)}}`)
+    }
+  }
+  assert.deepEqual(problems, [])
+})

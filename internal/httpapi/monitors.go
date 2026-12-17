@@ -450,6 +450,7 @@ func (s *Server) deleteMonitor(w http.ResponseWriter, r *http.Request) {
 
 // probe exécute une requête de test sans rien enregistrer.
 func (s *Server) probe(w http.ResponseWriter, r *http.Request) {
+	s.tel.probes.Add(1)
 	// Le même corps que l'ajout d'une URL : group_ids est accepté et ignoré (un test ne range rien dans un groupe).
 	in := struct {
 		model.Monitor
@@ -523,6 +524,7 @@ func (s *Server) pollNow(w http.ResponseWriter, r *http.Request) {
 	s.pollMu.Unlock()
 
 	s.store.ResolveAuth(r.Context(), &m)
+	s.tel.manual.Add(1) // hors des créneaux du checker : compté à part (voir telemetry.SlotCounts)
 	c := probe.Run(r.Context(), m)
 	if r.Context().Err() != nil { // navigateur parti : résultat à ne pas enregistrer
 		return

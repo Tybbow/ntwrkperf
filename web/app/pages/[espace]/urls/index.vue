@@ -200,7 +200,7 @@ const lastTitle = (m: Monitor) => (m.enabled && m.last_check && !m.last_check.su
                 <td class="r c-acts">
                   <span class="acts">
                     <NuxtLink :to="`${root}/urls/${m.id}`" class="btn">{{ L.edit }}</NuxtLink>
-                    <button type="button" class="btn" :disabled="busyId === m.id" @click="toggle(m)">{{ m.enabled ? L.pause : L.resume }}</button>
+                    <button type="button" class="btn" :disabled="busyId === m.id" :title="m.enabled ? L.pauseHint : undefined" @click="toggle(m)">{{ m.enabled ? L.pause : L.resume }}</button>
                     <button type="button" class="btn danger" :disabled="busyId === m.id" @click="removing = m.id">{{ L.remove }}</button>
                   </span>
                 </td>

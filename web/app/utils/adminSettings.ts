@@ -45,6 +45,7 @@ export const settingsMenu: SettingsGroup[] = [
       { slug: 'inscription', get label() { return tr('menu.systeme.inscription.label') }, get summary() { return tr('menu.systeme.inscription.summary') } },
       { slug: 'comptes', get label() { return tr('menu.systeme.comptes.label') }, get summary() { return tr('menu.systeme.comptes.summary') } },
       { slug: 'groupes-utilisateurs', get label() { return tr('menu.systeme.groupes-utilisateurs.label') }, get summary() { return tr('menu.systeme.groupes-utilisateurs.summary') } },
+      { slug: 'sante', get label() { return tr('menu.systeme.sante.label') }, get summary() { return tr('menu.systeme.sante.summary') } },
       { slug: 'version', get label() { return tr('menu.systeme.version.label') }, get summary() { return tr('menu.systeme.version.summary') } },
     ],
   },
@@ -93,4 +94,5 @@ export const settingsHelp: Record<string, HelpEntry[]> = {
   comptes: help('comptes', 3),
   groupesUtilisateurs: help('groupesUtilisateurs', 2),
   version: help('version', 3),
+  sante: help('sante', 5),
 }

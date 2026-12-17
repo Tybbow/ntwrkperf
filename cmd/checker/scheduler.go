@@ -12,6 +12,7 @@ import (
 	"monitoring/internal/db"
 	"monitoring/internal/model"
 	"monitoring/internal/probe"
+	"monitoring/internal/telemetry"
 )
 
 // Scheduler garde une goroutine par monitor actif et la redémarre
@@ -24,10 +25,12 @@ type Scheduler struct {
 	// Réglages d'alerte communs et temps habituel des URL (relus à chaque synchronisation, voir syncAlerts).
 	alerts      atomic.Pointer[model.AlertGlobals]
 	baselines   atomic.Pointer[baselineSet]
-	guard       *netGuard    // garde-fou « panne de mon réseau » (voir network.go)
-	proxyWarned atomic.Int64 // dernier avertissement « proxy » écrit (secondes Unix)
-	certSeen    sync.Map     // URL -> dernière alerte de certificat enregistrée (évite d'écrire à chaque requête)
-	tls         *tlsWatch    // empreintes des certificats inspectés : un autre certificat relance l'inspection (voir tls.go)
+	guard       *netGuard       // garde-fou « panne de mon réseau » (voir network.go)
+	proxyWarned atomic.Int64    // dernier avertissement « proxy » écrit (secondes Unix)
+	certSeen    sync.Map        // URL -> dernière alerte de certificat enregistrée (évite d'écrire à chaque requête)
+	tls         *tlsWatch       // empreintes des certificats inspectés : un autre certificat relance l'inspection (voir tls.go)
+	tel         *collector      // autosurveillance (voir telemetry.go)
+	root        context.Context // celui de Run : fini, c'est l'arrêt du checker (et pas une modification de l'URL)
 
 	wg      sync.WaitGroup
 	running map[model.ID]*job
@@ -40,12 +43,13 @@ type job struct {
 }
 
 func NewScheduler(s *db.Store, syncEvery time.Duration) *Scheduler {
-	return &Scheduler{store: s, syncEvery: syncEvery, guard: newNetGuard(), tls: newTLSWatch(), running: map[model.ID]*job{}}
+	return &Scheduler{store: s, syncEvery: syncEvery, guard: newNetGuard(), tls: newTLSWatch(), tel: tel, running: map[model.ID]*job{}}
 }
 
 // Run relit les URL toutes les syncEvery et fait tourner leurs mesures. L'entretien de la base (cumuls, purges) a sa propre
 // boucle (MaintenanceLoop) : un cumul de plusieurs secondes ne retarde pas une pause ou une reprise.
 func (s *Scheduler) Run(ctx context.Context) {
+	s.root = ctx
 	s.sync(ctx)
 
 	syncT := time.NewTicker(s.syncEvery)
@@ -72,7 +76,9 @@ func (s *Scheduler) MaintenanceLoop(ctx context.Context) {
 	defer t.Stop()
 	for {
 		start := time.Now()
+		done := s.tel.pass("maintenance", time.Hour) // le détail (cumuls, purge…) est compté tâche par tâche dans purge
 		s.purge(ctx)
+		done()
 		dblog().Debug("entretien de la base terminé", "durée", time.Since(start).Round(time.Millisecond))
 		select {
 		case <-ctx.Done():
@@ -116,9 +122,19 @@ func (s *Scheduler) sync(ctx context.Context) {
 	s.evalGroups(ctx)
 	monitors, err := s.store.ListEnabledMonitors(ctx)
 	if err != nil {
+		s.tel.synced(false, 0, 0)
 		slog.Error("lecture des monitors", "err", err)
 		return
 	}
+	defer func() {
+		var fastest time.Duration
+		for _, j := range s.running {
+			if iv := j.monitor.Interval(); fastest == 0 || iv < fastest {
+				fastest = iv
+			}
+		}
+		s.tel.synced(true, len(s.running), fastest)
+	}()
 	seen := map[model.ID]bool{}
 	for _, m := range monitors {
 		seen[m.ID] = true
@@ -255,9 +271,14 @@ func (s *Scheduler) loop(ctx context.Context, m model.Monitor) {
 		return
 	}
 
+	// Les créneaux suivent le Ticker (un toutes les m.Interval() à partir d'ici) : l'autosurveillance s'y rattache sans rien
+	// changer au planning (voir telemetry.Slots).
+	slots := telemetry.NewSlots(time.Now(), m.Interval())
 	t := time.NewTicker(m.Interval())
 	defer t.Stop()
 	for {
+		late, missed := slots.Begin(time.Now())
+		s.tel.begin(late, missed)
 		s.check(ctx, m)
 		select {
 		case <-ctx.Done():
@@ -280,23 +301,36 @@ func (s *Scheduler) warnProxy(m model.Monitor, c model.Check) {
 	slog.Warn("proxy : une mesure a échoué à cause du proxy", "monitor", m.Name, "err", c.Error)
 }
 
+// check fait une mesure et range son résultat. Chaque sortie dit à l'autosurveillance ce qu'il est advenu du créneau
+// (voir telemetry.SlotCounts) : rien n'est compté deux fois, rien ne se perd sans être compté.
 func (s *Scheduler) check(ctx context.Context, m model.Monitor) {
+	probeStart := time.Now()
 	c, page := probe.RunTrace(ctx, m)
+	took := time.Since(probeStart)
 	if ctx.Err() != nil { // arrêt en cours : résultat non fiable
+		if s.root != nil && s.root.Err() != nil {
+			s.tel.end(outCancelledShutdown, nil, took, 0)
+		} else {
+			s.tel.end(outCancelledReconfig, nil, took, 0)
+		}
 		return
 	}
 	// Une mesure en échec alors que le checker n'atteint plus Internet n'est pas une panne du site : on l'ignore.
 	if !c.Success && s.guard.Down(ctx) {
+		s.tel.end(outIgnoredNetwork, nil, took, 0)
 		slog.Warn("réseau du checker interrompu : mesure ignorée", "monitor", m.Name, "err", c.Error)
 		return
 	}
 	// Contexte dédié : l'écriture ne doit pas être annulée par un changement de config.
 	wctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
+	writeStart := time.Now()
 	if err := s.store.InsertCheck(wctx, &c); err != nil {
+		s.tel.end(outWriteFailed, nil, took, time.Since(writeStart))
 		dblog().Error("écriture du check", "monitor", m.Name, "err", err)
 		return
 	}
+	s.tel.end(outPersisted, &c, took, time.Since(writeStart))
 	s.keepPage(wctx, m, c, page)
 	s.warnProxy(m, c)
 	s.certAlert(wctx, m, c)
@@ -324,7 +358,10 @@ func (s *Scheduler) keepPage(ctx context.Context, m model.Monitor, c model.Check
 
 func (s *Scheduler) purge(ctx context.Context) {
 	// Les partitions des prochains jours : une mesure n'attend pas la création de la sienne.
-	if err := s.store.EnsurePartitions(ctx, 2); err != nil {
+	done := s.tel.task("partitions", time.Hour)
+	err := s.store.EnsurePartitions(ctx, 2)
+	done(err)
+	if err != nil {
 		dblog().Error("création des partitions de mesures", "err", err)
 	}
 	if ret, err := s.store.Retention(ctx); err != nil {
@@ -333,7 +370,10 @@ func (s *Scheduler) purge(ctx context.Context) {
 		s.purgeChecks(ctx, ret)
 	}
 	// Chaque heure aussi : le temps habituel des URL qui alertent sur les lenteurs, et le ménage des alertes de certificat.
-	if err := s.store.RefreshBaselines(ctx); err != nil {
+	done = s.tel.task("baselines", time.Hour)
+	err = s.store.RefreshBaselines(ctx)
+	done(err)
+	if err != nil {
 		slog.Error("calcul du temps habituel des URL", "err", err)
 	}
 	if err := s.store.PurgeCertAlerts(ctx); err != nil {
@@ -360,11 +400,16 @@ func (s *Scheduler) purge(ctx context.Context) {
 // purgeChecks cumule puis purge les mesures brutes, puis les cumuls trop vieux.
 func (s *Scheduler) purgeChecks(ctx context.Context, ret model.Retention) {
 	// Les cumuls d'abord : une mesure brute ne se purge qu'une fois cumulée.
-	if err := s.store.RollupChecks(ctx, ret); err != nil {
+	done := s.tel.task("rollup", time.Hour)
+	err := s.store.RollupChecks(ctx, ret)
+	done(err)
+	if err != nil {
 		dblog().Error("cumul des mesures (rien n'est purgé)", "err", err)
 		return
 	}
+	done = s.tel.task("purge", time.Hour)
 	n, err := s.store.PurgeChecks(ctx, time.Duration(ret.RawDays)*24*time.Hour)
+	done(err)
 	if err != nil {
 		dblog().Error("purge", "err", err)
 		return

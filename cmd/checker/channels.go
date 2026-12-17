@@ -26,6 +26,8 @@ type sender func(ctx context.Context, kind string, cfg channel.Config, msg chann
 type retry struct {
 	failures int
 	next     time.Time
+	since    time.Time // premier échec de la série (autosurveillance : âge du plus ancien envoi en attente)
+	kind     string
 }
 
 // channelLoop : cfg ne sert qu'à écrire les messages (adresse de l'interface, fuseau) ; relue à chaque tour.
@@ -49,12 +51,15 @@ func channelLoop(ctx context.Context, store *db.Store, env mail.Config) {
 }
 
 func channelsOnce(ctx context.Context, store *db.Store, cfg mail.Config, send sender, wait map[model.ID]*retry) {
+	done := tel.task("channels", channelEvery)
 	jobs, err := store.EnabledChannels(ctx)
+	done(err)
 	if err != nil {
 		slog.Error("lecture des canaux d'alerte", "err", err)
 		return
 	}
 	now := time.Now()
+	defer reportWaiting(wait)
 	for _, job := range jobs {
 		if w := wait[job.ID]; w != nil && now.Before(w.next) {
 			continue
@@ -68,10 +73,11 @@ func channelsOnce(ctx context.Context, store *db.Store, cfg mail.Config, send se
 				err = gerr
 			}
 		}
+		tel.channelPass(job.Kind, err)
 		if err != nil {
 			w := wait[job.ID]
 			if w == nil {
-				w = &retry{}
+				w = &retry{since: now, kind: job.Kind}
 				wait[job.ID] = w
 			}
 			w.failures++
@@ -80,6 +86,40 @@ func channelsOnce(ctx context.Context, store *db.Store, cfg mail.Config, send se
 			continue
 		}
 		delete(wait, job.ID)
+	}
+}
+
+// reportWaiting : par type de canal, combien attendent un nouvel essai et depuis quand le plus ancien échoue.
+func reportWaiting(wait map[model.ID]*retry) {
+	type agg struct {
+		n      int
+		oldest time.Time
+	}
+	by := map[string]*agg{}
+	for _, w := range wait {
+		a := by[w.kind]
+		if a == nil {
+			a = &agg{}
+			by[w.kind] = a
+		}
+		a.n++
+		if a.oldest.IsZero() || w.since.Before(a.oldest) {
+			a.oldest = w.since
+		}
+	}
+	tel.mu.Lock()
+	kinds := make([]string, 0, len(tel.channels))
+	for k := range tel.channels {
+		kinds = append(kinds, k)
+	}
+	tel.mu.Unlock()
+	for _, k := range kinds { // un type qui n'attend plus repasse à zéro
+		if k != "mail" && by[k] == nil {
+			tel.channelWaiting(k, 0, time.Time{})
+		}
+	}
+	for k, a := range by {
+		tel.channelWaiting(k, a.n, a.oldest)
 	}
 }
 

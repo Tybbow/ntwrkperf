@@ -176,6 +176,9 @@ func (s *Server) systemInfo(w http.ResponseWriter, r *http.Request) {
 		dbErr(w, err)
 		return
 	}
+	if hb != nil {
+		hb.Telemetry = nil // le détail est dans GET /api/admin/platform : cette réponse garde sa forme d'avant
+	}
 	writeJSON(w, http.StatusOK, systemInfo{
 		Version: version.Version, GoVersion: runtime.Version(),
 		SecretsKey: s.store.Secrets != nil, MailConfigured: s.mailCfg(r.Context()).Configured(), Accounts: s.hasher != nil, Checker: hb,

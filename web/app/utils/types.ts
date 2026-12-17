@@ -525,3 +525,46 @@ export interface AlertSettings {
 /** Un espace personnel vu par un de ses membres (GET /api/spaces). */
 export interface SpaceInfo { id: string; name: string; role: 'user' | 'admin'; owner: boolean; urls: number; members: number }
 export interface SpaceMember { user_id: string; email: string; role: 'user' | 'admin'; owner: boolean; pending: boolean }
+
+// ---- Santé de la plateforme (GET admin/platform, version 2.4.1) ----
+export type PlatformState = 'normal' | 'degraded' | 'stopped' | 'unknown' | 'stale'
+export interface PlatformComponent { id: string; state: PlatformState; reason?: string; params?: Record<string, number | string>; hint?: string; age_seconds?: number }
+export interface HistSnap { count: number; sum_ms: number; max_ms: number; counts: number[] }
+export interface Quantiles { p50_ms: number | null; p95_ms: number | null; max_ms: number | null }
+export interface SlotCounts {
+  eligible: number; missed: number; started: number; in_flight: number; persisted: number
+  ignored_network: number; write_failed: number; cancelled_reconfig: number; cancelled_shutdown: number
+}
+export interface ProcResources {
+  goroutines: number; heap_bytes: number; sys_bytes: number; num_gc: number; gc_pause_ms: number
+  rss_bytes: number | null; cpu_seconds: number | null; mem_limit: number | null; cpu_limit: number | null
+  num_cpu: number; gomaxprocs: number; uptime_seconds: number
+}
+export interface TaskState {
+  every_seconds: number; errors_tracked: boolean; runs: number; failures: number; running: boolean
+  last_start: string | null; last_end: string | null; last_success: string | null; last_failure: string | null; last_duration_ms: number | null
+}
+export interface ChannelState { sent: number; failed: number; waiting: number; oldest_waiting: string | null }
+export interface DBPool { max_open: number; open: number; in_use: number; idle: number; wait_count: number; wait_ms: number }
+export interface CheckerTelemetry {
+  gen: string; started: string; at: string; monitors: number; fastest_interval_seconds: number
+  slots: SlotCounts; results: Record<string, number>; last_write: string | null; last_sync: string | null; sync_failures: number
+  tasks: Record<string, TaskState>; channels: Record<string, ChannelState>; db: DBPool; resources: ProcResources
+  network: { enabled: boolean; known: boolean; down: boolean; since: string | null; transitions: number; last_recovery: string | null; dns_fallbacks: number }
+  self: { beats_failed: number; samples_saved: number; samples_failed: number; events_dropped: number }
+}
+export interface PlatformEvent { id: number; at: string; component: string; kind: string; detail?: Record<string, unknown> }
+export interface PlatformReport {
+  now: string; window: string; alert_mode: 'off' | 'observe' | 'notify'; overall: PlatformState
+  components: PlatformComponent[]; heartbeat_at: string | null; checker: CheckerTelemetry | null
+  checker_window: { from: string; to: string; since_boot: boolean; slots: SlotCounts; results: Record<string, number>; coverage: number | null; lateness: Quantiles; write: Quantiles; reconciled: boolean } | null
+  api: { gen: string; started: string; routes: Record<string, { count: number; client_errors: number; server_errors: number; timeouts: number; sum_ms: number; max_ms: number; slow: number }>; manual_polls: number; manual_probes: number; db: DBPool; resources: ProcResources }
+  database: { reachable: boolean; ping_ms: number | null; partitions: number; last_partition_day: string | null }
+  trends: {
+    step_seconds: number
+    checker: { at: string; restart?: boolean; eligible: number; missed: number; persisted: number; ignored: number; write_failed: number; target_failures: number; coverage: number | null; late_p95_ms: number | null; write_p95_ms: number | null; rss_bytes: number | null; goroutines: number }[]
+    api: { at: string; restart?: boolean; count: number; server_errors: number; timeouts: number; p95_ms: number | null; rss_bytes: number | null }[]
+  }
+  events: PlatformEvent[]
+  web?: { gen: string; started: string; totals: { count: number; failed: number; timeouts: number; upstream5xx: number }; last5min: { count: number; failed: number; timeouts: number; upstream_5xx: number; avg_ms: number | null }; resources: { rss_bytes: number; heap_bytes: number; uptime_seconds: number } }
+}

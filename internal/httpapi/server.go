@@ -46,13 +46,15 @@ type Server struct {
 
 	pollMu   sync.Mutex
 	lastPoll map[model.ID]time.Time // dernier « Interroger maintenant » de chaque URL
+
+	tel *apiTelemetry // autosurveillance (voir telemetry.go)
 }
 
 // SetHasher active les comptes : il fabrique et vérifie les empreintes de mots de passe (variable PASSWORD_PEPPER).
 func (s *Server) SetHasher(h *auth.Hasher) { s.hasher = h }
 
 func New(store *db.Store, apiKey, corsOrigin string, mailCfg mail.Config) *Server {
-	return &Server{store: store, apiKey: apiKey, corsOrigin: corsOrigin, mailEnv: mailCfg}
+	return &Server{store: store, apiKey: apiKey, corsOrigin: corsOrigin, mailEnv: mailCfg, tel: newAPITelemetry()}
 }
 
 func (s *Server) Handler() http.Handler {
@@ -145,6 +147,9 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/admin/stats", s.adminStats)
 	mux.HandleFunc("GET /api/admin/system", s.systemInfo)
 	mux.HandleFunc("GET /api/admin/tables", s.adminTables)
+	mux.HandleFunc("GET /api/admin/platform", s.platformHealth)
+	mux.HandleFunc("GET /api/settings/platform", s.getPlatformSettings)
+	mux.HandleFunc("PUT /api/settings/platform", s.putPlatformSettings)
 	mux.HandleFunc("GET /api/settings/dns", s.getDNS)
 	mux.HandleFunc("PUT /api/settings/dns", s.putDNS)
 	mux.HandleFunc("GET /api/settings/traces", s.getTraceSettings)
@@ -195,7 +200,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("PATCH /api/user-groups/{id}", s.patchUserGroup)
 	mux.HandleFunc("DELETE /api/user-groups/{id}", s.deleteUserGroup)
 
-	return accessLog(s.cors(s.auth(s.identify(mux))))
+	return s.telemetryMW(accessLog(s.cors(s.auth(s.identify(mux)))))
 }
 
 // ---------- middlewares ----------

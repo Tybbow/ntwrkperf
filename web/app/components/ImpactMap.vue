@@ -27,6 +27,7 @@ watch(showUngrouped, v => localStorage.setItem('monitoring-carte-sans-groupe', v
 const tlsOf = ref<{ id: string; name: string } | null>(null) // domaine dont la fenêtre du certificat est ouverte
 
 const onlyIssues = ref(false)
+const uid = useId()
 
 type Kind = 'root' | 'group' | 'domain' | 'url'
 type Tone = Status
@@ -78,7 +79,7 @@ const tree = computed<MapNode>(() => {
       return { key: `g-${g.id}`, kind: 'group', label: g.name, tone: status, tip, to: groupLinkOf({ id: g.id }), children: [...sub, ...doms] }
     }
     children = props.groups.filter(g => !g.parent_id || !ids.has(g.parent_id)).map(g => groupNode(g, 1))
-    // « Seulement ce qui ne va pas » cherche partout : sans cela, une panne dans « Sans groupe » (masqué par défaut) ne remonterait pas.
+    // « Anomalies uniquement » cherche partout : sans cela, une panne dans « Sans groupe » (masqué par défaut) ne remonterait pas.
     const none = showUngrouped.value || onlyIssues.value ? props.overview.find(o => o.ungrouped) : undefined
     if (none) {
       const doms = none.domain_ids.map(id => byId.get(id)).filter((d): d is DomainSummary => !!d).map(d => domainNode(d, 'none-'))
@@ -91,7 +92,7 @@ const tree = computed<MapNode>(() => {
   return { key: 'root', kind: 'root', label: 'ntwrkperf', tone: worst([...children.map(c => c.tone), ...props.domains.map(d => d.status)]), tip: '', children }
 })
 
-// Ce qui se dessine : les branches sans problème disparaissent avec « Seulement ce qui ne va pas » ; un domaine en ligne est
+// Ce qui se dessine : les branches sans problème disparaissent avec « Anomalies uniquement » ; un domaine en ligne est
 // replié tant qu'on ne l'a pas ouvert (et inversement).
 function subtreeHasIssue(n: MapNode): boolean { return issue(n.tone) || n.children.some(subtreeHasIssue) }
 function isOpen(n: MapNode): boolean {
@@ -183,11 +184,15 @@ const collapseAll = () => { opened.value = new Set(layout.value.placed.filter(p 
 <template>
   <div class="map">
     <div class="map-tools">
-      <label class="opt"><input v-model="onlyIssues" type="checkbox">{{ t('map.onlyIssues') }}</label>
+      <label class="opt" :title="t('map.issuesHint')"><input v-model="onlyIssues" type="checkbox" :aria-describedby="`${uid}-issues`">{{ t('map.onlyIssues') }}<span :id="`${uid}-issues`" class="sr-only">{{ t('map.issuesHint') }}</span></label>
       <label v-if="groups && overview?.some(o => o.ungrouped)" class="opt"><input v-model="showUngrouped" type="checkbox" :disabled="onlyIssues">{{ t('map.ungrouped') }}</label>
       <button type="button" class="btn small" @click="expandAll">{{ t('map.expand') }}</button>
       <button type="button" class="btn small" @click="collapseAll">{{ t('map.collapse') }}</button>
-      <span class="muted small">{{ t('map.help') }}</span>
+      <ul class="map-help muted small" :aria-label="t('map.helpLabel')">
+        <li>{{ t('map.helpDot') }}</li>
+        <li>{{ t('map.helpName') }}</li>
+        <li>{{ t('map.helpLock') }}</li>
+      </ul>
     </div>
     <p v-if="!monitors" class="muted">…</p>
     <p v-else-if="onlyIssues && layout.placed.length <= 1" class="muted">{{ t('map.allGood') }}</p>
@@ -236,6 +241,8 @@ const collapseAll = () => { opened.value = new Set(layout.value.placed.filter(p 
 <style scoped>
 .map { display: grid; gap: 12px; }
 .map-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.map-help { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 2px 18px; margin: 0; padding: 0; list-style: none; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .opt { display: inline-flex; align-items: center; gap: 6px; font-size: var(--step--1); }
 .small { font-size: var(--step--1); }
 .btn.small { padding: 4px 10px; }

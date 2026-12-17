@@ -111,6 +111,12 @@ func resolverFor(server string, onServer func(host string)) *net.Resolver {
 // une panne du principal toucherait chaque mesure et noierait les journaux.
 var lastFallbackWarn atomic.Int64
 
+// dnsFallbacks : résolutions faites par un serveur de secours depuis le démarrage (autosurveillance).
+var dnsFallbacks atomic.Uint64
+
+// DNSFallbacks : le nombre de résolutions faites par un serveur DNS de secours depuis le démarrage du processus.
+func DNSFallbacks() uint64 { return dnsFallbacks.Load() }
+
 func warnFallback(primary, used string) {
 	now := time.Now().Unix()
 	if last := lastFallbackWarn.Load(); now-last < 60 || !lastFallbackWarn.CompareAndSwap(last, now) {
@@ -133,6 +139,7 @@ func lookupWithFallback(ctx context.Context, servers []string, host string, onSe
 		cancel()
 		if err == nil {
 			if i > 0 {
+				dnsFallbacks.Add(1)
 				warnFallback(servers[0], srv)
 			}
 			return ips, nil

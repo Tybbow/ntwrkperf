@@ -98,7 +98,7 @@ onBeforeUnmount(() => observer?.disconnect())
     </div>
 
     <p v-if="groupError && !urlError" class="muted" role="alert">{{ t('bell.groupsFailed') }}</p>
-    <p v-if="urlError" class="muted" role="alert">{{ t('load.failed') }}</p>
+    <p v-if="urlError" class="muted" role="alert">{{ t('bell.failed') }}</p>
     <LoadingSpinner v-else-if="!urls" />
     <p v-else-if="!shownAll.length" class="muted empty">{{ all.length ? t('notif.emptyFiltered') : t('bell.empty') }}</p>
     <ul v-else class="list">

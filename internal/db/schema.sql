@@ -678,3 +678,24 @@ CREATE TABLE IF NOT EXISTS subscriber_deliveries (
     sent_at       TIMESTAMPTZ NOT NULL DEFAULT now(),
     PRIMARY KEY (subscriber_id, kind, ref_id)
 );
+-- Autosurveillance (version 2.4.1) : l'état du checker et de l'API, un échantillon toutes les 5 minutes par processus
+-- (compteurs cumulés depuis son démarrage, avec sa génération : deux échantillons de générations différentes ne se
+-- soustraient jamais), gardé 14 jours. Et la chronologie des changements d'état (démarrage, écritures en échec, tâche en
+-- échec…), gardée 30 jours. Aucune URL, adresse ni message libre : des catégories fermées. Retour arrière : supprimer
+-- ces deux tables (rien d'autre n'en dépend).
+CREATE TABLE IF NOT EXISTS platform_samples (
+    component TEXT        NOT NULL,
+    at        TIMESTAMPTZ NOT NULL,
+    gen       TEXT        NOT NULL,
+    data      JSONB       NOT NULL,
+    PRIMARY KEY (component, at)
+);
+CREATE TABLE IF NOT EXISTS platform_events (
+    id        BIGSERIAL PRIMARY KEY,
+    at        TIMESTAMPTZ NOT NULL,
+    component TEXT        NOT NULL,
+    gen       TEXT        NOT NULL DEFAULT '',
+    kind      TEXT        NOT NULL,
+    detail    JSONB
+);
+CREATE INDEX IF NOT EXISTS platform_events_at ON platform_events (at);

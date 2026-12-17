@@ -24,11 +24,11 @@ const FORWARDED = ['content-type', 'content-disposition', 'cache-control', 'cont
 const PUBLIC_READS = /^(overview|site|domains|domains\/series|domains\/[0-9A-Za-z]{10}|domains\/[0-9A-Za-z]{10}\/(series|icon|tls)|monitors|monitors\/[0-9A-Za-z]{10}|monitors\/[0-9A-Za-z]{10}\/(checks|export|stats|series|errors|codes|alert|tls)|monitors\/[0-9A-Za-z]{10}\/checks\/[0-9A-Za-z]{10}\/trace|incidents|subscription|groups|groups\/(overview|series|incidents))$/
 // Données privées : adresses des abonnés, configuration du mail, statistiques de l'administration.
 // Les pages gardées (la réponse du serveur surveillé) se lisent comme le reste : tout visiteur, en mode public aussi (démonstration).
-const ADMIN_READS = /^(subscribers|users|user-groups|settings\/(accounts|mail|dns|defaults|traces|alerts|retention|proxy|logs)|groups\/alerts|logs\/preview|logs\/download|admin\/(stats|system|tables)|credentials|channels)$/
+const ADMIN_READS = /^(subscribers|users|user-groups|settings\/(accounts|mail|dns|defaults|traces|alerts|retention|proxy|logs|platform)|groups\/alerts|logs\/preview|logs\/download|admin\/(stats|system|tables|platform)|credentials|channels)$/
 const WRITES: Record<string, { public?: RegExp; admin: RegExp }> = {
   POST: { public: /^(subscriptions|subscription\/(confirm|unsubscribe|language))$/, admin: /^(probe|favicon|groups|users|users\/[0-9A-Za-z]{10}\/invite|user-groups|monitors|monitors\/alerts|credentials|channels|channels\/test|monitors\/[0-9A-Za-z]{10}\/poll|settings\/(mail|proxy)\/test)$/ },
   PATCH: { admin: /^(monitors|credentials|channels|groups|users|user-groups)\/[0-9A-Za-z]{10}$/ },
-  PUT: { admin: /^(settings\/(accounts|site|dns|defaults|traces|mail|alerts|retention|proxy|logs)|groups\/[0-9A-Za-z]{10}\/(domains|alerts|parent)|monitors\/[0-9A-Za-z]{10}\/alert)$/ },
+  PUT: { admin: /^(settings\/(accounts|site|dns|defaults|traces|mail|alerts|retention|proxy|logs|platform)|groups\/[0-9A-Za-z]{10}\/(domains|alerts|parent)|monitors\/[0-9A-Za-z]{10}\/alert)$/ },
   DELETE: { admin: /^((monitors|domains|subscribers|credentials|channels|groups|users|user-groups)\/[0-9A-Za-z]{10}|settings\/(defaults|mail|alerts|retention|proxy|logs))$/ },
 }
 
@@ -104,6 +104,8 @@ export async function relay(event: H3Event, path: string, access: Access, token?
   const headers: Record<string, string> = { 'X-API-Key': apiKey }
   if (token) headers['X-User-Token'] = token
   else if (access !== 'admin') headers['X-Visitor'] = '1' // sans compte : l'API ne montre que le public
+  const started = Date.now()
+  let outcome: 'ok' | 'failed' | 'timeout' | 'upstream5xx' = 'ok' // pour l'autosurveillance (voir telemetry.ts)
   try {
     // Export (volumineux) et icône (image) : la réponse n'est pas du JSON, on la fait suivre au fil de l'eau.
     if (method === 'GET' && STREAMED.test(path)) {
@@ -111,7 +113,10 @@ export async function relay(event: H3Event, path: string, access: Access, token?
         baseURL: apiBase, query: getQuery(event), headers,
         responseType: 'stream', ignoreResponseError: true, timeout: 70000,
       })
-      if (!res.ok) throw publicError(method, res.status, undefined)
+      if (!res.ok) {
+        if (res.status >= 500) outcome = 'upstream5xx'
+        throw publicError(method, res.status, undefined)
+      }
       for (const h of FORWARDED) {
         const v = res.headers.get(h)
         if (v) setResponseHeader(event, h, v)
@@ -134,7 +139,13 @@ export async function relay(event: H3Event, path: string, access: Access, token?
     return access === 'admin' ? data : hideSecrets(path, data)
   } catch (err) {
     if (err && typeof err === 'object' && 'statusCode' in err && !(err instanceof FetchError)) throw err // erreur déjà formée ci-dessus
-    if (err instanceof FetchError && err.statusCode) throw publicError(method, err.statusCode, err.data?.error)
+    if (err instanceof FetchError && err.statusCode) {
+      if (err.statusCode >= 500) outcome = 'upstream5xx'
+      throw publicError(method, err.statusCode, err.data?.error)
+    }
+    outcome = /timeout|aborted/i.test(String((err as Error)?.name ?? '') + String((err as Error)?.message ?? '')) ? 'timeout' : 'failed'
     throw unavailable()
+  } finally {
+    countRelay(outcome, Date.now() - started)
   }
 }

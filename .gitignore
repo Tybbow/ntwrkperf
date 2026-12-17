@@ -19,3 +19,6 @@ skills-lock.json
 
 # Audits externes (non versionnés)
 audit/
+
+# Demandes de fonctionnalités (non versionnées)
+features/

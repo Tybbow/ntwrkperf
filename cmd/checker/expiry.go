@@ -28,7 +28,9 @@ func expiryLoop(ctx context.Context, store *db.Store, client *rdap.Client) {
 	t := time.NewTicker(expiryEvery)
 	defer t.Stop()
 	for {
+		done := tel.pass("expiry", expiryEvery)
 		expiryOnce(ctx, store, client)
+		done()
 		select {
 		case <-ctx.Done():
 			return

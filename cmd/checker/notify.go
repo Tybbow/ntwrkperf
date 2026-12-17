@@ -36,11 +36,12 @@ func notifyLoop(ctx context.Context, store *db.Store, env mail.Config) {
 	t := time.NewTicker(notifyEvery)
 	defer t.Stop()
 	type sender struct {
-		name           string
+		name, task     string // task : le nom de la tâche pour l'autosurveillance (catégorie fermée)
 		send           func(context.Context, *db.Store, mail.Config) error
 		skip, failures int
 	}
-	senders := []*sender{{name: "abonnés", send: notifyOnce}, {name: "groupes", send: notifyGroups}, {name: "comptes", send: notifyAccounts}}
+	senders := []*sender{{name: "abonnés", task: "subscribers", send: notifyOnce}, {name: "groupes", task: "groups", send: notifyGroups},
+		{name: "comptes", task: "accounts", send: notifyAccounts}}
 	for {
 		select {
 		case <-ctx.Done():
@@ -57,7 +58,11 @@ func notifyLoop(ctx context.Context, store *db.Store, env mail.Config) {
 				sd.skip--
 				continue
 			}
-			if err := sd.send(ctx, store, cfg); err != nil {
+			done := tel.task("mail_"+sd.task, notifyEvery)
+			err := sd.send(ctx, store, cfg)
+			done(err)
+			tel.channelPass("mail", err)
+			if err != nil {
 				sd.failures++
 				sd.skip = min(1<<min(sd.failures-1, 5), 30) - 1 // attente : 30 s, 1 min, 2 min, 4 min, 8 min, puis 15 min
 				slog.Error("mails d'alerte", "envoi", sd.name, "err", err, "prochain essai dans", time.Duration(sd.skip+1)*notifyEvery)
@@ -65,6 +70,13 @@ func notifyLoop(ctx context.Context, store *db.Store, env mail.Config) {
 			}
 			sd.failures = 0
 		}
+		waiting := 0
+		for _, sd := range senders {
+			if sd.failures > 0 {
+				waiting++
+			}
+		}
+		tel.channelWaiting("mail", waiting, time.Time{})
 	}
 }
 

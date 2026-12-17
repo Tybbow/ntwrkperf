@@ -26,7 +26,9 @@ func iconLoop(ctx context.Context, store *db.Store) {
 	t := time.NewTicker(iconEvery)
 	defer t.Stop()
 	for {
+		done := tel.pass("icons", iconEvery)
 		refreshIcons(ctx, store)
+		done()
 		select {
 		case <-ctx.Done():
 			return

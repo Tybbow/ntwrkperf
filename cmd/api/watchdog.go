@@ -9,6 +9,7 @@ import (
 	"monitoring/internal/db"
 	"monitoring/internal/i18n"
 	"monitoring/internal/mail"
+	"monitoring/internal/telemetry"
 )
 
 // Surveillance du checker : le checker écrit un battement toutes les 15 s (db.Heartbeat). Un checker arrêté ne peut pas
@@ -38,7 +39,7 @@ func realOutbox() outbox {
 	}
 }
 
-func watchLoop(ctx context.Context, store *db.Store, env mail.Config) {
+func watchLoop(ctx context.Context, store *db.Store, env mail.Config, platform func(context.Context, time.Time) telemetry.HealthInput) {
 	started := time.Now()
 	t := time.NewTicker(watchEvery)
 	defer t.Stop()
@@ -51,6 +52,12 @@ func watchLoop(ctx context.Context, store *db.Store, env mail.Config) {
 		}
 		if err := watchOnce(ctx, store, env, started, time.Now(), out); err != nil {
 			slog.Error("surveillance du checker", "err", err)
+		}
+		// Après le démarrage de l'API seulement (même délai que pour le checker) : les états publiés ont le temps d'arriver.
+		if now := time.Now(); now.Sub(started) > staleAfter {
+			if err := watchPlatform(ctx, store, env, out, platform(ctx, now), now); err != nil {
+				slog.Error("santé de la plateforme", "err", err)
+			}
 		}
 	}
 }
