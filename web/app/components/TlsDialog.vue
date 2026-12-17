@@ -177,7 +177,7 @@ const dash = (v?: string) => v || '—'
 
 <style scoped>
 .tlsdlg {
-  width: min(1040px, 95vw); max-height: 88vh; max-width: none; padding: 0; border: 1px solid var(--line);
+  width: min(1040px, 95vw); max-height: 88vh; max-width: none; padding: 0; overflow: hidden; /* seul le corps défile, l'en-tête reste */ border: 1px solid var(--line);
   border-radius: var(--radius); background: var(--surface); color: var(--ink); flex-direction: column;
   font-family: var(--font-sans); font-size: var(--step-0); line-height: 1.5;
 }
@@ -188,7 +188,7 @@ const dash = (v?: string) => v || '—'
 .sub { margin: 4px 0 0; font-size: var(--step--1); }
 .close { font: inherit; font-size: var(--step--1); cursor: pointer; background: none; border: 1px solid var(--line); color: var(--ink); border-radius: 8px; padding: 6px 12px; }
 .close:hover { border-color: var(--ink-2); }
-.body { overflow: auto; padding: 16px 22px 22px; display: grid; gap: 14px; }
+.body { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 16px 22px 22px; display: grid; align-content: start; gap: 14px; }
 .small { font-size: var(--step--1); }
 .mono { font-family: var(--font-mono); }
 .picker { display: flex; flex-wrap: wrap; gap: 2px; width: max-content; max-width: 100%; border: 1px solid var(--line); border-radius: 8px; padding: 2px; background: var(--paper); }

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.3.3 (17 décembre 2026)
+
+Aucune mise à jour particulière : seulement l'interface.
+
+- Fenêtre du certificat : une seule barre de défilement (celle du corps) au lieu de deux ; le titre et le bouton « Fermer » restent en haut.
+
 ## 2.3.2 (17 décembre 2026)
 
 Aucune mise à jour particulière : seulement l'interface.
