@@ -483,6 +483,9 @@ ALTER TABLE cert_alerts ALTER COLUMN monitor_id DROP NOT NULL;
 ALTER TABLE cert_alerts ADD COLUMN IF NOT EXISTS kind      TEXT NOT NULL DEFAULT 'certificate';
 ALTER TABLE cert_alerts ADD COLUMN IF NOT EXISTS domain_id BIGINT REFERENCES domains(id) ON DELETE CASCADE;
 CREATE UNIQUE INDEX IF NOT EXISTS idx_cert_alerts_domain ON cert_alerts(domain_id, not_after, level) WHERE domain_id IS NOT NULL;
+-- Affichages de la liste qu'un compte a masqués pour lui (Mon compte > Affichages), parmi ceux que le site propose.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS hidden_views TEXT[] NOT NULL DEFAULT '{}';
+
 -- detail : pour un certificat qui change d'autorité (level = changed), l'ancienne et la nouvelle (« Let's Encrypt → Sectigo »).
 ALTER TABLE cert_alerts ADD COLUMN IF NOT EXISTS detail TEXT NOT NULL DEFAULT '';
 

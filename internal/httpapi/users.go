@@ -112,7 +112,37 @@ func (s *Server) me(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]any{"user": nil})
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"user": a.user})
+	u := *a.user
+	views, err := s.store.HiddenViews(r.Context(), u.ID)
+	if err != nil {
+		slog.Error("affichages masqués du compte", "err", err) // tous les affichages restent proposés
+	}
+	u.HiddenViews = views
+	writeJSON(w, http.StatusOK, map[string]any{"user": u})
+}
+
+// setHiddenViews : POST /api/auth/views {hidden_views} : les affichages de la liste que le compte masque pour lui.
+func (s *Server) setHiddenViews(w http.ResponseWriter, r *http.Request) {
+	u, ok := s.accountUser(w, r)
+	if !ok {
+		return
+	}
+	var in struct {
+		HiddenViews []string `json:"hidden_views"`
+	}
+	if !decodeBody(w, r, &in) {
+		return
+	}
+	if err := s.store.SetHiddenViews(r.Context(), u.ID, in.HiddenViews); err != nil {
+		dbErr(w, err)
+		return
+	}
+	views, err := s.store.HiddenViews(r.Context(), u.ID)
+	if err != nil {
+		dbErr(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"hidden_views": views})
 }
 
 // getInvite : GET /api/auth/invite?token= : l'adresse d'une invitation valide (affichée sur la page de choix du mot de passe).

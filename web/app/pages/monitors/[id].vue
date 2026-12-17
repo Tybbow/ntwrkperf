@@ -506,12 +506,11 @@ const nextPoll = computed(() => {
                 <template #n>{{ certDays }}</template>
               </i18n-t>
               <template v-else>—</template>
+              <TlsLock v-if="m.tls" :summary="m.tls" :monitor-id="m.id" :name="readableUrl(m.url)" />
             </dd>
           </dl>
         </section>
       </div>
-
-      <TlsCard v-if="m.url.startsWith('https://')" :monitor-id="m.id" />
 
       <section class="block">
         <h2 class="section-title">{{ t('mon.errors', { range: rangeLabel }) }}</h2>

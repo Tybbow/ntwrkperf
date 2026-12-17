@@ -73,7 +73,11 @@
       "setPassword": "Passwort wählen",
       "signIn": "Anmeldung",
       "title": "Mein Konto",
-      "withPassword": "Anmeldung mit Passwort"
+      "withPassword": "Anmeldung mit Passwort",
+      "views": "Ansichten",
+      "viewsHelp": "Die Ansichten der Domainliste, die Ihnen gezeigt werden, unter den von der Website angebotenen. Eine bleibt immer.",
+      "viewsSave": "Ansichten speichern",
+      "viewsSaved": "Ansichten gespeichert."
     },
     "header": {
       "account": "Mein Konto",
@@ -836,10 +840,16 @@
     },
     "admin": "Verwaltung",
     "affichages": {
-      "intro": "Die Ansichten der Domain- und Gruppenliste, die die Website anbietet, und diejenige, die ein Besucher beim Eintreffen sieht. Jeder blendet danach die aus, die er nicht sehen will, in seinem Browser.",
+      "intro": "Die Ansichten der Domain- und Gruppenliste, die die Website anbietet, und die beim Eintreffen gezeigte. Jedes Konto blendet danach die aus, die es nicht sehen will, unter „Mein Konto“.",
       "offered": "Angebotene Ansichten",
       "default": "Standard",
-      "needOne": "Behalten Sie mindestens eine Ansicht."
+      "needOne": "Behalten Sie mindestens eine Ansicht.",
+      "usersTitle": "Wahl der Konten",
+      "usersHelp": "Jedes Konto kann Ansichten in „Mein Konto“ ausblenden. Zurücksetzen gibt allen Konten alle hier angebotenen Ansichten zurück.",
+      "reset": "Wahl der Konten zurücksetzen",
+      "resetAsk": "Alle Konten sehen wieder alle angebotenen Ansichten.",
+      "resetConfirm": "Zurücksetzen",
+      "resetDone": "Die Wahl der Konten wurde zurückgesetzt."
     },
     "adresse": {
       "allowed": "Erlaubt (öffentlicher Modus)",
@@ -1264,8 +1274,8 @@
       "scale": "Die Verfügbarkeit bezieht sich auf 24 Stunden und folgt der Startseite der Website. Der p95 ist die Zeit, in der 95 % der Anfragen ihre Antwort erhalten haben.",
       "map": {
         "title": "Die Karte",
-        "p1": "Die Liste als Baum: die Website, ihre Gruppen und Untergruppen, deren Domains, deren URLs und das Zertifikat jeder https-URL. Jeder Punkt hat die Farbe seines Zustands, und der Zustand einer Gruppe folgt ihren UND/ODER-Regeln: Man sieht sofort, welcher Zweig betroffen ist.",
-        "p2": "Eine erreichbare Domain ist zugeklappt; eine betroffene Domain ist aufgeklappt, bis zur verantwortlichen URL und zum Zertifikat. „Nur was nicht stimmt“ behält nur die betroffenen Zweige. {scale}"
+        "p1": "Die Liste als Baum: die Website, ihre Gruppen und Untergruppen, deren Domains und URLs. Jeder Punkt hat die Farbe seines Zustands, und der Zustand einer Gruppe folgt ihren UND/ODER-Regeln: Man sieht sofort, welcher Zweig betroffen ist. Das Schloss nach dem Namen einer Domain fasst ihr Zertifikat zusammen und öffnet die Details.",
+        "p2": "Eine erreichbare Domain ist zugeklappt; eine betroffene Domain ist bis zur verantwortlichen URL aufgeklappt. „Nur was nicht stimmt“ behält nur die betroffenen Zweige, und „Domains ohne Gruppe“ fügt die hinzu, die in keiner Gruppe sind. {scale}"
       }
     },
     "incident": "Vorfall",
@@ -1298,9 +1308,7 @@
     "tallyOnline": "{tally} online",
     "titleDomain": "Monitoring pro Domäne",
     "titleGroup": "Monitoring pro Gruppe",
-    "withSubs": "Einschließlich meiner Abonnements",
-    "viewsMenu": "Ansichten wählen",
-    "viewsMenuHelp": "Die hier gezeigten Ansichten, für diesen Browser. Eine bleibt immer."
+    "withSubs": "Einschließlich meiner Abonnements"
   },
   "dp": {
     "chartTitle": "p95-Latenz pro URL ({range})",
@@ -1454,7 +1462,7 @@
       },
       "2": {
         "term": "Wahl jedes Einzelnen",
-        "text": "Jeder, Besucher oder Konto, blendet mit der Schaltfläche neben den Ansichten die aus, die er nicht sehen will. Diese Wahl bleibt in seinem Browser."
+        "text": "Jedes Konto blendet die Ansichten, die es nicht sehen will, unter „Mein Konto > Ansichten“ aus. „Wahl der Konten zurücksetzen“ gibt allen Konten alle angebotenen Ansichten zurück. Ein Besucher ohne Konto sieht die von der Website angebotenen."
       }
     },
     "acces": {
@@ -2070,16 +2078,12 @@
     "onlyIssues": "Nur was nicht stimmt",
     "expand": "Alles aufklappen",
     "collapse": "Was in Ordnung ist zuklappen",
-    "help": "Ein Klick auf einen Punkt klappt auf oder zu, ein Klick auf einen Namen öffnet seine Seite.",
+    "help": "Ein Klick auf einen Punkt klappt auf oder zu, auf einen Namen öffnet seine Seite, auf ein Schloss öffnet das Zertifikat.",
     "allGood": "Alles in Ordnung: nichts zu zeigen.",
-    "cert": "Zertifikat",
-    "certOk": "nichts zu melden",
-    "certFindings": "{n} Befund | {n} Befunde",
-    "certCrit": "abgelehnt",
-    "certWarn": "zu prüfen",
     "since": "seit {dur}",
     "open": "{name} aufklappen",
-    "close": "{name} zuklappen"
+    "close": "{name} zuklappen",
+    "ungrouped": "Domains ohne Gruppe"
   },
   "menu": {
     "donnees": {
@@ -2742,6 +2746,35 @@
         "title": "TLS 1.3 abgelehnt",
         "text": "Die neueste und schnellste Version wird nicht angeboten."
       }
+    },
+    "dlgTitle": "Zertifikat von {name}",
+    "close": "Schließen",
+    "noHttps": "Keine https-URL in dieser Domain.",
+    "hosts": "Hosts",
+    "summary": "Übersicht der Kette",
+    "order": "Reihenfolge",
+    "cn": "Allgemeiner Name",
+    "daysLeft": "Verbleibende Tage",
+    "state": "Zustand",
+    "st": {
+      "valid": "Gültig",
+      "expiring": "Läuft bald ab",
+      "expired": "Abgelaufen"
+    },
+    "issuedOn": "Ausgestellt am",
+    "expiresOn": "Läuft ab am",
+    "issuedTo": "Ausgestellt für",
+    "cnLong": "Allgemeiner Name (CN)",
+    "org": "Organisation (O)",
+    "ou": "Einheit (OU)",
+    "signature": "Signatur",
+    "config": "TLS-Konfiguration",
+    "usedBy": "Verwendet von",
+    "lockLabel": "Zertifikat von {name}: {state}",
+    "lock": {
+      "ok": "gültig",
+      "warn": "zu prüfen",
+      "crit": "fehlerhaft"
     }
   },
   "toast": {

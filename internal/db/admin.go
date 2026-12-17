@@ -297,3 +297,41 @@ func (s *Store) SetViews(ctx context.Context, enabled []string, def string) erro
 	}
 	return s.SetSetting(ctx, settingViews, string(raw))
 }
+
+// HiddenViews : les affichages qu'un compte a masqués pour lui.
+func (s *Store) HiddenViews(ctx context.Context, uid model.ID) ([]string, error) {
+	var raw string
+	err := s.DB.QueryRowContext(ctx, `SELECT array_to_string(hidden_views, ',') FROM users WHERE id = $1`, uid).Scan(&raw)
+	if err != nil {
+		return nil, err
+	}
+	out := []string{}
+	for _, v := range strings.Split(raw, ",") {
+		if slices.Contains(model.AllViews, v) {
+			out = append(out, v)
+		}
+	}
+	return out, nil
+}
+
+// SetHiddenViews enregistre les affichages qu'un compte masque (des affichages connus ; la page garde toujours au moins un de
+// ceux que le site propose, même s'il les masque tous).
+func (s *Store) SetHiddenViews(ctx context.Context, uid model.ID, views []string) error {
+	clean := []string{}
+	for _, v := range views {
+		if !slices.Contains(model.AllViews, v) {
+			return invalid("affichage inconnu : " + v + " (" + strings.Join(model.AllViews, ", ") + ")")
+		}
+		if !slices.Contains(clean, v) {
+			clean = append(clean, v)
+		}
+	}
+	_, err := s.DB.ExecContext(ctx, `UPDATE users SET hidden_views = string_to_array($2, ',') WHERE id = $1`, uid, strings.Join(clean, ","))
+	return err
+}
+
+// ResetHiddenViews : tous les comptes revoient tous les affichages proposés (Paramètres > Site public > Affichages).
+func (s *Store) ResetHiddenViews(ctx context.Context) error {
+	_, err := s.DB.ExecContext(ctx, `UPDATE users SET hidden_views = '{}' WHERE hidden_views <> '{}'`)
+	return err
+}

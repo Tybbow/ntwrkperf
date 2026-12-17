@@ -73,7 +73,11 @@
       "setPassword": "Choose a password",
       "signIn": "Sign-in",
       "title": "My account",
-      "withPassword": "Password sign-in"
+      "withPassword": "Password sign-in",
+      "views": "Displays",
+      "viewsHelp": "The domain list displays shown to you, among those the site offers. At least one always remains.",
+      "viewsSave": "Save the displays",
+      "viewsSaved": "Displays saved."
     },
     "header": {
       "account": "My account",
@@ -836,10 +840,16 @@
     },
     "admin": "Administration",
     "affichages": {
-      "intro": "The displays of the domain and group list that the site offers, and the one a visitor sees on arrival. Everyone can then hide the ones they do not want, in their browser.",
+      "intro": "The domain and group list displays the site offers, and the one shown on arrival. Each account then hides the ones it does not want, in “My account”.",
       "offered": "Displays offered",
       "default": "Default",
-      "needOne": "Keep at least one display."
+      "needOne": "Keep at least one display.",
+      "usersTitle": "Accounts' choices",
+      "usersHelp": "Each account can hide displays in “My account”. Resetting gives every account back all the displays offered here.",
+      "reset": "Reset the accounts' choices",
+      "resetAsk": "Every account will see all the displays offered again.",
+      "resetConfirm": "Reset",
+      "resetDone": "The accounts' choices have been reset."
     },
     "adresse": {
       "allowed": "Allowed (public mode)",
@@ -1264,8 +1274,8 @@
       "scale": "Availability covers 24 hours and follows the site home page. The p95 is the time under which 95% of requests got their response.",
       "map": {
         "title": "The map",
-        "p1": "The list drawn as a tree: the site, its groups and their subgroups, their domains, their URLs and the certificate of each https URL. Each dot has the colour of its state, and a group's state follows its AND / OR rules: you see at once which branch is hit.",
-        "p2": "A domain that is up is collapsed; a domain that is hit is expanded, down to the URL and certificate at fault. “Only what is wrong” keeps only the branches that are hit. {scale}"
+        "p1": "The list drawn as a tree: the site, its groups and their subgroups, their domains and their URLs. Each dot has the colour of its state, and a group's state follows its AND / OR rules: you see at once which branch is hit. The padlock after a domain name sums up its certificate and opens its details.",
+        "p2": "A domain that is up is collapsed; a domain that is hit is expanded down to the URL at fault. “Only what is wrong” keeps only the branches that are hit, and “Domains in no group” adds those that are in no group. {scale}"
       }
     },
     "incident": "Incident",
@@ -1298,9 +1308,7 @@
     "tallyOnline": "{tally} online",
     "titleDomain": "Monitoring by domain",
     "titleGroup": "Monitoring by group",
-    "withSubs": "Including my subscriptions",
-    "viewsMenu": "Choose the displays",
-    "viewsMenuHelp": "The displays shown here, for this browser. At least one always remains."
+    "withSubs": "Including my subscriptions"
   },
   "dp": {
     "chartTitle": "p95 latency by URL ({range})",
@@ -1454,7 +1462,7 @@
       },
       "2": {
         "term": "Everyone's choice",
-        "text": "Everyone, visitor or account, hides the displays they do not want with the button next to the displays. This choice stays in their browser."
+        "text": "Each account hides the displays it does not want in “My account > Displays”. “Reset the accounts' choices” gives every account back all the displays offered. A visitor without an account sees those the site offers."
       }
     },
     "acces": {
@@ -2070,16 +2078,12 @@
     "onlyIssues": "Only what is wrong",
     "expand": "Expand all",
     "collapse": "Collapse what is fine",
-    "help": "Click a dot to expand or collapse, click a name to open its page.",
+    "help": "Click a dot to expand or collapse, a name to open its page, a padlock to open the certificate.",
     "allGood": "All good: nothing to show.",
-    "cert": "Certificate",
-    "certOk": "nothing to report",
-    "certFindings": "{n} finding | {n} findings",
-    "certCrit": "refused",
-    "certWarn": "to review",
     "since": "for {dur}",
     "open": "Expand {name}",
-    "close": "Collapse {name}"
+    "close": "Collapse {name}",
+    "ungrouped": "Domains in no group"
   },
   "menu": {
     "donnees": {
@@ -2742,6 +2746,35 @@
         "title": "TLS 1.3 refused",
         "text": "The newest and fastest version is not offered."
       }
+    },
+    "dlgTitle": "Certificate of {name}",
+    "close": "Close",
+    "noHttps": "No https URL on this domain.",
+    "hosts": "Hosts",
+    "summary": "Chain summary",
+    "order": "Order",
+    "cn": "Common name",
+    "daysLeft": "Days left",
+    "state": "State",
+    "st": {
+      "valid": "Valid",
+      "expiring": "Expiring soon",
+      "expired": "Expired"
+    },
+    "issuedOn": "Issued on",
+    "expiresOn": "Expires on",
+    "issuedTo": "Issued to",
+    "cnLong": "Common name (CN)",
+    "org": "Organisation (O)",
+    "ou": "Unit (OU)",
+    "signature": "Signature",
+    "config": "TLS configuration",
+    "usedBy": "Used by",
+    "lockLabel": "Certificate of {name}: {state}",
+    "lock": {
+      "ok": "valid",
+      "warn": "to review",
+      "crit": "failing"
     }
   },
   "toast": {

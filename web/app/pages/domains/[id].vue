@@ -137,6 +137,7 @@ const bars = computed<Bars>(() => {
         <h1 class="headline title">
           <DomainIcon v-if="domain.icon_v" :d="domain" :size="34" />
           <span>{{ t('dp.title', { name: domain.name }) }}</span>
+          <TlsLock :summary="domain.tls" :domain-id="domain.id" :name="domain.name" :size="22" />
         </h1>
         <p class="muted sub"><span v-for="l in sublines" :key="l" class="line">{{ l }}</span></p>
         <SubscribeForm :domain-id="domain.id" :domain-name="domain.name" :label="t('dp.subscribeLabel')" class="subscribe" />

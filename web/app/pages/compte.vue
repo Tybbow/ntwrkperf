@@ -83,6 +83,29 @@ async function saveNick() {
     busy.value = false
   }
 }
+// Affichages de la liste : ceux que le site propose, moins ceux que le compte masque (il en reste toujours un).
+const { offered: offeredViews } = useViews()
+const shownViews = ref<View[]>([])
+const resetViews = () => { shownViews.value = offeredViews.value.filter(v => !(user.value?.hidden_views ?? []).includes(v)) }
+watch([offeredViews, () => user.value?.hidden_views], resetViews, { immediate: true })
+const viewsDirty = computed(() => shownViews.value.join() !== offeredViews.value.filter(v => !(user.value?.hidden_views ?? []).includes(v)).join())
+async function saveViews() {
+  if (!shownViews.value.length || !user.value) return
+  busy.value = true
+  msg.value = ''
+  try {
+    const hidden = offeredViews.value.filter(v => !shownViews.value.includes(v))
+    const r = await $fetch<{ hidden_views: string[] }>('/api/auth/views', { method: 'POST', body: { hidden_views: hidden } })
+    setUser({ ...user.value, hidden_views: r.hidden_views })
+    failed.value = false
+    msg.value = t('acc.account.viewsSaved')
+  } catch (e) {
+    failed.value = true
+    msg.value = error(e)
+  } finally {
+    busy.value = false
+  }
+}
 async function changePassword() {
   if (problem.value) return
   busy.value = true
@@ -162,6 +185,16 @@ const label = (p: string) => (p === 'google' ? 'Google' : p === 'microsoft' ? 'M
             </select>
           </label>
           <button type="submit" class="btn primary" :disabled="busy || !alertsDirty">{{ t('acc.account.alertsSave') }}</button>
+        </form>
+      </section>
+      <section v-if="offeredViews.length > 1" class="card">
+        <h2>{{ t('acc.account.views') }}</h2>
+        <form class="col" @submit.prevent="saveViews">
+          <p class="muted small">{{ t('acc.account.viewsHelp') }}</p>
+          <label v-for="v in offeredViews" :key="v" class="check">
+            <input v-model="shownViews" type="checkbox" :value="v" :disabled="shownViews.length === 1 && shownViews.includes(v)">{{ t(VIEW_LABEL[v]) }}
+          </label>
+          <button type="submit" class="btn" :disabled="busy || !viewsDirty || !shownViews.length">{{ t('acc.account.viewsSave') }}</button>
         </form>
       </section>
       <section class="card">

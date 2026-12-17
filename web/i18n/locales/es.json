@@ -73,7 +73,11 @@
       "setPassword": "Elegir una contraseña",
       "signIn": "Conexión",
       "title": "Mi cuenta",
-      "withPassword": "Conexión con contraseña"
+      "withPassword": "Conexión con contraseña",
+      "views": "Vistas",
+      "viewsHelp": "Las vistas de la lista de dominios que se le muestran, entre las que ofrece el sitio. Siempre queda una.",
+      "viewsSave": "Guardar las vistas",
+      "viewsSaved": "Vistas guardadas."
     },
     "header": {
       "account": "Mi cuenta",
@@ -836,10 +840,16 @@
     },
     "admin": "Administración",
     "affichages": {
-      "intro": "Las vistas de la lista de dominios y grupos que ofrece el sitio, y la que ve un visitante al llegar. Cada uno oculta después las que no quiere ver, en su navegador.",
+      "intro": "Las vistas de la lista de dominios y grupos que ofrece el sitio, y la que se ve al llegar. Cada cuenta oculta después las que no quiere ver, en «Mi cuenta».",
       "offered": "Vistas ofrecidas",
       "default": "Por defecto",
-      "needOne": "Conserve al menos una vista."
+      "needOne": "Conserve al menos una vista.",
+      "usersTitle": "Elección de las cuentas",
+      "usersHelp": "Cada cuenta puede ocultar vistas en «Mi cuenta». Restablecer devuelve a todas las cuentas todas las vistas ofrecidas aquí.",
+      "reset": "Restablecer la elección de las cuentas",
+      "resetAsk": "Todas las cuentas volverán a ver todas las vistas ofrecidas.",
+      "resetConfirm": "Restablecer",
+      "resetDone": "Se ha restablecido la elección de las cuentas."
     },
     "adresse": {
       "allowed": "Permitida (modo público)",
@@ -1264,8 +1274,8 @@
       "scale": "La disponibilidad abarca 24 h y sigue la página de inicio del sitio. El p95 es el tiempo por debajo del cual el 95 % de las solicitudes recibieron su respuesta.",
       "map": {
         "title": "El mapa",
-        "p1": "La lista dibujada como un árbol: el sitio, sus grupos y subgrupos, sus dominios, sus URL y el certificado de cada URL https. Cada punto tiene el color de su estado, y el estado de un grupo sigue sus reglas Y / O: se ve de un vistazo qué rama está afectada.",
-        "p2": "Un dominio en línea está plegado; un dominio afectado está desplegado, hasta la URL y el certificado en cuestión. «Solo lo que va mal» deja solo las ramas afectadas. {scale}"
+        "p1": "La lista dibujada como un árbol: el sitio, sus grupos y subgrupos, sus dominios y sus URL. Cada punto tiene el color de su estado, y el estado de un grupo sigue sus reglas Y / O: se ve de un vistazo qué rama está afectada. El candado tras el nombre de un dominio resume su certificado y abre su detalle.",
+        "p2": "Un dominio en línea está plegado; un dominio afectado está desplegado hasta la URL en cuestión. «Solo lo que va mal» deja solo las ramas afectadas, y «Dominios sin grupo» añade los que no están en ningún grupo. {scale}"
       }
     },
     "incident": "Incidente",
@@ -1298,9 +1308,7 @@
     "tallyOnline": "{tally} en línea",
     "titleDomain": "Monitorización por dominio",
     "titleGroup": "Monitorización por grupo",
-    "withSubs": "Incluidas mis suscripciones",
-    "viewsMenu": "Elegir las vistas",
-    "viewsMenuHelp": "Las vistas que se muestran aquí, para este navegador. Siempre queda una."
+    "withSubs": "Incluidas mis suscripciones"
   },
   "dp": {
     "chartTitle": "Latencia p95 por URL ({range})",
@@ -1454,7 +1462,7 @@
       },
       "2": {
         "term": "Elección de cada uno",
-        "text": "Cada uno, visitante o cuenta, oculta las vistas que no quiere ver con el botón junto a las vistas. Esta elección se queda en su navegador."
+        "text": "Cada cuenta oculta las vistas que no quiere ver en «Mi cuenta > Vistas». «Restablecer la elección de las cuentas» devuelve a todas las cuentas todas las vistas ofrecidas. Un visitante sin cuenta ve las que ofrece el sitio."
       }
     },
     "acces": {
@@ -2070,16 +2078,12 @@
     "onlyIssues": "Solo lo que va mal",
     "expand": "Desplegar todo",
     "collapse": "Plegar lo que va bien",
-    "help": "Un clic en un punto despliega o pliega, un clic en un nombre abre su página.",
+    "help": "Un clic en un punto despliega o pliega, en un nombre abre su página, en un candado abre el certificado.",
     "allGood": "Todo va bien: nada que mostrar.",
-    "cert": "Certificado",
-    "certOk": "nada que señalar",
-    "certFindings": "{n} hallazgo | {n} hallazgos",
-    "certCrit": "rechazado",
-    "certWarn": "por revisar",
     "since": "desde hace {dur}",
     "open": "Desplegar {name}",
-    "close": "Plegar {name}"
+    "close": "Plegar {name}",
+    "ungrouped": "Dominios sin grupo"
   },
   "menu": {
     "donnees": {
@@ -2742,6 +2746,35 @@
         "title": "TLS 1.3 rechazado",
         "text": "No se ofrece la versión más reciente y rápida."
       }
+    },
+    "dlgTitle": "Certificado de {name}",
+    "close": "Cerrar",
+    "noHttps": "Ninguna URL https en este dominio.",
+    "hosts": "Hosts",
+    "summary": "Resumen de la cadena",
+    "order": "Orden",
+    "cn": "Nombre común",
+    "daysLeft": "Días restantes",
+    "state": "Estado",
+    "st": {
+      "valid": "Válido",
+      "expiring": "Caduca pronto",
+      "expired": "Caducado"
+    },
+    "issuedOn": "Emitido el",
+    "expiresOn": "Caduca el",
+    "issuedTo": "Emitido para",
+    "cnLong": "Nombre común (CN)",
+    "org": "Organización (O)",
+    "ou": "Unidad (OU)",
+    "signature": "Firma",
+    "config": "Configuración TLS",
+    "usedBy": "Usado por",
+    "lockLabel": "Certificado de {name}: {state}",
+    "lock": {
+      "ok": "válido",
+      "warn": "por revisar",
+      "crit": "con fallos"
     }
   },
   "toast": {

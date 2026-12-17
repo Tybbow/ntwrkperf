@@ -69,6 +69,7 @@ const READS = [
   { path: '/api/monitors/{id}/stats', params: 'range, tz', role: 'Statistiques de la période : disponibilité, moyennes par phase, médiane, p95, p99, moyenne tronquée, min, max. Les requêtes se partagent en trois parts qui font 100 % : up_pct (disponibles), down_pct (indisponibles) et maintenance_pct (le site a répondu avec le mot de maintenance de l\'URL), avec maintenance, le nombre de requêtes en maintenance. uptime_pct, lui, reste réussies sur requêtes : la maintenance y compte comme réussie. Au-delà des mesures brutes, les chiffres viennent des résumés par heure et par jour, sans médiane ni p99 : estimated vaut alors true (le p95 et la moyenne tronquée sont des estimations, voir Indicateurs), et maintenance_unknown vaut true si un résumé trop ancien pour compter la maintenance est lu (maintenance_pct est alors null).' },
   { path: '/api/monitors/{id}/series', params: 'range, tz, points, status', role: 'Historique de l\'URL par tranche de temps : moyennes, p95, moyenne tronquée, min, max. status limite aux requêtes d\'un code ou d\'une classe (status=2xx,404 ; 0xx : sans réponse).' },
   { path: '/api/monitors/{id}/codes', params: 'range, tz', role: 'Les codes HTTP reçus sur la période, avec le nombre de requêtes de chacun (code 0 : aucune réponse).' },
+  { path: '/api/domains/{id}/tls', params: '', role: 'L\'inspection TLS de chaque hôte https du domaine (www, l\'apex, un autre port…) : host, port, target_ip, monitors (les URL qui le partagent) et les mêmes champs que /api/monitors/{id}/tls. La liste /api/domains en donne un résumé par domaine : tls (worst, findings, not_after, hosts).' },
   { path: '/api/monitors/{id}/tls', params: '', role: 'L\'inspection TLS de l\'hôte de l\'URL : report (null tant qu\'aucune n\'a réussi, ou pour une adresse http) avec version et cipher négociés, alpn, chain (chaque certificat servi : subject, issuer, issuer_org, sans, not_before, not_after, sha256, signature_algorithm, key_algorithm, key_bits), accepted (versions acceptées) et findings (code, level crit, warn ou info, detail) ; last_error (l\'échec de la dernière inspection), checked_at et changes (les derniers changements de certificat). La liste GET /api/monitors en donne un résumé par URL : tls.worst et tls.findings.' },
   { path: '/api/monitors/{id}/errors', params: 'range, tz', role: 'Erreurs de la période, regroupées.' },
   { path: '/api/monitors/{id}/alert', params: '', role: 'Réglages d\'alerte de l\'URL.' },
@@ -227,16 +228,17 @@ const PARAMS = [
               </p>
               <p>
                 <strong>Carte.</strong> La liste dessinée en arbre, de gauche à droite : le site, ses groupes et leurs sous-groupes (par
-                groupe) ou ses domaines (par domaine), puis les URL de chaque domaine et le certificat de chaque URL https. Chaque
-                point a la couleur de son état, et l'état d'un groupe suit ses règles ET / OU, ses sous-groupes compris : on voit
-                d'un coup quelle branche est touchée. Un domaine en ligne est replié, un domaine touché est déplié jusqu'à l'URL et
-                au certificat en cause ; un clic sur un point déplie ou replie, un clic sur un nom ouvre sa page. « Seulement ce
-                qui ne va pas » ne garde que les branches touchées.
+                groupe) ou ses domaines (par domaine), puis les URL de chaque domaine. Chaque point a la couleur de son état, et
+                l'état d'un groupe suit ses règles ET / OU, ses sous-groupes compris : on voit d'un coup quelle branche est
+                touchée. Un domaine en ligne est replié, un domaine touché est déplié jusqu'à l'URL en cause ; un clic sur un point
+                déplie ou replie, un clic sur un nom ouvre sa page, un clic sur le cadenas ouvre le certificat. « Seulement ce qui
+                ne va pas » ne garde que les branches touchées ; « Domaines sans groupe » (par groupe) ajoute ceux qui ne sont
+                dans aucun groupe, masqués par défaut.
               </p>
               <p>
                 <strong>Affichages.</strong> L'administration choisit ceux que le site propose et celui par défaut (Paramètres >
-                Site > Affichages). Chacun masque ensuite ceux qu'il ne veut pas voir avec le bouton à côté des affichages ; ce
-                choix reste dans son navigateur.
+                Site > Affichages), et peut remettre à zéro les choix des comptes. Chaque compte masque ensuite ceux qu'il ne
+                veut pas voir dans « Mon compte > Affichages ».
               </p>
               <p>
                 <strong>Tri.</strong> Par défaut, la liste met en tête les domaines en panne, puis lents, puis sans données,
@@ -430,11 +432,13 @@ const PARAMS = [
             <dd>
               Une fois par jour, et aussitôt qu'une mesure voit un certificat d'une autre empreinte, le checker inspecte l'hôte de
               chaque URL https, par le même chemin que la mesure (DNS, IP imposée, proxy) : quelques négociations TLS, sans requête
-              HTTP. La fiche de l'URL montre la chaîne servie (chaque certificat : émetteur, noms couverts, validité, clé,
-              signature, empreinte SHA-256), la version et la suite négociées, les versions acceptées et les constats :
-              certificat expiré ou pas encore valable, nom non couvert, autosigné, chaîne incomplète (intermédiaire non servi),
-              autorité inconnue, signature ou clé faible, TLS 1.0 ou 1.1 acceptés, suites RC4, 3DES ou CBC acceptées, échange de
-              clé RSA (sans confidentialité persistante), TLS 1.3 refusé. Ne sont pas cherchées les failles d'implémentation
+              HTTP. Un cadenas à côté du nom du domaine (liste, grille, page du domaine, carte) et sur la fiche d'une URL le
+              résume : rouge si le certificat est en défaut ou sous le seuil rouge, jaune pour une faiblesse réelle (TLS 1.0 ou
+              1.1, RC4, 3DES, clé ou signature faible) ou sous le seuil orange, vert sinon. Un clic ouvre le détail, hôte par hôte
+              : le résumé de la chaîne, chaque certificat (validité, émis par, émis pour, noms couverts, empreinte SHA-256,
+              signature, clé), la version et la suite négociées, les versions acceptées et les constats. Les suites CBC,
+              l'échange de clé RSA et l'absence de TLS 1.3 sont notés sans colorer le cadenas : la plupart des serveurs les
+              gardent pour les vieux clients, et les navigateurs négocient de toute façon une suite moderne. Ne sont pas cherchées les failles d'implémentation
               (ROBOT, POODLE-TLS, Heartbleed) ni la compression TLS, qui demandent un scanner dédié. Les changements de certificat
               sont gardés un an ; un changement d'autorité (Let's Encrypt → une autre) envoie une alerte de certificat, un
               simple renouvellement par la même autorité est seulement noté.

@@ -73,7 +73,11 @@
       "setPassword": "Choisir un mot de passe",
       "signIn": "Connexion",
       "title": "Mon compte",
-      "withPassword": "Connexion par mot de passe"
+      "withPassword": "Connexion par mot de passe",
+      "views": "Affichages",
+      "viewsHelp": "Les affichages de la liste des domaines montrés pour vous, parmi ceux que le site propose. Il en reste toujours un.",
+      "viewsSave": "Enregistrer les affichages",
+      "viewsSaved": "Affichages enregistrés."
     },
     "header": {
       "account": "Mon compte",
@@ -836,10 +840,16 @@
     },
     "admin": "Administration",
     "affichages": {
-      "intro": "Les affichages de la liste des domaines et des groupes que le site propose, et celui qu'un visiteur voit en arrivant. Chacun masque ensuite ceux qu'il ne veut pas voir, dans son navigateur.",
+      "intro": "Les affichages de la liste des domaines et des groupes que le site propose, et celui qu'on voit en arrivant. Chaque compte masque ensuite ceux qu'il ne veut pas voir, dans « Mon compte ».",
       "offered": "Affichages proposés",
       "default": "Par défaut",
-      "needOne": "Gardez au moins un affichage."
+      "needOne": "Gardez au moins un affichage.",
+      "usersTitle": "Choix des comptes",
+      "usersHelp": "Chaque compte peut masquer des affichages dans « Mon compte ». Réinitialiser leur rend à tous les affichages proposés ici.",
+      "reset": "Réinitialiser les choix des comptes",
+      "resetAsk": "Tous les comptes reverront tous les affichages proposés.",
+      "resetConfirm": "Réinitialiser",
+      "resetDone": "Les choix des comptes sont réinitialisés."
     },
     "adresse": {
       "allowed": "Autorisée (mode public)",
@@ -1264,8 +1274,8 @@
       "scale": "La disponibilité porte sur 24 h et suit la page d'accueil du site. Le p95 est le temps sous lequel 95 % des requêtes ont reçu leur réponse.",
       "map": {
         "title": "La carte",
-        "p1": "La liste dessinée en arbre : le site, ses groupes et leurs sous-groupes, leurs domaines, leurs URL et le certificat de chaque URL https. Chaque point a la couleur de son état, et l'état d'un groupe suit ses règles ET / OU : on voit d'un coup quelle branche est touchée.",
-        "p2": "Un domaine en ligne est replié ; un domaine touché est déplié, jusqu'à l'URL et au certificat en cause. « Seulement ce qui ne va pas » ne garde que les branches touchées. {scale}"
+        "p1": "La liste dessinée en arbre : le site, ses groupes et leurs sous-groupes, leurs domaines et leurs URL. Chaque point a la couleur de son état, et l'état d'un groupe suit ses règles ET / OU : on voit d'un coup quelle branche est touchée. Le cadenas après le nom d'un domaine résume son certificat et ouvre son détail.",
+        "p2": "Un domaine en ligne est replié ; un domaine touché est déplié jusqu'à l'URL en cause. « Seulement ce qui ne va pas » ne garde que les branches touchées, et « Domaines sans groupe » ajoute ceux qui ne sont dans aucun groupe. {scale}"
       }
     },
     "incident": "Incident",
@@ -1298,9 +1308,7 @@
     "tallyOnline": "{tally} en ligne",
     "titleDomain": "Monitoring par domaine",
     "titleGroup": "Monitoring par groupe",
-    "withSubs": "Y compris mes abonnements",
-    "viewsMenu": "Choisir les affichages",
-    "viewsMenuHelp": "Les affichages montrés ici, pour ce navigateur. Il en reste toujours un."
+    "withSubs": "Y compris mes abonnements"
   },
   "dp": {
     "chartTitle": "Latence p95 par URL ({range})",
@@ -1454,7 +1462,7 @@
       },
       "2": {
         "term": "Choix de chacun",
-        "text": "Chacun, visiteur ou compte, masque les affichages qu'il ne veut pas voir avec le bouton à côté des affichages. Ce choix reste dans son navigateur."
+        "text": "Chaque compte masque les affichages qu'il ne veut pas voir dans « Mon compte > Affichages ». « Réinitialiser les choix des comptes » leur rend à tous les affichages proposés. Un visiteur sans compte voit ceux que le site propose."
       }
     },
     "acces": {
@@ -2070,16 +2078,12 @@
     "onlyIssues": "Seulement ce qui ne va pas",
     "expand": "Tout déplier",
     "collapse": "Replier ce qui va bien",
-    "help": "Un clic sur un point déplie ou replie, un clic sur un nom ouvre sa page.",
+    "help": "Un clic sur un point déplie ou replie, sur un nom ouvre sa page, sur un cadenas ouvre le certificat.",
     "allGood": "Tout va bien : rien à montrer.",
-    "cert": "Certificat",
-    "certOk": "rien à signaler",
-    "certFindings": "{n} constat | {n} constats",
-    "certCrit": "refusé",
-    "certWarn": "à revoir",
     "since": "depuis {dur}",
     "open": "Déplier {name}",
-    "close": "Replier {name}"
+    "close": "Replier {name}",
+    "ungrouped": "Domaines sans groupe"
   },
   "menu": {
     "donnees": {
@@ -2742,6 +2746,35 @@
         "title": "TLS 1.3 refusé",
         "text": "La version la plus récente et la plus rapide n'est pas proposée."
       }
+    },
+    "dlgTitle": "Certificat de {name}",
+    "close": "Fermer",
+    "noHttps": "Aucune URL https sur ce domaine.",
+    "hosts": "Hôtes",
+    "summary": "Résumé de la chaîne",
+    "order": "Ordre",
+    "cn": "Nom commun",
+    "daysLeft": "Jours restants",
+    "state": "État",
+    "st": {
+      "valid": "Valide",
+      "expiring": "Expire bientôt",
+      "expired": "Expiré"
+    },
+    "issuedOn": "Émis le",
+    "expiresOn": "Expire le",
+    "issuedTo": "Émis pour",
+    "cnLong": "Nom commun (CN)",
+    "org": "Organisation (O)",
+    "ou": "Unité (OU)",
+    "signature": "Signature",
+    "config": "Configuration TLS",
+    "usedBy": "Utilisé par",
+    "lockLabel": "Certificat de {name} : {state}",
+    "lock": {
+      "ok": "valide",
+      "warn": "à revoir",
+      "crit": "en défaut"
     }
   },
   "toast": {

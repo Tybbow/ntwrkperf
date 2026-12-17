@@ -151,7 +151,8 @@ func (s *Store) MonitorTLS(ctx context.Context, m model.Monitor) (MonitorTLS, er
 
 // TLSSummaries : le résumé de chaque inspection réussie.
 func (s *Store) TLSSummaries(ctx context.Context) (map[model.TLSKey]model.TLSSummary, error) {
-	rows, err := s.DB.QueryContext(ctx, `SELECT host, port, target_ip, report->'findings' FROM tls_reports WHERE report IS NOT NULL`)
+	rows, err := s.DB.QueryContext(ctx, `SELECT host, port, target_ip, report->'findings', (report->'chain'->0->>'not_after')::timestamptz
+		FROM tls_reports WHERE report IS NOT NULL`)
 	if err != nil {
 		return nil, err
 	}
@@ -160,12 +161,17 @@ func (s *Store) TLSSummaries(ctx context.Context) (map[model.TLSKey]model.TLSSum
 	for rows.Next() {
 		var k model.TLSKey
 		var raw []byte
-		if err := rows.Scan(&k.Host, &k.Port, &k.TargetIP, &raw); err != nil {
+		var na sql.NullTime
+		if err := rows.Scan(&k.Host, &k.Port, &k.TargetIP, &raw, &na); err != nil {
 			return nil, err
 		}
 		var fs []model.Finding
 		_ = json.Unmarshal(raw, &fs)
-		var sum model.TLSSummary
+		sum := model.TLSSummary{Hosts: 1}
+		if na.Valid {
+			t := na.Time
+			sum.NotAfter = &t
+		}
 		for _, f := range fs {
 			switch f.Level {
 			case "crit":

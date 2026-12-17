@@ -65,7 +65,7 @@ useSeoPage({
         servis par le site lui-même. Il enregistre seulement, dans votre navigateur :
       </p>
       <ul>
-        <li>quatre cookies de préférence, <code>monitoring-vue</code> (liste, grille, ruche, favicons ou carte), <code>monitoring-vues-masquees</code> (les affichages que vous avez masqués), <code>monitoring-par</code> (nombre de lignes par page) et <code>lang</code> (la langue choisie), conservés un an.</li>
+        <li>trois cookies de préférence, <code>monitoring-vue</code> (liste, grille, ruche, favicons ou carte), <code>monitoring-par</code> (nombre de lignes par page) et <code>lang</code> (la langue choisie), conservés un an.</li>
         <li>dans le stockage local, la liste des notifications que vous avez déjà lues.</li>
         <li>si vous avez un compte, un cookie de session (<code>ntwrkperf_session</code>) qui vous garde connecté 12 heures, et pendant une connexion Google ou Microsoft un cookie temporaire de 10 minutes qui lie le retour à votre navigateur. Ils sont nécessaires à la connexion.</li>
       </ul>
@@ -158,7 +158,7 @@ useSeoPage({
         served by the site itself. It only stores, in your browser:
       </p>
       <ul>
-        <li>four preference cookies, <code>monitoring-vue</code> (list, grid, honeycomb, favicons or map), <code>monitoring-vues-masquees</code> (the displays you hid), <code>monitoring-par</code> (number of rows per page) and <code>lang</code> (the language you chose), kept for one year.</li>
+        <li>three preference cookies, <code>monitoring-vue</code> (list, grid, honeycomb, favicons or map), <code>monitoring-par</code> (number of rows per page) and <code>lang</code> (the language you chose), kept for one year.</li>
         <li>in local storage, the list of notifications you have already read.</li>
         <li>if you have an account, a session cookie (<code>ntwrkperf_session</code>) that keeps you signed in for 12 hours, and during a Google or Microsoft sign-in a temporary 10-minute cookie that ties the return to your browser. They are necessary for signing in.</li>
       </ul>

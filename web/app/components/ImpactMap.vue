@@ -1,8 +1,9 @@
 <script setup lang="ts">
-// Carte : la liste dessinée en arbre, de gauche à droite. Par groupe : le site, ses groupes, leurs sous-groupes, leurs domaines,
-// leurs URL et le certificat de chaque URL https. Par domaine : le site, ses domaines, leurs URL. Chaque nœud a la couleur de
-// son état, l'état remonte d'un groupe à son parent (selon ses règles ET / OU, calculées par l'API), et un clic sur le nom
-// mène à sa page. Un domaine en ligne est replié (ses URL apparaissent d'un clic sur son point) ; un domaine touché est déplié.
+// Carte : la liste dessinée en arbre, de gauche à droite. Par groupe : le site, ses groupes, leurs sous-groupes, leurs domaines
+// et leurs URL (« Sans groupe » sur demande). Par domaine : le site, ses domaines, leurs URL. Chaque nœud a la couleur de son
+// état, l'état remonte d'un groupe à son parent (selon ses règles ET / OU, calculées par l'API), et un clic sur le nom mène à
+// sa page. Le cadenas d'un domaine (après son nom) ouvre la fenêtre de son certificat. Un domaine en ligne est replié (ses URL
+// apparaissent d'un clic sur son point) ; un domaine touché est déplié.
 import type { RouteLocationRaw } from 'vue-router'
 import type { DomainSummary, Group, GroupOverview, Monitor, Status } from '~/utils/types'
 
@@ -18,20 +19,23 @@ const props = defineProps<{
 const { t } = useI18n()
 const localePath = useLocalePath()
 const { now } = useLiveState()
+const { certWarnDays, certCritDays } = useSite()
+// « Sans groupe » dans l'affichage par groupe : masqué par défaut (souvent beaucoup de domaines), choix gardé dans le navigateur.
+const showUngrouped = ref(false)
+onMounted(() => { showUngrouped.value = localStorage.getItem('monitoring-carte-sans-groupe') === '1' })
+watch(showUngrouped, v => localStorage.setItem('monitoring-carte-sans-groupe', v ? '1' : '0'))
+const tlsOf = ref<{ id: string; name: string } | null>(null) // domaine dont la fenêtre du certificat est ouverte
 
-type Kind = 'root' | 'group' | 'domain' | 'url' | 'cert'
-type Tone = Status | 'warn' | 'crit'
-interface MapNode { key: string; kind: Kind; label: string; tone: Tone; tip: string; to?: RouteLocationRaw; children: MapNode[] }
+type Kind = 'root' | 'group' | 'domain' | 'url'
+type Tone = Status
+interface MapNode { key: string; kind: Kind; label: string; tone: Tone; tip: string; to?: RouteLocationRaw; children: MapNode[]; lock?: TlsTone | null; domainId?: string }
 
 const onlyIssues = ref(false)
 const opened = ref(new Set<string>()) // domaines dépliés ou repliés à la main (inverse de leur état par défaut)
 const flip = (key: string) => { const s = new Set(opened.value); if (s.has(key)) s.delete(key); else s.add(key); opened.value = s }
 
-const issue = (s: Tone) => s === 'down' || s === 'degraded' || s === 'crit' || s === 'warn'
-const worst = (list: Tone[]): Tone => {
-  const rank: Record<Tone, number> = { down: 0, crit: 1, degraded: 2, warn: 3, nodata: 4, up: 5, paused: 6 }
-  return list.reduce<Tone>((w, s) => (rank[s] < rank[w] ? s : w), 'paused')
-}
+const issue = (s: Tone) => s === 'down' || s === 'degraded'
+const worst = (list: Tone[]): Tone => list.reduce<Tone>((w, s) => (statusRank[s] < statusRank[w] ? s : w), 'paused')
 
 const groupLinkOf = (g: { id: string; ungrouped?: boolean }) => (props.groupTo ? localePath(props.groupTo(g)) : undefined)
 
@@ -41,26 +45,19 @@ const urlsByDomain = computed(() => {
   return m
 })
 
-function certNode(u: Monitor): MapNode | null {
-  if (!u.url.startsWith('https://') || !u.tls) return null
-  const tone: Tone = u.tls.worst === 'crit' ? 'crit' : u.tls.worst === 'warn' ? 'warn' : 'up'
-  const tip = u.tls.findings ? t('map.certFindings', { n: u.tls.findings }, u.tls.findings) : t('map.certOk')
-  return { key: `c-${u.id}`, kind: 'cert', label: t('map.cert'), tone, tip, to: localePath(`/monitors/${u.id}`), children: [] }
-}
-
 function urlNode(u: Monitor): MapNode {
-  const c = certNode(u)
   const bits = [statusLabel[u.status]]
   if (u.last_check?.total_ms) bits.push(fmtMs(u.last_check.total_ms))
   if (u.status === 'down' && u.last_check?.error) bits.push(errorText(u.last_check.error))
   if (u.status_since) bits.push(t('map.since', { dur: fmtDuration(u.status_since, now.value) }))
-  return { key: `u-${u.id}`, kind: 'url', label: u.name || readableUrl(u.url), tone: u.status, tip: bits.join(' · '), to: localePath(`/monitors/${u.id}`), children: c ? [c] : [] }
+  return { key: `u-${u.id}`, kind: 'url', label: u.name || readableUrl(u.url), tone: u.status, tip: bits.join(' · '), to: localePath(`/monitors/${u.id}`), children: [] }
 }
 
 function domainNode(d: DomainSummary, prefix: string): MapNode {
   const urls = (urlsByDomain.value.get(d.id) ?? []).map(urlNode)
   const tip = `${t('dom.nUrls', { n: d.monitors }, d.monitors)} · ${statusLabel[d.status]}`
-  return { key: `${prefix}d-${d.id}`, kind: 'domain', label: d.name, tone: d.status, tip, to: localePath(`/domains/${d.id}`), children: urls }
+  const lock = tlsTone(d.tls, certWarnDays.value, certCritDays.value, now.value)
+  return { key: `${prefix}d-${d.id}`, kind: 'domain', label: d.name, tone: d.status, tip, to: localePath(`/domains/${d.id}`), children: urls, lock, domainId: d.id }
 }
 
 const tree = computed<MapNode>(() => {
@@ -80,7 +77,7 @@ const tree = computed<MapNode>(() => {
       return { key: `g-${g.id}`, kind: 'group', label: g.name, tone: status, tip, to: groupLinkOf({ id: g.id }), children: [...sub, ...doms] }
     }
     children = props.groups.filter(g => !g.parent_id || !ids.has(g.parent_id)).map(g => groupNode(g, 1))
-    const none = props.overview.find(o => o.ungrouped)
+    const none = showUngrouped.value ? props.overview.find(o => o.ungrouped) : undefined
     if (none) {
       const doms = none.domain_ids.map(id => byId.get(id)).filter((d): d is DomainSummary => !!d).map(d => domainNode(d, 'none-'))
       children.push({ key: 'g-none', kind: 'group', label: props.ungroupedLabel ?? '', tone: none.status, tip: statusLabel[none.status], to: groupLinkOf({ id: '', ungrouped: true }), children: doms })
@@ -88,15 +85,15 @@ const tree = computed<MapNode>(() => {
   } else {
     children = props.domains.map(d => domainNode(d, ''))
   }
-  return { key: 'root', kind: 'root', label: 'ntwrkperf', tone: worst(children.map(c => c.tone)), tip: '', children }
+  // La racine garde l'état de tout le site, même quand « Sans groupe » est masqué.
+  return { key: 'root', kind: 'root', label: 'ntwrkperf', tone: worst([...children.map(c => c.tone), ...props.domains.map(d => d.status)]), tip: '', children }
 })
 
 // Ce qui se dessine : les branches sans problème disparaissent avec « Seulement ce qui ne va pas » ; un domaine en ligne est
 // replié tant qu'on ne l'a pas ouvert (et inversement).
 function subtreeHasIssue(n: MapNode): boolean { return issue(n.tone) || n.children.some(subtreeHasIssue) }
 function isOpen(n: MapNode): boolean {
-  if (n.kind !== 'domain' && n.kind !== 'url') return true
-  if (n.kind === 'url') return issue(n.tone) || n.children.some(c => issue(c.tone)) || opened.value.has(n.key)
+  if (n.kind !== 'domain') return true
   return opened.value.has(n.key) !== subtreeHasIssue(n)
 }
 
@@ -110,7 +107,7 @@ const labelWidth = (n: MapNode) => {
   const mono = n.kind === 'root' || n.kind === 'group'
   const text = short(n.label).length * (mono ? 8.2 : 7.3)
   const tone = issue(n.tone) && n.kind !== 'root' ? toneLabel(n.tone).length * 6.9 + 8 : 0
-  return (n.kind === 'root' ? 14 : 12) + text + tone
+  return (n.kind === 'root' ? 14 : 12) + text + tone + (n.lock ? 22 : 0)
 }
 const layout = computed(() => {
   const placed: Placed[] = []
@@ -144,7 +141,10 @@ const layout = computed(() => {
 })
 
 const PAD = { x: 24, y: 20 }
-const color = (s: Tone) => ({ down: 'var(--down)', crit: 'var(--down)', degraded: 'var(--degraded)', warn: 'var(--degraded)', up: 'var(--up)', nodata: 'var(--ink-3)', paused: 'var(--ink-3)' })[s]
+const color = (s: Tone) => ({ down: 'var(--down)', degraded: 'var(--degraded)', up: 'var(--up)', nodata: 'var(--ink-3)', paused: 'var(--ink-3)' })[s]
+const LOCK_COLOR: Record<TlsTone, string> = { ok: 'var(--up)', warn: 'var(--degraded)', crit: 'var(--down)' }
+// Position du cadenas : après le nom (et l'état affiché), d'après la même estimation de largeur que les colonnes.
+const lockX = (p: Placed) => p.w - 16
 const edgePath = (e: Edge) => {
   const x1 = e.from.x + e.from.w + 6
   const x2 = e.to.x - 10
@@ -152,7 +152,7 @@ const edgePath = (e: Edge) => {
   return `M${x1},${e.from.y} C${mid},${e.from.y} ${mid},${e.to.y} ${x2},${e.to.y}`
 }
 const short = (s: string, n = 30) => (s.length > n ? `${s.slice(0, n - 1)}…` : s)
-const toneLabel = (s: Tone) => (s === 'crit' ? t('map.certCrit') : s === 'warn' ? t('map.certWarn') : statusLabel[s as Status])
+const toneLabel = (s: Tone) => statusLabel[s]
 const go = (n: MapNode) => { if (n.to) navigateTo(n.to) }
 const expandAll = () => { opened.value = new Set(layout.value.placed.filter(p => p.node.kind === 'domain' && !subtreeHasIssue(p.node)).map(p => p.node.key)) }
 const collapseAll = () => { opened.value = new Set(layout.value.placed.filter(p => p.node.kind === 'domain' && subtreeHasIssue(p.node)).map(p => p.node.key)) }
@@ -162,6 +162,7 @@ const collapseAll = () => { opened.value = new Set(layout.value.placed.filter(p 
   <div class="map">
     <div class="map-tools">
       <label class="opt"><input v-model="onlyIssues" type="checkbox">{{ t('map.onlyIssues') }}</label>
+      <label v-if="groups && overview?.some(o => o.ungrouped)" class="opt"><input v-model="showUngrouped" type="checkbox">{{ t('map.ungrouped') }}</label>
       <button type="button" class="btn small" @click="expandAll">{{ t('map.expand') }}</button>
       <button type="button" class="btn small" @click="collapseAll">{{ t('map.collapse') }}</button>
       <span class="muted small">{{ t('map.help') }}</span>
@@ -178,13 +179,13 @@ const collapseAll = () => { opened.value = new Set(layout.value.placed.filter(p 
           <g v-for="p in layout.placed" :key="p.node.key" class="node" :class="[`k-${p.node.kind}`, { hot: issue(p.node.tone) }]" :transform="`translate(${p.x},${p.y})`">
             <title>{{ p.node.label }}{{ p.node.tip ? ` : ${p.node.tip}` : '' }}</title>
             <circle
-              :r="p.node.kind === 'root' ? 9 : p.node.kind === 'cert' ? 5 : 7" :fill="color(p.node.tone)" class="dot"
-              :class="{ toggle: p.hasKids && (p.node.kind === 'domain' || p.node.kind === 'url') }"
-              :role="p.hasKids && (p.node.kind === 'domain' || p.node.kind === 'url') ? 'button' : undefined"
-              :tabindex="p.hasKids && (p.node.kind === 'domain' || p.node.kind === 'url') ? 0 : undefined"
-              :aria-label="p.hasKids ? t(p.open ? 'map.close' : 'map.open', { name: p.node.label }) : undefined"
-              :aria-expanded="p.hasKids && (p.node.kind === 'domain' || p.node.kind === 'url') ? p.open : undefined"
-              @click="p.hasKids && (p.node.kind === 'domain' || p.node.kind === 'url') && flip(p.node.key)"
+              :r="p.node.kind === 'root' ? 9 : 7" :fill="color(p.node.tone)" class="dot"
+              :class="{ toggle: p.hasKids && p.node.kind === 'domain' }"
+              :role="p.hasKids && p.node.kind === 'domain' ? 'button' : undefined"
+              :tabindex="p.hasKids && p.node.kind === 'domain' ? 0 : undefined"
+              :aria-label="p.hasKids && p.node.kind === 'domain' ? t(p.open ? 'map.close' : 'map.open', { name: p.node.label }) : undefined"
+              :aria-expanded="p.hasKids && p.node.kind === 'domain' ? p.open : undefined"
+              @click="p.hasKids && p.node.kind === 'domain' && flip(p.node.key)"
               @keydown.enter.prevent="flip(p.node.key)" @keydown.space.prevent="flip(p.node.key)"
             />
             <text v-if="p.hasKids && !p.open && p.node.kind !== 'root'" class="more" x="-1" y="3.5" text-anchor="middle" aria-hidden="true">+</text>
@@ -192,10 +193,21 @@ const collapseAll = () => { opened.value = new Set(layout.value.placed.filter(p 
               class="label" :x="p.node.kind === 'root' ? 14 : 12" y="4" :role="p.node.to ? 'link' : undefined" :tabindex="p.node.to ? 0 : undefined"
               :aria-label="`${p.node.label}, ${toneLabel(p.node.tone)}`" @click="go(p.node)" @keydown.enter.prevent="go(p.node)"
             >{{ short(p.node.label) }}<tspan v-if="issue(p.node.tone) && p.node.kind !== 'root'" class="tone" dx="6">{{ toneLabel(p.node.tone) }}</tspan></text>
+            <g
+              v-if="p.node.lock" class="lock" :transform="`translate(${lockX(p)},-7)`" :style="{ color: LOCK_COLOR[p.node.lock] }" role="button" tabindex="0"
+              :aria-label="t('tls.lockLabel', { name: p.node.label, state: t(`tls.lock.${p.node.lock}`) })"
+              @click.stop="tlsOf = { id: p.node.domainId!, name: p.node.label }" @keydown.enter.prevent="tlsOf = { id: p.node.domainId!, name: p.node.label }"
+            >
+              <title>{{ t('tls.lockLabel', { name: p.node.label, state: t(`tls.lock.${p.node.lock}`) }) }}</title>
+              <rect x="-2" y="-1" width="18" height="17" fill="transparent" />
+              <rect x="2" y="6.5" width="10" height="7" rx="1.5" fill="currentColor" fill-opacity=".25" stroke="currentColor" stroke-width="1.6" />
+              <path d="M4.5 6.5V4.5a2.5 2.5 0 0 1 5 0v2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+            </g>
           </g>
         </g>
       </svg>
     </div>
+    <TlsDialog v-if="tlsOf" :domain-id="tlsOf.id" :name="tlsOf.name" @close="tlsOf = null" />
   </div>
 </template>
 
@@ -219,11 +231,13 @@ svg { display: block; }
 .more { font: 600 9px var(--font-mono); fill: var(--paper); pointer-events: none; }
 .label { font-family: var(--font-sans); font-size: 13px; fill: var(--ink); cursor: pointer; }
 .k-group .label, .k-root .label { font-family: var(--font-mono); font-weight: 600; }
-.k-cert .label { fill: var(--ink-2); font-size: 12px; }
+.lock { cursor: pointer; }
+.lock:focus-visible { outline: none; }
+.lock:focus-visible rect:first-of-type { stroke: var(--focus); stroke-width: 1.5; }
 .node:not(.hot) .label { fill: var(--ink-2); }
 .k-root .label, .k-group .label { fill: var(--ink); }
 .label:hover, .label:focus-visible { text-decoration: underline; outline: none; }
 .tone { font-family: var(--font-mono); font-size: 11px; }
 .node.hot .tone { fill: currentColor; }
-.k-url.hot .tone, .k-domain.hot .tone, .k-group.hot .tone, .k-cert.hot .tone { fill: var(--ink-2); }
+.k-url.hot .tone, .k-domain.hot .tone, .k-group.hot .tone { fill: var(--ink-2); }
 </style>

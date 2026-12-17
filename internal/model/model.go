@@ -160,21 +160,22 @@ type Icon struct {
 
 // DomainSummary résume l'état d'un domaine (agrégé sur ses monitors).
 type DomainSummary struct {
-	SpaceID       ID         `json:"space_id,omitempty"` // espace du domaine (absent : domaine du site)
-	Public        bool       `json:"is_public"`
-	ID            ID         `json:"id"`
-	Name          string     `json:"name"`
-	CreatedAt     time.Time  `json:"created_at"`
-	Monitors      int        `json:"monitors"`
-	Status        string     `json:"status"` // pire état parmi ses URL
-	Counts        Counts     `json:"counts"`
-	OpenIncidents int        `json:"open_incidents"`
-	Uptime24h     *float64   `json:"uptime_24h"`      // disponibilité du site (page d'accueil), en %, nil si aucun check
-	UptimeSource  string     `json:"uptime_source"`   // "home" (page d'accueil) ou "urls" (aucune page d'accueil surveillée)
-	UptimeURLs24h *float64   `json:"uptime_urls_24h"` // moyenne des disponibilités de toutes les URL
-	P95Total24h   *float64   `json:"p95_total_24h"`
-	TLSExpiry     *time.Time `json:"tls_expiry"`    // certificat le plus proche de l'expiration
-	DomainExpiry  *time.Time `json:"domain_expiry"` // fin du nom de domaine (annuaire RDAP), nil si inconnue
+	SpaceID       ID          `json:"space_id,omitempty"` // espace du domaine (absent : domaine du site)
+	Public        bool        `json:"is_public"`
+	ID            ID          `json:"id"`
+	Name          string      `json:"name"`
+	CreatedAt     time.Time   `json:"created_at"`
+	Monitors      int         `json:"monitors"`
+	Status        string      `json:"status"` // pire état parmi ses URL
+	Counts        Counts      `json:"counts"`
+	OpenIncidents int         `json:"open_incidents"`
+	Uptime24h     *float64    `json:"uptime_24h"`      // disponibilité du site (page d'accueil), en %, nil si aucun check
+	UptimeSource  string      `json:"uptime_source"`   // "home" (page d'accueil) ou "urls" (aucune page d'accueil surveillée)
+	UptimeURLs24h *float64    `json:"uptime_urls_24h"` // moyenne des disponibilités de toutes les URL
+	P95Total24h   *float64    `json:"p95_total_24h"`
+	TLSExpiry     *time.Time  `json:"tls_expiry"`    // certificat le plus proche de l'expiration
+	TLS           *TLSSummary `json:"tls,omitempty"` // inspection TLS de ses hôtes https (le cadenas), absente sans inspection
+	DomainExpiry  *time.Time  `json:"domain_expiry"` // fin du nom de domaine (annuaire RDAP), nil si inconnue
 	// IconV : 0 s'il n'y a pas d'icône, sinon un nombre qui change avec l'image. L'image est servie par
 	// GET /api/domains/{id}/icon?v=… : ajouter la version à l'adresse renouvelle le cache du navigateur.
 	IconV int64 `json:"icon_v"`
@@ -595,6 +596,7 @@ type User struct {
 	Groups      []UserGroup `json:"groups"`       // ses groupes d'utilisateurs
 	LastLoginAt *time.Time  `json:"last_login_at,omitempty"`
 	CreatedAt   time.Time   `json:"created_at"`
+	HiddenViews []string    `json:"hidden_views,omitempty"` // affichages masqués (seulement dans /api/auth/me)
 }
 
 // UserGroup : un groupe d'utilisateurs. Le groupe administrateur (Admin) voit et gère tout.

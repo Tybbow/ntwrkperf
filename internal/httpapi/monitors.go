@@ -175,6 +175,7 @@ func (s *Server) getMonitor(w http.ResponseWriter, r *http.Request) {
 		dbErr(w, err)
 		return
 	}
+	s.addTLSSummaries(r.Context(), views)
 	writeJSON(w, http.StatusOK, views[0])
 }
 

@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"time"
 
+	"monitoring/internal/db"
 	"monitoring/internal/model"
 )
 
@@ -51,6 +52,56 @@ func (s *Server) listDomains(w http.ResponseWriter, r *http.Request) {
 }
 
 // getDomain retourne le domaine et la liste de ses URL (monitors), les plus graves d'abord.
+// domainTLS : GET /api/domains/{id}/tls. L'inspection TLS de chaque hôte https du domaine (www et l'apex, un autre port, une
+// IP imposée…), avec les URL qui le partagent : ce que montre la fenêtre du cadenas.
+func (s *Server) domainTLS(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathID(w, r)
+	if !ok {
+		return
+	}
+	ds, err := s.store.ListDomains(r.Context(), id)
+	if err != nil {
+		dbErr(w, err)
+		return
+	}
+	if len(ds) == 0 {
+		writeErr(w, http.StatusNotFound, "introuvable")
+		return
+	}
+	ms, err := s.store.ListMonitors(r.Context(), id, nil)
+	if err != nil {
+		dbErr(w, err)
+		return
+	}
+	type hostTLS struct {
+		Host     string         `json:"host"`
+		Port     string         `json:"port"`
+		TargetIP string         `json:"target_ip,omitempty"`
+		Monitors []model.URLRef `json:"monitors"`
+		db.MonitorTLS
+	}
+	out := []hostTLS{}
+	pos := map[model.TLSKey]int{}
+	for _, m := range ms {
+		k, ok := model.TLSKeyOf(m)
+		if !ok {
+			continue
+		}
+		i, seen := pos[k]
+		if !seen {
+			t, err := s.store.MonitorTLS(r.Context(), m)
+			if err != nil {
+				dbErr(w, err)
+				return
+			}
+			pos[k], i = len(out), len(out)
+			out = append(out, hostTLS{Host: k.Host, Port: k.Port, TargetIP: k.TargetIP, MonitorTLS: t})
+		}
+		out[i].Monitors = append(out[i].Monitors, model.URLRef{ID: m.ID, Name: m.Name, URL: m.URL})
+	}
+	writeJSON(w, http.StatusOK, out)
+}
+
 func (s *Server) getDomain(w http.ResponseWriter, r *http.Request) {
 	id, ok := pathID(w, r)
 	if !ok {

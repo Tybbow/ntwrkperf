@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.3.1 (17 décembre 2026)
+
+**Mise à jour** : nouvelle colonne `users.hidden_views`, ajoutée toute seule au démarrage.
+
+- Certificat : un **cadenas** vert, jaune ou rouge à côté du nom de chaque domaine (liste, grille, page du domaine, carte) et sur la fiche d'une URL, à la place de la grande carte « Certificat et TLS ». Un clic ouvre une fenêtre, hôte par hôte : le résumé de la chaîne (ordre, nom commun, émis par, jours restants, état), le détail de chaque certificat (validité, émis par, émis pour, noms couverts, organisation et unité, empreinte SHA-256, signature, clé), la configuration TLS et les changements de certificat.
+- Certificat : rouge pour un certificat en défaut ou sous le seuil rouge, jaune pour une faiblesse réelle (TLS 1.0 ou 1.1, RC4, 3DES, clé ou signature faible) ou sous le seuil orange. Les suites CBC, l'échange de clé RSA et l'absence de TLS 1.3 sont seulement notés : ils coloraient presque tous les sites en jaune.
+- Carte : les certificats ne sont plus des nœuds (le cadenas après le nom du domaine les remplace), et une case **Domaines sans groupe** les ajoute ou les retire de l'affichage par groupe (masqués par défaut, choix gardé dans le navigateur). La racine garde l'état de tout le site.
+- Affichages : le choix de chacun passe dans **Mon compte > Affichages** (gardé avec le compte, plus dans le navigateur), et **Paramètres > Site public > Affichages** peut remettre à zéro les choix de tous les comptes. Le bouton à côté des affichages de la liste disparaît.
+- API : `GET /api/domains/{id}/tls`, résumé `tls` (worst, findings, not_after, hosts) dans `GET /api/domains`, `POST /api/auth/views` {hidden_views}, `hidden_views` dans `GET /api/auth/me`, `reset_user_views` dans `PUT /api/settings/site`.
+
 ## 2.3.0 (16 décembre 2026)
 
 Trois chantiers inspirés d'une visite de ManageEngine Applications Manager : le certificat comme objet à part entière, les sous-groupes et la vue Carte.

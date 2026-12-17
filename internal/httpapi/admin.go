@@ -44,13 +44,20 @@ func (s *Server) putSite(w http.ResponseWriter, r *http.Request) {
 		Language     *string   `json:"language"`
 		Views        *[]string `json:"views"`
 		DefaultView  *string   `json:"default_view"`
+		ResetUsers   bool      `json:"reset_user_views"` // tous les comptes revoient tous les affichages proposés
 	}
 	if !decodeBody(w, r, &in) {
 		return
 	}
-	if in.Presentation == nil && in.Private == nil && in.Language == nil && in.Views == nil {
-		writeErr(w, http.StatusBadRequest, "presentation, private (true ou false), language ou views requis")
+	if in.Presentation == nil && in.Private == nil && in.Language == nil && in.Views == nil && !in.ResetUsers {
+		writeErr(w, http.StatusBadRequest, "presentation, private (true ou false), language, views ou reset_user_views requis")
 		return
+	}
+	if in.ResetUsers {
+		if err := s.store.ResetHiddenViews(r.Context()); err != nil {
+			dbErr(w, err)
+			return
+		}
 	}
 	if in.Views != nil {
 		def := ""

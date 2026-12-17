@@ -68,6 +68,7 @@ const READS = [
   { path: '/api/monitors/{id}/stats', params: 'range, tz', role: 'Statistics of the period: availability, averages per phase, median, p95, p99, trimmed mean, min, max. Requests split into three shares that add up to 100%: up_pct (available), down_pct (unavailable) and maintenance_pct (the site answered with the URL maintenance word), with maintenance, the number of requests in maintenance. uptime_pct, for its part, stays successful over requests: maintenance counts as successful there. Beyond the raw measurements, the figures come from the hour and day summaries, with no median or p99: estimated is then true (the p95 and the trimmed mean are estimates, see Indicators), and maintenance_unknown is true if a summary too old to count maintenance is read (maintenance_pct is then null).' },
   { path: '/api/monitors/{id}/series', params: 'range, tz, points, status', role: 'History of the URL by time slice: averages, p95, trimmed mean, min, max. status limits to the requests of a code or a class (status=2xx,404; 0xx: no response).' },
   { path: '/api/monitors/{id}/codes', params: 'range, tz', role: 'The HTTP codes received over the period, with the number of requests of each (code 0: no response).' },
+  { path: '/api/domains/{id}/tls', params: '', role: 'The TLS inspection of each https host of the domain (www, the apex, another port…): host, port, target_ip, monitors (the URLs sharing it) and the same fields as /api/monitors/{id}/tls. The /api/domains list gives a summary per domain: tls (worst, findings, not_after, hosts).' },
   { path: '/api/monitors/{id}/tls', params: '', role: 'The TLS inspection of the URL host: report (null until one has succeeded, or for an http address) with the negotiated version and cipher, alpn, chain (each certificate served: subject, issuer, issuer_org, sans, not_before, not_after, sha256, signature_algorithm, key_algorithm, key_bits), accepted (accepted versions) and findings (code, level crit, warn or info, detail); last_error (the failure of the last inspection), checked_at and changes (the latest certificate changes). The GET /api/monitors list gives a summary per URL: tls.worst and tls.findings.' },
   { path: '/api/monitors/{id}/errors', params: 'range, tz', role: 'Errors of the period, grouped.' },
   { path: '/api/monitors/{id}/alert', params: '', role: 'Alert settings of the URL.' },
@@ -227,16 +228,16 @@ const PARAMS = [
               </p>
               <p>
                 <strong>Map.</strong> The list drawn as a tree, from left to right: the site, its groups and their subgroups (by group)
-                or its domains (by domain), then the URLs of each domain and the certificate of each https URL. Each dot has the
-                colour of its state, and a group's state follows its AND / OR rules, subgroups included: you see at once which
-                branch is hit. A domain that is up is collapsed, a domain that is hit is expanded down to the URL and certificate
-                at fault; clicking a dot expands or collapses it, clicking a name opens its page. “Only what is wrong” keeps only
-                the branches that are hit.
+                or its domains (by domain), then the URLs of each domain. Each dot has the colour of its state, and a group's
+                state follows its AND / OR rules, subgroups included: you see at once which branch is hit. A domain that is up is
+                collapsed, a domain that is hit is expanded down to the URL at fault; clicking a dot expands or collapses it,
+                clicking a name opens its page, clicking the padlock opens the certificate. “Only what is wrong” keeps only the
+                branches that are hit; “Domains in no group” (by group) adds those that are in no group, hidden by default.
               </p>
               <p>
                 <strong>Displays.</strong> The administration chooses those the site offers and the default one (Settings > Site >
-                Displays). Everyone can then hide the ones they do not want with the button next to the displays; this choice
-                stays in their browser.
+                Displays), and can reset the accounts' choices. Each account then hides the ones it does not want in “My account >
+                Displays”.
               </p>
               <p>
                 <strong>Sorting.</strong> By default, the list puts the domains that are down first, then slow, then without data,
@@ -429,12 +430,13 @@ const PARAMS = [
             <dt>Certificate and TLS</dt>
             <dd>
               Once a day, and as soon as a check sees a certificate with another fingerprint, the checker inspects the host of each
-              https URL, by the same path as the check (DNS, forced IP, proxy): a few TLS handshakes, no HTTP request. The URL
-              page shows the chain served (each certificate: issuer, names covered, validity, key, signature, SHA-256
-              fingerprint), the negotiated version and suite, the accepted versions and the findings: certificate expired or not
-              yet valid, name not covered, self-signed, incomplete chain (intermediate not served), unknown authority, weak
-              signature or key, TLS 1.0 or 1.1 accepted, RC4, 3DES or CBC suites accepted, RSA key exchange (no forward secrecy),
-              TLS 1.3 refused. Implementation flaws (ROBOT, POODLE-TLS, Heartbleed) and TLS compression are not checked: they
+              https URL, by the same path as the check (DNS, forced IP, proxy): a few TLS handshakes, no HTTP request. A padlock
+              next to the domain name (list, grid, domain page, map) and on a URL page sums it up: red if the certificate fails or
+              is under the red threshold, yellow for a real weakness (TLS 1.0 or 1.1, RC4, 3DES, weak key or signature) or under
+              the orange threshold, green otherwise. A click opens the details, host by host: the chain summary, each certificate
+              (validity, issued by, issued to, names covered, SHA-256 fingerprint, signature, key), the negotiated version and
+              suite, the accepted versions and the findings. CBC suites, RSA key exchange and a missing TLS 1.3 are noted without
+              colouring the padlock: most servers keep them for old clients, and browsers negotiate a modern suite anyway. Implementation flaws (ROBOT, POODLE-TLS, Heartbleed) and TLS compression are not checked: they
               need a dedicated scanner. Certificate changes are kept for a year; a change of authority (Let's Encrypt → another)
               sends a certificate alert, a plain renewal by the same authority is only recorded.
             </dd>

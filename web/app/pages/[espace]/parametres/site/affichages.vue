@@ -10,7 +10,7 @@ useHead({ title: () => `${tr('menu.site.affichages.label')} · ${S.title} · ${t
 const { api } = useAdmin()
 const { refreshSite } = useSite()
 const { data: site, error, refresh } = useApi<SiteInfo>('/api/site')
-const LABEL: Record<View, string> = { liste: 'footer.viewList', grille: 'footer.viewGrid', ruche: 'footer.viewHoneycomb', favicons: 'footer.viewFavicons', carte: 'footer.viewMap' }
+const LABEL = VIEW_LABEL
 
 const chosen = ref<View[]>([...ALL_VIEWS])
 const def = ref<View>('liste')
@@ -44,6 +44,23 @@ async function save() {
     saving.value = false
   }
 }
+// Tous les comptes revoient tous les affichages proposés (ils les avaient masqués dans « Mon compte »).
+const asking = ref(false)
+async function resetUsers() {
+  saving.value = true
+  message.value = ''
+  failed.value = false
+  try {
+    await api('settings/site', { method: 'PUT', body: { reset_user_views: true } })
+    message.value = tr('adx.affichages.resetDone')
+    asking.value = false
+  } catch (e) {
+    failed.value = true
+    message.value = apiError(e)
+  } finally {
+    saving.value = false
+  }
+}
 </script>
 
 <template>
@@ -65,6 +82,20 @@ async function save() {
         <button type="submit" class="btn primary" :disabled="saving || !dirty || !chosen.length">{{ saving ? L.saving : L.save }}</button>
       </div>
     </form>
+    <div v-if="site" class="sp-card">
+      <div class="sp-card-head">{{ tr('adx.affichages.usersTitle') }}</div>
+      <div class="sp-card-body">
+        <p class="muted">{{ tr('adx.affichages.usersHelp') }}</p>
+      </div>
+      <div class="sp-actions">
+        <template v-if="asking">
+          <span class="muted">{{ tr('adx.affichages.resetAsk') }}</span>
+          <button type="button" class="btn danger" :disabled="saving" @click="resetUsers">{{ tr('adx.affichages.resetConfirm') }}</button>
+          <button type="button" class="btn" @click="asking = false">{{ tr('adm.groups.cancel') }}</button>
+        </template>
+        <button v-else type="button" class="btn" :disabled="saving" @click="asking = true">{{ tr('adx.affichages.reset') }}</button>
+      </div>
+    </div>
   </SettingsPanel>
 </template>
 

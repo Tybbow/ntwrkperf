@@ -58,15 +58,14 @@ const route = useRoute()
 const router = useRouter()
 const bare = useBarePath()
 const localePath = useLocalePath()
-// Les affichages que le site propose, moins ceux que ce navigateur a masqués (voir useViews). Une adresse qui demande un
+// Les affichages que le site propose, moins ceux que le compte a masqués (voir useViews). Une adresse qui demande un
 // affichage absent montre celui par défaut.
-const { offered: offeredViews, available: views, hidden: hiddenViews, fallback: defaultView, setShown: setViewShown } = useViews()
+const { available: views, fallback: defaultView } = useViews()
 const saved = useCookie<string>('monitoring-vue', { default: () => '', maxAge: 60 * 60 * 24 * 365 })
 const view = computed<View>(() => {
   const asked = route.query.vue ?? saved.value
   return isView(asked) && views.value.includes(asked) ? asked : defaultView.value
 })
-const VIEW_LABEL: Record<View, string> = { liste: 'footer.viewList', grille: 'footer.viewGrid', ruche: 'footer.viewHoneycomb', favicons: 'footer.viewFavicons', carte: 'footer.viewMap' }
 watch(view, (v) => { if (v === 'carte') r7() }, { immediate: true })
 // Texte d'aide sous la liste : il explique la vue affichée (et se lit par les moteurs de recherche).
 const howtoOf = (name: string) => ({ title: t(`dom.howto.${name}.title`), paras: [t(`dom.howto.${name}.p1`), t(`dom.howto.${name}.p2`, { scale: t('dom.howto.scale') })] })
@@ -284,18 +283,6 @@ function tally(d: DomainSummary) {
           <div class="toggle" role="group" :aria-label="t('dom.display')">
             <button v-for="v in views" :key="v" type="button" :aria-pressed="view === v" @click="setView(v)">{{ t(VIEW_LABEL[v]) }}</button>
           </div>
-          <details v-if="offeredViews.length > 1" class="views-menu">
-            <summary :aria-label="t('dom.viewsMenu')" :title="t('dom.viewsMenu')">
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10" /></svg>
-            </summary>
-            <div class="views-pop">
-              <p class="muted small">{{ t('dom.viewsMenuHelp') }}</p>
-              <label v-for="v in offeredViews" :key="v" class="opt">
-                <input type="checkbox" :checked="!hiddenViews.has(v)" :disabled="!hiddenViews.has(v) && views.length === 1" @change="setViewShown(v, ($event.target as HTMLInputElement).checked)">
-                {{ t(VIEW_LABEL[v]) }}
-              </label>
-            </div>
-          </details>
         </div>
         <!-- Affichage par groupe : une entrée par groupe, dans les mêmes quatre vues. Un clic ouvre la liste de ses domaines. -->
         <p v-if="groupsPending" class="muted">…</p>
@@ -378,6 +365,7 @@ function tally(d: DomainSummary) {
               <span class="dname">
                 <StatusDot :status="d.status" />
                 <NuxtLinkLocale :to="{ path: `/domains/${d.id}`, query: carry }" @click.stop>{{ d.name }}</NuxtLinkLocale>
+                <TlsLock :summary="d.tls" :domain-id="d.id" :name="d.name" />
               </span>
               <span class="muted tally">{{ t('dom.tallyOnline', { tally: tally(d) }) }}</span>
               <DomainIcon :d="d" :size="32" class="card-icon" />
@@ -413,6 +401,7 @@ function tally(d: DomainSummary) {
                     <StatusDot :status="d.status" />
                     <DomainIcon :d="d" />
                     <NuxtLinkLocale :to="{ path: `/domains/${d.id}`, query: carry }" @click.stop>{{ d.name }}</NuxtLinkLocale>
+                    <TlsLock :summary="d.tls" :domain-id="d.id" :name="d.name" />
                   </span>
                 </td>
                 <td class="r num">{{ tally(d) }}</td>
@@ -517,11 +506,4 @@ function tally(d: DomainSummary) {
 /* Liste des domaines compacte : cellules resserrées, texte à 1 rem. */
 .table-scroll .grid-table td { padding-top: 5px; padding-bottom: 5px; font-size: 1rem; }
 .sub-mark { color: var(--ink-3); margin-right: 2px; }
-.views-menu { position: relative; }
-.views-menu summary { list-style: none; cursor: pointer; display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid var(--line); border-radius: var(--radius); color: var(--ink-2); }
-.views-menu summary::-webkit-details-marker { display: none; }
-.views-menu[open] summary, .views-menu summary:hover { color: var(--ink); background: var(--surface-2); }
-.views-pop { position: absolute; right: 0; top: calc(100% + 6px); z-index: 5; display: grid; gap: 6px; min-width: 220px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); box-shadow: 0 8px 24px rgb(0 0 0 / .4); }
-.views-pop .opt { display: flex; align-items: center; gap: 8px; font-size: var(--step--1); cursor: pointer; }
-.views-pop p { margin: 0 0 4px; }
 </style>

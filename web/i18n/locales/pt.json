@@ -73,7 +73,11 @@
       "setPassword": "Escolher uma palavra-passe",
       "signIn": "Início de sessão",
       "title": "A minha conta",
-      "withPassword": "Início de sessão com palavra-passe"
+      "withPassword": "Início de sessão com palavra-passe",
+      "views": "Vistas",
+      "viewsHelp": "As vistas da lista de domínios mostradas para si, entre as que o site oferece. Fica sempre uma.",
+      "viewsSave": "Guardar as vistas",
+      "viewsSaved": "Vistas guardadas."
     },
     "header": {
       "account": "A minha conta",
@@ -836,10 +840,16 @@
     },
     "admin": "Administração",
     "affichages": {
-      "intro": "As vistas da lista de domínios e grupos que o site oferece, e a que um visitante vê ao chegar. Cada um oculta depois as que não quer ver, no seu navegador.",
+      "intro": "As vistas da lista de domínios e grupos que o site oferece, e a que se vê ao chegar. Cada conta oculta depois as que não quer ver, em «A minha conta».",
       "offered": "Vistas oferecidas",
       "default": "Predefinida",
-      "needOne": "Mantenha pelo menos uma vista."
+      "needOne": "Mantenha pelo menos uma vista.",
+      "usersTitle": "Escolha das contas",
+      "usersHelp": "Cada conta pode ocultar vistas em «A minha conta». Repor devolve a todas as contas todas as vistas oferecidas aqui.",
+      "reset": "Repor a escolha das contas",
+      "resetAsk": "Todas as contas voltarão a ver todas as vistas oferecidas.",
+      "resetConfirm": "Repor",
+      "resetDone": "A escolha das contas foi reposta."
     },
     "adresse": {
       "allowed": "Permitida (modo público)",
@@ -1264,8 +1274,8 @@
       "scale": "A disponibilidade abrange 24 h e segue a página inicial do site. O p95 é o tempo abaixo do qual 95 % dos pedidos receberam a sua resposta.",
       "map": {
         "title": "O mapa",
-        "p1": "A lista desenhada em árvore: o site, os seus grupos e subgrupos, os seus domínios, os seus URL e o certificado de cada URL https. Cada ponto tem a cor do seu estado, e o estado de um grupo segue as suas regras E / OU: vê-se de imediato que ramo está afetado.",
-        "p2": "Um domínio online está recolhido; um domínio afetado está expandido, até ao URL e ao certificado em causa. «Só o que está mal» mantém apenas os ramos afetados. {scale}"
+        "p1": "A lista desenhada em árvore: o site, os seus grupos e subgrupos, os seus domínios e os seus URL. Cada ponto tem a cor do seu estado, e o estado de um grupo segue as suas regras E / OU: vê-se de imediato que ramo está afetado. O cadeado após o nome de um domínio resume o seu certificado e abre o seu detalhe.",
+        "p2": "Um domínio online está recolhido; um domínio afetado está expandido até ao URL em causa. «Só o que está mal» mantém apenas os ramos afetados, e «Domínios sem grupo» acrescenta os que não estão em nenhum grupo. {scale}"
       }
     },
     "incident": "Incidente",
@@ -1298,9 +1308,7 @@
     "tallyOnline": "{tally} online",
     "titleDomain": "Monitorização por domínio",
     "titleGroup": "Monitorização por grupo",
-    "withSubs": "Incluindo as minhas subscrições",
-    "viewsMenu": "Escolher as vistas",
-    "viewsMenuHelp": "As vistas mostradas aqui, para este navegador. Fica sempre uma."
+    "withSubs": "Incluindo as minhas subscrições"
   },
   "dp": {
     "chartTitle": "Latência p95 por URL ({range})",
@@ -1454,7 +1462,7 @@
       },
       "2": {
         "term": "Escolha de cada um",
-        "text": "Cada um, visitante ou conta, oculta as vistas que não quer ver com o botão junto às vistas. Esta escolha fica no seu navegador."
+        "text": "Cada conta oculta as vistas que não quer ver em «A minha conta > Vistas». «Repor a escolha das contas» devolve a todas as contas todas as vistas oferecidas. Um visitante sem conta vê as que o site oferece."
       }
     },
     "acces": {
@@ -2070,16 +2078,12 @@
     "onlyIssues": "Só o que está mal",
     "expand": "Expandir tudo",
     "collapse": "Recolher o que está bem",
-    "help": "Um clique num ponto expande ou recolhe, um clique num nome abre a sua página.",
+    "help": "Um clique num ponto expande ou recolhe, num nome abre a sua página, num cadeado abre o certificado.",
     "allGood": "Está tudo bem: nada a mostrar.",
-    "cert": "Certificado",
-    "certOk": "nada a assinalar",
-    "certFindings": "{n} constatação | {n} constatações",
-    "certCrit": "recusado",
-    "certWarn": "a rever",
     "since": "há {dur}",
     "open": "Expandir {name}",
-    "close": "Recolher {name}"
+    "close": "Recolher {name}",
+    "ungrouped": "Domínios sem grupo"
   },
   "menu": {
     "donnees": {
@@ -2742,6 +2746,35 @@
         "title": "TLS 1.3 recusado",
         "text": "A versão mais recente e rápida não é oferecida."
       }
+    },
+    "dlgTitle": "Certificado de {name}",
+    "close": "Fechar",
+    "noHttps": "Nenhum URL https neste domínio.",
+    "hosts": "Hosts",
+    "summary": "Resumo da cadeia",
+    "order": "Ordem",
+    "cn": "Nome comum",
+    "daysLeft": "Dias restantes",
+    "state": "Estado",
+    "st": {
+      "valid": "Válido",
+      "expiring": "Expira em breve",
+      "expired": "Expirado"
+    },
+    "issuedOn": "Emitido em",
+    "expiresOn": "Expira em",
+    "issuedTo": "Emitido para",
+    "cnLong": "Nome comum (CN)",
+    "org": "Organização (O)",
+    "ou": "Unidade (OU)",
+    "signature": "Assinatura",
+    "config": "Configuração TLS",
+    "usedBy": "Usado por",
+    "lockLabel": "Certificado de {name}: {state}",
+    "lock": {
+      "ok": "válido",
+      "warn": "a rever",
+      "crit": "com falhas"
     }
   },
   "toast": {

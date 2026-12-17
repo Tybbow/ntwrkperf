@@ -74,6 +74,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/domains/{id}", s.getDomain)
 	mux.HandleFunc("GET /api/domains/{id}/series", s.domainSeries)
 	mux.HandleFunc("GET /api/domains/{id}/icon", s.domainIcon)
+	mux.HandleFunc("GET /api/domains/{id}/tls", s.domainTLS)
 
 	mux.HandleFunc("GET /api/groups", s.listGroups)
 	mux.HandleFunc("GET /api/groups/overview", s.groupsOverview)
@@ -176,6 +177,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/auth/subscriptions", s.getAccountSubs)
 	mux.HandleFunc("PUT /api/auth/subscriptions", s.putAccountSubs)
 	mux.HandleFunc("POST /api/auth/preferences", s.setPreferences)
+	mux.HandleFunc("POST /api/auth/views", s.setHiddenViews)
 	mux.HandleFunc("DELETE /api/auth/account", s.deleteAccount)
 	mux.HandleFunc("GET /api/settings/accounts", s.getAccountSettings)
 	mux.HandleFunc("PUT /api/settings/accounts", s.putAccountSettings)

@@ -29,8 +29,10 @@ type TLSReport struct {
 type CertInfo struct {
 	Subject    string    `json:"subject"` // nom commun (CN)
 	SubjectOrg string    `json:"subject_org,omitempty"`
+	SubjectOU  string    `json:"subject_ou,omitempty"`
 	Issuer     string    `json:"issuer"`
 	IssuerOrg  string    `json:"issuer_org,omitempty"`
+	IssuerOU   string    `json:"issuer_ou,omitempty"`
 	SANs       []string  `json:"sans,omitempty"`
 	NotBefore  time.Time `json:"not_before"`
 	NotAfter   time.Time `json:"not_after"`
@@ -50,7 +52,8 @@ func (c CertInfo) IssuerName() string {
 }
 
 // Finding : un constat. Level : crit (les navigateurs refusent, ou le certificat n'est pas valable), warn (une faiblesse
-// acceptée par le serveur) ou info.
+// réelle acceptée par le serveur : TLS 1.0/1.1, RC4, 3DES, clé ou signature faible) ou info (bon à savoir, sans risque pour
+// un navigateur actuel : suites CBC, échange RSA, TLS 1.3 absent).
 type Finding struct {
 	Code   string `json:"code"`
 	Level  string `json:"level"`
@@ -87,10 +90,27 @@ type TLSChange struct {
 	NewNotAfter *time.Time `json:"new_not_after"`
 }
 
-// TLSSummary : de quoi colorer une URL sans charger tout son rapport (liste des URL, carte).
+// TLSSummary : de quoi colorer une URL ou un domaine sans charger tout le rapport (le cadenas de la liste et de la carte).
+// Pour un domaine : le pire de ses hôtes https, et la fin la plus proche de leurs certificats.
 type TLSSummary struct {
-	Worst    string `json:"worst"`    // crit, warn ou "" (rien à signaler)
-	Findings int    `json:"findings"` // constats crit et warn
+	Worst    string     `json:"worst"`     // crit, warn ou "" (rien à signaler)
+	Findings int        `json:"findings"`  // constats crit et warn
+	NotAfter *time.Time `json:"not_after"` // fin du certificat du site
+	Hosts    int        `json:"hosts,omitempty"`
+}
+
+// Merge : le résumé de deux hôtes réunis (un domaine).
+func (a TLSSummary) Merge(b TLSSummary) TLSSummary {
+	rank := map[string]int{"crit": 2, "warn": 1}
+	if rank[b.Worst] > rank[a.Worst] {
+		a.Worst = b.Worst
+	}
+	a.Findings += b.Findings
+	if b.NotAfter != nil && (a.NotAfter == nil || b.NotAfter.Before(*a.NotAfter)) {
+		a.NotAfter = b.NotAfter
+	}
+	a.Hosts += max(b.Hosts, 1)
+	return a
 }
 
 // TLSKey : ce qu'une inspection désigne. Deux URL du même hôte, du même port et de la même IP imposée partagent la leur.
@@ -109,4 +129,11 @@ func TLSKeyOf(m Monitor) (TLSKey, bool) {
 		port = "443"
 	}
 	return TLSKey{Host: strings.ToLower(u.Hostname()), Port: port, TargetIP: m.TargetIP}, true
+}
+
+// URLRef : une URL désignée par son identifiant, son nom et son adresse.
+type URLRef struct {
+	ID   ID     `json:"id"`
+	Name string `json:"name"`
+	URL  string `json:"url"`
 }

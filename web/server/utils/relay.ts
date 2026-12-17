@@ -21,7 +21,7 @@ const STREAMED = /(\/(export|icon)|^logs\/download)$/
 // directement ne doit exécuter aucun script).
 const FORWARDED = ['content-type', 'content-disposition', 'cache-control', 'content-security-policy', 'x-content-type-options']
 
-const PUBLIC_READS = /^(overview|site|domains|domains\/series|domains\/[0-9A-Za-z]{10}|domains\/[0-9A-Za-z]{10}\/(series|icon)|monitors|monitors\/[0-9A-Za-z]{10}|monitors\/[0-9A-Za-z]{10}\/(checks|export|stats|series|errors|codes|alert|tls)|monitors\/[0-9A-Za-z]{10}\/checks\/[0-9A-Za-z]{10}\/trace|incidents|subscription|groups|groups\/(overview|series|incidents))$/
+const PUBLIC_READS = /^(overview|site|domains|domains\/series|domains\/[0-9A-Za-z]{10}|domains\/[0-9A-Za-z]{10}\/(series|icon|tls)|monitors|monitors\/[0-9A-Za-z]{10}|monitors\/[0-9A-Za-z]{10}\/(checks|export|stats|series|errors|codes|alert|tls)|monitors\/[0-9A-Za-z]{10}\/checks\/[0-9A-Za-z]{10}\/trace|incidents|subscription|groups|groups\/(overview|series|incidents))$/
 // Données privées : adresses des abonnés, configuration du mail, statistiques de l'administration.
 // Les pages gardées (la réponse du serveur surveillé) se lisent comme le reste : tout visiteur, en mode public aussi (démonstration).
 const ADMIN_READS = /^(subscribers|users|user-groups|settings\/(accounts|mail|dns|defaults|traces|alerts|retention|proxy|logs)|groups\/alerts|logs\/preview|logs\/download|admin\/(stats|system|tables)|credentials|channels)$/
@@ -40,7 +40,7 @@ const ID = '[0-9A-Za-z]{10}'
 // L'espace d'un compte connecté. L'API vérifie ses droits (admin de l'espace, plafond d'URL, restrictions des URL d'espace).
 const USER_READS = new RegExp(`^(spaces(/${ID}/members)?|auth/account|auth/subscriptions)$`)
 const USER_WRITES: Record<string, RegExp> = {
-  POST: new RegExp(`^(monitors|monitors/${ID}/poll|spaces/${ID}/members|auth/password|auth/preferences|auth/profile)$`),
+  POST: new RegExp(`^(monitors|monitors/${ID}/poll|spaces/${ID}/members|auth/password|auth/preferences|auth/profile|auth/views)$`),
   PATCH: new RegExp(`^(monitors|domains)/${ID}$|^spaces/${ID}/members/${ID}$`),
   PUT: new RegExp('^auth/subscriptions$'),
   DELETE: new RegExp(`^(monitors|domains)/${ID}$|^spaces/${ID}/members/${ID}$|^auth/account$`),
@@ -57,7 +57,7 @@ export function allowed(method: string, path: string, access: Access): boolean {
 
 /** Ce que le mode privé laisse voir d'un visiteur anonyme : le mode et la langue, rien sur le contenu. */
 function publicSite(data: any) {
-  return { presentation: false, private: !!data?.private, accounts: !!data?.accounts, signup: !!data?.signup, google: !!data?.google, microsoft: !!data?.microsoft, language: data?.language, alerts: false, domains: 0, monitors: 0, checks: 0 }
+  return { presentation: false, private: !!data?.private, accounts: !!data?.accounts, signup: !!data?.signup, google: !!data?.google, microsoft: !!data?.microsoft, language: data?.language, alerts: false, domains: 0, monitors: 0, checks: 0, views: data?.views, default_view: data?.default_view }
 }
 
 const notFound = () => createError({ statusCode: 404, statusMessage: 'Introuvable' })

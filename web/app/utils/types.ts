@@ -1,3 +1,4 @@
+import type { TlsSum } from './tlsTone'
 // Types des réponses de l'API Go (voir internal/model).
 export type Status = 'up' | 'degraded' | 'down' | 'nodata' | 'paused'
 
@@ -75,7 +76,7 @@ export interface Monitor {
   icon_url: string // icône du domaine : adresse de l'image ('' = aucune) ; en entrée, vide = recherche automatique
   icon_manual: boolean // saisie à la main : jamais remplacée par la recherche automatique
   icon_v: number // 0 = pas d'image ; sinon change avec l'image
-  tls?: { worst: '' | 'warn' | 'crit'; findings: number } // résumé de l'inspection TLS (absent : http, ou pas encore inspecté)
+  tls?: TlsSum // résumé de l'inspection TLS (absent : http, ou pas encore inspecté)
   alert_enabled: boolean // alerter les pannes
   alert_slow: boolean // alerter aussi les lenteurs (seuils réglés, sinon temps habituel de l'URL)
   maintenance_word?: string // si la réponse contient ce mot : maintenance (ni incident ni alerte) ; privé
@@ -162,6 +163,7 @@ export interface DomainSummary {
   tls_expiry: string | null
   domain_expiry: string | null // fin du nom de domaine (annuaire RDAP), null si inconnue
   icon_v: number // 0 = pas d'icône ; sinon change avec l'image (renouvelle le cache du navigateur)
+  tls?: TlsSum // le cadenas : le pire de ses hôtes https inspectés (absent : aucune inspection)
 }
 
 export interface DomainDetail extends DomainSummary { urls: Monitor[] }
@@ -233,8 +235,10 @@ export interface TlsFinding { code: string; level: 'crit' | 'warn' | 'info'; det
 export interface TlsCert {
   subject: string
   subject_org?: string
+  subject_ou?: string
   issuer: string
   issuer_org?: string
+  issuer_ou?: string
   sans?: string[]
   not_before: string
   not_after: string

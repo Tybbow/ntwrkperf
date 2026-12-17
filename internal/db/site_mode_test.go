@@ -66,3 +66,32 @@ func TestViewsSetting(t *testing.T) {
 		t.Fatalf("enregistré : %v %q %v", views, def, err)
 	}
 }
+
+// Affichages masqués d'un compte : des affichages connus, sans doublon ; l'administration peut tout remettre à zéro.
+func TestHiddenViews(t *testing.T) {
+	s, ctx := openRetentionStore(t)
+	s.DB.Exec(`DELETE FROM users WHERE email = 'test-vues@example.com'`)
+	t.Cleanup(func() { s.DB.Exec(`DELETE FROM users WHERE email = 'test-vues@example.com'`) })
+	u, err := s.CreateUser(ctx, "test-vues@example.com", nil, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if v, err := s.HiddenViews(ctx, u.ID); err != nil || len(v) != 0 {
+		t.Fatalf("au départ : %v %v", v, err)
+	}
+	if err := s.SetHiddenViews(ctx, u.ID, []string{"ruche", "tableur"}); !errors.Is(err, ErrInvalid) {
+		t.Fatalf("affichage inconnu : %v", err)
+	}
+	if err := s.SetHiddenViews(ctx, u.ID, []string{"ruche", "favicons", "ruche"}); err != nil {
+		t.Fatal(err)
+	}
+	if v, _ := s.HiddenViews(ctx, u.ID); !slices.Equal(v, []string{"ruche", "favicons"}) {
+		t.Fatalf("enregistré : %v", v)
+	}
+	if err := s.ResetHiddenViews(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if v, _ := s.HiddenViews(ctx, u.ID); len(v) != 0 {
+		t.Fatalf("après la remise à zéro : %v", v)
+	}
+}

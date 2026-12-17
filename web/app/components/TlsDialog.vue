@@ -1,0 +1,225 @@
+<script setup lang="ts">
+// Fenêtre du certificat d'un domaine (tous ses hôtes https : www, l'apex, un autre port…) ou d'une URL. D'abord le résumé de
+// la chaîne en tableau, puis le détail de chaque certificat (validité, émis par, émis pour, empreinte), puis la configuration
+// TLS (version et suite négociées, versions acceptées, constats) et les derniers changements de certificat.
+import type { MonitorTls, TlsCert, TlsFinding } from '~/utils/types'
+
+const props = defineProps<{ domainId?: string; monitorId?: string; name: string }>()
+const emit = defineEmits<{ close: [] }>()
+const { t, te } = useI18n()
+const { now } = useLiveState()
+const { certWarnDays } = useSite()
+const dialog = ref<HTMLDialogElement>()
+
+interface HostTls extends MonitorTls { host: string; port: string; target_ip?: string; monitors: { id: string; name: string; url: string }[] }
+const hosts = ref<HostTls[] | null>(null)
+const failed = ref(false)
+const pick = ref(0)
+const cur = computed(() => hosts.value?.[pick.value] ?? null)
+const report = computed(() => cur.value?.report ?? null)
+const opened = ref(new Set<number>([0])) // certificats dépliés dans le détail
+
+onMounted(async () => {
+  dialog.value?.showModal()
+  try {
+    if (props.domainId) {
+      hosts.value = await $fetch<HostTls[]>(`/api/domains/${props.domainId}/tls`)
+    } else {
+      const one = await $fetch<MonitorTls>(`/api/monitors/${props.monitorId}/tls`)
+      hosts.value = [{ ...one, host: one.report?.host ?? props.name, port: one.report?.port ?? '443', monitors: [] }]
+    }
+  } catch {
+    failed.value = true
+  }
+})
+watch(pick, () => { opened.value = new Set([0]) })
+const outside = (e: MouseEvent) => { if (e.target === dialog.value) emit('close') }
+const flip = (i: number) => { const s = new Set(opened.value); if (s.has(i)) s.delete(i); else s.add(i); opened.value = s }
+
+const days = (iso: string) => Math.floor((new Date(iso).getTime() - now.value) / 86_400_000)
+const role = (i: number, n: number) => (i === 0 ? t('tls.leaf') : i === n - 1 && n > 2 ? t('tls.root') : t('tls.intermediate', { n: i }))
+const state = (c: TlsCert) => { const d = days(c.not_after); return d < 0 ? 'expired' : d < certWarnDays.value ? 'expiring' : 'valid' }
+const STATE_DOT = { valid: 'up', expiring: 'degraded', expired: 'down' } as const
+const findingTitle = (f: TlsFinding) => (te(`tls.f.${f.code}.title`) ? t(`tls.f.${f.code}.title`) : f.code)
+const findingText = (f: TlsFinding) => (te(`tls.f.${f.code}.text`) ? t(`tls.f.${f.code}.text`, { detail: f.detail ?? '' }) : f.detail ?? '')
+const ALL_VERSIONS = ['TLS 1.0', 'TLS 1.1', 'TLS 1.2', 'TLS 1.3']
+const alpnName = (a: string) => (a === 'h2' ? 'HTTP/2' : a === 'http/1.1' ? 'HTTP/1.1' : a)
+const short = (sha: string) => (sha.length > 16 ? `${sha.slice(0, 8)}…${sha.slice(-8)}` : sha)
+const hostLabel = (h: HostTls) => (h.port === '443' ? h.host : `${h.host}:${h.port}`) + (h.target_ip ? ` → ${h.target_ip}` : '')
+const dash = (v?: string) => v || '—'
+</script>
+
+<template>
+  <dialog ref="dialog" class="tlsdlg" aria-labelledby="tls-title" @close="emit('close')" @click="outside">
+    <header class="top">
+      <div>
+        <h2 id="tls-title" class="title">{{ t('tls.dlgTitle', { name }) }}</h2>
+        <p v-if="cur?.checked_at" class="sub muted"><ClientOnly>{{ t('tls.checked', { ago: fmtAgo(cur.checked_at, now) }) }}</ClientOnly><template v-if="report?.via_proxy"> · {{ t('tls.viaProxy') }}</template></p>
+      </div>
+      <button type="button" class="close" @click="dialog?.close()">{{ t('tls.close') }}</button>
+    </header>
+
+    <div class="body">
+      <p v-if="failed" class="muted">{{ t('tls.unavailable') }}</p>
+      <LoadingSpinner v-else-if="!hosts" />
+      <p v-else-if="!hosts.length" class="muted">{{ t('tls.noHttps') }}</p>
+      <template v-else>
+        <div v-if="hosts.length > 1" class="picker" role="group" :aria-label="t('tls.hosts')">
+          <button v-for="(h, i) in hosts" :key="hostLabel(h)" type="button" :aria-pressed="pick === i" @click="pick = i">{{ hostLabel(h) }}</button>
+        </div>
+        <p v-if="cur && !cur.checked_at" class="muted">{{ t('tls.pending') }}</p>
+        <p v-if="cur?.last_error" class="deg-t">{{ t('tls.lastError', { error: cur.last_error }) }}</p>
+
+        <template v-if="report">
+          <!-- Résumé de la chaîne -->
+          <section class="panel">
+            <h3 class="panel-title">{{ t('tls.summary') }}</h3>
+            <div class="table-scroll">
+              <table class="grid-table chain">
+                <thead>
+                  <tr>
+                    <th>{{ t('tls.order') }}</th><th>{{ t('tls.cn') }}</th><th>{{ t('tls.issuer') }}</th>
+                    <th class="r">{{ t('tls.daysLeft') }}</th><th>{{ t('tls.state') }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="(c, i) in report.chain" :key="c.sha256">
+                    <td class="muted mono small">{{ role(i, report.chain.length) }}</td>
+                    <td><strong>{{ c.subject || '—' }}</strong></td>
+                    <td>{{ c.issuer }}</td>
+                    <td class="r num"><ClientOnly>{{ days(c.not_after) }}</ClientOnly></td>
+                    <td><span class="st"><StatusDot :status="STATE_DOT[state(c)]" />{{ t(`tls.st.${state(c)}`) }}</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- Détail de chaque certificat -->
+          <section v-for="(c, i) in report.chain" :key="`d-${c.sha256}`" class="panel">
+            <button type="button" class="panel-head" :aria-expanded="opened.has(i)" @click="flip(i)">
+              <span><span class="muted mono small">{{ role(i, report.chain.length) }}</span> · <strong>{{ c.subject || '—' }}</strong></span>
+              <span class="chev" aria-hidden="true">{{ opened.has(i) ? '−' : '+' }}</span>
+            </button>
+            <div v-if="opened.has(i)" class="cols">
+              <dl class="kv">
+                <dt class="grp">{{ t('tls.validity') }}</dt><dd class="grp" />
+                <dt>{{ t('tls.issuedOn') }}</dt><dd><LocalTime :iso="c.not_before" /></dd>
+                <dt>{{ t('tls.expiresOn') }}</dt><dd><LocalTime :iso="c.not_after" /></dd>
+                <dt>{{ t('tls.daysLeft') }}</dt><dd :class="{ 'deg-t': state(c) === 'expiring', 'down-t': state(c) === 'expired' }"><ClientOnly>{{ days(c.not_after) }}</ClientOnly></dd>
+                <dt class="grp">{{ t('tls.issuer') }}</dt><dd class="grp" />
+                <dt>{{ t('tls.cnLong') }}</dt><dd>{{ dash(c.issuer) }}</dd>
+                <dt>{{ t('tls.org') }}</dt><dd>{{ dash(c.issuer_org) }}</dd>
+                <dt>{{ t('tls.ou') }}</dt><dd>{{ dash(c.issuer_ou) }}</dd>
+              </dl>
+              <dl class="kv">
+                <dt class="grp">{{ t('tls.issuedTo') }}</dt><dd class="grp" />
+                <dt>{{ t('tls.cnLong') }}</dt><dd>{{ dash(c.subject) }}</dd>
+                <dt>{{ t('tls.sans') }}</dt><dd class="small">{{ c.sans?.length ? c.sans.join(', ') : '—' }}</dd>
+                <dt>{{ t('tls.org') }}</dt><dd>{{ dash(c.subject_org) }}</dd>
+                <dt>{{ t('tls.ou') }}</dt><dd>{{ dash(c.subject_ou) }}</dd>
+                <dt>SHA-256</dt><dd class="mono sha">{{ c.sha256 }}</dd>
+                <dt>{{ t('tls.signature') }}</dt><dd>{{ c.signature_algorithm }}</dd>
+                <dt>{{ t('tls.key') }}</dt><dd>{{ c.key_algorithm }}{{ c.key_bits ? ` ${c.key_bits} bits` : '' }}</dd>
+              </dl>
+            </div>
+          </section>
+
+          <!-- Configuration TLS -->
+          <section class="panel">
+            <h3 class="panel-title">{{ t('tls.config') }}</h3>
+            <div class="cols">
+              <dl class="kv">
+                <dt>{{ t('tls.negotiated') }}</dt>
+                <dd><span class="mono">{{ report.version }}</span> · <span class="mono small">{{ report.cipher }}</span><template v-if="report.alpn"> · {{ alpnName(report.alpn) }}</template></dd>
+                <dt>{{ t('tls.accepted') }}</dt>
+                <dd class="versions">
+                  <span v-for="v in ALL_VERSIONS" :key="v" class="ver" :class="{ on: report.accepted.includes(v), old: (v === 'TLS 1.0' || v === 'TLS 1.1') && report.accepted.includes(v) }">{{ v }}</span>
+                </dd>
+                <template v-if="report.ip"><dt>{{ t('tls.ip') }}</dt><dd class="mono">{{ report.ip }}</dd></template>
+                <template v-if="cur?.monitors?.length"><dt>{{ t('tls.usedBy') }}</dt><dd class="small">{{ cur.monitors.map(m => m.name || m.url).join(', ') }}</dd></template>
+              </dl>
+              <div>
+                <p v-if="!report.findings.some(f => f.level !== 'info')" class="up-t">{{ t('tls.nothing') }}</p>
+                <ul v-if="report.findings.length" class="flist">
+                  <li v-for="f in report.findings" :key="f.code" :class="f.level">
+                    <StatusDot :status="f.level === 'crit' ? 'down' : f.level === 'warn' ? 'degraded' : 'nodata'" />
+                    <div><strong>{{ findingTitle(f) }}</strong><span class="muted small">{{ findingText(f) }}</span></div>
+                  </li>
+                </ul>
+                <p class="muted small">{{ t('tls.notChecked') }}</p>
+              </div>
+            </div>
+          </section>
+
+          <section v-if="cur?.changes?.length" class="panel">
+            <h3 class="panel-title">{{ t('tls.changes') }}</h3>
+            <ul class="changes">
+              <li v-for="c in cur.changes" :key="c.changed_at + c.new_sha256">
+                <LocalTime :iso="c.changed_at" />
+                <span>
+                  <strong v-if="c.old_issuer && c.old_issuer !== c.new_issuer" class="deg-t">{{ t('tls.newAuthority', { from: c.old_issuer, to: c.new_issuer }) }}</strong>
+                  <template v-else>{{ t('tls.renewed', { by: c.new_issuer }) }}</template>
+                  <span class="muted mono small"> {{ short(c.old_sha256) }} → {{ short(c.new_sha256) }}</span>
+                </span>
+              </li>
+            </ul>
+          </section>
+        </template>
+      </template>
+    </div>
+  </dialog>
+</template>
+
+<style scoped>
+.tlsdlg {
+  width: min(1040px, 95vw); max-height: 88vh; max-width: none; padding: 0; border: 1px solid var(--line);
+  border-radius: var(--radius); background: var(--surface); color: var(--ink); flex-direction: column;
+}
+.tlsdlg[open] { display: flex; }
+.tlsdlg::backdrop { background: rgb(0 0 0 / 0.65); }
+.top { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding: 18px 22px 12px; border-bottom: 1px solid var(--line-soft); }
+.title { margin: 0; font-size: var(--step-1); font-weight: 600; }
+.sub { margin: 4px 0 0; font-size: var(--step--1); }
+.close { font: inherit; font-size: var(--step--1); cursor: pointer; background: none; border: 1px solid var(--line); color: var(--ink); border-radius: 8px; padding: 6px 12px; }
+.close:hover { border-color: var(--ink-2); }
+.body { overflow: auto; padding: 16px 22px 22px; display: grid; gap: 14px; }
+.small { font-size: var(--step--1); }
+.mono { font-family: var(--font-mono); }
+.picker { display: flex; flex-wrap: wrap; gap: 2px; width: max-content; max-width: 100%; border: 1px solid var(--line); border-radius: 8px; padding: 2px; background: var(--paper); }
+.picker button { font: inherit; font-family: var(--font-mono); font-size: var(--step--1); border: 0; background: none; color: var(--ink-2); padding: 4px 12px; border-radius: 6px; cursor: pointer; }
+.picker button[aria-pressed='true'] { background: var(--ink); color: var(--paper); }
+.panel { border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); }
+.panel-title { margin: 0; padding: 10px 14px; font-size: var(--step-0); font-weight: 600; border-bottom: 1px solid var(--line-soft); background: var(--surface-2); }
+.panel-head { display: flex; justify-content: space-between; align-items: center; width: 100%; padding: 10px 14px; font: inherit; color: inherit; text-align: left; background: var(--surface-2); border: 0; border-radius: var(--radius); cursor: pointer; }
+.panel-head[aria-expanded='true'] { border-bottom: 1px solid var(--line-soft); border-radius: var(--radius) var(--radius) 0 0; }
+.panel-head:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.chev { font-family: var(--font-mono); color: var(--ink-2); }
+.table-scroll { overflow-x: auto; }
+.chain { width: 100%; }
+.chain th, .chain td { padding: 8px 14px; }
+.st { display: inline-flex; align-items: center; gap: 6px; }
+.cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px 32px; padding: 12px 14px 14px; }
+@media (max-width: 760px) { .cols { grid-template-columns: 1fr; } }
+.kv { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 16px; margin: 0; align-content: start; }
+.kv dt { color: var(--ink-2); }
+.kv dd { margin: 0; overflow-wrap: anywhere; }
+.kv .grp { font-weight: 600; color: var(--ink); margin-top: 6px; }
+.kv dt.grp:first-child, .kv dt.grp:first-child + dd { margin-top: 0; }
+.sha { font-size: var(--step--1); }
+.versions { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px; }
+.ver { font-family: var(--font-mono); font-size: var(--step--1); padding: 1px 7px; border: 1px solid var(--line); border-radius: 3px; color: var(--ink-2); text-decoration: line-through; opacity: .6; }
+.ver.on { text-decoration: none; opacity: 1; color: var(--ink); }
+.ver.old { color: var(--degraded); border-color: var(--degraded); }
+.flist { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 10px; }
+.flist li { display: flex; gap: 10px; align-items: baseline; }
+.flist li div { display: grid; gap: 2px; }
+.flist li.crit strong { color: var(--down); }
+.flist li.warn strong { color: var(--degraded); }
+.flist li.info strong { color: var(--ink-2); font-weight: 500; }
+.up-t { color: var(--up); margin: 0 0 8px; }
+.deg-t { color: var(--degraded); }
+.down-t { color: var(--down); }
+.changes { list-style: none; margin: 0; padding: 12px 14px; display: grid; gap: 6px; }
+.changes li { display: flex; gap: 12px; flex-wrap: wrap; }
+</style>

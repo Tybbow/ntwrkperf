@@ -160,14 +160,16 @@ func InspectTLS(ctx context.Context, m model.Monitor) model.TLSReport {
 			r.Findings = append(r.Findings, model.Finding{Code: x.find, Level: "warn"})
 		}
 	}
-	// Familles de suites, en TLS 1.2 seulement (TLS 1.3 n'en a que de sûres).
+	// Familles de suites, en TLS 1.2 seulement (TLS 1.3 n'en a que de sûres). RC4 et 3DES sont des faiblesses (warn) ; CBC et
+	// l'échange de clé RSA, encore acceptés par la plupart des serveurs pour les vieux clients, sont seulement notés (info) :
+	// les navigateurs négocient de toute façon une suite moderne quand le serveur en a une.
 	if has12 {
 		for _, f := range []struct {
-			code   string
-			suites []uint16
-		}{{model.FindRC4, rc4Set}, {model.Find3DES, desSuites}, {model.FindCBC, cbcSuites}, {model.FindNoPFS, rsaKexSuites}} {
+			code, level string
+			suites      []uint16
+		}{{model.FindRC4, "warn", rc4Set}, {model.Find3DES, "warn", desSuites}, {model.FindCBC, "info", cbcSuites}, {model.FindNoPFS, "info", rsaKexSuites}} {
 			if name, ok := accepts(tls.VersionTLS12, tls.VersionTLS12, f.suites); ok {
-				r.Findings = append(r.Findings, model.Finding{Code: f.code, Level: "warn", Detail: name})
+				r.Findings = append(r.Findings, model.Finding{Code: f.code, Level: f.level, Detail: name})
 			}
 		}
 	}
@@ -182,8 +184,14 @@ func certInfo(c *x509.Certificate) model.CertInfo {
 	if len(c.Subject.Organization) > 0 {
 		ci.SubjectOrg = c.Subject.Organization[0]
 	}
+	if len(c.Subject.OrganizationalUnit) > 0 {
+		ci.SubjectOU = c.Subject.OrganizationalUnit[0]
+	}
 	if len(c.Issuer.Organization) > 0 {
 		ci.IssuerOrg = c.Issuer.Organization[0]
+	}
+	if len(c.Issuer.OrganizationalUnit) > 0 {
+		ci.IssuerOU = c.Issuer.OrganizationalUnit[0]
 	}
 	for _, ip := range c.IPAddresses {
 		ci.SANs = append(ci.SANs, ip.String())
