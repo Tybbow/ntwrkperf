@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.3.2 (17 décembre 2026)
+
+Aucune mise à jour particulière : seulement l'interface.
+
+- Carte : le cadenas se place toujours au même écart après le nom du domaine, quelle que soit sa longueur (la largeur du nom est maintenant mesurée avec la vraie police).
+- Carte : « Seulement ce qui ne va pas » cherche aussi dans « Sans groupe », masqué par défaut : une panne d'un domaine sans groupe ne restait pas cachée mais n'apparaissait pas. La case « Domaines sans groupe » est grisée tant que ce filtre est actif.
+- Ruche et favicons par groupe : seuls les groupes du premier niveau sont montrés. Un clic sur un groupe qui a des sous-groupes ouvre leur niveau (fil « Tous les groupes › … » pour remonter, et lien vers les domaines du groupe) ; un groupe sans sous-groupe ouvre toujours la liste de ses domaines. Une recherche les montre tous, à plat.
+- Fenêtre du certificat : fermer la fenêtre ne suit plus le lien de la tuile ou de la ligne depuis lesquelles on l'a ouverte, et son texte a la même taille partout.
+- Page d'un domaine : un bloc « SSL du domaine surveillé » avec un bouton « Voir le certificat et la configuration TLS », au-dessus des URL surveillées, à la place du petit cadenas du titre.
+
 ## 2.3.1 (17 décembre 2026)
 
 **Mise à jour** : nouvelle colonne `users.hidden_views`, ajoutée toute seule au démarrage.

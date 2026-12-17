@@ -1219,6 +1219,9 @@
   },
   "dom": {
     "allGroups": "Todos os grupos",
+    "levelDomains": "Ver os domínios de {name}",
+    "noSubgroups": "Este grupo não tem subgrupos.",
+    "levelNav": "Nível de grupos",
     "colDomain": "Domínio",
     "colDomains": "Domínios",
     "colDomainsDown": "Domínios em falha",
@@ -1357,7 +1360,9 @@
     "summaryFoot": "As medições e os limiares são explicados na {link}. Para ser avisado por e-mail de uma falha, subscreva no topo desta página.",
     "summaryTitle": "Monitorização de {name}",
     "title": "Monitorização de {name}",
-    "urls": "URLs monitorizados"
+    "urls": "URLs monitorizados",
+    "ssl": "SSL do domínio monitorizado",
+    "sslOpen": "Ver o certificado e a configuração TLS"
   },
   "err": {
     "bodyForbidden": "texto proibido presente na resposta",

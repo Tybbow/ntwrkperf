@@ -1219,6 +1219,9 @@
   },
   "dom": {
     "allGroups": "Todos los grupos",
+    "levelDomains": "Ver los dominios de {name}",
+    "noSubgroups": "Este grupo no tiene subgrupos.",
+    "levelNav": "Nivel de grupos",
     "colDomain": "Dominio",
     "colDomains": "Dominios",
     "colDomainsDown": "Dominios caídos",
@@ -1357,7 +1360,9 @@
     "summaryFoot": "Las mediciones y los umbrales se explican en la {link}. Para recibir un aviso por correo de una caída, suscríbase en la parte superior de esta página.",
     "summaryTitle": "Supervisión de {name}",
     "title": "Monitorización de {name}",
-    "urls": "URL supervisadas"
+    "urls": "URL supervisadas",
+    "ssl": "SSL del dominio vigilado",
+    "sslOpen": "Ver el certificado y la configuración TLS"
   },
   "err": {
     "bodyForbidden": "texto prohibido presente en la respuesta",

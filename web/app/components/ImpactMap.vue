@@ -26,11 +26,12 @@ onMounted(() => { showUngrouped.value = localStorage.getItem('monitoring-carte-s
 watch(showUngrouped, v => localStorage.setItem('monitoring-carte-sans-groupe', v ? '1' : '0'))
 const tlsOf = ref<{ id: string; name: string } | null>(null) // domaine dont la fenêtre du certificat est ouverte
 
+const onlyIssues = ref(false)
+
 type Kind = 'root' | 'group' | 'domain' | 'url'
 type Tone = Status
 interface MapNode { key: string; kind: Kind; label: string; tone: Tone; tip: string; to?: RouteLocationRaw; children: MapNode[]; lock?: TlsTone | null; domainId?: string }
 
-const onlyIssues = ref(false)
 const opened = ref(new Set<string>()) // domaines dépliés ou repliés à la main (inverse de leur état par défaut)
 const flip = (key: string) => { const s = new Set(opened.value); if (s.has(key)) s.delete(key); else s.add(key); opened.value = s }
 
@@ -77,7 +78,8 @@ const tree = computed<MapNode>(() => {
       return { key: `g-${g.id}`, kind: 'group', label: g.name, tone: status, tip, to: groupLinkOf({ id: g.id }), children: [...sub, ...doms] }
     }
     children = props.groups.filter(g => !g.parent_id || !ids.has(g.parent_id)).map(g => groupNode(g, 1))
-    const none = showUngrouped.value ? props.overview.find(o => o.ungrouped) : undefined
+    // « Seulement ce qui ne va pas » cherche partout : sans cela, une panne dans « Sans groupe » (masqué par défaut) ne remonterait pas.
+    const none = showUngrouped.value || onlyIssues.value ? props.overview.find(o => o.ungrouped) : undefined
     if (none) {
       const doms = none.domain_ids.map(id => byId.get(id)).filter((d): d is DomainSummary => !!d).map(d => domainNode(d, 'none-'))
       children.push({ key: 'g-none', kind: 'group', label: props.ungroupedLabel ?? '', tone: none.status, tip: statusLabel[none.status], to: groupLinkOf({ id: '', ungrouped: true }), children: doms })
@@ -103,12 +105,32 @@ const ROW = 30
 const GAP = 44 // entre la fin du nom le plus long d'une colonne et les points de la suivante
 // Largeur du nom (et de l'état affiché après lui), estimée d'après le nombre de caractères : les colonnes s'alignent sur le
 // plus long, et les traits partent après le nom au lieu de le barrer.
-const labelWidth = (n: MapNode) => {
-  const mono = n.kind === 'root' || n.kind === 'group'
-  const text = short(n.label).length * (mono ? 8.2 : 7.3)
-  const tone = issue(n.tone) && n.kind !== 'root' ? toneLabel(n.tone).length * 6.9 + 8 : 0
-  return (n.kind === 'root' ? 14 : 12) + text + tone + (n.lock ? 22 : 0)
+// Mesurée dans le navigateur avec la vraie police (le cadenas se colle ainsi à la fin du nom, quelle que soit sa longueur) ;
+// avant cela (rendu serveur), estimée d'après le nombre de caractères.
+const measure = shallowRef<((s: string, mono: boolean, size: number, weight: number) => number) | null>(null)
+function setupMeasure() {
+  const ctx = document.createElement('canvas').getContext('2d')
+  if (!ctx) return
+  const css = getComputedStyle(document.documentElement)
+  const sans = css.getPropertyValue('--font-sans').trim() || 'sans-serif'
+  const monoFont = css.getPropertyValue('--font-mono').trim() || 'monospace'
+  measure.value = (s, mono, size, weight) => { ctx.font = `${weight} ${size}px ${mono ? monoFont : sans}`; return ctx.measureText(s).width }
 }
+onMounted(() => { setupMeasure(); document.fonts?.ready.then(setupMeasure) }) // les polices web arrivent parfois après le montage
+const nameStart = (n: MapNode) => (n.kind === 'root' ? 14 : 12)
+const nameWidth = (n: MapNode) => {
+  const mono = n.kind === 'root' || n.kind === 'group'
+  const s = short(n.label)
+  return measure.value ? measure.value(s, mono, 13, mono ? 600 : 400) : s.length * (mono ? 8.2 : 7.3)
+}
+const toneWidth = (n: MapNode) => {
+  if (!issue(n.tone) || n.kind === 'root') return 0
+  const s = toneLabel(n.tone)
+  return 6 + (measure.value ? measure.value(s, true, 11, 400) : s.length * 6.9 + 2)
+}
+const textEnd = (n: MapNode) => nameStart(n) + nameWidth(n) + toneWidth(n) // où finit le nom (et l'état affiché après lui)
+const LOCK_GAP = 7
+const labelWidth = (n: MapNode) => textEnd(n) + (n.lock ? LOCK_GAP + 16 : 0)
 const layout = computed(() => {
   const placed: Placed[] = []
   const edges: Edge[] = []
@@ -143,8 +165,8 @@ const layout = computed(() => {
 const PAD = { x: 24, y: 20 }
 const color = (s: Tone) => ({ down: 'var(--down)', degraded: 'var(--degraded)', up: 'var(--up)', nodata: 'var(--ink-3)', paused: 'var(--ink-3)' })[s]
 const LOCK_COLOR: Record<TlsTone, string> = { ok: 'var(--up)', warn: 'var(--degraded)', crit: 'var(--down)' }
-// Position du cadenas : après le nom (et l'état affiché), d'après la même estimation de largeur que les colonnes.
-const lockX = (p: Placed) => p.w - 16
+// Le cadenas : toujours au même écart de la fin du nom (et de l'état affiché après lui).
+const lockX = (p: Placed) => textEnd(p.node) + LOCK_GAP
 const edgePath = (e: Edge) => {
   const x1 = e.from.x + e.from.w + 6
   const x2 = e.to.x - 10
@@ -162,7 +184,7 @@ const collapseAll = () => { opened.value = new Set(layout.value.placed.filter(p 
   <div class="map">
     <div class="map-tools">
       <label class="opt"><input v-model="onlyIssues" type="checkbox">{{ t('map.onlyIssues') }}</label>
-      <label v-if="groups && overview?.some(o => o.ungrouped)" class="opt"><input v-model="showUngrouped" type="checkbox">{{ t('map.ungrouped') }}</label>
+      <label v-if="groups && overview?.some(o => o.ungrouped)" class="opt"><input v-model="showUngrouped" type="checkbox" :disabled="onlyIssues">{{ t('map.ungrouped') }}</label>
       <button type="button" class="btn small" @click="expandAll">{{ t('map.expand') }}</button>
       <button type="button" class="btn small" @click="collapseAll">{{ t('map.collapse') }}</button>
       <span class="muted small">{{ t('map.help') }}</span>

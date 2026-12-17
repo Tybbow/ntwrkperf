@@ -1219,6 +1219,9 @@
   },
   "dom": {
     "allGroups": "Tous les groupes",
+    "levelDomains": "Voir les domaines de {name}",
+    "noSubgroups": "Ce groupe n'a pas de sous-groupe.",
+    "levelNav": "Niveau de groupes",
     "colDomain": "Domaine",
     "colDomains": "Domaines",
     "colDomainsDown": "Domaines en panne",
@@ -1357,7 +1360,9 @@
     "summaryFoot": "Les mesures et les seuils sont expliqués dans la {link}. Pour être prévenu par mail d'une panne, abonnez-vous en haut de cette page.",
     "summaryTitle": "Surveillance de {name}",
     "title": "Monitoring pour {name}",
-    "urls": "URL surveillées"
+    "urls": "URL surveillées",
+    "ssl": "SSL du domaine surveillé",
+    "sslOpen": "Voir le certificat et la configuration TLS"
   },
   "err": {
     "bodyForbidden": "texte interdit présent dans la réponse",

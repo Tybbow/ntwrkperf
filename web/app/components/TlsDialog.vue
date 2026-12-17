@@ -50,131 +50,136 @@ const dash = (v?: string) => v || '—'
 </script>
 
 <template>
-  <dialog ref="dialog" class="tlsdlg" aria-labelledby="tls-title" @close="emit('close')" @click="outside">
-    <header class="top">
-      <div>
-        <h2 id="tls-title" class="title">{{ t('tls.dlgTitle', { name }) }}</h2>
-        <p v-if="cur?.checked_at" class="sub muted"><ClientOnly>{{ t('tls.checked', { ago: fmtAgo(cur.checked_at, now) }) }}</ClientOnly><template v-if="report?.via_proxy"> · {{ t('tls.viaProxy') }}</template></p>
-      </div>
-      <button type="button" class="close" @click="dialog?.close()">{{ t('tls.close') }}</button>
-    </header>
-
-    <div class="body">
-      <p v-if="failed" class="muted">{{ t('tls.unavailable') }}</p>
-      <LoadingSpinner v-else-if="!hosts" />
-      <p v-else-if="!hosts.length" class="muted">{{ t('tls.noHttps') }}</p>
-      <template v-else>
-        <div v-if="hosts.length > 1" class="picker" role="group" :aria-label="t('tls.hosts')">
-          <button v-for="(h, i) in hosts" :key="hostLabel(h)" type="button" :aria-pressed="pick === i" @click="pick = i">{{ hostLabel(h) }}</button>
+  <!-- Dans le <body> : la fenêtre ne dépend plus de l'endroit où l'on a cliqué (lien d'une tuile, ligne de liste…), ni pour
+       ses clics (fermer ne suit plus le lien) ni pour la taille de son texte. -->
+  <Teleport to="body">
+    <dialog ref="dialog" class="tlsdlg" aria-labelledby="tls-title" @close="emit('close')" @click="outside">
+      <header class="top">
+        <div>
+          <h2 id="tls-title" class="title">{{ t('tls.dlgTitle', { name }) }}</h2>
+          <p v-if="cur?.checked_at" class="sub muted"><ClientOnly>{{ t('tls.checked', { ago: fmtAgo(cur.checked_at, now) }) }}</ClientOnly><template v-if="report?.via_proxy"> · {{ t('tls.viaProxy') }}</template></p>
         </div>
-        <p v-if="cur && !cur.checked_at" class="muted">{{ t('tls.pending') }}</p>
-        <p v-if="cur?.last_error" class="deg-t">{{ t('tls.lastError', { error: cur.last_error }) }}</p>
+        <button type="button" class="close" @click="dialog?.close()">{{ t('tls.close') }}</button>
+      </header>
 
-        <template v-if="report">
-          <!-- Résumé de la chaîne -->
-          <section class="panel">
-            <h3 class="panel-title">{{ t('tls.summary') }}</h3>
-            <div class="table-scroll">
-              <table class="grid-table chain">
-                <thead>
-                  <tr>
-                    <th>{{ t('tls.order') }}</th><th>{{ t('tls.cn') }}</th><th>{{ t('tls.issuer') }}</th>
-                    <th class="r">{{ t('tls.daysLeft') }}</th><th>{{ t('tls.state') }}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr v-for="(c, i) in report.chain" :key="c.sha256">
-                    <td class="muted mono small">{{ role(i, report.chain.length) }}</td>
-                    <td><strong>{{ c.subject || '—' }}</strong></td>
-                    <td>{{ c.issuer }}</td>
-                    <td class="r num"><ClientOnly>{{ days(c.not_after) }}</ClientOnly></td>
-                    <td><span class="st"><StatusDot :status="STATE_DOT[state(c)]" />{{ t(`tls.st.${state(c)}`) }}</span></td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </section>
+      <div class="body">
+        <p v-if="failed" class="muted">{{ t('tls.unavailable') }}</p>
+        <LoadingSpinner v-else-if="!hosts" />
+        <p v-else-if="!hosts.length" class="muted">{{ t('tls.noHttps') }}</p>
+        <template v-else>
+          <div v-if="hosts.length > 1" class="picker" role="group" :aria-label="t('tls.hosts')">
+            <button v-for="(h, i) in hosts" :key="hostLabel(h)" type="button" :aria-pressed="pick === i" @click="pick = i">{{ hostLabel(h) }}</button>
+          </div>
+          <p v-if="cur && !cur.checked_at" class="muted">{{ t('tls.pending') }}</p>
+          <p v-if="cur?.last_error" class="deg-t">{{ t('tls.lastError', { error: cur.last_error }) }}</p>
 
-          <!-- Détail de chaque certificat -->
-          <section v-for="(c, i) in report.chain" :key="`d-${c.sha256}`" class="panel">
-            <button type="button" class="panel-head" :aria-expanded="opened.has(i)" @click="flip(i)">
-              <span><span class="muted mono small">{{ role(i, report.chain.length) }}</span> · <strong>{{ c.subject || '—' }}</strong></span>
-              <span class="chev" aria-hidden="true">{{ opened.has(i) ? '−' : '+' }}</span>
-            </button>
-            <div v-if="opened.has(i)" class="cols">
-              <dl class="kv">
-                <dt class="grp">{{ t('tls.validity') }}</dt><dd class="grp" />
-                <dt>{{ t('tls.issuedOn') }}</dt><dd><LocalTime :iso="c.not_before" /></dd>
-                <dt>{{ t('tls.expiresOn') }}</dt><dd><LocalTime :iso="c.not_after" /></dd>
-                <dt>{{ t('tls.daysLeft') }}</dt><dd :class="{ 'deg-t': state(c) === 'expiring', 'down-t': state(c) === 'expired' }"><ClientOnly>{{ days(c.not_after) }}</ClientOnly></dd>
-                <dt class="grp">{{ t('tls.issuer') }}</dt><dd class="grp" />
-                <dt>{{ t('tls.cnLong') }}</dt><dd>{{ dash(c.issuer) }}</dd>
-                <dt>{{ t('tls.org') }}</dt><dd>{{ dash(c.issuer_org) }}</dd>
-                <dt>{{ t('tls.ou') }}</dt><dd>{{ dash(c.issuer_ou) }}</dd>
-              </dl>
-              <dl class="kv">
-                <dt class="grp">{{ t('tls.issuedTo') }}</dt><dd class="grp" />
-                <dt>{{ t('tls.cnLong') }}</dt><dd>{{ dash(c.subject) }}</dd>
-                <dt>{{ t('tls.sans') }}</dt><dd class="small">{{ c.sans?.length ? c.sans.join(', ') : '—' }}</dd>
-                <dt>{{ t('tls.org') }}</dt><dd>{{ dash(c.subject_org) }}</dd>
-                <dt>{{ t('tls.ou') }}</dt><dd>{{ dash(c.subject_ou) }}</dd>
-                <dt>SHA-256</dt><dd class="mono sha">{{ c.sha256 }}</dd>
-                <dt>{{ t('tls.signature') }}</dt><dd>{{ c.signature_algorithm }}</dd>
-                <dt>{{ t('tls.key') }}</dt><dd>{{ c.key_algorithm }}{{ c.key_bits ? ` ${c.key_bits} bits` : '' }}</dd>
-              </dl>
-            </div>
-          </section>
-
-          <!-- Configuration TLS -->
-          <section class="panel">
-            <h3 class="panel-title">{{ t('tls.config') }}</h3>
-            <div class="cols">
-              <dl class="kv">
-                <dt>{{ t('tls.negotiated') }}</dt>
-                <dd><span class="mono">{{ report.version }}</span> · <span class="mono small">{{ report.cipher }}</span><template v-if="report.alpn"> · {{ alpnName(report.alpn) }}</template></dd>
-                <dt>{{ t('tls.accepted') }}</dt>
-                <dd class="versions">
-                  <span v-for="v in ALL_VERSIONS" :key="v" class="ver" :class="{ on: report.accepted.includes(v), old: (v === 'TLS 1.0' || v === 'TLS 1.1') && report.accepted.includes(v) }">{{ v }}</span>
-                </dd>
-                <template v-if="report.ip"><dt>{{ t('tls.ip') }}</dt><dd class="mono">{{ report.ip }}</dd></template>
-                <template v-if="cur?.monitors?.length"><dt>{{ t('tls.usedBy') }}</dt><dd class="small">{{ cur.monitors.map(m => m.name || m.url).join(', ') }}</dd></template>
-              </dl>
-              <div>
-                <p v-if="!report.findings.some(f => f.level !== 'info')" class="up-t">{{ t('tls.nothing') }}</p>
-                <ul v-if="report.findings.length" class="flist">
-                  <li v-for="f in report.findings" :key="f.code" :class="f.level">
-                    <StatusDot :status="f.level === 'crit' ? 'down' : f.level === 'warn' ? 'degraded' : 'nodata'" />
-                    <div><strong>{{ findingTitle(f) }}</strong><span class="muted small">{{ findingText(f) }}</span></div>
-                  </li>
-                </ul>
-                <p class="muted small">{{ t('tls.notChecked') }}</p>
+          <template v-if="report">
+            <!-- Résumé de la chaîne -->
+            <section class="panel">
+              <h3 class="panel-title">{{ t('tls.summary') }}</h3>
+              <div class="table-scroll">
+                <table class="grid-table chain">
+                  <thead>
+                    <tr>
+                      <th>{{ t('tls.order') }}</th><th>{{ t('tls.cn') }}</th><th>{{ t('tls.issuer') }}</th>
+                      <th class="r">{{ t('tls.daysLeft') }}</th><th>{{ t('tls.state') }}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr v-for="(c, i) in report.chain" :key="c.sha256">
+                      <td class="muted mono small">{{ role(i, report.chain.length) }}</td>
+                      <td><strong>{{ c.subject || '—' }}</strong></td>
+                      <td>{{ c.issuer }}</td>
+                      <td class="r num"><ClientOnly>{{ days(c.not_after) }}</ClientOnly></td>
+                      <td><span class="st"><StatusDot :status="STATE_DOT[state(c)]" />{{ t(`tls.st.${state(c)}`) }}</span></td>
+                    </tr>
+                  </tbody>
+                </table>
               </div>
-            </div>
-          </section>
+            </section>
 
-          <section v-if="cur?.changes?.length" class="panel">
-            <h3 class="panel-title">{{ t('tls.changes') }}</h3>
-            <ul class="changes">
-              <li v-for="c in cur.changes" :key="c.changed_at + c.new_sha256">
-                <LocalTime :iso="c.changed_at" />
-                <span>
-                  <strong v-if="c.old_issuer && c.old_issuer !== c.new_issuer" class="deg-t">{{ t('tls.newAuthority', { from: c.old_issuer, to: c.new_issuer }) }}</strong>
-                  <template v-else>{{ t('tls.renewed', { by: c.new_issuer }) }}</template>
-                  <span class="muted mono small"> {{ short(c.old_sha256) }} → {{ short(c.new_sha256) }}</span>
-                </span>
-              </li>
-            </ul>
-          </section>
+            <!-- Détail de chaque certificat -->
+            <section v-for="(c, i) in report.chain" :key="`d-${c.sha256}`" class="panel">
+              <button type="button" class="panel-head" :aria-expanded="opened.has(i)" @click="flip(i)">
+                <span><span class="muted mono small">{{ role(i, report.chain.length) }}</span> · <strong>{{ c.subject || '—' }}</strong></span>
+                <span class="chev" aria-hidden="true">{{ opened.has(i) ? '−' : '+' }}</span>
+              </button>
+              <div v-if="opened.has(i)" class="cols">
+                <dl class="kv">
+                  <dt class="grp">{{ t('tls.validity') }}</dt><dd class="grp" />
+                  <dt>{{ t('tls.issuedOn') }}</dt><dd><LocalTime :iso="c.not_before" /></dd>
+                  <dt>{{ t('tls.expiresOn') }}</dt><dd><LocalTime :iso="c.not_after" /></dd>
+                  <dt>{{ t('tls.daysLeft') }}</dt><dd :class="{ 'deg-t': state(c) === 'expiring', 'down-t': state(c) === 'expired' }"><ClientOnly>{{ days(c.not_after) }}</ClientOnly></dd>
+                  <dt class="grp">{{ t('tls.issuer') }}</dt><dd class="grp" />
+                  <dt>{{ t('tls.cnLong') }}</dt><dd>{{ dash(c.issuer) }}</dd>
+                  <dt>{{ t('tls.org') }}</dt><dd>{{ dash(c.issuer_org) }}</dd>
+                  <dt>{{ t('tls.ou') }}</dt><dd>{{ dash(c.issuer_ou) }}</dd>
+                </dl>
+                <dl class="kv">
+                  <dt class="grp">{{ t('tls.issuedTo') }}</dt><dd class="grp" />
+                  <dt>{{ t('tls.cnLong') }}</dt><dd>{{ dash(c.subject) }}</dd>
+                  <dt>{{ t('tls.sans') }}</dt><dd class="small">{{ c.sans?.length ? c.sans.join(', ') : '—' }}</dd>
+                  <dt>{{ t('tls.org') }}</dt><dd>{{ dash(c.subject_org) }}</dd>
+                  <dt>{{ t('tls.ou') }}</dt><dd>{{ dash(c.subject_ou) }}</dd>
+                  <dt>SHA-256</dt><dd class="mono sha">{{ c.sha256 }}</dd>
+                  <dt>{{ t('tls.signature') }}</dt><dd>{{ c.signature_algorithm }}</dd>
+                  <dt>{{ t('tls.key') }}</dt><dd>{{ c.key_algorithm }}{{ c.key_bits ? ` ${c.key_bits} bits` : '' }}</dd>
+                </dl>
+              </div>
+            </section>
+
+            <!-- Configuration TLS -->
+            <section class="panel">
+              <h3 class="panel-title">{{ t('tls.config') }}</h3>
+              <div class="cols">
+                <dl class="kv">
+                  <dt>{{ t('tls.negotiated') }}</dt>
+                  <dd><span class="mono">{{ report.version }}</span> · <span class="mono small">{{ report.cipher }}</span><template v-if="report.alpn"> · {{ alpnName(report.alpn) }}</template></dd>
+                  <dt>{{ t('tls.accepted') }}</dt>
+                  <dd class="versions">
+                    <span v-for="v in ALL_VERSIONS" :key="v" class="ver" :class="{ on: report.accepted.includes(v), old: (v === 'TLS 1.0' || v === 'TLS 1.1') && report.accepted.includes(v) }">{{ v }}</span>
+                  </dd>
+                  <template v-if="report.ip"><dt>{{ t('tls.ip') }}</dt><dd class="mono">{{ report.ip }}</dd></template>
+                  <template v-if="cur?.monitors?.length"><dt>{{ t('tls.usedBy') }}</dt><dd class="small">{{ cur.monitors.map(m => m.name || m.url).join(', ') }}</dd></template>
+                </dl>
+                <div>
+                  <p v-if="!report.findings.some(f => f.level !== 'info')" class="up-t">{{ t('tls.nothing') }}</p>
+                  <ul v-if="report.findings.length" class="flist">
+                    <li v-for="f in report.findings" :key="f.code" :class="f.level">
+                      <StatusDot :status="f.level === 'crit' ? 'down' : f.level === 'warn' ? 'degraded' : 'nodata'" />
+                      <div><strong>{{ findingTitle(f) }}</strong><span class="muted small">{{ findingText(f) }}</span></div>
+                    </li>
+                  </ul>
+                  <p class="muted small">{{ t('tls.notChecked') }}</p>
+                </div>
+              </div>
+            </section>
+
+            <section v-if="cur?.changes?.length" class="panel">
+              <h3 class="panel-title">{{ t('tls.changes') }}</h3>
+              <ul class="changes">
+                <li v-for="c in cur.changes" :key="c.changed_at + c.new_sha256">
+                  <LocalTime :iso="c.changed_at" />
+                  <span>
+                    <strong v-if="c.old_issuer && c.old_issuer !== c.new_issuer" class="deg-t">{{ t('tls.newAuthority', { from: c.old_issuer, to: c.new_issuer }) }}</strong>
+                    <template v-else>{{ t('tls.renewed', { by: c.new_issuer }) }}</template>
+                    <span class="muted mono small"> {{ short(c.old_sha256) }} → {{ short(c.new_sha256) }}</span>
+                  </span>
+                </li>
+              </ul>
+            </section>
+          </template>
         </template>
-      </template>
-    </div>
-  </dialog>
+      </div>
+    </dialog>
+  </Teleport>
 </template>
 
 <style scoped>
 .tlsdlg {
   width: min(1040px, 95vw); max-height: 88vh; max-width: none; padding: 0; border: 1px solid var(--line);
   border-radius: var(--radius); background: var(--surface); color: var(--ink); flex-direction: column;
+  font-family: var(--font-sans); font-size: var(--step-0); line-height: 1.5;
 }
 .tlsdlg[open] { display: flex; }
 .tlsdlg::backdrop { background: rgb(0 0 0 / 0.65); }

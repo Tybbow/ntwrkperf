@@ -221,12 +221,32 @@ const groupOptions = computed(() => groupTree(groups.value ?? []).map(it => ({ i
 function groupLink(g: { id: string; ungrouped?: boolean }): RouteLocationRaw {
   return { path: bare.value, query: { ...carry.value, groupe: g.ungrouped ? 'aucun' : g.id, affichage: 'domaines' } }
 }
+// La ruche et les favicons ne montrent qu'un niveau de groupes à la fois : les groupes du premier niveau, puis, en cliquant
+// sur un groupe qui a des sous-groupes (?groupe=<id>), les siens. Une recherche les montre tous, à plat, avec leur chemin.
+const searching = computed(() => !!search.value.trim())
+const level = computed(() => (groupMode.value && !searching.value ? group.value : null))
+const levelRows = computed(() => {
+  if (searching.value) return groupRows.value
+  const parent = level.value?.id ?? null
+  return groupRows.value.filter(g => (g.ungrouped ? !parent : (g.parent_id ?? null) === parent))
+})
+// Le chemin du niveau affiché (« Production › Europe »), chaque étape étant un lien vers son niveau.
+const levelPath = computed(() => {
+  const out: Group[] = []
+  const all = groups.value ?? []
+  for (let g = level.value; g && out.length < 5; g = g.parent_id ? all.find(x => x.id === g!.parent_id) ?? null : null) out.unshift(g)
+  return out
+})
+const levelLink = (id?: string): RouteLocationRaw => ({ path: bare.value, query: { ...route.query, groupe: id, page: undefined } })
 // La ruche et les favicons savent dessiner des domaines : on leur donne les groupes sous cette forme.
-const groupsAsDomains = computed<DomainSummary[]>(() => groupRows.value.map(g => ({
-  id: g.id, name: g.path, created_at: '', monitors: g.monitors, status: g.status, counts: g.counts, open_incidents: g.open_incident ? 1 : 0,
+const groupsAsDomains = computed<DomainSummary[]>(() => levelRows.value.map(g => ({
+  id: g.id, name: searching.value ? g.path : g.name, created_at: '', monitors: g.monitors, status: g.status, counts: g.counts, open_incidents: g.open_incident ? 1 : 0,
   uptime_24h: g.uptime, uptime_source: 'home', uptime_urls_24h: g.uptime, p95_total_24h: null, tls_expiry: null, domain_expiry: null, icon_v: 0,
 })))
-const groupTo = (d: DomainSummary) => groupLink({ id: d.id, ungrouped: groupRows.value.find(g => g.id === d.id)?.ungrouped })
+// Un groupe qui a des sous-groupes ouvre leur niveau ; sinon, la liste de ses domaines.
+const groupTo = (d: DomainSummary): RouteLocationRaw => (groupRows.value.some(g => g.parent_id === d.id)
+  ? levelLink(d.id)
+  : groupLink({ id: d.id, ungrouped: groupRows.value.find(g => g.id === d.id)?.ungrouped }))
 // Les icônes des premiers domaines de chaque groupe (quatre au plus), pour la tuile du mur de favicons.
 const groupIcons = computed(() => {
   const withIcon = new Map((domains.value ?? []).filter(d => d.icon_v > 0).map(d => [d.id, d.icon_v]))
@@ -292,8 +312,20 @@ function tally(d: DomainSummary) {
             v-else-if="view === 'carte'" :domains="domains ?? []" :monitors="allMonitors ?? null" :groups="mapGroups" :overview="groupsOv ?? []"
             :ungrouped-label="t('dom.noGroup')" :group-to="groupLink"
           />
-          <HoneycombView v-else-if="view === 'ruche'" :domains="groupsAsDomains" :query="carry" :series="groupSeriesById" group :to="groupTo" />
-          <FaviconWall v-else-if="view === 'favicons'" :domains="groupsAsDomains" :query="carry" :series="groupSeriesById" group :to="groupTo" :icons="groupIcons" />
+          <template v-else-if="view === 'ruche' || view === 'favicons'">
+            <nav v-if="level" class="level" :aria-label="t('dom.levelNav')">
+              <NuxtLink :to="localePath(levelLink())">{{ t('dom.allGroups') }}</NuxtLink>
+              <template v-for="g in levelPath" :key="g.id">
+                <span aria-hidden="true">›</span>
+                <NuxtLink v-if="g.id !== level.id" :to="localePath(levelLink(g.id))">{{ g.name }}</NuxtLink>
+                <strong v-else>{{ g.name }}</strong>
+              </template>
+              <NuxtLink class="level-all" :to="localePath(groupLink({ id: level.id }))">{{ t('dom.levelDomains', { name: level.name }) }}</NuxtLink>
+            </nav>
+            <p v-if="!levelRows.length" class="muted">{{ t('dom.noSubgroups') }}</p>
+            <HoneycombView v-else-if="view === 'ruche'" :domains="groupsAsDomains" :query="carry" :series="groupSeriesById" group :to="groupTo" />
+            <FaviconWall v-else :domains="groupsAsDomains" :query="carry" :series="groupSeriesById" group :to="groupTo" :icons="groupIcons" />
+          </template>
           <ul v-else-if="view === 'grille'" class="cards">
             <li v-for="g in groupRows" :key="g.id" class="card" :class="`st-${g.status}`" @click="navigateTo(localePath(groupLink(g)))">
               <div class="card-head one">
@@ -444,6 +476,9 @@ function tally(d: DomainSummary) {
 .howto { margin-top: 56px; padding-top: 32px; border-top: 1px solid var(--line-soft); }
 .howto p { margin: 12px 0 0; max-width: 75ch; color: var(--ink-2); text-wrap: pretty; }
 .table-scroll { overflow-x: auto; }
+.level { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; margin: 0 0 16px; font-size: var(--step--1); color: var(--ink-2); }
+.level strong { color: var(--ink); }
+.level-all { margin-left: auto; }
 .domains { scroll-margin-top: 72px; } /* sous le bandeau collant, au changement de page */
 .tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin: 0 0 20px; }
 .search {

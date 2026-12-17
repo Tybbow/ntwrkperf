@@ -1219,6 +1219,9 @@
   },
   "dom": {
     "allGroups": "All groups",
+    "levelDomains": "See the domains of {name}",
+    "noSubgroups": "This group has no subgroup.",
+    "levelNav": "Group level",
     "colDomain": "Domain",
     "colDomains": "Domains",
     "colDomainsDown": "Domains down",
@@ -1357,7 +1360,9 @@
     "summaryFoot": "Measurements and thresholds are explained in the {link}. To be warned by email of an outage, subscribe at the top of this page.",
     "summaryTitle": "Monitoring of {name}",
     "title": "Monitoring for {name}",
-    "urls": "Monitored URLs"
+    "urls": "Monitored URLs",
+    "ssl": "Monitored domain SSL",
+    "sslOpen": "View the certificate and TLS configuration"
   },
   "err": {
     "bodyForbidden": "forbidden text present in the response",

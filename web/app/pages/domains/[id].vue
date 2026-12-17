@@ -137,11 +137,18 @@ const bars = computed<Bars>(() => {
         <h1 class="headline title">
           <DomainIcon v-if="domain.icon_v" :d="domain" :size="34" />
           <span>{{ t('dp.title', { name: domain.name }) }}</span>
-          <TlsLock :summary="domain.tls" :domain-id="domain.id" :name="domain.name" :size="22" />
         </h1>
         <p class="muted sub"><span v-for="l in sublines" :key="l" class="line">{{ l }}</span></p>
         <SubscribeForm :domain-id="domain.id" :domain-name="domain.name" :label="t('dp.subscribeLabel')" class="subscribe" />
       </header>
+
+      <!-- Le certificat du domaine : un bouton visible (le petit cadenas du titre passait inaperçu). Rien sans https inspecté. -->
+      <section v-if="domain.tls" class="block">
+        <div class="block-head">
+          <h2 class="section-title">{{ t('dp.ssl') }}</h2>
+        </div>
+        <TlsLock :summary="domain.tls" :domain-id="domain.id" :name="domain.name" :size="18" :text="t('dp.sslOpen')" />
+      </section>
 
       <section class="block">
         <div class="block-head">

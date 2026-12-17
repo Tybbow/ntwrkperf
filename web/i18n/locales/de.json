@@ -1219,6 +1219,9 @@
   },
   "dom": {
     "allGroups": "Alle Gruppen",
+    "levelDomains": "Domains von {name} ansehen",
+    "noSubgroups": "Diese Gruppe hat keine Untergruppe.",
+    "levelNav": "Gruppenebene",
     "colDomain": "Domäne",
     "colDomains": "Domänen",
     "colDomainsDown": "Ausgefallene Domänen",
@@ -1357,7 +1360,9 @@
     "summaryFoot": "Messungen und Schwellenwerte werden in der {link} erklärt. Um per E-Mail über einen Ausfall informiert zu werden, abonnieren Sie oben auf dieser Seite.",
     "summaryTitle": "Überwachung von {name}",
     "title": "Monitoring für {name}",
-    "urls": "Überwachte URLs"
+    "urls": "Überwachte URLs",
+    "ssl": "SSL der überwachten Domain",
+    "sslOpen": "Zertifikat und TLS-Konfiguration ansehen"
   },
   "err": {
     "bodyForbidden": "verbotener Text in der Antwort vorhanden",
