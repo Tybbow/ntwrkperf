@@ -293,9 +293,12 @@ func TestVitesse(t *testing.T) {
 	for i := 0; i < 3; i++ {
 		vitesseTime(t, "écriture d'une mesure en retard (heure déjà cumulée)", ins(j.end.Add(-26*time.Hour+time.Duration(i)*time.Second)))
 	}
-	// Retour au jeu de départ : les mesures ajoutées retirées, les cumuls de leur heure et de leur jour refaits.
+	// Retour au jeu de départ : les mesures ajoutées retirées avec leurs marques, les cumuls de leur heure et de leur jour refaits.
 	lateHour := j.end.Add(-26 * time.Hour).Truncate(time.Hour)
 	if _, err := s.DB.ExecContext(ctx, `DELETE FROM checks WHERE monitor_id = $1 AND error = 'banc'`, j.ids[9]); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.DB.ExecContext(ctx, `DELETE FROM rollup_dirty`); err != nil {
 		t.Fatal(err)
 	}
 	for _, q := range []string{`DELETE FROM checks_hourly WHERE monitor_id = $1 AND t = $2`, `DELETE FROM checks_daily WHERE monitor_id = $1 AND t = date_bin('1 day', $2, timestamptz '1970-01-01 00:00:00+00')`} {
@@ -313,8 +316,10 @@ func TestVitesse(t *testing.T) {
 	for _, ingest := range []bool{false, true} {
 		stop := make(chan struct{})
 		done := make(chan int)
+		started := time.Now()
 		if ingest {
-			// Ingestion simultanée : 10 URL toutes les secondes en continu (dix fois la cadence du jeu), dans l'heure en cours.
+			// Ingestion simultanée, dans l'heure en cours : dix écritures à la suite (une par URL), une pause de 100 ms, et ainsi
+			// de suite. Le débit dépend donc de la durée des écritures : il est mesuré et affiché à la fin.
 			go func() {
 				n := 0
 				for {
@@ -387,7 +392,8 @@ func TestVitesse(t *testing.T) {
 		}
 		if ingest {
 			close(stop)
-			t.Logf("mesures écrites pendant les lectures : %d", <-done)
+			n, d := <-done, time.Since(started)
+			t.Logf("mesures écrites pendant les lectures : %d en %.1f s (%.0f par seconde)", n, d.Seconds(), float64(n)/d.Seconds())
 		}
 	}
 }

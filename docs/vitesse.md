@@ -1,9 +1,10 @@
-# Vitesse des séries et appels de l'interface (2.5.0)
+# Vitesse des séries et appels de l'interface (2.5.0, 2.5.1)
 
 Ce rapport rend compte de la refonte des lectures de séries et de la suppression des appels redondants de la 2.5.0 : ce qui a
 été mesuré, ce qui a changé, ce qui protège chaque changement, ce qui n'a pas été fait et pourquoi, et comment tout rejouer.
 Toutes les mesures ont été faites sur une base PostgreSQL 17 jetable, avec des données synthétiques ; aucune base partagée n'a
-été touchée.
+été touchée. Une contre-expertise indépendante de la 2.5.0 a trouvé un défaut, corrigé en 2.5.1, et rectifié trois points de
+ce rapport : voir la partie 12.
 
 ## 1. En bref
 
@@ -39,7 +40,7 @@ défaut (2 processus par requête).
 
 | Niveau | Outil | Ce qu'il mesure |
 |---|---|---|
-| Base et Go | `internal/db/vitesse_test.go` (étiquette `vitesse`) | Chaque lecture, avant (ancien code) et après, 1 passage de chauffe puis 7 passages alternés ; requêtes SQL, temps d'exécution et de planification dans la base (`pg_stat_statements`), reste en Go et dans le pilote ; puis le tout pendant une ingestion simultanée (10 URL chaque seconde). Coût des résumés. |
+| Base et Go | `internal/db/vitesse_test.go` (étiquette `vitesse`) | Chaque lecture, avant (ancien code) et après, 1 passage de chauffe puis 7 passages alternés ; requêtes SQL, temps d'exécution et de planification dans la base (`pg_stat_statements`), reste en Go et dans le pilote ; puis le tout pendant une ingestion simultanée (dix écritures à la suite puis 100 ms de pause, en continu : 84 écritures par seconde mesurées). Coût des résumés. |
 | API | relais HTTP, deux API (ancienne et nouvelle) sur la même base | Chaque adresse, 1 chauffe puis 15 passages alternés, en visiteur ; octets ; requêtes SQL (minimum de 5 essais, pour écarter les tâches de fond) ; comparaison du JSON. |
 | Interface | `scripts/appels-web.sh` : Chrome sans écran (protocole DevTools) et relais compteur devant l'API | Appels vus par le navigateur et appels arrivés à l'API (le rendu serveur compris, invisible dans le navigateur), par action, sur deux vrais cycles d'actualisation de 30 s ; octets ; travail cumulé de l'API et durée de bout en bout ; délai jusqu'à l'affichage des données. Écrans : 5 tours alternés. |
 
@@ -137,11 +138,13 @@ mieux : le coût restant est la lecture de 172 000 lignes brutes, pas le tri).
      aux anciens seuils (ou d'une version plus ancienne) et toute la période se lit en brut ;
    - aucun filtre par code HTTP (les résumés n'en gardent pas le détail).
 
-   Pour que cela reste vrai : une mesure enregistrée après le résumé de son heure refait ce résumé à l'écriture
-   (`refreshLate`, `store.go` ; normalement impossible, une heure n'est résumée que 10 minutes après sa fin et une mesure
-   s'enregistre au plus 5 minutes et 5 secondes après son départ ; une mesure à l'heure ne coûte rien) ; après un changement de
-   seuil, le passage horaire refait les résumés concernés, seulement sur les heures déjà résumées (`refreshLimits`,
-   `retention.go`).
+   Pour que cela reste vrai : une mesure enregistrée plus de 5 minutes après la fin de son heure (normalement impossible, une
+   heure n'est résumée que 10 minutes après sa fin et une mesure s'enregistre au plus 5 minutes et 5 secondes après son départ)
+   marque son heure et son jour dans la même requête qu'elle (`rollup_dirty`, `insertCheck`, `store.go`, depuis la 2.5.1) ; tant
+   qu'une heure est marquée, les séries la lisent en brut ; le passage horaire refait la tranche et retire la marque, sauf si
+   une autre mesure l'a renouvelée entre-temps (`refreshMarked`, `retention.go`). Le résumé déjà publié est aussi refait tout
+   de suite, en raccourci (`refreshLate`). Une mesure à l'heure ne coûte rien de plus. Après un changement de seuil, le passage
+   horaire refait les résumés concernés, seulement sur les heures déjà résumées (`refreshLimits`, `retention.go`).
 4. **Lectures inutiles retirées des gestionnaires** : `/api/domains/series`, `/api/groups/series`, `/api/domains/{id}/series`,
    `/api/domains/{id}/tls` et les abonnements d'un compte appelaient `ListDomains` (disponibilité et p95 sur 24 h de tous les
    domaines, deux parcours des mesures du jour) pour n'en garder que les identifiants ; `/api/groups/overview` appelait en plus
@@ -154,7 +157,8 @@ mieux : le coût restant est la lecture de 172 000 lignes brutes, pas le tri).
 pas de 15 min, 1 h, 2 h, 6 h et 24 h, sur trois fenêtres (jusqu'à maintenant avec l'heure en cours, de 00 h 30 à 03 h 30, et
 une fenêtre qui commence avant les mesures), après chaque événement : résumés à jour, mesure écrite en retard, seuil changé,
 résumés recalculés, mesures purgées (et l'heure de la purge entamée), résumés horaires purgés avec elles. Un second test vérifie
-qu'un changement de seuil ne fait jamais résumer une heure pas encore résumable. Le banc compare de même chaque passage.
+qu'un changement de seuil ne fait jamais résumer une heure pas encore résumable. `internal/db/late_test.go` (2.5.1) couvre les
+mesures écrites en retard pendant la publication d'un résumé (partie 12). Le banc compare de même chaque passage.
 
 - **Exacts** : instants, nombre et ordre des tranches, requêtes, réussies, au-delà d'un seuil, minimum, maximum, médiane, p99,
   p95 (au bit près ; aussi le p95 lu dans le résumé d'une heure, calculé par `percentile_cont` sur les mêmes mesures).
@@ -198,8 +202,8 @@ dont les mesures brutes sont purgées gardent les seuils de son calcul (document
 | `/api/domains/series` sur la carte (chaque cycle) | rappel `r3` dans `useLive` | aucun : la carte ne montre pas d'historique | « bascules d'affichage » |
 | `/api/groups/series` sur la carte par groupe (chargement, chaque cycle) | `onMounted(refreshGroups)`, `refreshGroups` dans `useLive` | aucun | « carte par groupe » |
 | `/api/groups/overview` au changement de période | watcher `[inGroups, range]` → `refreshGroups` | l'état des groupes ne dépend pas de la période | « groupes, 7 j puis 30 j » |
-| `/api/monitors` pendant le rendu serveur de la carte ouverte directement | `watch(view, …, { immediate: true })` exécuté aussi sur le serveur | aucun : le résultat n'arrivait pas au navigateur, qui relisait | « carte par groupe » |
-| `/api/monitors/{id}/checks` (14 lectures sur 7 jours) pendant le rendu serveur de la fiche en données brutes | watcher immédiat `[rawOn, range, id]` exécuté aussi sur le serveur | aucun : le navigateur relisait tout | « fiche en données brutes » |
+| `/api/monitors` pendant le rendu serveur de la carte ouverte directement | `watch(view, …, { immediate: true })` exécuté aussi sur le serveur, sans attendre sa réponse | selon le moment : si la réponse arrivait avant la fin du rendu, le navigateur la reprenait (1 lecture, faite par le serveur) ; sinon il relisait (2 lectures). La contre-expertise n'a observé que le premier cas ; notre banc, le second. Après : toujours 1 lecture, par le navigateur | « carte par groupe » |
+| `/api/monitors/{id}/checks` pendant le rendu serveur de la fiche en données brutes : autant de lectures que le navigateur en fait (14 sur notre jeu de 7 jours, 15 sur celui de la contre-expertise : le nombre dépend des données et de la pagination) | watcher immédiat `[rawOn, range, id]` exécuté aussi sur le serveur | aucun : le navigateur relisait tout | « fiche en données brutes » |
 | `/api/auth/me` avant chaque appel relayé d'un compte connecté (8 par page, 12 par cycle) | `currentUser` dans le relais public | aucun : l'API vérifie elle-même le jeton transmis | « compte connecté » |
 | Lectures SQL de `ListDomains` (24 h) dans les séries, la page TLS d'un domaine et les abonnements | gestionnaires Go | seulement les identifiants servaient | JSON identique (banc HTTP), tests `httpapi` existants |
 | `domainSummaries` (p95 24 h par URL, icônes, TLS) dans l'état des groupes | `groupsOverview` | seulement l'état de chaque URL servait | JSON identique, `groups_test.go` |
@@ -231,8 +235,8 @@ brute seule, sans résumés.
 | Liste : comptes des 4 domaines | 6 h / 24 h | 26 [26–63] | 4,8 [4,5–7,4] | 259 [84–494] | 18 [17–21] |
 
 Les lectures d'écran portent sur « maintenant moins 7 ou 30 jours » jusqu'à maintenant, avec des mesures avant le début de la
-période (chemin complet de `planTiers`). Pendant une ingestion simultanée (10 URL chaque seconde, 3 230 mesures écrites
-pendant les lectures), les médianes sur 30 jours restent du même ordre : comptes de la liste 246 → 17 ms, page d'un domaine
+période (chemin complet de `planTiers`). Pendant une ingestion simultanée (dix écritures à la suite puis 100 ms de pause,
+3 230 mesures écrites pendant les lectures ; mesuré ensuite en 2.5.1 : 84 écritures par seconde), les médianes sur 30 jours restent du même ordre : comptes de la liste 246 → 17 ms, page d'un domaine
 552 → 318 ms, export 137 → 4,7 ms, série de la fiche 139 → 90 ms, statistiques 89 → 49 ms.
 
 Répartition d'un appel sur 30 jours (moyenne de 5 appels) : requêtes SQL, exécution et planification dans la base, reste
@@ -279,13 +283,13 @@ Appels arrivés à l'API, rendu serveur compris (le navigateur seul en voit moin
 
 | Écran et action | Appels à l'API avant → après | Octets avant → après | Détail |
 |---|---|---|---|
-| Carte par groupe, ouverture directe | 10 → 7 | 55,6 → 16,3 Kio | − séries des domaines, − séries des groupes, − `/api/monitors` du rendu serveur |
+| Carte par groupe, ouverture directe | 10 → 7 | 55,6 → 16,3 Kio | − séries des domaines, − séries des groupes, − la seconde lecture de `/api/monitors` quand elle avait lieu (voir 5 ; la contre-expertise compte 9 → 7) |
 | Carte par groupe, deux cycles de 30 s | 18 → 14 | 86,8 → 35,6 Kio | − 2 séries des domaines, − 2 séries des groupes |
 | Groupes, ouverture à 7 j | 8 → 7 | 21,9 → 13,1 Kio | − séries des domaines |
 | Groupes, passage de 7 j à 30 j | 3 → 1 | 20,7 → 9,6 Kio | seule la série des groupes |
 | Liste, passage à la carte puis un cycle | 7 → 6 | 28,0 → 16,2 Kio | − séries des domaines |
 | Carte, retour à la liste | 0 → 1 | 0 → 13,7 Kio | la série, redevenue utile, est relue aussitôt |
-| Fiche ouverte en données brutes (7 j) | 38 → 24 | 5 209 → 2 627 Kio | − 14 lectures de mesures du rendu serveur |
+| Fiche ouverte en données brutes (7 j) | 38 → 24 | 5 209 → 2 627 Kio | − les lectures de mesures du rendu serveur (14 ici, 15 pour la contre-expertise) |
 | Compte connecté, ouverture de la liste | 16 → 9 | 18,2 → 16,8 Kio | − 7 vérifications de session |
 | Compte connecté, un cycle | 24 → 12 | 34,8 → 32,4 Kio | − 12 vérifications de session |
 | Compte connecté, page Incidents | 21 → 12 | 17,2 → 15,4 Kio | − 9 vérifications de session |
@@ -341,6 +345,9 @@ tel.
 - Les résumés ne suivent pas une modification faite à la main dans la base (tables `checks`, `checks_hourly`, `checks_daily`) :
   les historiques des heures touchées peuvent alors différer des mesures brutes. L'application elle-même n'écrit les mesures que
   par `InsertCheck` et ne les modifie jamais.
+- Une écriture en retard n'est reconnue que par l'horloge de l'écrivain : un décalage d'horloge de plus de 5 minutes entre l'API
+  ou le checker et le calcul des résumés lui échapperait (le délai de 10 minutes des résumés suppose déjà ces horloges
+  d'accord).
 - Délai d'affichage : mesuré dans un Chrome local, sans réseau ni limitation du processeur ; c'est la part du serveur qu'il
   montre, pas l'expérience d'un poste distant.
 - Concurrence : un appelant à la fois. Plusieurs visiteurs en même temps n'ont pas été simulés, sauf l'ingestion simultanée du
@@ -353,13 +360,14 @@ tel.
 | `internal/db/series.go` | lecture brute sans tri en base (`rawBuckets`), quantiles en Go (`percentileCont`, `trimmedMean`), résumés horaires à la place du brut (`hourlyCut`) |
 | `internal/db/queries.go` | `MonitorStats` en une requête ; `DomainNames` |
 | `internal/db/retention.go` | résumés v5 avec `limits`, `refreshLimits`, filtre par URL de `rollupRange` |
-| `internal/db/store.go` | `InsertCheck` refait le résumé d'une heure déjà résumée (`refreshLate`) |
-| `internal/db/schema.sql` | colonne `limits` des deux tables de résumés |
+| `internal/db/store.go` | `InsertCheck` refait le résumé d'une heure déjà résumée (`refreshLate`) ; en 2.5.1, une mesure en retard marque ses tranches (`rollup_dirty`) |
+| `internal/db/retention.go` (2.5.1) | `refreshMarked` : le passage horaire refait les tranches marquées |
+| `internal/db/schema.sql` | colonne `limits` des deux tables de résumés ; table `rollup_dirty` (2.5.1) |
 | `internal/httpapi/views.go`, `groups.go`, `domains.go`, `accounts.go` | `DomainNames` au lieu de `ListDomains` ; état des groupes sans `domainSummaries` |
 | `web/app/components/DomainsPage.vue`, `web/app/utils/listReads.ts`, `web/app/composables/useApi.ts` | lectures conditionnées à l'affichage (`enabled`) |
 | `web/app/pages/monitors/[id].vue` | pas de lecture des données brutes pendant le rendu serveur |
 | `web/server/api/[...path].ts`, `web/server/utils/userSession.ts`, `web/server/utils/relay.ts` | jeton transmis sans vérification préalable, repli en visiteur sur refus |
-| Tests | `internal/db/equality_test.go`, `reference_test.go`, `vitesse_test.go` ; `web/tests/listReads.test.ts` ; `scripts/appels-web.sh`, `appels-web.mjs`, `compteur-api.py` |
+| Tests | `internal/db/equality_test.go`, `reference_test.go`, `vitesse_test.go`, `late_test.go` (2.5.1) ; `web/tests/listReads.test.ts` ; `scripts/appels-web.sh`, `appels-web.mjs`, `compteur-api.py` |
 | Documentation | `CHANGELOG.md`, `ADMIN.md`, `docs/reprise.md`, ce rapport ; `internal/version/version.go` |
 
 ## 10. Retour arrière
@@ -370,6 +378,9 @@ tel.
 2. Pour retirer aussi la colonne : `ALTER TABLE checks_hourly DROP COLUMN limits; ALTER TABLE checks_daily DROP COLUMN limits;`
    (sans effet sur la 2.4.2).
 3. Revenir ensuite à la 2.5.0 refait le recalcul en version 5, une fois.
+4. La table `rollup_dirty` (2.5.1) est ignorée par les versions antérieures ; `DROP TABLE rollup_dirty` la retire. Une 2.5.0
+   remise en place ne relit pas ses marques : une heure marquée et pas encore refaite y redeviendrait lisible dans son résumé
+   (cas qui suppose une écriture en retard, voir partie 12).
 
 Le serveur web et l'API peuvent revenir séparément : une API 2.4.2 derrière un serveur web 2.5.0 vérifie toujours les jetons
 qu'on lui transmet ; un serveur web 2.4.2 devant une API 2.5.0 refait les vérifications de session d'avant, sans autre effet.
@@ -409,3 +420,36 @@ API_KEY=<clé de l'API de test> [APPELS_EMAIL=… APPELS_MOT_DE_PASSE=…] scrip
 
 Pour comparer à une version précédente, construire son API et son site dans un dossier à part (`git archive <version>`), les
 lancer sur la même base, et passer chaque site à `scripts/appels-web.mjs` derrière son propre relais (`scripts/compteur-api.py`).
+
+## 12. Contre-expertise de la 2.5.0 et correctif 2.5.1
+
+Une contre-expertise indépendante (sources des étiquettes v2.4.2 et v2.5.0, bases jetables, données synthétiques) a confirmé
+l'exactitude des tests d'égalité, retrouvé les ordres de grandeur du banc et les appels supprimés, et trouvé un défaut.
+
+**Défaut.** Une mesure écrite en retard pendant la toute première publication du résumé de son heure (le calcul a déjà lu les
+mesures, il n'a pas encore publié) n'était comptée nulle part : `refreshLate` ne voyait pas encore de résumé à refaire, le
+calcul ne la voyait plus, et les passages suivants repartent de la dernière heure publiée. Le résumé de l'heure restait à
+1 contrôle pour 2 mesures brutes, et la série servie le reprenait (100 % de réussite au lieu de 50 % sur cette tranche). La
+reproduction impose l'ordre des événements avec un déclencheur de laboratoire ; aucun symptôme en production n'est établi, la
+fenêtre suppose une écriture plus de 10 minutes après la fin de son heure.
+
+**Correctif (2.5.1).** La correction proposée par la contre-expertise : une mesure en retard marque ses tranches dans la même
+requête qu'elle (`rollup_dirty`), même si le résumé est encore invisible ; une heure marquée se lit en brut ; le passage horaire
+refait les tranches marquées et retire chaque marque seulement si sa génération n'a pas changé pendant le recalcul ; un
+recalcul en échec garde les marques (et la purge n'a pas lieu) ; une tranche purgée n'est pas recréée ; sans résumés d'une
+heure, les marques des heures sont seulement retirées. Les insertions courantes ne changent pas : une seule requête, sans
+verrou.
+
+**Réception.** Le test de la contre-expertise, rejoué tel quel sur le code corrigé : 2 contrôles et 1 succès pour H dès la
+première lecture, H+2 conservé, 3 contrôles au jour, mêmes résultats après deux passages ; ses deux témoins (mesure après la
+publication, seule ou avec une autre en même temps) restent conformes. `internal/db/late_test.go` reprend ces cas et ajoute
+le résumé du jour, une heure d'abord vide et un recalcul en échec ; les quatre premiers échouaient sur la 2.5.0. Le banc
+reste identique à la référence, aux mêmes temps.
+
+**Points du rapport rectifiés.** La charge du banc pendant les lectures n'était pas « 10 URL chaque seconde » mais dix
+écritures à la suite puis 100 ms de pause (84 écritures par seconde mesurées). La seconde lecture de `/api/monitors` sur la
+carte dépendait du moment où la réponse du rendu serveur arrivait (voir 5). Le nombre de lectures de mesures économisées sur
+la fiche en données brutes dépend des données (14 ou 15). La contre-expertise confirme aussi qu'aucun gain stable n'apparaît
+sur la fiche à 7 jours (médianes appariées tantôt +57 ms, tantôt −24 ms) ; elle mesure en revanche, en rafales locales sur
+`/api/monitors/{id}/stats?range=30d`, 331 → 233 ms à 10 appels simultanés et 430 → 353 ms à 25, sans erreur.
+

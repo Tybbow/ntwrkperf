@@ -294,7 +294,8 @@ func trimmedMean(sorted []float64) *float64 {
 //
 //   - l'heure est terminée et cumulée : avant le dernier cumul fait (un calcul couvre toutes les URL à la fois, d'une heure à
 //     la suivante ; une mesure écrite après le cumul de son heure le recalcule, voir InsertCheck), et finie depuis au moins
-//     rollupDelay (une heure que le calcul habituel ne cumulerait pas encore n'est jamais lue dans un cumul). Une heure cumulée sans
+//     rollupDelay (une heure que le calcul habituel ne cumulerait pas encore n'est jamais lue dans un cumul), et non marquée par
+//     une mesure arrivée en retard (rollup_dirty : son cumul ne la compte peut-être pas encore). Une heure cumulée sans
 //     ligne pour une URL est une heure où elle n'a rien mesuré, à condition que la purge des cumuls ne l'ait pas touchée : si
 //     les cumuls d'une heure commencent après lo alors qu'il reste des mesures brutes avant eux (conservation des heures égale
 //     à celle des mesures brutes), rien ne s'y lit ;
@@ -306,7 +307,10 @@ func trimmedMean(sorted []float64) *float64 {
 func (s *Store) hourlyCut(ctx context.Context, by GroupBy, ids []model.ID, lo, to time.Time, step time.Duration, origin time.Time,
 	light bool, put func(model.ID, model.Bucket)) (time.Time, error) {
 	var first, last sql.NullTime
-	if err := s.DB.QueryRowContext(ctx, `SELECT min(t), max(t) FROM `+hourlyTable).Scan(&first, &last); err != nil || !last.Valid {
+	var marked bool
+	if err := s.DB.QueryRowContext(ctx, `SELECT min(t), max(t), EXISTS (SELECT 1 FROM rollup_dirty d JOIN monitors m ON m.id = d.monitor_id
+			WHERE NOT d.daily AND `+monitorKey(by)+` = ANY($1) AND d.t >= $2 AND d.t < $3) FROM `+hourlyTable, ids, lo, to).
+		Scan(&first, &last, &marked); err != nil || !last.Valid || marked {
 		return lo, err
 	}
 	cut := minTime(minTime(last.Time.Add(time.Hour), to.Truncate(time.Hour)), time.Now().Add(-rollupDelay).Truncate(time.Hour))

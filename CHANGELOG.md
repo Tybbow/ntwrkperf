@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.5.1 (18 décembre 2026)
+
+**Mise à jour** : une table ajoutée (`rollup_dirty`, les tranches à refaire), créée seule au démarrage ; aucun recalcul. Retour arrière possible : une version antérieure l'ignore (voir ADMIN.md, « Conservation des données »).
+
+Correctif issu d'une contre-expertise indépendante de la 2.5.0 :
+
+- **Mesure écrite en retard pendant la publication d'un résumé** : si une mesure datée d'une heure arrivait alors que le résumé de cette heure était calculé pour la première fois (déjà lu, pas encore publié), elle n'y était jamais comptée, et l'historique de cette heure le reprenait (exemple reproduit : 100 % de réussite affichés pour 50 % mesurés). Une mesure écrite plus de 5 minutes après la fin de son heure marque désormais son heure et son jour, dans la même requête qu'elle : l'heure se lit dans les mesures brutes tant qu'elle est marquée, et le passage horaire suivant refait les résumés. Aucun symptôme établi en production (la situation suppose une écriture plus de 10 minutes après la fin de son heure) ; les insertions courantes ne changent pas. Tests : le cas de la contre-expertise, le même sur le résumé du jour, une heure d'abord vide, un recalcul en échec.
+- `docs/vitesse.md` rectifié : la charge du banc pendant les lectures (dix écritures puis 100 ms de pause, 84 écritures par seconde mesurées, et non « 10 URL chaque seconde »), la seconde lecture de `/api/monitors` sur la carte (elle n'avait lieu que selon le moment de la réponse du rendu serveur), le nombre de lectures économisées sur la fiche en données brutes (il dépend des données). Le débit d'ingestion du banc est maintenant mesuré et affiché.
+
 ## 2.5.0 (18 décembre 2026)
 
 **Mise à jour** : une colonne ajoutée aux résumés par heure et par jour (`limits`, les seuils de lenteur avec lesquels ils ont été calculés), créée seule au démarrage. Les résumés passent en version 5 : ceux dont les mesures brutes existent encore (40 jours) sont recalculés une fois, au premier passage horaire du checker (4 secondes pour 460 000 mesures sur le banc). D'ici là, tout se lit dans les mesures brutes, comme avant. Retour arrière possible : une version antérieure ignore la colonne et refait ses propres résumés (voir ADMIN.md, « Conservation des données »).

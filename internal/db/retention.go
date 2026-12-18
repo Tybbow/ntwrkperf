@@ -90,9 +90,73 @@ func (s *Store) RollupChecks(ctx context.Context, r model.Retention) error {
 	if err := s.rollup(ctx, dailyTable, 24*time.Hour); err != nil {
 		return fmt.Errorf("cumuls d'un jour : %w", err)
 	}
+	if err := s.refreshMarked(ctx, r); err != nil {
+		return fmt.Errorf("tranches marquées par une mesure en retard : %w", err)
+	}
 	if r.HourlyDays > 0 {
 		if err := s.refreshLimits(ctx); err != nil {
 			return fmt.Errorf("cumuls d'une heure aux anciens seuils : %w", err)
+		}
+	}
+	return nil
+}
+
+// refreshMarked refait les tranches marquées par une mesure en retard (voir insertCheck), puis retire leurs marques. Une tranche
+// que le calcul habituel n'a pas encore faite garde sa marque : il la fera, et le passage suivant la retirera. Une tranche plus
+// ancienne que le plus ancien cumul (purgé) n'est pas recréée ; sans cumuls d'une heure, les marques des heures sont seulement
+// retirées. Une marque renouvelée pendant le recalcul (autre mesure en retard, gen) reste pour le passage suivant. Une erreur
+// laisse les marques : les séries continuent de lire les mesures brutes, et rien n'est purgé.
+func (s *Store) refreshMarked(ctx context.Context, r model.Retention) error {
+	rows, err := s.DB.QueryContext(ctx, `SELECT daily, t, array_agg(monitor_id), array_agg(gen) FROM rollup_dirty GROUP BY 1, 2 ORDER BY 2`)
+	if err != nil {
+		return err
+	}
+	type tranche struct {
+		daily bool
+		t     time.Time
+		ids   []int64
+		gens  []int64
+	}
+	var todo []tranche
+	types := pgtype.NewMap()
+	for rows.Next() {
+		var x tranche
+		if err := rows.Scan(&x.daily, &x.t, types.SQLScanner(&x.ids), types.SQLScanner(&x.gens)); err != nil {
+			rows.Close()
+			return err
+		}
+		todo = append(todo, x)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	for _, x := range todo {
+		table, step := hourlyTable, time.Hour
+		if x.daily {
+			table, step = dailyTable, 24*time.Hour
+		}
+		if x.t.Add(step).After(time.Now().Add(-rollupDelay)) {
+			continue // pas encore cumulable : le calcul habituel la fera
+		}
+		if x.daily || r.HourlyDays > 0 {
+			var oldest sql.NullTime
+			if err := s.DB.QueryRowContext(ctx, `SELECT min(t) FROM `+table).Scan(&oldest); err != nil {
+				return err
+			}
+			if !oldest.Valid || !x.t.Before(oldest.Time) {
+				ids := make([]model.ID, len(x.ids))
+				for i, id := range x.ids {
+					ids[i] = model.ID(id)
+				}
+				if err := s.rollupRange(ctx, table, step, x.t, x.t.Add(step), true, ids); err != nil {
+					return err
+				}
+			}
+		}
+		if _, err := s.DB.ExecContext(ctx, `DELETE FROM rollup_dirty d USING unnest($1::bigint[], $2::bigint[]) AS x(m, g)
+			WHERE d.monitor_id = x.m AND d.gen = x.g AND d.daily = $3 AND d.t = $4`, x.ids, x.gens, x.daily, x.t); err != nil {
+			return err
 		}
 	}
 	return nil

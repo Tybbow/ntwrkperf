@@ -308,34 +308,60 @@ func (s *Store) InsertCheck(ctx context.Context, c *model.Check) error {
 	return s.refreshLate(ctx, c.MonitorID, c.CheckedAt)
 }
 
-// refreshLate : une mesure écrite après le cumul de son heure ou de son jour (normalement impossible : un cumul attend
-// rollupDelay après la fin de sa tranche) refait ce cumul, pour qu'il reste égal à ses mesures brutes : les séries le lisent
-// à leur place (voir hourlyCut). Une mesure à l'heure ne coûte rien : sa tranche n'est pas encore cumulable.
+// lateMargin : une mesure écrite plus de ce temps après la fin de son heure (ou de son jour) est « en retard » : son cumul a
+// peut-être déjà été calculé, ou l'est en ce moment (un cumul attend rollupDelay après la fin de sa tranche). Une mesure à
+// l'heure s'écrit au plus 5 min 5 s après son départ : seules celles qui touchent la fin d'une heure avec un long délai, ou une
+// horloge décalée, passent ce seuil.
+const lateMargin = rollupDelay / 2
+
+// lateTranches : les tranches (heure, jour) dont une mesure faite à `at` et écrite à `now` arrive en retard.
+func lateTranches(at, now time.Time) (daily []bool, starts []time.Time) {
+	for _, d := range []bool{false, true} {
+		step := time.Hour
+		if d {
+			step = 24 * time.Hour
+		}
+		if t := at.Truncate(step); !t.Add(step).After(now.Add(-lateMargin)) {
+			daily, starts = append(daily, d), append(starts, t)
+		}
+	}
+	return daily, starts
+}
+
+// refreshLate : une mesure en retard refait tout de suite le cumul de son heure et de son jour quand il est déjà publié. C'est
+// un raccourci, sans plus : sa marque (voir insertCheck) garde les séries sur les mesures brutes jusqu'au calcul suivant des
+// cumuls, qui refait la tranche quoi qu'il arrive ici (cumul encore en cours de publication, erreur). Ses erreurs sont donc
+// ignorées : la mesure, elle, est enregistrée.
 func (s *Store) refreshLate(ctx context.Context, monitorID model.ID, at time.Time) error {
-	ready := time.Now().Add(-rollupDelay)
-	for _, x := range []struct {
-		table string
-		step  time.Duration
-	}{{hourlyTable, time.Hour}, {dailyTable, 24 * time.Hour}} {
-		t := at.Truncate(x.step)
-		if t.Add(x.step).After(ready) {
-			continue
+	daily, starts := lateTranches(at, time.Now())
+	for i, t := range starts {
+		table, step := hourlyTable, time.Hour
+		if daily[i] {
+			table, step = dailyTable, 24*time.Hour
 		}
 		var done bool // le dernier cumul fait a dépassé cette tranche : elle est déjà cumulée
-		if err := s.DB.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM `+x.table+` WHERE t >= $1)`, t).Scan(&done); err != nil || !done {
-			return err
+		if err := s.DB.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM `+table+` WHERE t >= $1)`, t).Scan(&done); err != nil || !done {
+			continue
 		}
-		if err := s.rollupRange(ctx, x.table, x.step, t, t.Add(x.step), false, []model.ID{monitorID}); err != nil {
-			return err
-		}
+		_ = s.rollupRange(ctx, table, step, t, t.Add(step), false, []model.ID{monitorID})
 	}
 	return nil
 }
 
+// insertCheck écrit la mesure ; une mesure en retard marque aussi ses tranches à refaire (rollup_dirty), dans la même requête :
+// la marque existe dès que la mesure est visible.
 func (s *Store) insertCheck(ctx context.Context, c *model.Check) error {
-	return s.DB.QueryRowContext(ctx, `INSERT INTO checks
+	const insert = `INSERT INTO checks
 		(monitor_id,checked_at,success,status_code,error,dns_ms,connect_ms,tls_ms,ttfb_ms,download_ms,total_ms,size_bytes,tls_expiry,ip,dns_server,maintenance,proxy_ms,via_proxy)
-		VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18) RETURNING id`,
-		c.MonitorID, c.CheckedAt, c.Success, c.StatusCode, c.Error,
-		c.DNSMs, c.ConnectMs, c.TLSMs, c.TTFBMs, c.DownloadMs, c.TotalMs, c.SizeBytes, c.TLSExpiry, c.IP, c.DNSServer, c.Maintenance, c.ProxyMs, c.ViaProxy).Scan(&c.ID)
+		VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18) RETURNING id`
+	args := []any{c.MonitorID, c.CheckedAt, c.Success, c.StatusCode, c.Error,
+		c.DNSMs, c.ConnectMs, c.TLSMs, c.TTFBMs, c.DownloadMs, c.TotalMs, c.SizeBytes, c.TLSExpiry, c.IP, c.DNSServer, c.Maintenance, c.ProxyMs, c.ViaProxy}
+	daily, starts := lateTranches(c.CheckedAt, time.Now())
+	if len(starts) == 0 {
+		return s.DB.QueryRowContext(ctx, insert, args...).Scan(&c.ID)
+	}
+	return s.DB.QueryRowContext(ctx, `WITH c AS (`+insert+`), d AS (
+			INSERT INTO rollup_dirty (monitor_id, daily, t) SELECT $1, x.daily, x.t FROM unnest($19::boolean[], $20::timestamptz[]) AS x(daily, t)
+			ON CONFLICT (monitor_id, daily, t) DO UPDATE SET gen = rollup_dirty.gen + 1)
+		SELECT id FROM c`, append(args, daily, starts)...).Scan(&c.ID)
 }

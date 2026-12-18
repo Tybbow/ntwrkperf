@@ -477,6 +477,17 @@ ALTER TABLE checks_daily ADD COLUMN IF NOT EXISTS maintenance INT,
 -- un cumul d'une heure ne remplace ses mesures brutes dans une série que s'il a été calculé avec les seuils actuels.
 ALTER TABLE checks_hourly ADD COLUMN IF NOT EXISTS limits DOUBLE PRECISION[];
 ALTER TABLE checks_daily ADD COLUMN IF NOT EXISTS limits DOUBLE PRECISION[];
+-- Tranches à refaire : une mesure écrite après la fin de son heure ou de son jour marque cette tranche, dans la même requête
+-- que la mesure (même si son cumul est en train d'être publié, et donc encore invisible). Tant qu'une heure est marquée, les
+-- séries la lisent dans les mesures brutes ; le calcul de chaque heure refait la tranche puis retire la marque, sauf si une
+-- autre mesure l'a renouvelée entre-temps (gen).
+CREATE TABLE IF NOT EXISTS rollup_dirty (
+    monitor_id BIGINT      NOT NULL REFERENCES monitors(id) ON DELETE CASCADE,
+    daily      BOOLEAN     NOT NULL,
+    t          TIMESTAMPTZ NOT NULL,
+    gen        BIGINT      NOT NULL DEFAULT 1,
+    PRIMARY KEY (monitor_id, daily, t)
+);
 
 -- Expiration des noms de domaine : la date de fin lue dans l'annuaire du registre (RDAP) une fois par jour. expiry_status :
 -- vide (date connue), nodate (le registre ne la publie pas), unsupported (pas d'annuaire pour ce nom) ou error (à réessayer).
