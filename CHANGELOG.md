@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.5.2 (18 décembre 2026)
+
+**Mise à jour** : interface et messages seulement, rien à faire côté base.
+
+- **Fiche d'une URL en données brutes** : le graphique se trace plus vite après l'arrivée des mesures (correctif issu d'un diagnostic externe). Les phases affichées sont choisies une fois au lieu d'une fois par point, l'échelle verticale ne trie plus toutes les valeurs (seuls le maximum et le nombre de valeurs comptent), les points sont préparés une fois et réutilisés au survol, les mesures brutes ne sont plus rendues réactives une à une. Sur le banc, de la dernière réponse au dernier tracé : 527 → 145 ms sur 7 jours, 1 642 → 716 ms sur 30 jours. Les points donnés au graphique sont identiques (données brutes 1 h, 6 h, 7 j, 30 j, moyennes, phase isolée, filtre 5xx).
+- **Santé de la plateforme** : la raison d'un état, l'âge des données et la recommandation s'affichent sur trois lignes distinctes, au lieu d'être collés (« …en échec.données d'il y a 3 sPiste : … »). Le préfixe « Piste : » disparaît : chaque recommandation est une phrase complète. Les messages qui comptent quelque chose accordent leur pluriel (« Une requête a dépassé le délai imparti », « 3 requêtes ont… »). Test de rendu sur les huit combinaisons (`web/tests/platformWhy.test.ts`).
+- **Révision des textes français** (relecture complète de `fr.json`, de la documentation, du rapport et des messages de l'API) : phrases complètes, vouvoiement pour les actions, vocabulaire du glossaire (contrôle, créneau, écarté), tournures orales remplacées. Espaces insécables avant « : ? ! », dans les guillemets et entre un nombre et son unité, aussi dans les durées et tailles mises en forme (toutes langues). Bilan : `docs/revision-editoriale.md`.
+- **Textes qui contredisaient le fonctionnement** : une lenteur envoie bien un mail aux abonnés quand la case Lenteur de l'URL est cochée (la page Envoi des mails et la présentation disaient le contraire, corrigé dans les cinq langues). La page d'un échec reste aussi longtemps que sa mesure (et non « 30 jours »). La durée de conservation de 40 jours est une valeur par défaut. « Données du il y a 3 min » devient « Actualisation en échec, dernière mise à jour il y a 3 min ».
+- **Unités** : les tailles calculées en puissances de 1 024 s'écrivent Kio, Mio, Gio (KiB, MiB, GiB dans les autres langues). La page Journaux n'écrit plus « Mo » et « Go » en dur, et le bouton « Fetch favicon » est traduit (« Chercher le favicon »).
+- **Paramètres sur mobile** : un tableau large défile dans sa carte au lieu d'élargir la page (Santé de la plateforme débordait de 270 px à 360 px de large).
+- Reste lent : survoler une entrée de la légende en données brutes sur 30 jours fige la page une douzaine de secondes (le graphique redessine 260 000 points pour la surbrillance), avant comme après.
+
 ## 2.5.1 (18 décembre 2026)
 
 **Mise à jour** : une table ajoutée (`rollup_dirty`, les tranches à refaire), créée seule au démarrage ; aucun recalcul. Retour arrière possible : une version antérieure l'ignore (voir ADMIN.md, « Conservation des données »).

@@ -27,6 +27,9 @@ const bytes = (v: number | null | undefined) => (v == null ? t('adx.sante.notMea
 const ago = (iso: string | null | undefined) => (iso ? fmtAgo(iso, now.value) : '—')
 const secs = (s: number) => fmtSeconds(Math.round(s))
 
+// La valeur qui choisit la forme du pluriel, pour les raisons qui en ont une (« Une requête a… », « 3 requêtes ont… »).
+const PLURAL_PARAM: Record<string, string> = { write_failed: 'count', errors: 'errors', timeouts: 'count', channel_failing: 'waiting', relay_timeouts: 'timeouts' }
+
 // La phrase de la raison : ses valeurs mises en forme (durées en ms, pourcentages) avant la traduction.
 function reasonText(c: PlatformComponent): string {
   if (!c.reason) return ''
@@ -39,7 +42,8 @@ function reasonText(c: PlatformComponent): string {
     else if (k === 'pct') p[k] = fmtPct(v)
     else p[k] = fmtNum(v)
   }
-  return t(key, p)
+  const n = c.params?.[PLURAL_PARAM[c.reason] ?? '']
+  return typeof n === 'number' ? t(key, p, n) : t(key, p)
 }
 const hintText = (c: PlatformComponent) => (c.hint && te(`adx.sante.hint.${c.hint}`) ? t(`adx.sante.hint.${c.hint}`) : '')
 const taskName = (k: string) => (te(`adx.sante.task.${k}`) ? t(`adx.sante.task.${k}`) : k)
@@ -120,11 +124,7 @@ async function saveMode() {
           <li v-for="c in data.components" :key="c.id" class="comp">
             <span class="cname">{{ compName(c.id) }}</span>
             <span class="cstate" :class="STATE_CLASS[c.state]"><span class="dot" aria-hidden="true" />{{ stateText(c.state) }}</span>
-            <span class="cwhy">
-              <span v-if="c.reason">{{ reasonText(c) }}</span>
-              <span v-if="c.age_seconds != null" class="sp-note"><ClientOnly>{{ t('adx.sante.age', { age: secs(c.age_seconds) }) }}</ClientOnly></span>
-              <span v-if="hintText(c)" class="sp-note hint">{{ t('adx.sante.lead') }} {{ hintText(c) }}</span>
-            </span>
+            <PlatformWhy :reason="reasonText(c)" :age="c.age_seconds != null ? t('adx.sante.age', { age: secs(c.age_seconds) }) : ''" :hint="hintText(c)" />
           </li>
         </ul>
       </section>
@@ -169,7 +169,7 @@ async function saveMode() {
       <section v-if="ck" class="sp-card" aria-labelledby="h-net">
         <div class="sp-card-head"><h2 id="h-net" class="h">{{ t('adx.sante.network') }}</h2></div>
         <div class="sp-card-body">
-          <div class="sp-row"><span class="sp-label">{{ t('adx.sante.guard') }}</span><span class="sp-value" :class="ck.network.down ? 'sp-warn' : ''">{{ !ck.network.enabled ? t('adx.sante.guardOff') : !ck.network.known ? t('adx.sante.guardInactive') : ck.network.down ? t('adx.sante.guardDown') : t('adx.sante.guardUp') }}<span class="sp-note">{{ t('adx.sante.transitions', { n: ck.network.transitions }) }}<ClientOnly v-if="ck.network.last_recovery"> · {{ t('adx.sante.lastRecovery', { ago: ago(ck.network.last_recovery) }) }}</ClientOnly></span></span></div>
+          <div class="sp-row"><span class="sp-label">{{ t('adx.sante.guard') }}</span><span class="sp-value" :class="ck.network.down ? 'sp-warn' : ''">{{ !ck.network.enabled ? t('adx.sante.guardOff') : !ck.network.known ? t('adx.sante.guardInactive') : ck.network.down ? t('adx.sante.guardDown') : t('adx.sante.guardUp') }}<span class="sp-note">{{ t('adx.sante.transitions', { n: ck.network.transitions }, ck.network.transitions) }}<ClientOnly v-if="ck.network.last_recovery"> · {{ t('adx.sante.lastRecovery', { ago: ago(ck.network.last_recovery) }) }}</ClientOnly></span></span></div>
           <div class="sp-row"><span class="sp-label">{{ t('adx.sante.dnsFallbacks') }}</span><span class="sp-value">{{ fmtNum(ck.network.dns_fallbacks) }}</span></div>
           <div class="sp-row">
             <span class="sp-label">{{ t('adx.sante.failureCats') }}</span>
@@ -265,7 +265,7 @@ async function saveMode() {
                   <td class="num">{{ bytes(r.rss_bytes) }}</td><td class="num">{{ bytes(r.heap_bytes) }}</td><td class="num">{{ fmtNum(r.goroutines) }}</td>
                   <td class="num">{{ fmtNum(r.num_gc) }} · {{ fmtMs(r.gc_pause_ms) }}</td>
                   <td class="num">{{ r.cpu_seconds == null ? t('adx.sante.notMeasured') : `${fmtNum(r.cpu_seconds, 1)} s` }}</td>
-                  <td>{{ r.mem_limit == null && r.cpu_limit == null ? t('adx.sante.noLimit') : [r.mem_limit != null ? bytes(r.mem_limit) : '', r.cpu_limit != null ? t('adx.sante.cores', { n: fmtNum(r.cpu_limit, 2) }) : ''].filter(Boolean).join(' · ') }}</td>
+                  <td>{{ r.mem_limit == null && r.cpu_limit == null ? t('adx.sante.noLimit') : [r.mem_limit != null ? bytes(r.mem_limit) : '', r.cpu_limit != null ? t('adx.sante.cores', { n: fmtNum(r.cpu_limit, 2) }, r.cpu_limit) : ''].filter(Boolean).join(' · ') }}</td>
                   <td>{{ secs(r.uptime_seconds) }}</td>
                 </template>
               </tr>
@@ -347,8 +347,6 @@ async function saveMode() {
 .cname { font-weight: 600; }
 .cstate { display: inline-flex; align-items: center; gap: 7px; }
 .dot { width: 9px; height: 9px; border-radius: 50%; background: currentColor; flex: none; }
-.cwhy { min-width: 0; overflow-wrap: anywhere; }
-.hint { color: var(--ink-2); }
 .pad { padding: 12px 0; margin: 0; }
 .mini { border-collapse: collapse; font-size: var(--step--1); }
 .mini th, .mini td { padding: 5px 14px 5px 0; text-align: left; border-bottom: 1px solid var(--line-soft); }

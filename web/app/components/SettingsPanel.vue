@@ -31,6 +31,7 @@ const S = settingsLabels
 <style>
 .sp { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 340px); gap: 40px; align-items: start; }
 .sp-main { min-width: 0; display: grid; gap: 28px; }
+.sp-main > * { min-width: 0; } /* un tableau large défile dans sa carte au lieu d'élargir la page (360 px) */
 .sp-head { display: grid; gap: 8px; padding-bottom: 20px; border-bottom: 1px solid var(--line); }
 .sp-title { margin: 0; font-family: var(--font-mono); font-size: var(--step-2); font-weight: 600; letter-spacing: -0.02em; line-height: 1.15; }
 .sp-intro { margin: 0; max-width: 70ch; color: var(--ink-2); text-wrap: pretty; }

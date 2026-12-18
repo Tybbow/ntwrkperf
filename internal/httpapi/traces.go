@@ -30,7 +30,7 @@ func (s *Server) getTrace(w http.ResponseWriter, r *http.Request) {
 	}
 	view, err := probe.DecodeTrace(data, truncated)
 	if err != nil {
-		writeErr(w, http.StatusInternalServerError, "page gardée illisible")
+		writeErr(w, http.StatusInternalServerError, "page conservée illisible")
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")

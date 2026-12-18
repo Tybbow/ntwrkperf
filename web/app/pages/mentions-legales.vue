@@ -13,7 +13,7 @@ useSeoPage({
   <LegalDoc v-if="french" title="Mentions légales" intro="Les informations que la loi demande à un site internet : qui l'édite, qui le dirige et qui l'héberge.">
     <section>
       <h2 class="section-title">1. Éditeur du site</h2>
-      <p>Le site est édité par :</p>
+      <p>Le site est édité par :</p>
       <dl>
         <dt>Nom / raison sociale</dt><dd>{{ LEGAL.publisher }}</dd>
         <dt>Adresse e-mail</dt><dd><a :href="`mailto:${LEGAL.email}`">{{ LEGAL.email }}</a></dd>
@@ -27,7 +27,7 @@ useSeoPage({
 
     <section>
       <h2 class="section-title">3. Hébergeur</h2>
-      <p>Le site est hébergé par :</p>
+      <p>Le site est hébergé par :</p>
       <dl>
         <dt>Nom de l'hébergeur</dt><dd>{{ LEGAL.host.name }}</dd>
         <dt>Adresse</dt><dd>{{ LEGAL.host.address }}</dd>
@@ -40,9 +40,9 @@ useSeoPage({
     <section>
       <h2 class="section-title">4. Propriété intellectuelle</h2>
       <p>
-        Le logiciel ntwrkperf est un logiciel libre, publié sous licence GNU AGPL 3.0 : son code source est consultable
+        Le logiciel ntwrkperf est un logiciel libre, publié sous licence GNU AGPL 3.0 : son code source est consultable
         et réutilisable selon les termes de cette licence sur
-        <a :href="LEGAL.repo" target="_blank" rel="noopener">le dépôt GitHub du projet</a>. Le nom « ntwrkperf » et le
+        <a :href="LEGAL.repo" target="_blank" rel="noopener">le dépôt GitHub du projet</a>. Le nom « ntwrkperf » et le
         logo n'en font pas partie.
         Les textes, le logo et la présentation de ce site restent la propriété de leur auteur. Toute reproduction en
         dehors de ce que la licence permet demande son accord.
@@ -58,7 +58,7 @@ useSeoPage({
         pouvoir garantir l'absence d'erreur ou d'interruption.
       </p>
       <p>
-        Les adresses des sites surveillés et les liens vers des sites extérieurs sont fournis pour information : l'éditeur
+        Les adresses des sites surveillés et les liens vers des sites extérieurs sont fournis pour information : l'éditeur
         n'est pas responsable de leur contenu.
       </p>
     </section>
@@ -79,7 +79,7 @@ useSeoPage({
     <section>
       <h2 class="section-title">8. Contact</h2>
       <p>
-        Pour toute question, ou pour demander qu'un site ne soit plus surveillé ici :
+        Pour toute question, ou pour demander qu'un site ne soit plus surveillé ici :
         <a :href="`mailto:${LEGAL.email}`">{{ LEGAL.email }}</a>.
       </p>
     </section>

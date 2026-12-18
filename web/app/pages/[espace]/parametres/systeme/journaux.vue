@@ -113,7 +113,7 @@ const LEVELS = [
         <div class="sp-card-body">
           <div class="sp-row">
             <label class="sp-label" for="lg-size">{{ L.maxSize }}</label>
-            <div class="sp-value"><input id="lg-size" v-model.number="form.max_size_mb" type="number" min="1" max="1000" class="input short" required> Mo</div>
+            <div class="sp-value"><input id="lg-size" v-model.number="form.max_size_mb" type="number" min="1" max="1000" class="input short" required> {{ tr('unit.mb') }}</div>
           </div>
           <div class="sp-row">
             <label class="sp-label" for="lg-files-n">{{ L.maxFiles }}</label>
@@ -125,7 +125,7 @@ const LEVELS = [
               <input id="lg-free" v-model.number="form.min_free" type="number" min="1" class="input short" required>
               <select v-model="form.min_free_unit" class="input unit" :aria-label="L.minFreeUnit">
                 <option value="percent">%</option>
-                <option value="gb">Go</option>
+                <option value="gb">{{ tr('unit.gb') }}</option>
               </select>
             </div>
           </div>

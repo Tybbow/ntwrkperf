@@ -685,7 +685,7 @@
       "groupWord": "Gruppe",
       "host": "SMTP-Server",
       "hostNote": "Nur der Name (ssl0.ovh.net), ohne Port. Leer: Es wird keine E-Mail gesendet.",
-      "intro": "Eine E-Mail geht raus, wenn eine URL ausfällt (nach der für jede URL festgelegten Anzahl aufeinanderfolgender Fehlschläge) und wenn sie wiederhergestellt ist. Verlangsamungen senden nichts. URLs derselben Domäne, die gemeinsam ausfallen, ergeben eine einzige E-Mail. Fällt ein großer Teil der Domänen auf einmal aus, weist die E-Mail auf ein wahrscheinliches Problem auf der Überwachungsseite hin.",
+      "intro": "Eine E-Mail geht raus, wenn eine URL ausfällt (nach der für jede URL festgelegten Anzahl aufeinanderfolgender Fehlschläge) und wenn sie wiederhergestellt ist. Eine Verlangsamung sendet nur dann eine E-Mail, wenn das Kästchen Verlangsamung der URL angehakt ist. URLs derselben Domäne, die gemeinsam ausfallen, ergeben eine einzige E-Mail. Fällt ein großer Teil der Domänen auf einmal aus, weist die E-Mail auf ein wahrscheinliches Problem auf der Überwachungsseite hin.",
       "login": "Benutzername",
       "loginNote": "In der Regel die vollständige Adresse des Postfachs. Leer: Versand ohne Authentifizierung (internes Relay).",
       "noKey": "SECRETS_KEY ist in der .env-Datei nicht gesetzt: Das Passwort kann hier nicht gespeichert werden.",
@@ -1022,12 +1022,13 @@
       "hint": "Adresse eines Bildes (PNG, ICO, SVG …), das in der Ansicht Favicons angezeigt wird. Leer gelassen, wird das Favicon der Website beim Speichern gesucht.",
       "label": "Symbol der Domäne (optional)",
       "none": "Auf dieser Website wurde kein Symbol gefunden.",
-      "placeholder": "Adresse eines Bildes oder „Fetch favicon“",
+      "placeholder": "Adresse eines Bildes oder „Favicon suchen“",
       "searchFailed": "Die Suche ist fehlgeschlagen.",
       "searching": "Symbol wird gesucht",
       "verified": "Symbol geprüft: Es wird mit der URL gespeichert.",
       "verifyBtn": "Symbol prüfen",
-      "verifyFailed": "Die Prüfung ist fehlgeschlagen."
+      "verifyFailed": "Die Prüfung ist fehlgeschlagen.",
+      "fetchBtn": "Favicon suchen"
     },
     "langue": {
       "intro": "Die standardmäßig angebotene Sprache: für Besucher, deren Browser keine unterstützte Sprache meldet, für Abonnenten ohne gewählte Sprache und für Systemalarme."
@@ -1167,8 +1168,7 @@
       "title": "Zustand der Plattform",
       "intro": "ntwrkperf überwacht sich selbst: Läuft der Checker, liefert er die erwarteten Messungen rechtzeitig, und wo liegt eine Verzögerung oder ein Verlust? Alle 15 Sekunden aktualisiert.",
       "states": "Zustand der Komponenten",
-      "age": "Daten von vor {age}",
-      "lead": "Hinweis:",
+      "age": "Alter der Daten: {age}",
       "collection": "Erfassung der Messungen",
       "noTelemetry": "Der Checker veröffentlicht seinen Zustand noch nicht: Er ist angehalten oder älter als Version 2.4.1.",
       "nothingExpected": "Keine Messung erwartet: Keine URL ist aktiv.",
@@ -1360,19 +1360,19 @@
         "relay_timeouts": "{timeouts} weitergeleitete(r) Aufruf(e) mit Zeitüberschreitung."
       },
       "hint": {
-        "check_db": "prüfen Sie, dass PostgreSQL läuft (docker compose ps, Protokolle des Dienstes db) und die Festplatte nicht voll ist.",
-        "start_checker": "starten Sie den Dienst checker (docker compose up -d checker).",
-        "checker_logs": "lesen Sie die Protokolle des Checkers (docker compose logs checker): Stopp, schwerer Fehler, Neustartschleife.",
-        "checker_load": "der Checker ist vielleicht überlastet: Prozessor, Speicher, Anzahl der URLs und Messdauer (siehe Ressourcen).",
-        "checker_network": "prüfen Sie die Verbindung der Maschine des Checkers (Netzwerk, Firewall, Proxy).",
-        "checker_blocked": "der Planer scheint blockiert: Protokolle des Checkers, dann neu starten, wenn sich nichts bewegt.",
-        "coverage": "sehen Sie, welche Zeile der Zeitfenster wächst: verpasst (Messungen länger als das Intervall), zurückgestellt (Netzwerk), verlorene Schreibvorgänge (Datenbank).",
+        "check_db": "Prüfen Sie, dass PostgreSQL läuft (docker compose ps, Protokolle des Dienstes db) und die Festplatte nicht voll ist.",
+        "start_checker": "Starten Sie den Dienst checker (docker compose up -d checker).",
+        "checker_logs": "Lesen Sie die Protokolle des Checkers (docker compose logs checker): Stopp, schwerer Fehler, Neustartschleife.",
+        "checker_load": "Der Checker ist vielleicht überlastet: Prozessor, Speicher, Anzahl der URLs und Messdauer (siehe Ressourcen).",
+        "checker_network": "Prüfen Sie die Verbindung der Maschine des Checkers (Netzwerk, Firewall, Proxy).",
+        "checker_blocked": "Der Planer scheint blockiert: Protokolle des Checkers, dann neu starten, wenn sich nichts bewegt.",
+        "coverage": "Sehen Sie, welche Zeile der Zeitfenster wächst: verpasst (Messungen länger als das Intervall), zurückgestellt (Netzwerk), verlorene Schreibvorgänge (Datenbank).",
         "db_load": "Last von PostgreSQL: langsame Abfragen, Festplatte, laufende Pflege (Zusammenfassungen, Löschen).",
-        "partitions": "sehen Sie die Aufgabe „Partitionen“ und die Protokolle des Checkers (Rechte zum Anlegen von Tabellen).",
-        "db_pool": "zu viele gleichzeitige Abfragen an die Datenbank: Last der API oder des Checkers.",
-        "task_logs": "lesen Sie die Protokolle des Checkers zu dieser Aufgabe.",
-        "channel_settings": "testen Sie den Konnektor unter Einstellungen > Benachrichtigungen (Adresse, Token, ausgehender Netzzugang).",
-        "api_logs": "lesen Sie die Protokolle der API (docker compose logs api) zu den betroffenen Routen."
+        "partitions": "Sehen Sie die Aufgabe „Partitionen“ und die Protokolle des Checkers (Rechte zum Anlegen von Tabellen).",
+        "db_pool": "Zu viele gleichzeitige Abfragen an die Datenbank: Last der API oder des Checkers.",
+        "task_logs": "Lesen Sie die Protokolle des Checkers zu dieser Aufgabe.",
+        "channel_settings": "Testen Sie den Konnektor unter Einstellungen > Benachrichtigungen (Adresse, Token, ausgehender Netzzugang).",
+        "api_logs": "Lesen Sie die Protokolle der API (docker compose logs api) zu den betroffenen Routen."
       },
       "event": {
         "process_start": "Start",
@@ -2689,7 +2689,7 @@
     "ago24": "vor 24 Std.",
     "alertsL1": "Die Adresse muss per Klick bestätigt werden, bevor sie etwas erhält.",
     "alertsL2": "Jede E-Mail enthält den Link zum Abbestellen.",
-    "alertsL3": "Nur Ausfälle senden eine E-Mail, keine Verlangsamungen.",
+    "alertsL3": "Eine Verlangsamung sendet nur dann eine E-Mail, wenn das Kästchen Verlangsamung der URL angehakt ist.",
     "alertsP": "Abonnieren Sie eine Adresse auf eine Domäne: Eine E-Mail geht raus, wenn eine ihrer URLs ausfällt, eine weitere, wenn sie wiederhergestellt ist. URLs derselben Domäne, die gemeinsam ausfallen, ergeben eine einzige E-Mail. Fällt ein großer Teil der Websites auf einmal aus, sagt die E-Mail das: Das Problem liegt wahrscheinlich bei der Verbindung der Überwachung.",
     "alertsTitle": "Benachrichtigt, wenn es ausfällt, und wenn es zurückkommt",
     "b": {
@@ -3079,9 +3079,10 @@
     "byte": "B",
     "d": "T",
     "h": "Std.",
-    "kb": "KB",
-    "mb": "MB",
-    "min": "Min."
+    "kb": "KiB",
+    "mb": "MiB",
+    "min": "Min.",
+    "gb": "GiB"
   },
   "wf": {
     "over": "über",

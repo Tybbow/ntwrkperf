@@ -65,7 +65,7 @@ func DecodeTrace(data []byte, truncated bool) (TraceView, error) {
 	}
 	head, body, found := bytes.Cut(raw, []byte("\n\n"))
 	if !found {
-		return TraceView{}, errors.New("page gardée illisible")
+		return TraceView{}, errors.New("page conservée illisible")
 	}
 	lines := strings.Split(string(head), "\n")
 	v := TraceView{Headers: []Header{}, Truncated: truncated, SizeBytes: len(raw), Body: body}

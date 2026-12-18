@@ -453,3 +453,30 @@ la fiche en données brutes dépend des données (14 ou 15). La contre-expertise
 sur la fiche à 7 jours (médianes appariées tantôt +57 ms, tantôt −24 ms) ; elle mesure en revanche, en rafales locales sur
 `/api/monitors/{id}/stats?range=30d`, 331 → 233 ms à 10 appels simultanés et 430 → 353 ms à 25, sans erreur.
 
+## 13. Tracé des données brutes de la fiche (2.5.2)
+
+Un diagnostic externe a montré que le délai entre la dernière page de mesures brutes et le graphique venait surtout du client :
+pour chaque point, le graphique refiltrait les phases affichées (et relisait leur libellé traduit), triait toutes les valeurs
+pour n'en garder que le maximum, et reconstruisait tous les points à chaque surbrillance. Son correctif a été appliqué tel
+quel (`LatencyChart.vue`, `useChartColors.ts`, `monitors/[id].vue`) ; le manifeste de Nuxt, mis en cause au départ, n'y est
+pour rien et reste en place.
+
+**Mêmes points.** Les deux versions construites, sur une base jetable et les mêmes données, les points donnés à ECharts lus
+dans le composant (empreinte par série : dates, valeurs, absences, points isolés) : identiques en données brutes 1 h, 6 h,
+7 jours et 30 jours, en moyennes 24 h, avec une phase isolée et avec le filtre 5xx. Seules les moyennes par phase sur 30 jours
+diffèrent au dernier chiffre, et l'ancienne version diffère autant d'elle-même d'un chargement à l'autre (moyennes de l'API,
+voir 4.3).
+
+**Délai.** Chrome sans écran, 5 passages alternés après une chauffe, de la fin de la dernière réponse de mesures au dernier
+tracé dans le graphique, médiane [min – max] :
+
+| Période | Pages de mesures | Avant | Après | Plus longue tâche avant → après |
+|---|---:|---:|---:|---:|
+| 7 jours | 15 | 527 [322–563] ms | 145 [109–187] ms | 533 → 148 ms |
+| 30 jours | 61 | 1 642 [1 210–2 085] ms | 716 [609–785] ms | 1 652 → 725 ms |
+
+**Reste lent.** Survoler une entrée de la légende met une série en surbrillance : ECharts redessine alors tous les points.
+En données brutes, 1,9 s sur 7 jours et 13 s sur 30 jours, avant comme après (le correctif ne prépare plus les tableaux, mais
+le tracé d'ECharts domine). À traiter à part si besoin (par exemple sans changement de style au survol au-delà d'un nombre de
+points).
+

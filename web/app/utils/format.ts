@@ -1,6 +1,9 @@
 // Mise en forme des valeurs affichées : dans la langue de la page (nombres, dates, unités), à l'heure locale.
 import type { Bucket, Status } from './types'
 
+/** Espace insécable entre un nombre et son unité (« 3 s », « 250 ms ») : jamais coupés en fin de ligne, dans aucune langue. */
+const NB = '\u00a0'
+
 const nf = (digits: number) => new Intl.NumberFormat(langTag(), { maximumFractionDigits: digits, minimumFractionDigits: digits })
 
 /** Entier avec séparateur de milliers : 247 166. */
@@ -8,8 +11,8 @@ export const fmtInt = (v: number | null | undefined): string => (v == null ? '�
 
 export function fmtMs(v: number | null | undefined): string {
   if (v == null) return '—'
-  if (v >= 1000) return `${nf(v >= 10000 ? 1 : 2).format(v / 1000)} s`
-  return `${nf(v < 10 ? 1 : 0).format(v)} ms`
+  if (v >= 1000) return `${nf(v >= 10000 ? 1 : 2).format(v / 1000)}${NB}s`
+  return `${nf(v < 10 ? 1 : 0).format(v)}${NB}ms`
 }
 
 /**
@@ -24,16 +27,16 @@ export function fmtPct(v: number | null | undefined): string {
   const digits = v >= 99 || v < 1 ? 2 : 1
   const step = 10 ** -digits
   const shown = Math.round(v / step) * step
-  if (shown >= 100) return `> ${pct(100 - step, digits)}`
-  if (shown <= 0) return `< ${pct(step, digits)}`
+  if (shown >= 100) return `>${NB}${pct(100 - step, digits)}`
+  if (shown <= 0) return `<${NB}${pct(step, digits)}`
   return pct(v, digits)
 }
 
 export function fmtBytes(v: number | null | undefined): string {
   if (v == null) return '—'
-  if (v < 1024) return `${Math.round(v)} ${tr('unit.byte')}`
-  if (v < 1024 * 1024) return `${nf(v < 10240 ? 1 : 0).format(v / 1024)} ${tr('unit.kb')}`
-  return `${nf(1).format(v / 1024 / 1024)} ${tr('unit.mb')}`
+  if (v < 1024) return `${Math.round(v)}${NB}${tr('unit.byte')}`
+  if (v < 1024 * 1024) return `${nf(v < 10240 ? 1 : 0).format(v / 1024)}${NB}${tr('unit.kb')}`
+  return `${nf(1).format(v / 1024 / 1024)}${NB}${tr('unit.mb')}`
 }
 
 export function fmtDateTime(iso: string | null | undefined): string {
@@ -58,22 +61,22 @@ export function fmtAgo(iso: string | null | undefined, now = Date.now()): string
 /** Durée en secondes : « 45 s », « 2 min 05 s », « 1 h 05 ». */
 export function fmtSeconds(total: number): string {
   const s = Math.max(0, Math.round(total))
-  if (s < 60) return `${s} s`
-  if (s < 3600) return `${Math.floor(s / 60)} ${tr('unit.min')} ${String(s % 60).padStart(2, '0')} s`
-  return `${Math.floor(s / 3600)} ${tr('unit.h')} ${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}`
+  if (s < 60) return `${s}${NB}s`
+  if (s < 3600) return `${Math.floor(s / 60)}${NB}${tr('unit.min')}${NB}${String(s % 60).padStart(2, '0')}${NB}s`
+  return `${Math.floor(s / 3600)}${NB}${tr('unit.h')}${NB}${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}`
 }
 
 /** Durée écoulée depuis iso : « 14 min », « 3 h 20 », « 2 j ». */
 export function fmtDuration(iso: string | null | undefined, now = Date.now()): string {
   if (!iso) return '—'
   const s = Math.max(0, Math.round((now - new Date(iso).getTime()) / 1000))
-  if (s < 60) return `${s} s`
-  if (s < 3600) return `${Math.floor(s / 60)} ${tr('unit.min')}`
+  if (s < 60) return `${s}${NB}s`
+  if (s < 3600) return `${Math.floor(s / 60)}${NB}${tr('unit.min')}`
   if (s < 86400) {
     const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60)
-    return m ? `${h} ${tr('unit.h')} ${String(m).padStart(2, '0')}` : `${h} ${tr('unit.h')}`
+    return m ? `${h}${NB}${tr('unit.h')}${NB}${String(m).padStart(2, '0')}` : `${h}${NB}${tr('unit.h')}`
   }
-  return `${Math.floor(s / 86400)} ${tr('unit.d')}`
+  return `${Math.floor(s / 86400)}${NB}${tr('unit.d')}`
 }
 
 export function daysUntil(iso: string | null | undefined, now = Date.now()): number | null {

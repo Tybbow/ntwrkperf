@@ -685,7 +685,7 @@
       "groupWord": "group",
       "host": "SMTP server",
       "hostNote": "The name only (ssl0.ovh.net), without the port. Empty: no email is sent.",
-      "intro": "An email goes out when a URL goes down (after the number of consecutive failures set on each URL), then when it is restored. Slowdowns send nothing. URLs of the same domain that go down together make a single email. If a large share of the domains go down at once, the email flags a probable problem on the monitoring side.",
+      "intro": "An email goes out when a URL goes down (after the number of consecutive failures set on each URL), then when it is restored. A slowdown sends an email only if the URL's Slowness box is checked. URLs of the same domain that go down together make a single email. If a large share of the domains go down at once, the email flags a probable problem on the monitoring side.",
       "login": "Login",
       "loginNote": "Usually the full address of the mailbox. Empty: sending without authentication (internal relay).",
       "noKey": "SECRETS_KEY is not set in the .env file: the password cannot be saved here.",
@@ -1027,7 +1027,8 @@
       "searching": "Searching for the icon",
       "verified": "Icon verified: it will be saved with the URL.",
       "verifyBtn": "Verify the icon",
-      "verifyFailed": "The verification failed."
+      "verifyFailed": "The verification failed.",
+      "fetchBtn": "Fetch favicon"
     },
     "langue": {
       "intro": "The language offered by default: to visitors whose browser announces none that is supported, to subscribers with no language chosen, and for system alerts."
@@ -1167,8 +1168,7 @@
       "title": "Platform health",
       "intro": "ntwrkperf monitors itself: is the checker running, does it produce the expected measurements on time, and where is a delay or a loss? Refreshed every 15 seconds.",
       "states": "Component states",
-      "age": "data from {age} ago",
-      "lead": "Lead:",
+      "age": "Data age: {age}",
       "collection": "Measurement collection",
       "noTelemetry": "The checker does not publish its state yet: it is stopped, or older than version 2.4.1.",
       "nothingExpected": "No measurement expected: no URL is active.",
@@ -1360,19 +1360,19 @@
         "relay_timeouts": "{timeouts} relayed call(s) timed out."
       },
       "hint": {
-        "check_db": "check that PostgreSQL is running (docker compose ps, logs of the db service) and that the disk is not full.",
-        "start_checker": "start the checker service (docker compose up -d checker).",
-        "checker_logs": "read the checker logs (docker compose logs checker): stop, fatal error, restart loop.",
-        "checker_load": "the checker may be overloaded: CPU, memory, number of URLs and measurement durations (see Resources).",
-        "checker_network": "check the connection of the checker's machine (network, firewall, proxy).",
-        "checker_blocked": "the scheduler seems blocked: checker logs, then restart it if nothing moves.",
-        "coverage": "see which slot line grows: missed (measurements longer than the interval), set aside (network), lost writes (database).",
+        "check_db": "Check that PostgreSQL is running (docker compose ps, logs of the db service) and that the disk is not full.",
+        "start_checker": "Start the checker service (docker compose up -d checker).",
+        "checker_logs": "Read the checker logs (docker compose logs checker): stop, fatal error, restart loop.",
+        "checker_load": "The checker may be overloaded: CPU, memory, number of URLs and measurement durations (see Resources).",
+        "checker_network": "Check the connection of the checker's machine (network, firewall, proxy).",
+        "checker_blocked": "The scheduler seems blocked: checker logs, then restart it if nothing moves.",
+        "coverage": "See which slot line grows: missed (measurements longer than the interval), set aside (network), lost writes (database).",
         "db_load": "PostgreSQL load: slow queries, disk, upkeep in progress (summaries, purge).",
-        "partitions": "see the “Partitions” task and the checker logs (table creation rights).",
-        "db_pool": "too many simultaneous queries to the database: API or checker load.",
-        "task_logs": "read the checker logs for this task.",
-        "channel_settings": "test the connector in Settings > Notifications (address, token, outbound network access).",
-        "api_logs": "read the API logs (docker compose logs api) for the routes concerned."
+        "partitions": "See the “Partitions” task and the checker logs (table creation rights).",
+        "db_pool": "Too many simultaneous queries to the database: API or checker load.",
+        "task_logs": "Read the checker logs for this task.",
+        "channel_settings": "Test the connector in Settings > Notifications (address, token, outbound network access).",
+        "api_logs": "Read the API logs (docker compose logs api) for the routes concerned."
       },
       "event": {
         "process_start": "Start",
@@ -2689,7 +2689,7 @@
     "ago24": "24 h ago",
     "alertsL1": "The address must be confirmed with a click before receiving anything.",
     "alertsL2": "Every email contains the link to unsubscribe.",
-    "alertsL3": "Only outages send an email, not slowdowns.",
+    "alertsL3": "A slowdown sends an email only if the URL's Slowness box is checked.",
     "alertsP": "Subscribe an address to a domain: an email goes out when one of its URLs goes down, another when it is restored. URLs of the same domain that go down together make a single email. If a large share of the sites go down at once, the email says so: the problem probably comes from the monitoring connection.",
     "alertsTitle": "Warned when it goes down, and when it comes back",
     "b": {
@@ -3079,9 +3079,10 @@
     "byte": "B",
     "d": "d",
     "h": "h",
-    "kb": "KB",
-    "mb": "MB",
-    "min": "min"
+    "kb": "KiB",
+    "mb": "MiB",
+    "min": "min",
+    "gb": "GiB"
   },
   "wf": {
     "over": "over",

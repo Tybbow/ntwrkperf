@@ -28,7 +28,7 @@ var (
 
 func (s *Server) accountsReady(w http.ResponseWriter) bool {
 	if s.hasher == nil {
-		writeErr(w, http.StatusServiceUnavailable, "les comptes utilisateurs ne sont pas activés : définir PASSWORD_PEPPER dans le fichier .env (16 caractères au moins)")
+		writeErr(w, http.StatusServiceUnavailable, "les comptes utilisateurs ne sont pas activés : définissez PASSWORD_PEPPER dans le fichier .env (16 caractères au moins)")
 		return false
 	}
 	return true

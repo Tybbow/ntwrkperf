@@ -206,7 +206,7 @@ const raw = computed({
 })
 const canRaw = computed(() => range.value in RAW_MS)
 const rawOn = computed(() => raw.value && canRaw.value)
-const rawChecks = ref<Check[]>([]) // du plus ancien au plus récent
+const rawChecks = shallowRef<Check[]>([]) // du plus ancien au plus récent
 const rawLoading = ref(false)
 // Fenêtre affichée : toute la période demandée, même là où il n'y a pas encore de requête (comme en mode moyenné).
 const rawWindow = ref<{ min: number; max: number } | null>(null)

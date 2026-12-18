@@ -685,7 +685,7 @@
       "groupWord": "grupo",
       "host": "Servidor SMTP",
       "hostNote": "Só o nome (ssl0.ovh.net), sem a porta. Vazio: não sai nenhum e-mail.",
-      "intro": "Sai um e-mail quando um URL cai (após o número de falhas seguidas definido em cada URL) e quando é restabelecido. As lentidões não enviam nada. Os URLs do mesmo domínio que caem em conjunto geram um só e-mail. Se uma grande parte dos domínios cair de repente, o e-mail assinala um provável problema do lado da monitorização.",
+      "intro": "Sai um e-mail quando um URL cai (após o número de falhas seguidas definido em cada URL) e quando é restabelecido. Uma lentidão só envia um e-mail se a caixa Lentidão do URL estiver marcada. Os URLs do mesmo domínio que caem em conjunto geram um só e-mail. Se uma grande parte dos domínios cair de repente, o e-mail assinala um provável problema do lado da monitorização.",
       "login": "Identificador",
       "loginNote": "Normalmente o endereço completo da caixa de correio. Vazio: envio sem autenticação (relé interno).",
       "noKey": "SECRETS_KEY não está definida no ficheiro .env: a palavra-passe não pode ser guardada aqui.",
@@ -1022,12 +1022,13 @@
       "hint": "Endereço de uma imagem (PNG, ICO, SVG…) apresentada na vista Favicons. Se ficar vazio, o favicon do site é procurado ao guardar.",
       "label": "Ícone do domínio (opcional)",
       "none": "Não foi encontrado nenhum ícone neste site.",
-      "placeholder": "Endereço de uma imagem, ou «Fetch favicon»",
+      "placeholder": "Endereço de uma imagem, ou «Procurar o favicon»",
       "searchFailed": "A pesquisa falhou.",
       "searching": "A procurar o ícone",
       "verified": "Ícone verificado: será guardado com o URL.",
       "verifyBtn": "Verificar o ícone",
-      "verifyFailed": "A verificação falhou."
+      "verifyFailed": "A verificação falhou.",
+      "fetchBtn": "Procurar o favicon"
     },
     "langue": {
       "intro": "O idioma proposto por predefinição: aos visitantes cujo navegador não anuncie nenhum suportado, aos subscritores sem idioma escolhido e para os alertas do sistema."
@@ -1167,8 +1168,7 @@
       "title": "Saúde da plataforma",
       "intro": "O ntwrkperf supervisiona-se a si próprio: o checker está a funcionar, produz as medições esperadas a tempo, e onde há um atraso ou uma perda? Atualizado a cada 15 segundos.",
       "states": "Estado dos componentes",
-      "age": "dados de há {age}",
-      "lead": "Pista:",
+      "age": "Idade dos dados: {age}",
       "collection": "Recolha das medições",
       "noTelemetry": "O checker ainda não publica o seu estado: está parado, ou é anterior à versão 2.4.1.",
       "nothingExpected": "Nenhuma medição esperada: nenhum URL está ativo.",
@@ -1360,19 +1360,19 @@
         "relay_timeouts": "{timeouts} chamada(s) retransmitida(s) com prazo ultrapassado."
       },
       "hint": {
-        "check_db": "verifique que o PostgreSQL está a funcionar (docker compose ps, registos do serviço db) e que o disco não está cheio.",
-        "start_checker": "inicie o serviço checker (docker compose up -d checker).",
-        "checker_logs": "consulte os registos do checker (docker compose logs checker): paragem, erro fatal, reinícios em ciclo.",
-        "checker_load": "o checker talvez esteja sobrecarregado: processador, memória, número de URL e duração das medições (ver Recursos).",
-        "checker_network": "verifique a ligação da máquina do checker (rede, firewall, proxy).",
-        "checker_blocked": "o planificador parece bloqueado: registos do checker, e reinicie-o se nada avançar.",
-        "coverage": "veja que linha das janelas cresce: perdidas (medições mais longas que o intervalo), postas de lado (rede), escritas perdidas (base).",
-        "db_load": "carga do PostgreSQL: consultas lentas, disco, manutenção em curso (resumos, purga).",
-        "partitions": "veja a tarefa «Partições» e os registos do checker (direitos de criação de tabelas).",
-        "db_pool": "demasiadas consultas simultâneas à base: carga da API ou do checker.",
-        "task_logs": "consulte os registos do checker para esta tarefa.",
-        "channel_settings": "teste o conector em Definições > Notificações (endereço, token, acesso de rede de saída).",
-        "api_logs": "consulte os registos da API (docker compose logs api) para as rotas em causa."
+        "check_db": "Verifique que o PostgreSQL está a funcionar (docker compose ps, registos do serviço db) e que o disco não está cheio.",
+        "start_checker": "Inicie o serviço checker (docker compose up -d checker).",
+        "checker_logs": "Consulte os registos do checker (docker compose logs checker): paragem, erro fatal, reinícios em ciclo.",
+        "checker_load": "O checker talvez esteja sobrecarregado: processador, memória, número de URL e duração das medições (ver Recursos).",
+        "checker_network": "Verifique a ligação da máquina do checker (rede, firewall, proxy).",
+        "checker_blocked": "O planificador parece bloqueado: registos do checker, e reinicie-o se nada avançar.",
+        "coverage": "Veja que linha das janelas cresce: perdidas (medições mais longas que o intervalo), postas de lado (rede), escritas perdidas (base).",
+        "db_load": "Carga do PostgreSQL: consultas lentas, disco, manutenção em curso (resumos, purga).",
+        "partitions": "Veja a tarefa «Partições» e os registos do checker (direitos de criação de tabelas).",
+        "db_pool": "Demasiadas consultas simultâneas à base: carga da API ou do checker.",
+        "task_logs": "Consulte os registos do checker para esta tarefa.",
+        "channel_settings": "Teste o conector em Definições > Notificações (endereço, token, acesso de rede de saída).",
+        "api_logs": "Consulte os registos da API (docker compose logs api) para as rotas em causa."
       },
       "event": {
         "process_start": "Arranque",
@@ -2689,7 +2689,7 @@
     "ago24": "há 24 h",
     "alertsL1": "O endereço tem de ser confirmado com um clique antes de receber o que quer que seja.",
     "alertsL2": "Cada e-mail contém a ligação para cancelar a subscrição.",
-    "alertsL3": "Só as falhas enviam um e-mail, não as lentidões.",
+    "alertsL3": "Uma lentidão só envia um e-mail se a caixa Lentidão do URL estiver marcada.",
     "alertsP": "Subscreva um endereço a um domínio: sai um e-mail quando um dos seus URLs cai e outro quando é restabelecido. Os URLs do mesmo domínio que caem em conjunto geram um só e-mail. Se uma grande parte dos sites cair de repente, o e-mail di-lo: o problema vem provavelmente da ligação da monitorização.",
     "alertsTitle": "Avisado quando cai, e quando volta",
     "b": {
@@ -3079,9 +3079,10 @@
     "byte": "B",
     "d": "d",
     "h": "h",
-    "kb": "KB",
-    "mb": "MB",
-    "min": "min"
+    "kb": "KiB",
+    "mb": "MiB",
+    "min": "min",
+    "gb": "GiB"
   },
   "wf": {
     "over": "acima de",

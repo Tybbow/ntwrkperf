@@ -38,23 +38,36 @@ const GRID_LEFT = 64
 const GRID_RIGHT = 16
 const zoom = ref(1) // 1 = axe complet, 0 = zoom maximal
 const shows = (name: string) => !props.only?.length || props.only.includes(name)
-const values = computed(() => {
-  const vals: number[] = []
+const visiblePhases = computed(() => phases.value.filter(p => shows(p.label)))
+const extent = computed(() => {
+  const active = props.avg ? visiblePhases.value : []
+  const minOn = props.min && shows(SERIES.min)
+  const maxOn = props.max && shows(SERIES.max)
+  const p95On = props.p95 && shows(SERIES.p95)
+  const trimOn = props.trim && shows(SERIES.trim)
+  let max = 0
+  let count = 0
+  function include(v: number | null | undefined) {
+    if (v != null && v > 0) {
+      count++
+      if (v > max) max = v
+    }
+  }
   for (const b of props.buckets) {
     if (!b.checks) continue
-    // Seules les séries affichées comptent : si la légende isole « Connexion », l'axe suit la connexion.
-    if (props.avg) vals.push(phases.value.filter(p => shows(p.label)).reduce((n, p) => n + (p.bucket(b) ?? 0), 0))
-    const lines: Array<[string, number | null | false | undefined]> = [
-      [SERIES.min, props.min && b.min_total_ms], [SERIES.max, props.max && b.max_total_ms],
-      [SERIES.p95, props.p95 && b.p95_total_ms], [SERIES.trim, props.trim && b.trim_mean_total_ms],
-    ]
-    for (const [name, v] of lines) if (v && shows(name)) vals.push(v)
+    let total = 0
+    for (const p of active) total += p.bucket(b) ?? 0
+    include(total)
+    if (minOn) include(b.min_total_ms)
+    if (maxOn) include(b.max_total_ms)
+    if (p95On) include(b.p95_total_ms)
+    if (trimOn) include(b.trim_mean_total_ms)
   }
-  return vals.filter(v => v > 0).sort((a, b) => a - b)
+  return { max, count }
 })
-const dataMax = computed(() => values.value.at(-1) ?? 0)
+const dataMax = computed(() => extent.value.max)
 const dataMin = computed(() => Math.min(5, dataMax.value / 2)) // zoom maximal : axe limité à 5 ms
-const canZoom = computed(() => dataMax.value >= 20 && values.value.length >= 10)
+const canZoom = computed(() => dataMax.value >= 20 && extent.value.count >= 10)
 const zoomed = computed(() => canZoom.value && zoom.value < 0.995)
 const yMax = computed(() => (zoomed.value ? dataMin.value * (dataMax.value / dataMin.value) ** zoom.value : undefined))
 
@@ -75,12 +88,32 @@ const nudge = (d: number) => { zoom.value = Math.min(1, Math.max(0, zoom.value +
 
 // Bornes de l'axe du temps : une demi-tranche avant la première et après la dernière, pour que chaque point soit
 // au centre de sa tranche, donc au-dessus de la bulle correspondante de la barre d'historique.
+const times = computed(() => props.buckets.map(b => Date.parse(b.t)))
 const span = computed(() => {
-  const t = props.buckets.map(b => Date.parse(b.t))
+  const t = times.value
   if (t.length < 2) return undefined
   const step = (t.at(-1)! - t[0]!) / (t.length - 1)
   return { min: t[0]! - step / 2, max: t.at(-1)! + step / 2 }
 })
+
+// Un point par contrôle, dans le même ordre que les données des infobulles.
+type Point = [number, number | null]
+function points(value: (b: Bucket) => number | null) {
+  const t = times.value
+  const data = props.buckets.map((b, i): Point =>
+    [t[i]!, props.zeroEmpty && !b.checks ? 0 : value(b)])
+  // Au-delà du seuil existant, hoverDot désactive déjà les symboles au repos.
+  if (data.length > DOT_LIMIT) return markRaw(data)
+  return markRaw(withDots(data))
+}
+
+// Le survol ne change que les styles. Vue réutilise les tableaux numériques.
+const phaseData = computed(() => phases.value.map(p =>
+  points(b => b.checks ? p.bucket(b) : null)))
+const minData = computed(() => points(b => b.min_total_ms))
+const maxData = computed(() => points(b => b.max_total_ms))
+const trimData = computed(() => points(b => b.trim_mean_total_ms))
+const p95Data = computed(() => points(b => b.p95_total_ms))
 
 const option = computed(() => {
   const col = c.value
@@ -95,21 +128,21 @@ const option = computed(() => {
       name: p.label, type: 'line', stack: 'phases', connectNulls: false, symbol: 'none',
       lineStyle: { width: 0 }, itemStyle: { color: col[`--phase-${p.key}`] },
       areaStyle: { color: col[`--phase-${p.key}`], opacity: dim(p.label) ? 0.15 : 1 },
-      data: withDots(props.buckets.map(b => [b.t, b.checks ? p.bucket(b) : props.zeroEmpty ? 0 : null] as [string, number | null])),
+      data: phaseData.value[i],
       z: 2 + i,
     }))
   }
-  const line = (name: string, color: string, width: number, type: any, value: (b: Bucket) => number | null, z: number) =>
+  const line = (name: string, color: string, width: number, type: any, data: ReturnType<typeof points>, z: number) =>
     series.push({
       name, type: 'line', connectNulls: false, ...hoverDot(color, props.buckets.length),
       lineStyle: { color, width: hl === name ? width + 2 : width, type, opacity: dim(name) ? 0.2 : 1 },
-      data: withDots(props.buckets.map(b => [b.t, props.zeroEmpty && !b.checks ? 0 : value(b)] as [string, number | null])), z,
+      data, z,
     })
   const ink2 = col['--ink-2'] ?? col['--ink'] // même teinte que le texte secondaire
-  if (props.min) line(SERIES.min, ink2, 1.5, 'solid', b => b.min_total_ms, 8)
-  if (props.max) line(SERIES.max, col['--ink'], 1.5, 'solid', b => b.max_total_ms, 8)
-  if (props.trim) line(SERIES.trim, ink2, 3, [2, 3], b => b.trim_mean_total_ms, 9)
-  if (props.p95) line(SERIES.p95, col['--ink'], 1.5, [4, 3], b => b.p95_total_ms, 10)
+  if (props.min) line(SERIES.min, ink2, 1.5, 'solid', minData.value, 8)
+  if (props.max) line(SERIES.max, col['--ink'], 1.5, 'solid', maxData.value, 8)
+  if (props.trim) line(SERIES.trim, ink2, 3, [2, 3], trimData.value, 9)
+  if (props.p95) line(SERIES.p95, col['--ink'], 1.5, [4, 3], p95Data.value, 10)
 
   if (props.only?.length) {
     const kept = series.filter(s => props.only!.includes(s.name))

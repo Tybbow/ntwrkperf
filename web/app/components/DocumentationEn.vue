@@ -393,7 +393,7 @@ const PARAMS = [
               </span>
               <span v-else>
                 From the first to the last byte read of the response. Depends on the page size and the bandwidth. Reading
-                stops at the URL's maximum size (10 MB by default), and so does the measurement. The size recorded is that
+                stops at the URL's maximum size (10 MiB by default), and so does the measurement. The size recorded is that
                 of the response as read, after decompression: not the network traffic.
               </span>
             </li>
@@ -425,7 +425,7 @@ const PARAMS = [
           <h3>Also recorded</h3>
           <dl class="defs">
             <dt>HTTP code</dt><dd>Response code (200, 301, 404, 503…).</dd>
-            <dt>Size</dt><dd>Bytes received, read up to 10 MB at most.</dd>
+            <dt>Size</dt><dd>Bytes received, read up to 10 MiB at most.</dd>
             <dt>IP address</dt><dd>Address of the server contacted (last hop in case of redirect). It is followed by “resolved by DNS”, or “forced, no DNS” when the URL has an IP to contact, or “no DNS resolution” when the address is written in the URL.</dd>
             <dt>DNS server</dt><dd>Server that answered the resolution.</dd>
             <dt>Certificate</dt><dd>Expiry date of the HTTPS certificate. Shown in orange then red under thresholds adjustable in the administration (30 and 7 days by default).</dd>
@@ -761,7 +761,7 @@ const PARAMS = [
               in typing): the icon appears in the “Domain icon” field, a cog turns during the search, and
               if nothing is found the field stays empty. The “Fetch favicon” button restarts the search, also when changing a URL. When an image address is entered, it becomes “Check the icon” and shows the image or the reason for the refusal.
               This field also lets you give the icon yourself:
-              the address of an image (PNG, ICO, SVG, GIF, JPEG or WebP of 512 KB at most). An icon entered is never
+              the address of an image (PNG, ICO, SVG, GIF, JPEG or WebP of 512 KiB at most). An icon entered is never
               replaced by the automatic search. Emptying the field goes back to the automatic search. The icon is
               shared by all the URLs of the domain.
             </dd>

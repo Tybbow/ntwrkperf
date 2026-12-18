@@ -113,7 +113,7 @@ func (s *Server) register(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if mc := s.mailCfg(r.Context()); !mc.Configured() || mc.PublicURL == "" {
-		writeErr(w, http.StatusServiceUnavailable, "L'inscription par adresse mail demande l'envoi de mails : il n'est pas réglé sur ce serveur.")
+		writeErr(w, http.StatusServiceUnavailable, "L'inscription par adresse mail nécessite l'envoi de mails, qui n'est pas configuré sur ce serveur.")
 		return
 	}
 	var in struct {

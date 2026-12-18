@@ -70,7 +70,7 @@ func (s *Server) putSite(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if in.Private != nil && *in.Private && s.hasher == nil {
-		writeErr(w, http.StatusBadRequest, "le mode privé demande les comptes : définissez PASSWORD_PEPPER dans le fichier .env")
+		writeErr(w, http.StatusBadRequest, "le mode privé nécessite les comptes : définissez PASSWORD_PEPPER dans le fichier .env")
 		return
 	}
 	if in.Private != nil && *in.Private && in.Presentation != nil && *in.Presentation {

@@ -502,7 +502,7 @@ func (s *Server) pollNow(w http.ResponseWriter, r *http.Request) {
 	}
 	// Une mesure immédiate attend sa réponse dans la requête : au-delà de 60 s, le serveur web aurait abandonné avant elle.
 	if m.TimeoutSeconds > maxManualTimeout {
-		writeErr(w, http.StatusBadRequest, fmt.Sprintf("Cette URL attend sa réponse jusqu'à %d s : trop long pour une mesure immédiate (%d s au plus). La prochaine mesure planifiée la fera.", m.TimeoutSeconds, maxManualTimeout))
+		writeErr(w, http.StatusBadRequest, fmt.Sprintf("Le délai maximum de cette URL est de %d s : c'est trop long pour un contrôle immédiat (%d s au plus). Le prochain contrôle planifié mesurera l'URL.", m.TimeoutSeconds, maxManualTimeout))
 		return
 	}
 	s.pollMu.Lock()

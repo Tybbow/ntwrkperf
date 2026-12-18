@@ -20,7 +20,7 @@ export function useChartColors() {
  * Points d'une courbe. Un point isolé (sans voisin avant ni après, par exemple le premier poll d'une URL) reste visible :
  * sans voisin il n'y a pas de trait à tracer, et la courbe resterait invisible. Les autres sont transparents (voir hoverDot).
  */
-export function withDots(points: Array<[string, number | null]>) {
+export function withDots<T extends string | number>(points: Array<[T, number | null]>) {
   return points.map(([t, v], i) =>
     v != null && points[i - 1]?.[1] == null && points[i + 1]?.[1] == null
       ? { value: [t, v], itemStyle: { opacity: 1 } }

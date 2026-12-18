@@ -204,7 +204,7 @@ const collapseAll = () => { opened.value = new Set(layout.value.placed.filter(p 
             :class="{ hot: issue(e.to.node.tone) }" :style="{ stroke: issue(e.to.node.tone) ? color(e.to.node.tone) : undefined }"
           />
           <g v-for="p in layout.placed" :key="p.node.key" class="node" :class="[`k-${p.node.kind}`, { hot: issue(p.node.tone) }]" :transform="`translate(${p.x},${p.y})`">
-            <title>{{ p.node.label }}{{ p.node.tip ? ` : ${p.node.tip}` : '' }}</title>
+            <title>{{ p.node.label }}{{ p.node.tip ? `${t('lang.colon')} ${p.node.tip}` : '' }}</title>
             <circle
               :r="p.node.kind === 'root' ? 9 : 7" :fill="color(p.node.tone)" class="dot"
               :class="{ toggle: p.hasKids && p.node.kind === 'domain' }"
