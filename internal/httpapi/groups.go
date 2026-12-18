@@ -175,7 +175,7 @@ const ungroupedName = "Sans groupe"
 
 // withUngrouped ajoute aux groupes l'entrée « Sans groupe » (identifiant 0), quand il y a des groupes et des domaines qui
 // n'en font partie d'aucun : sans elle, ces domaines disparaîtraient de l'affichage par groupe.
-func withUngrouped(groups []model.Group, domains []model.DomainSummary) []model.Group {
+func withUngrouped(groups []model.Group, domains []db.DomainName) []model.Group {
 	if len(groups) == 0 {
 		return groups
 	}
@@ -219,16 +219,33 @@ type groupOverview struct {
 // chaque URL, même quand ses alertes sont coupées ; un sous-groupe y compte comme un membre, avec son propre état. Les
 // décomptes portent sur ses domaines et ceux de ses sous-groupes, et restent toujours visibles : en ET, un groupe peut être
 // « en ligne » avec un domaine en panne.
+//
+// Seuls l'état de chaque URL (ses dernières mesures) et le nom de chaque domaine servent : ni la disponibilité ni le p95 sur
+// 24 h, ni les icônes, ni le TLS (ce que /api/domains calcule) ne sont lus.
 func (s *Server) groupsOverview(w http.ResponseWriter, r *http.Request) {
 	groups, err := s.store.ListGroups(r.Context())
 	if err != nil {
 		dbErr(w, err)
 		return
 	}
-	summaries, byDomain, err := s.domainSummaries(r.Context(), 0)
+	summaries, err := s.store.DomainNames(r.Context(), 0)
 	if err != nil {
 		dbErr(w, err)
 		return
+	}
+	ms, err := s.store.ListMonitors(r.Context(), 0, nil)
+	if err != nil {
+		dbErr(w, err)
+		return
+	}
+	sts, err := s.statuses(r.Context(), ms)
+	if err != nil {
+		dbErr(w, err)
+		return
+	}
+	byDomain := map[model.ID][]string{} // l'état de chaque URL, par domaine
+	for i, m := range ms {
+		byDomain[m.DomainID] = append(byDomain[m.DomainID], sts[i])
 	}
 	groups = withUngrouped(groups, summaries)
 	open, err := s.store.OpenGroupIncidents(r.Context())
@@ -244,8 +261,8 @@ func (s *Server) groupsOverview(w http.ResponseWriter, r *http.Request) {
 	tallies := map[model.ID]model.DomainTally{}
 	for _, d := range summaries {
 		t := model.DomainTally{Name: d.Name}
-		for _, v := range byDomain[d.ID] {
-			switch v.Status {
+		for _, st := range byDomain[d.ID] {
+			switch st {
 			case model.StatusDown:
 				t.Known, t.Down, t.Slow = t.Known+1, t.Down+1, t.Slow+1
 			case model.StatusDegraded:
@@ -280,9 +297,9 @@ func (s *Server) groupsOverview(w http.ResponseWriter, r *http.Request) {
 				continue // domaine disparu entre deux lectures
 			}
 			o.Domains++
-			for _, v := range views {
+			for _, st := range views {
 				o.Monitors++
-				o.Counts.Add(v.Status)
+				o.Counts.Add(st)
 			}
 			switch t := tallies[did]; {
 			case t.Down > 0:
@@ -329,7 +346,7 @@ func (s *Server) groupsSeries(w http.ResponseWriter, r *http.Request) {
 		dbErr(w, err)
 		return
 	}
-	domains, err := s.store.ListDomains(r.Context(), 0)
+	domains, err := s.store.DomainNames(r.Context(), 0)
 	if err != nil {
 		dbErr(w, err)
 		return

@@ -60,7 +60,7 @@ func (s *Server) domainTLS(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	ds, err := s.store.ListDomains(r.Context(), id)
+	ds, err := s.store.DomainNames(r.Context(), id)
 	if err != nil {
 		dbErr(w, err)
 		return

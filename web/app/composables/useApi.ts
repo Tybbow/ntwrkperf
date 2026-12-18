@@ -5,13 +5,15 @@
 // Par défaut, une actualisation ANNULE la requête identique encore en cours, ce que le navigateur signale par
 // NS_BINDING_ABORTED. Avec `dedupe: 'defer'`, la requête en cours est réutilisée : une seule requête, aucune annulation.
 // Ce que les pages passent : l'adresse (texte, ou fonction qui la calcule), la requête (objet ou valeur calculée), le rendu côté
-// serveur, le chargement immédiat, et l'arrêt de la relecture automatique quand la requête change.
+// serveur, le chargement immédiat, l'arrêt de la relecture automatique quand la requête change, et enabled : tant qu'il est faux,
+// rien n'est lu (ni chargement, ni changement de requête, ni refresh) ; repasser à vrai ne relit pas tout seul (refresh).
 type ApiRequest = string | (() => string)
 interface ApiOptions {
   query?: MaybeRefOrGetter<Record<string, unknown>>
   server?: boolean
   immediate?: boolean
   watch?: false
+  enabled?: MaybeRefOrGetter<boolean>
 }
 
 export function useApi<T>(request: ApiRequest, options: ApiOptions = {}) {

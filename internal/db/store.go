@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"net/url"
 	"strings"
+	"time"
 
 	"monitoring/internal/model"
 	"monitoring/internal/secrets"
@@ -301,7 +302,34 @@ func (s *Store) InsertCheck(ctx context.Context, c *model.Check) error {
 			err = s.insertCheck(ctx, c)
 		}
 	}
-	return err
+	if err != nil {
+		return err
+	}
+	return s.refreshLate(ctx, c.MonitorID, c.CheckedAt)
+}
+
+// refreshLate : une mesure écrite après le cumul de son heure ou de son jour (normalement impossible : un cumul attend
+// rollupDelay après la fin de sa tranche) refait ce cumul, pour qu'il reste égal à ses mesures brutes : les séries le lisent
+// à leur place (voir hourlyCut). Une mesure à l'heure ne coûte rien : sa tranche n'est pas encore cumulable.
+func (s *Store) refreshLate(ctx context.Context, monitorID model.ID, at time.Time) error {
+	ready := time.Now().Add(-rollupDelay)
+	for _, x := range []struct {
+		table string
+		step  time.Duration
+	}{{hourlyTable, time.Hour}, {dailyTable, 24 * time.Hour}} {
+		t := at.Truncate(x.step)
+		if t.Add(x.step).After(ready) {
+			continue
+		}
+		var done bool // le dernier cumul fait a dépassé cette tranche : elle est déjà cumulée
+		if err := s.DB.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM `+x.table+` WHERE t >= $1)`, t).Scan(&done); err != nil || !done {
+			return err
+		}
+		if err := s.rollupRange(ctx, x.table, x.step, t, t.Add(x.step), false, []model.ID{monitorID}); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func (s *Store) insertCheck(ctx context.Context, c *model.Check) error {

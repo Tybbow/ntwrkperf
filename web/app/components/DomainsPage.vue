@@ -4,21 +4,58 @@ import type { CountSeries, DomainSummary, Group, GroupOverview, Monitor, Overvie
 
 const { t } = useI18n()
 const { range, label: rangeLabel } = useRange()
+const route = useRoute()
+const router = useRouter()
+const bare = useBarePath()
+const localePath = useLocalePath()
 
-// Les domaines sont rendus sur le serveur (la liste et ses liens sont dans le HTML). La vue d'ensemble et les historiques
-// arrivent ensuite. La vue d'ensemble reste côté navigateur : le bandeau et la barre de gauche lisent la même adresse sans
-// rendu serveur, et les deux manières de la lire ne s'accordent pas à l'hydratation.
+// Affichage et filtre de domaine dans l'adresse : /?vue=grille&domaine=wiki (partageable ; /domaines en mode public).
+// Sans paramètre, le dernier affichage choisi (cookie) est repris. Par défaut, la liste. Les affichages proposés sont ceux du
+// site, moins ceux que le compte a masqués (voir useViews) : une adresse qui demande un affichage absent montre celui par défaut.
+// L'affichage décide aussi de ce qui est lu (plus bas).
+const { available: views, fallback: defaultView } = useViews()
+const saved = useCookie<string>('monitoring-vue', { default: () => '', maxAge: 60 * 60 * 24 * 365 })
+const view = computed<View>(() => {
+  const asked = route.query.vue ?? saved.value
+  return isView(asked) && views.value.includes(asked) ? asked : defaultView.value
+})
+const { mode, withSubs, setWithSubs } = useDisplayMode()
+const inGroups = computed(() => mode.value === 'groupes')
+
+// Chaque adresse n'est lue que si ce qui est affiché s'en sert (option enabled) : ni au chargement, ni au changement de période,
+// ni à l'actualisation. Quand elle redevient utile (autre affichage, autre mode), elle est relue tout de suite (watch plus bas).
+//
+// Les domaines sont rendus sur le serveur (la liste et ses liens sont dans le HTML ; la carte par groupe en dessine l'arbre). La
+// vue d'ensemble et les historiques arrivent ensuite. La vue d'ensemble reste côté navigateur : le bandeau et la barre de gauche
+// lisent la même adresse sans rendu serveur, et les deux manières de la lire ne s'accordent pas à l'hydratation.
 const { data: overview, error: oErr, refresh: r1 } = useApi<Overview>('/api/overview')
 const { data: domains, error: dErr, refresh: r2 } = useApi<DomainSummary[]>('/api/domains', { server: true })
-// Les barres d'historique n'ont besoin que des comptes de chaque tranche : fields=counts évite de calculer les moyennes et
-// les p95 de tous les domaines, ce qui rend la page bien plus rapide.
-const { data: series, refresh: r3 } = useApi<CountSeries[]>('/api/domains/series', {
-  query: computed(() => ({ range: range.value, points: 48, fields: 'counts' })),
-})
 // Les groupes : un sélecteur ne garde que les domaines d'un groupe. Aucun groupe, aucun sélecteur.
 const { data: groups, refresh: r4 } = useApi<Group[]>('/api/groups', { server: true }) // même lecture que l'en-tête (rendu serveur)
-// Affichage par groupe : l'état de chaque groupe d'après ses règles ET / OU, et son historique (somme de ses domaines).
-const { mode, withSubs, setWithSubs } = useDisplayMode()
+// Affichage par groupe : l'état de chaque groupe d'après ses règles ET / OU (il ne dépend pas de la période : un changement de
+// période ne le relit pas), et son historique (somme de ses domaines).
+const { data: groupsOv, error: gOvErr, refresh: r5 } = useApi<GroupOverview[]>('/api/groups/overview', { enabled: inGroups })
+const byGroup = computed(() => inGroups.value && (groupsOv.value?.length ?? 0) > 0)
+// Les groupes arrivent après la page : tant qu'ils ne sont pas lus, la page attend au lieu d'afficher les domaines un instant.
+const groupsPending = computed(() => inGroups.value && !groupsOv.value && !gOvErr.value)
+const groupMode = computed(() => byGroup.value || groupsPending.value)
+// Les historiques (la carte n'en montre aucun) et les URL de la carte (voir listReads). Seuls les comptes de chaque tranche
+// servent aux historiques : fields=counts évite de calculer les moyennes et les p95 de tous les domaines.
+const reads = computed(() => listReads({ view: view.value, inGroups: inGroups.value, groupMode: groupMode.value }))
+const needDomainSeries = computed(() => reads.value.domainSeries)
+const needGroupSeries = computed(() => reads.value.groupSeries)
+const onMap = computed(() => reads.value.monitors)
+const { data: series, refresh: r3 } = useApi<CountSeries[]>('/api/domains/series', {
+  query: computed(() => ({ range: range.value, points: 48, fields: 'counts' })), enabled: needDomainSeries,
+})
+const { data: groupSeries, refresh: r6 } = useApi<CountSeries[]>('/api/groups/series', {
+  query: computed(() => ({ range: range.value, points: 48 })), enabled: needGroupSeries,
+})
+const { data: allMonitors, refresh: r7 } = useApi<Monitor[]>('/api/monitors', { enabled: onMap })
+watch(inGroups, (on) => { if (on) r5() })
+watch(needDomainSeries, (on) => { if (on) r3() })
+watch(needGroupSeries, (on) => { if (on) r6() })
+watch(onMap, (on) => { if (on) r7() })
 const { ids: mySpaceIds, failed: spacesFailed, load: loadSpaces } = useMySpaces()
 // Mes sites : les domaines des espaces dont on est propriétaire. Tant que les espaces ne sont pas lus, rien n'est montré (et la
 // phrase « aucun domaine » attend aussi : elle serait fausse un instant).
@@ -27,19 +64,8 @@ const { subs: mySubs, failed: subsFailed, load: loadSubs } = useMySubscriptions(
 // Une lecture échouée n'est pas une liste vide : « Mes sites » le dit, et la lecture est retentée à chaque actualisation.
 const mineFailed = computed(() => mine.value && ((mySpaceIds.value === null && spacesFailed.value) || (withSubs.value && mySubs.value === null && subsFailed.value)))
 const mineLoading = computed(() => mine.value && !mineFailed.value && (mySpaceIds.value === null || (withSubs.value && mySubs.value === null)))
-// Lus seulement dans l'affichage par groupe : la liste des domaines n'en a pas besoin.
-const inGroups = computed(() => mode.value === 'groupes')
-const { data: groupsOv, error: gOvErr, refresh: r5 } = useApi<GroupOverview[]>('/api/groups/overview', { immediate: false })
-const { data: groupSeries, refresh: r6 } = useApi<CountSeries[]>('/api/groups/series', {
-  query: computed(() => ({ range: range.value, points: 48 })), immediate: false, watch: false,
-})
-const refreshGroups = () => (inGroups.value ? Promise.all([r5(), r6()]) : Promise.resolve())
-onMounted(refreshGroups)
-watch([inGroups, range], () => { refreshGroups() })
-// La carte dessine aussi les URL : lues seulement quand elle est affichée.
-const { data: allMonitors, refresh: r7 } = useApi<Monitor[]>('/api/monitors', { immediate: false })
-const refreshMap = () => (view.value === 'carte' ? r7() : Promise.resolve())
-useLive(r1, r2, r3, r4, refreshGroups, refreshMap, async () => { if (mine.value) await Promise.all([loadSpaces(), loadSubs()]) })
+// Actualisation : une adresse inutile à l'affichage n'est pas relue (voir enabled plus haut).
+useLive(r1, r2, r3, r4, r5, r6, r7, async () => { if (mine.value) await Promise.all([loadSpaces(), loadSubs()]) })
 
 const seriesById = computed(() => new Map((series.value ?? []).map(s => [s.id, s])))
 const groupSeriesById = computed(() => new Map((groupSeries.value ?? []).map(s => [s.id, s])))
@@ -52,21 +78,6 @@ useSeoPage({
   path: () => (isPublic.value ? '/domaines' : '/'),
 })
 
-// Affichage et filtre de domaine dans l'adresse : /?vue=grille&domaine=wiki (partageable ; /domaines en mode public).
-// Sans paramètre, le dernier affichage choisi (cookie) est repris. Par défaut, la liste.
-const route = useRoute()
-const router = useRouter()
-const bare = useBarePath()
-const localePath = useLocalePath()
-// Les affichages que le site propose, moins ceux que le compte a masqués (voir useViews). Une adresse qui demande un
-// affichage absent montre celui par défaut.
-const { available: views, fallback: defaultView } = useViews()
-const saved = useCookie<string>('monitoring-vue', { default: () => '', maxAge: 60 * 60 * 24 * 365 })
-const view = computed<View>(() => {
-  const asked = route.query.vue ?? saved.value
-  return isView(asked) && views.value.includes(asked) ? asked : defaultView.value
-})
-watch(view, (v) => { if (v === 'carte') r7() }, { immediate: true })
 // Texte d'aide sous la liste : il explique la vue affichée (et se lit par les moteurs de recherche).
 const howtoOf = (name: string) => ({ title: t(`dom.howto.${name}.title`), paras: [t(`dom.howto.${name}.p1`), t(`dom.howto.${name}.p2`, { scale: t('dom.howto.scale') })] })
 const HOWTO_KEY: Record<View, string> = { liste: 'list', grille: 'grid', ruche: 'honeycomb', favicons: 'favicons', carte: 'map' }
@@ -188,10 +199,6 @@ const shown = computed(() => {
 // ---- affichage par groupe ----
 // Chaque groupe se lit comme un domaine : un état, des décomptes, une disponibilité sur la période et un historique.
 interface GroupRow extends GroupOverview { uptime: number | null; depth: number; path: string }
-const byGroup = computed(() => mode.value === 'groupes' && (groupsOv.value?.length ?? 0) > 0)
-// Les groupes arrivent après la page : tant qu'ils ne sont pas lus, la page attend au lieu d'afficher les domaines un instant.
-const groupsPending = computed(() => mode.value === 'groupes' && !groupsOv.value && !gOvErr.value)
-const groupMode = computed(() => byGroup.value || groupsPending.value)
 // Rangés en arbre : chaque groupe suivi de ses sous-groupes, et entre frères, ce qui ne va pas d'abord. « Sans groupe » en dernier.
 // Une recherche montre les groupes qui correspondent, à plat, avec leur chemin.
 const groupRows = computed<GroupRow[]>(() => {

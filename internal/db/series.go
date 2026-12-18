@@ -2,8 +2,13 @@ package db
 
 import (
 	"context"
+	"database/sql"
 	"fmt"
+	"math"
+	"slices"
 	"time"
+
+	"github.com/jackc/pgx/v5/pgtype"
 
 	"monitoring/internal/model"
 )
@@ -107,6 +112,12 @@ const violationsSQL = `c.success AND (
 			c.dns_ms > m.max_dns_ms OR c.connect_ms + c.proxy_ms > m.max_connect_ms OR c.tls_ms > m.max_tls_ms OR
 			c.ttfb_ms > m.max_ttfb_ms OR c.download_ms > m.max_download_ms OR c.total_ms > m.max_total_ms)`
 
+// Lecture d'une série, en trois parties qui ne se recouvrent jamais (chaque mesure compte une fois) :
+//
+//   - [from, plan.raw[ : les mesures brutes n'existent plus, on lit les cumuls d'un jour et d'une heure (addRollups) ;
+//   - [plan.raw, cut[ : des heures entières déjà cumulées, lues dans leur cumul quand il donne exactement ce que les mesures
+//     brutes donneraient (voir hourlyCut) ;
+//   - [cut, to[ : les mesures brutes.
 func (s *Store) series(ctx context.Context, by GroupBy, ids []model.ID, from, to time.Time, step time.Duration, f StatusFilter, light bool) ([]model.Series, error) {
 	if f.Classes == nil {
 		f.Classes = []int{}
@@ -136,26 +147,65 @@ func (s *Store) series(ctx context.Context, by GroupBy, ids []model.ID, from, to
 			}
 		}
 	}()
+	put := func(id model.ID, b model.Bucket) {
+		if i, ok := index[id]; ok {
+			if pos := int(b.T.Sub(from) / step); pos >= 0 && pos < len(out[i].Buckets) {
+				out[i].Buckets[pos] = mergeBuckets(out[i].Buckets[pos], b)
+			}
+		}
+	}
 
 	// Les mesures brutes ne couvrent peut-être pas toute la période : le début se lit dans les cumuls. Un filtre par code
 	// HTTP ne se lit que dans les mesures brutes (les cumuls n'en gardent pas le détail).
+	filtered := len(f.Classes)+len(f.Codes) > 0
 	plan := tierPlan{hourly: from, raw: from}
-	if len(f.Classes)+len(f.Codes) == 0 {
+	if !filtered {
 		var err error
 		if plan, err = s.planTiers(ctx, by, ids, from, to, step%time.Hour == 0, step%(24*time.Hour) == 0); err != nil {
 			return nil, err
 		}
 	}
+	// Un cumul d'une heure remplace exactement ses mesures brutes pour des comptes (ils s'additionnent), et pour toute une
+	// tranche d'une URL qui dure une heure (son p95 et sa moyenne tronquée sont ceux de l'heure). Pas pour le p95 de plusieurs
+	// heures ni de plusieurs URL : il ne se déduit pas des p95 de chaque heure.
+	cut := plan.raw
+	if !filtered && step%time.Hour == 0 && (light || (by == ByMonitor && step == time.Hour)) {
+		var err error
+		if cut, err = s.hourlyCut(ctx, by, ids, plan.raw, to, step, from, light, put); err != nil {
+			return nil, err
+		}
+	}
+	if cut.Before(to) {
+		if err := s.rawBuckets(ctx, by, ids, from, step, cut, to, f, light, put); err != nil {
+			return nil, err
+		}
+	}
+	if err := s.addRollups(ctx, by, ids, from, step, plan, out, index); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
 
+// rawBuckets lit les mesures brutes de [lo, hi[ par tranche de `step` (alignées sur origin) et passe chaque tranche à put.
+//
+// « Mesuré » : réussi, ou en échec avec une durée relevée (503, 403, délai dépassé pendant le DNS…) : le graphique montre ce
+// qui s'est passé, comme le mode « données brutes ». Seul un échec sans aucune durée (erreur avant la première mesure) reste
+// hors des moyennes, comme une requête en maintenance (la page de maintenance répond vite).
+//
+// Le p95 et la moyenne tronquée (on écarte floor(5 %) des plus lents) se calculent ici, sur les durées de chaque tranche :
+// la base les envoie sans les trier, ce qui lui laisse agréger en parallèle, sans trier toutes les mesures de la période.
+func (s *Store) rawBuckets(ctx context.Context, by GroupBy, ids []model.ID, origin time.Time, step time.Duration, lo, hi time.Time,
+	f StatusFilter, light bool, put func(model.ID, model.Bucket)) error {
 	key := string(by)
+	interval := fmt.Sprintf("%d seconds", int(step.Seconds()))
 	if light {
 		rows, err := s.DB.QueryContext(ctx, `SELECT `+key+` AS gid, date_bin($2::interval, c.checked_at, $3::timestamptz) AS t,
 				COUNT(*), COUNT(*) FILTER (WHERE c.success), COUNT(*) FILTER (WHERE `+violationsSQL+`)
 			FROM checks c JOIN monitors m ON m.id = c.monitor_id
-			WHERE `+key+` = ANY($1) AND c.checked_at >= $5 AND c.checked_at < $4
-			GROUP BY 1, 2`, ids, fmt.Sprintf("%d seconds", int(step.Seconds())), from, to, plan.raw)
+			WHERE `+key+` = ANY($1) AND c.checked_at >= $4 AND c.checked_at < $5
+			GROUP BY 1, 2`, ids, interval, origin, lo, hi)
 		if err != nil {
-			return nil, err
+			return err
 		}
 		defer rows.Close()
 		for rows.Next() {
@@ -164,86 +214,168 @@ func (s *Store) series(ctx context.Context, by GroupBy, ids []model.ID, from, to
 				b  model.Bucket
 			)
 			if err := rows.Scan(&id, &b.T, &b.Checks, &b.Successes, &b.Violations); err != nil {
-				return nil, err
+				return err
 			}
-			if i, ok := index[id]; ok {
-				if pos := int(b.T.Sub(from) / step); pos >= 0 && pos < len(out[i].Buckets) {
-					out[i].Buckets[pos] = b
-				}
-			}
+			put(id, b)
 		}
-		if err := rows.Err(); err != nil {
-			return nil, err
-		}
-		rows.Close()
-		if err := s.addRollups(ctx, by, ids, from, step, plan, out, index); err != nil {
-			return nil, err
-		}
-		return out, nil
+		return rows.Err()
 	}
-
-	// x : checks de la période avec leur tranche ; y : rang des checks « mesurés » dans leur tranche
-	// (du plus rapide au plus lent), pour la moyenne tronquée (on écarte floor(5 %) des plus lents).
-	// « Mesuré » : réussi, ou en échec avec une durée relevée (503, 403, délai dépassé pendant le DNS…) : le graphique
-	// montre ce qui s'est passé, comme le mode « données brutes ». Seul un échec sans aucune durée (erreur avant la
-	// première mesure) reste hors des moyennes, comme une requête en maintenance (la page de maintenance répond vite).
-	rows, err := s.DB.QueryContext(ctx, `WITH x AS (
-			SELECT `+key+` AS gid, date_bin($2::interval, c.checked_at, $3::timestamptz) AS t, c.success,
-				(`+measuredSQL("c.")+`) AS measured, CASE WHEN c.via_proxy THEN c.connect_ms ELSE 0 END AS px_connect_ms,
-				c.dns_ms, c.connect_ms, c.proxy_ms, c.tls_ms, c.ttfb_ms, c.download_ms, c.total_ms, c.size_bytes,
-				m.max_dns_ms, m.max_connect_ms, m.max_tls_ms, m.max_ttfb_ms, m.max_download_ms, m.max_total_ms
+	rows, err := s.DB.QueryContext(ctx, `SELECT gid, t, COUNT(*), COUNT(*) FILTER (WHERE success), COUNT(*) FILTER (WHERE slow),
+			AVG(dns_ms) FILTER (WHERE measured), AVG(connect_ms) FILTER (WHERE measured), AVG(proxy_ms) FILTER (WHERE measured),
+			AVG(tls_ms) FILTER (WHERE measured), AVG(ttfb_ms) FILTER (WHERE measured),
+			AVG(download_ms) FILTER (WHERE measured), AVG(total_ms) FILTER (WHERE measured),
+			MIN(total_ms) FILTER (WHERE measured), MAX(total_ms) FILTER (WHERE measured), AVG(size_bytes) FILTER (WHERE measured),
+			AVG(px_connect_ms) FILTER (WHERE measured), array_agg(total_ms) FILTER (WHERE measured)
+		FROM (SELECT `+key+` AS gid, date_bin($2::interval, c.checked_at, $3::timestamptz) AS t, c.success,
+				(`+measuredSQL("c.")+`) AS measured, (`+violationsSQL+`) AS slow,
+				CASE WHEN c.via_proxy THEN c.connect_ms ELSE 0 END AS px_connect_ms,
+				c.dns_ms, c.connect_ms, c.proxy_ms, c.tls_ms, c.ttfb_ms, c.download_ms, c.total_ms, c.size_bytes
 			FROM checks c JOIN monitors m ON m.id = c.monitor_id
-			WHERE `+key+` = ANY($1) AND c.checked_at >= $7 AND c.checked_at < $4
-			  AND (cardinality($5::int[]) + cardinality($6::int[]) = 0 OR c.status_code / 100 = ANY($5::int[]) OR c.status_code = ANY($6::int[]))
-		), y AS (
-			SELECT x.*, row_number() OVER (PARTITION BY gid, t ORDER BY NOT measured, total_ms) AS rn,
-				COUNT(*) FILTER (WHERE measured) OVER (PARTITION BY gid, t) AS n_ok
-			FROM x
-		)
-		SELECT gid, t,
-		COUNT(*), COUNT(*) FILTER (WHERE success),
-		COUNT(*) FILTER (WHERE success AND (
-			dns_ms > max_dns_ms OR connect_ms + proxy_ms > max_connect_ms OR tls_ms > max_tls_ms OR
-			ttfb_ms > max_ttfb_ms OR download_ms > max_download_ms OR total_ms > max_total_ms)),
-		AVG(dns_ms) FILTER (WHERE measured), AVG(connect_ms) FILTER (WHERE measured), AVG(proxy_ms) FILTER (WHERE measured),
-		AVG(tls_ms) FILTER (WHERE measured), AVG(ttfb_ms) FILTER (WHERE measured),
-		AVG(download_ms) FILTER (WHERE measured), AVG(total_ms) FILTER (WHERE measured),
-		percentile_cont(0.95) WITHIN GROUP (ORDER BY total_ms) FILTER (WHERE measured),
-		AVG(total_ms) FILTER (WHERE measured AND rn <= n_ok - floor(n_ok * 0.05)),
-		MIN(total_ms) FILTER (WHERE measured), MAX(total_ms) FILTER (WHERE measured), AVG(size_bytes) FILTER (WHERE measured),
-		AVG(px_connect_ms) FILTER (WHERE measured)
-		FROM y GROUP BY 1, 2`, ids, fmt.Sprintf("%d seconds", int(step.Seconds())), from, to, f.Classes, f.Codes, plan.raw)
+			WHERE `+key+` = ANY($1) AND c.checked_at >= $4 AND c.checked_at < $5
+			  AND (cardinality($6::int[]) + cardinality($7::int[]) = 0 OR c.status_code / 100 = ANY($6::int[]) OR c.status_code = ANY($7::int[]))
+		) x GROUP BY 1, 2`, ids, interval, origin, lo, hi, f.Classes, f.Codes)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	defer rows.Close()
+	types := pgtype.NewMap()
 	for rows.Next() {
 		var (
-			id model.ID
-			b  model.Bucket
+			id    model.ID
+			b     model.Bucket
+			times []float64
 		)
 		if err := rows.Scan(&id, &b.T, &b.Checks, &b.Successes, &b.Violations, &b.AvgDNSMs, &b.AvgConnect, &b.AvgProxyMs,
-			&b.AvgTLSMs, &b.AvgTTFBMs, &b.AvgDownload, &b.AvgTotalMs, &b.P95TotalMs, &b.TrimMeanMs, &b.MinTotalMs, &b.MaxTotalMs, &b.AvgSize,
-			&b.PxConnect); err != nil {
-			return nil, err
+			&b.AvgTLSMs, &b.AvgTTFBMs, &b.AvgDownload, &b.AvgTotalMs, &b.MinTotalMs, &b.MaxTotalMs, &b.AvgSize,
+			&b.PxConnect, types.SQLScanner(&times)); err != nil {
+			return err
 		}
-		i, ok := index[id]
+		slices.Sort(times)
+		b.P95TotalMs, b.TrimMeanMs = percentileCont(times, 0.95), trimmedMean(times)
+		put(id, b)
+	}
+	return rows.Err()
+}
+
+// percentileCont : la fonction percentile_cont de PostgreSQL sur des valeurs triées, au bit près (même formule, mêmes
+// arrondis). nil sans valeur.
+func percentileCont(sorted []float64, p float64) *float64 {
+	n := len(sorted)
+	if n == 0 {
+		return nil
+	}
+	pos := p * float64(n-1)
+	first := math.Floor(pos)
+	v := sorted[int(first)]
+	if second := math.Ceil(pos); second != first {
+		lo, hi := v, sorted[int(second)]
+		v = lo + float64((pos-first)*(hi-lo)) // la conversion empêche une multiplication-addition fusionnée : même arrondi qu'en SQL
+	}
+	return &v
+}
+
+// trimmedMean : la moyenne des valeurs triées sans les floor(5 %) plus lentes, additionnées de la plus petite à la plus grande
+// comme le faisait la requête SQL. nil sans valeur.
+func trimmedMean(sorted []float64) *float64 {
+	k := len(sorted) - len(sorted)/20
+	if k == 0 {
+		return nil
+	}
+	sum := 0.0
+	for _, v := range sorted[:k] {
+		sum += v
+	}
+	v := sum / float64(k)
+	return &v
+}
+
+// hourlyCut lit dans les cumuls d'une heure les heures entières de [lo, to[ déjà cumulées, et rend la fin de cette partie
+// (lo si rien ne s'y lit). Un cumul y remplace ses mesures brutes seulement s'il en donne exactement le résultat :
+//
+//   - l'heure est terminée et cumulée : avant le dernier cumul fait (un calcul couvre toutes les URL à la fois, d'une heure à
+//     la suivante ; une mesure écrite après le cumul de son heure le recalcule, voir InsertCheck), et finie depuis au moins
+//     rollupDelay (une heure que le calcul habituel ne cumulerait pas encore n'est jamais lue dans un cumul). Une heure cumulée sans
+//     ligne pour une URL est une heure où elle n'a rien mesuré, à condition que la purge des cumuls ne l'ait pas touchée : si
+//     les cumuls d'une heure commencent après lo alors qu'il reste des mesures brutes avant eux (conservation des heures égale
+//     à celle des mesures brutes), rien ne s'y lit ;
+//   - le cumul a été calculé avec les seuils actuels de l'URL (colonne limits) et les règles actuelles (v ≥ 5) : sinon, ses
+//     requêtes au-delà d'un seuil ne seraient pas celles d'aujourd'hui. Un seul cumul qui ne convient pas, et toute la
+//     période se lit dans les mesures brutes (le calcul de chaque heure remet ensuite les cumuls à jour, voir refreshLimits).
+//
+// light : seulement les comptes (ils s'additionnent). Sinon (une URL, des tranches d'une heure) : toute la tranche.
+func (s *Store) hourlyCut(ctx context.Context, by GroupBy, ids []model.ID, lo, to time.Time, step time.Duration, origin time.Time,
+	light bool, put func(model.ID, model.Bucket)) (time.Time, error) {
+	var first, last sql.NullTime
+	if err := s.DB.QueryRowContext(ctx, `SELECT min(t), max(t) FROM `+hourlyTable).Scan(&first, &last); err != nil || !last.Valid {
+		return lo, err
+	}
+	cut := minTime(minTime(last.Time.Add(time.Hour), to.Truncate(time.Hour)), time.Now().Add(-rollupDelay).Truncate(time.Hour))
+	if !cut.After(lo) || !lo.Equal(lo.Truncate(time.Hour)) {
+		return lo, nil
+	}
+	if first.Time.After(lo) { // des cumuls purgés avant first, ou rien à cumuler avant eux ?
+		var purged bool
+		if err := s.DB.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM monitors m WHERE `+monitorKey(by)+` = ANY($1) AND EXISTS (
+				SELECT 1 FROM checks c WHERE c.monitor_id = m.id AND c.checked_at >= $2 AND c.checked_at < $3))`,
+			ids, lo, first.Time).Scan(&purged); err != nil || purged {
+			return lo, err
+		}
+	}
+	valid := `r.v >= ` + rollupVersion + ` AND r.limits IS NOT DISTINCT FROM ` + limitsSQL
+	var (
+		rows *sql.Rows
+		err  error
+		scan func(*sql.Rows) (model.ID, model.Bucket, bool, error)
+	)
+	if light {
+		rows, err = s.DB.QueryContext(ctx, `SELECT `+monitorKey(by)+`, date_bin($2::interval, r.t, $3::timestamptz),
+				SUM(r.checks)::int, SUM(r.successes)::int, SUM(r.violations)::int, bool_and(`+valid+`)
+			FROM `+hourlyTable+` r JOIN monitors m ON m.id = r.monitor_id
+			WHERE `+monitorKey(by)+` = ANY($1) AND r.t >= $4 AND r.t < $5 GROUP BY 1, 2`,
+			ids, fmt.Sprintf("%d seconds", int(step.Seconds())), origin, lo, cut)
+		scan = func(rows *sql.Rows) (id model.ID, b model.Bucket, ok bool, err error) {
+			err = rows.Scan(&id, &b.T, &b.Checks, &b.Successes, &b.Violations, &ok)
+			return
+		}
+	} else {
+		rows, err = s.DB.QueryContext(ctx, `SELECT r.monitor_id, r.t, r.checks, r.successes, r.violations, r.avg_dns_ms,
+				r.avg_connect_ms, r.avg_proxy_ms, r.avg_tls_ms, r.avg_ttfb_ms, r.avg_download_ms, r.avg_total_ms, r.p95_total_ms,
+				r.trim_mean_ms, r.min_total_ms, r.max_total_ms, r.avg_size_bytes, r.px_connect_ms, `+valid+`
+			FROM `+hourlyTable+` r JOIN monitors m ON m.id = r.monitor_id
+			WHERE r.monitor_id = ANY($1) AND r.t >= $2 AND r.t < $3`, ids, lo, cut)
+		scan = func(rows *sql.Rows) (id model.ID, b model.Bucket, ok bool, err error) {
+			err = rows.Scan(&id, &b.T, &b.Checks, &b.Successes, &b.Violations, &b.AvgDNSMs, &b.AvgConnect, &b.AvgProxyMs,
+				&b.AvgTLSMs, &b.AvgTTFBMs, &b.AvgDownload, &b.AvgTotalMs, &b.P95TotalMs, &b.TrimMeanMs, &b.MinTotalMs,
+				&b.MaxTotalMs, &b.AvgSize, &b.PxConnect, &ok)
+			return
+		}
+	}
+	if err != nil {
+		return lo, err
+	}
+	defer rows.Close()
+	type part struct {
+		id model.ID
+		b  model.Bucket
+	}
+	var parts []part
+	for rows.Next() {
+		id, b, ok, err := scan(rows)
+		if err != nil {
+			return lo, err
+		}
 		if !ok {
-			continue
+			return lo, nil // un cumul calculé avec d'autres seuils ou d'autres règles : les mesures brutes
 		}
-		pos := int(b.T.Sub(from) / step)
-		if pos >= 0 && pos < len(out[i].Buckets) {
-			out[i].Buckets[pos] = b
-		}
+		parts = append(parts, part{id, b})
 	}
 	if err := rows.Err(); err != nil {
-		return nil, err
+		return lo, err
 	}
-	rows.Close()
-	if err := s.addRollups(ctx, by, ids, from, step, plan, out, index); err != nil {
-		return nil, err
+	for _, p := range parts {
+		put(p.id, p.b)
 	}
-	return out, nil
+	return cut, nil
 }
 
 func emptyBuckets(from, to time.Time, step time.Duration) []model.Bucket {

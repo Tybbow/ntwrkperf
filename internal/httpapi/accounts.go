@@ -225,7 +225,7 @@ type accountSubsView struct {
 
 // visibleIDs : les domaines et les groupes que le compte voit, dans son périmètre.
 func (s *Server) visibleIDs(ctx context.Context) (domains, groups []model.ID, err error) {
-	ds, _, err := s.domainSummaries(ctx, 0)
+	ds, err := s.store.DomainNames(ctx, 0)
 	if err != nil {
 		return nil, nil, err
 	}

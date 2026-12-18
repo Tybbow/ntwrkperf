@@ -28,7 +28,7 @@ dans [ADMIN.md](../ADMIN.md), les versions dans [CHANGELOG.md](../CHANGELOG.md),
 5. **Incident** : `trackIncident` (`cmd/checker/incidents.go`) ouvre après N échecs de suite, ferme au premier contrôle réussi ; les incidents de groupe suivent (`groups.go`).
 6. **Envois** : mails (`notify.go`, `accountnotify.go`, `groupnotify.go`), connecteurs et tickets (`channels.go`, `tickets.go`), chacun avec ses nouveaux essais.
 7. **Cumuls et purge** : chaque heure, `RollupChecks` puis `PurgeChecks` (`internal/db/retention.go`).
-8. **Lecture** : `MonitorStats`, `Series`, `domainSummaries` choisissent mesures brutes ou cumuls avec `planTiers` (`tiers.go`) et servent `/api/monitors/{id}/stats`, `/series`, `/api/domains`.
+8. **Lecture** : `MonitorStats`, `Series`, `domainSummaries` choisissent mesures brutes ou cumuls avec `planTiers` (`tiers.go`) et servent `/api/monitors/{id}/stats`, `/series`, `/api/domains`. Dans la période des mesures brutes, les heures déjà cumulées se lisent dans leur cumul quand il donne exactement le même résultat (`hourlyCut`, `series.go`) ; le p95 et la moyenne tronquée se calculent en Go sur les durées que la base envoie sans les trier (`percentileCont`, `trimmedMean`).
 9. **Relais** : le serveur Nuxt transmet en filtrant par niveau d'accès (`web/server/utils/relay.ts`, et `internal/httpapi/actor.go` côté API).
 10. **Affichage** : `web/app/pages/monitors/[id].vue`, `components/DomainsPage.vue`, `ImpactMap.vue`… ; textes dans `web/i18n/locales`.
 11. **CSV** : `/api/monitors/{id}/export` (`internal/httpapi/export.go`), relu par les scripts de rapport qui écrivent `urls.csv`, `disponibilite_*.csv` et `mesures_*.csv`.
@@ -43,6 +43,8 @@ dans [ADMIN.md](../ADMIN.md), les versions dans [CHANGELOG.md](../CHANGELOG.md),
 | Maintenance : réussite technique sans durée, part à part dans les 100 % | `probe.inMaintenance`, `model.Stats.FillShares` | disponibilité, incidents, statistiques | `internal/probe/maintenance_test.go`, `retention_test.go` |
 | Cumuls : tranches UTC, lus en entier, version et recalcul une fois | `retention.go` (`rollupVersion`), `tiers.go` (`planTiers`) | statistiques, séries, export par heure ou jour | `retention_test.go`, `series_test.go`, `coverage_test.go` |
 | Période demandée et période analysée | `tierPlan.coverage` (`tiers.go`) | `/stats`, bouton « Période de calcul » | `coverage_test.go`, `httpapi/series_test.go` |
+| Un cumul d'une heure à la place de ses mesures brutes : comptes de toute tranche entière, tranche d'une heure d'une URL ; seulement s'il est complet, aux seuils actuels (colonne `limits`, v ≥ 5) et non purgé | `hourlyCut` (`series.go`), `refreshLate` (`store.go`), `refreshLimits` (`retention.go`) | historiques des listes et des groupes, export par heure | `equality_test.go` (contre l'ancien code, `reference_test.go`) |
+| Une adresse n'est lue que si l'affichage s'en sert (ni au chargement, ni au changement de période, ni à l'actualisation) | `listReads` (`web/app/utils`), option `enabled` de `useApi` | liste des domaines et des groupes, carte | `web/tests/listReads.test.ts`, `scripts/appels-web.sh` (navigateur) |
 | Groupes ET / OU, trois niveaux | `model.EvaluateGroups`, `db.SetGroupParent` | état des groupes, alertes de groupe, carte | `internal/model/group_test.go`, `internal/db/subgroups_test.go` |
 | Battement : 15 s, périmé à 45 s, arrêté à 3 min | `telemetry.BeatEvery`, `BeatStale`, `BeatStopped` | checker, watchdog, bandeau des pages, santé de la plateforme | `cmd/api/watchdog_test.go`, `internal/telemetry` |
 | Créneaux et rapprochement de la collecte | `telemetry.Slots`, `SlotCounts.Reconciled` | santé de la plateforme | `internal/telemetry`, `cmd/checker/telemetry_test.go` |
@@ -68,6 +70,10 @@ d'où `-p 1` ; un test qui s'ignore faute de base fait échouer le script (sans 
 
 Après un changement voulu de la forme des réponses : `go test ./internal/model -run TestJSONContracts -update`, puis mettre à
 jour `web/app/utils/types.ts` jusqu'à ce que `npm test` passe.
+
+Vitesse et appels (voir [vitesse.md](vitesse.md)) : le banc des lectures de séries (`go test -tags vitesse`, il vide la base :
+seulement une base jetable) et le test navigateur des appels par écran (`scripts/appels-web.sh`, sur une API de test). Ni l'un ni
+l'autre n'est lancé par `scripts/check.sh` : ils demandent un jeu de données, Chrome et plusieurs minutes.
 
 ## Sauvegarder, restaurer, revenir en arrière
 

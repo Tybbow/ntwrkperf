@@ -1,5 +1,20 @@
 # Changelog
 
+## 2.5.0 (18 décembre 2026)
+
+**Mise à jour** : une colonne ajoutée aux résumés par heure et par jour (`limits`, les seuils de lenteur avec lesquels ils ont été calculés), créée seule au démarrage. Les résumés passent en version 5 : ceux dont les mesures brutes existent encore (40 jours) sont recalculés une fois, au premier passage horaire du checker (4 secondes pour 460 000 mesures sur le banc). D'ici là, tout se lit dans les mesures brutes, comme avant. Retour arrière possible : une version antérieure ignore la colonne et refait ses propres résumés (voir ADMIN.md, « Conservation des données »).
+
+Vitesse, sans changement de résultat : chaque lecture a été comparée à l'ancien code sur des cas difficiles (503 avec et sans durée, maintenance en 200, proxy, trous, URL muette, mesure en retard, seuil changé, mesures et résumés purgés) ; comptes, instants, minimum, maximum, médiane et p95 identiques au bit près, moyennes à 1e-9 près (ordre des additions). Le JSON servi est identique (les instants des tranches sont désormais toujours écrits en UTC, comme ils l'étaient déjà dans les conteneurs).
+
+- **Historiques des listes et des groupes sur 7 et 30 jours** : une heure terminée se lit dans son résumé quand il donne exactement le même résultat (les comptes s'additionnent ; seuils actuels, résumé complet, non purgé), sinon dans les mesures brutes. Sur le banc (10 URL à la minute) : `/api/domains/series` sur 30 jours passe de 271 à 12 ms, `/api/groups/series` de 193 à 10 ms.
+- **Export par heure** d'une URL : de 147 à 8 ms sur 30 jours (une tranche d'une heure est son résumé).
+- **Fiche d'une URL et page d'un domaine** : le p95 et la moyenne tronquée se calculent sur les durées exactes, sans faire trier toutes les mesures par la base. Série de la fiche sur 30 jours de 139 à 61 ms, statistiques de 68 à 34 ms (une requête au lieu de deux), page d'un domaine de 475 à 340 ms. Le p95 de plusieurs heures se lit toujours dans les mesures brutes : il ne se déduit pas des p95 de chaque heure.
+- **Lectures inutiles retirées de l'API** : les séries des domaines et des groupes, la page TLS d'un domaine et les abonnements d'un compte ne calculent plus la disponibilité et le p95 sur 24 h de tous les domaines pour n'en garder que la liste ; l'état des groupes (`/api/groups/overview`) ne lit plus que l'état de chaque URL (de 29 à 3 ms, 6 requêtes SQL au lieu de 9).
+- **Appels en double retirés de l'interface** : la liste des domaines ne lit plus l'historique des domaines en affichage par groupe ni sur la carte, ni l'historique des groupes sur la carte ; changer de période en affichage par groupe ne relit plus l'état des groupes (1 appel au lieu de 3) ; la carte ouverte directement ne lit plus les URL une fois de plus pendant le rendu serveur ; la fiche ouverte en données brutes ne lit plus toutes les mesures une seconde fois pendant le rendu serveur (14 lectures au lieu de 28 sur 7 jours). Une donnée qui redevient utile (retour à la liste) est relue aussitôt.
+- **Compte connecté** : le serveur web vérifiait la session auprès de l'API avant chaque appel relayé, que l'API vérifie elle-même (8 vérifications de plus par page, 12 par cycle d'actualisation). Le jeton part désormais avec l'appel ; une session fermée ou expirée repasse en visiteur, comme avant.
+- Une mesure enregistrée après le résumé de son heure refait ce résumé ; après un changement de seuil, le passage horaire refait les résumés concernés.
+- Outils : banc de vitesse (`go test -tags vitesse`, base jetable), test navigateur des appels par écran (`scripts/appels-web.sh`), rapport et commandes dans `docs/vitesse.md`.
+
 ## 2.4.2 (18 décembre 2026)
 
 **Correction importante** : une installation neuve des versions 2.3.1 à 2.4.1 ne démarrait pas (le schéma ajoutait une colonne à la table `users` avant de la créer : « relation "users" does not exist »). Les bases existantes n'étaient pas touchées. Le schéma est désormais testé sur une base vide, deux fois de suite.

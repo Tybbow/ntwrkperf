@@ -473,6 +473,10 @@ ALTER TABLE checks_hourly ADD COLUMN IF NOT EXISTS maintenance INT,
 ALTER TABLE checks_daily ADD COLUMN IF NOT EXISTS maintenance INT,
     ADD COLUMN IF NOT EXISTS px_connect_ms DOUBLE PRECISION,
     ADD COLUMN IF NOT EXISTS ok_px_connect_ms DOUBLE PRECISION;
+-- v = 5 : limits, les seuils de lenteur de l'URL au moment du calcul (dns, connexion, TLS, premier octet, téléchargement, total) :
+-- un cumul d'une heure ne remplace ses mesures brutes dans une série que s'il a été calculé avec les seuils actuels.
+ALTER TABLE checks_hourly ADD COLUMN IF NOT EXISTS limits DOUBLE PRECISION[];
+ALTER TABLE checks_daily ADD COLUMN IF NOT EXISTS limits DOUBLE PRECISION[];
 
 -- Expiration des noms de domaine : la date de fin lue dans l'annuaire du registre (RDAP) une fois par jour. expiry_status :
 -- vide (date connue), nodate (le registre ne la publie pas), unsupported (pas d'annuaire pour ce nom) ou error (à réessayer).

@@ -8,6 +8,8 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgtype"
+
 	"monitoring/internal/model"
 )
 
@@ -88,16 +90,73 @@ func (s *Store) RollupChecks(ctx context.Context, r model.Retention) error {
 	if err := s.rollup(ctx, dailyTable, 24*time.Hour); err != nil {
 		return fmt.Errorf("cumuls d'un jour : %w", err)
 	}
+	if r.HourlyDays > 0 {
+		if err := s.refreshLimits(ctx); err != nil {
+			return fmt.Errorf("cumuls d'une heure aux anciens seuils : %w", err)
+		}
+	}
+	return nil
+}
+
+// refreshLimits recalcule les cumuls d'une heure dont les mesures brutes existent encore et qui ont été calculés avec d'autres
+// seuils de lenteur que ceux de leur URL aujourd'hui (un seuil changé depuis). Tant qu'il en reste un, les séries qui le
+// couvrent se lisent dans les mesures brutes (voir hourlyCut). Jour par jour, seulement pour les URL concernées, et seulement
+// des heures déjà cumulées (de la première à la dernière concernées) : cumuler une heure pas encore faite pour une seule URL
+// ferait croire aux lectures qu'elle est faite pour toutes. Une heure que la purge a entamée n'est pas remplacée : son
+// recalcul compte moins de mesures que son cumul (voir rollupRange).
+func (s *Store) refreshLimits(ctx context.Context) error {
+	var first sql.NullTime
+	if err := s.DB.QueryRowContext(ctx, oldestCheckSQL).Scan(&first); err != nil || !first.Valid {
+		return err
+	}
+	rows, err := s.DB.QueryContext(ctx, `SELECT min(r.t), max(r.t), array_agg(DISTINCT r.monitor_id)
+		FROM `+hourlyTable+` r JOIN monitors m ON m.id = r.monitor_id
+		WHERE r.t >= $1 AND r.limits IS DISTINCT FROM `+limitsSQL+`
+		GROUP BY date_bin('1 day', r.t, timestamptz '1970-01-01 00:00:00+00') ORDER BY 1`, first.Time.Truncate(time.Hour))
+	if err != nil {
+		return err
+	}
+	type stale struct {
+		from, last time.Time
+		ids        []int64
+	}
+	var todo []stale
+	types := pgtype.NewMap()
+	for rows.Next() {
+		var x stale
+		if err := rows.Scan(&x.from, &x.last, types.SQLScanner(&x.ids)); err != nil {
+			rows.Close()
+			return err
+		}
+		todo = append(todo, x)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	for _, x := range todo {
+		ids := make([]model.ID, len(x.ids))
+		for i, id := range x.ids {
+			ids[i] = model.ID(id)
+		}
+		if err := s.rollupRange(ctx, hourlyTable, time.Hour, x.from, x.last.Add(time.Hour), true, ids); err != nil {
+			return err
+		}
+	}
 	return nil
 }
 
 // Version des cumuls : 2 = avec les moyennes des requêtes réussies (colonnes ok_*) ; 3 = avec le nombre de requêtes en
 // maintenance et la connexion des requêtes passées par un proxy ; 4 = sans les requêtes en maintenance dans les durées
-// (mesurées et ok_*). Gardée dans app_settings, pour ne recalculer qu'une fois.
+// (mesurées et ok_*) ; 5 = avec les seuils de lenteur utilisés (colonne limits), pour que les séries lisent un cumul à la
+// place de ses mesures brutes (voir hourlyCut). Gardée dans app_settings, pour ne recalculer qu'une fois.
 const (
 	settingRollupVersion = "rollup_version"
-	rollupVersion        = "4"
+	rollupVersion        = "5"
 )
+
+// limitsSQL : les seuils de lenteur d'une URL (m = monitors), dans l'ordre de la colonne limits des cumuls.
+const limitsSQL = `ARRAY[m.max_dns_ms, m.max_connect_ms, m.max_tls_ms, m.max_ttfb_ms, m.max_download_ms, m.max_total_ms]::double precision[]`
 
 // rebuildRollups recalcule une fois, depuis les mesures brutes encore gardées, les cumuls faits par une version précédente.
 // Une tranche dont le début est déjà purgé garde son ancien cumul (v < 4) : il compte plus de requêtes que ce qui reste.
@@ -130,7 +189,7 @@ func (s *Store) rebuildRollups(ctx context.Context, r model.Retention) error {
 			to := last.Time.Add(x.step)
 			for from := ceilTo(first.Time, x.step); from.Before(to); {
 				next := minTime(from.Truncate(24*time.Hour).Add(24*time.Hour), to)
-				if err := s.rollupRange(ctx, x.table, x.step, from, next, true); err != nil {
+				if err := s.rollupRange(ctx, x.table, x.step, from, next, true, nil); err != nil {
 					return err
 				}
 				from = next
@@ -167,7 +226,7 @@ func (s *Store) rollup(ctx context.Context, table string, step time.Duration) er
 	if !from.Before(to) {
 		return nil
 	}
-	return s.rollupRange(ctx, table, step, from, to, false)
+	return s.rollupRange(ctx, table, step, from, to, false, nil)
 }
 
 // rollupRange cumule les mesures de [from, to[ par tranche de `step`. Une tranche déjà cumulée n'est remplacée que par un
@@ -182,17 +241,22 @@ func (s *Store) rollup(ctx context.Context, table string, step time.Duration) er
 // les requêtes réussies seulement (ok_* : les statistiques d'une URL). Ni l'une ni l'autre ne compte les requêtes en
 // maintenance : la page de maintenance répond vite et ne dit rien de la vitesse du site. Elles restent dans checks et
 // successes (la disponibilité).
-func (s *Store) rollupRange(ctx context.Context, table string, step time.Duration, from, to time.Time, rebuild bool) error {
+//
+// limits garde les seuils avec lesquels les violations ont été comptées. monitors : seulement ces URL (nil : toutes).
+func (s *Store) rollupRange(ctx context.Context, table string, step time.Duration, from, to time.Time, rebuild bool, monitors []model.ID) error {
 	replace := `EXCLUDED.checks > ` + table + `.checks`
 	if rebuild {
 		replace = `EXCLUDED.checks >= ` + table + `.checks`
+	}
+	if monitors == nil {
+		monitors = []model.ID{}
 	}
 	_, err := s.DB.ExecContext(ctx, `INSERT INTO `+table+` (monitor_id, t, checks, successes, measured, violations,
 			avg_dns_ms, avg_connect_ms, avg_tls_ms, avg_ttfb_ms, avg_download_ms, avg_total_ms,
 			p95_total_ms, trim_mean_ms, min_total_ms, max_total_ms, avg_size_bytes, avg_proxy_ms,
 			v, ok_avg_dns_ms, ok_avg_connect_ms, ok_avg_proxy_ms, ok_avg_tls_ms, ok_avg_ttfb_ms, ok_avg_download_ms, ok_avg_total_ms,
 			ok_p95_total_ms, ok_trim_mean_ms, ok_min_total_ms, ok_max_total_ms, ok_avg_size_bytes,
-			maintenance, px_connect_ms, ok_px_connect_ms)
+			maintenance, px_connect_ms, ok_px_connect_ms, limits)
 		WITH x AS (
 			SELECT c.monitor_id, date_bin($1::interval, c.checked_at, timestamptz '1970-01-01 00:00:00+00') AS t, c.success,
 				(`+measuredSQL("c.")+`) AS measured, (`+okSQL("c.")+`) AS ok, c.maintenance,
@@ -200,7 +264,7 @@ func (s *Store) rollupRange(ctx context.Context, table string, step time.Duratio
 				c.dns_ms, c.connect_ms, c.proxy_ms, c.tls_ms, c.ttfb_ms, c.download_ms, c.total_ms, c.size_bytes,
 				m.max_dns_ms, m.max_connect_ms, m.max_tls_ms, m.max_ttfb_ms, m.max_download_ms, m.max_total_ms
 			FROM checks c JOIN monitors m ON m.id = c.monitor_id
-			WHERE c.checked_at >= $2 AND c.checked_at < $3
+			WHERE c.checked_at >= $2 AND c.checked_at < $3 AND (cardinality($4::bigint[]) = 0 OR c.monitor_id = ANY($4))
 		), y AS (
 			SELECT x.*, row_number() OVER (PARTITION BY monitor_id, t ORDER BY NOT measured, total_ms) AS rn,
 				COUNT(*) FILTER (WHERE measured) OVER (PARTITION BY monitor_id, t) AS n_ok,
@@ -219,13 +283,14 @@ func (s *Store) rollupRange(ctx context.Context, table string, step time.Duratio
 			AVG(total_ms) FILTER (WHERE measured AND rn <= n_ok - floor(n_ok * 0.05)),
 			MIN(total_ms) FILTER (WHERE measured), MAX(total_ms) FILTER (WHERE measured), AVG(size_bytes) FILTER (WHERE measured),
 			AVG(proxy_ms) FILTER (WHERE measured),
-			4, AVG(dns_ms) FILTER (WHERE ok), AVG(connect_ms) FILTER (WHERE ok), AVG(proxy_ms) FILTER (WHERE ok),
+			5, AVG(dns_ms) FILTER (WHERE ok), AVG(connect_ms) FILTER (WHERE ok), AVG(proxy_ms) FILTER (WHERE ok),
 			AVG(tls_ms) FILTER (WHERE ok), AVG(ttfb_ms) FILTER (WHERE ok), AVG(download_ms) FILTER (WHERE ok),
 			AVG(total_ms) FILTER (WHERE ok),
 			percentile_cont(0.95) WITHIN GROUP (ORDER BY total_ms) FILTER (WHERE ok),
 			AVG(total_ms) FILTER (WHERE ok AND rn_s <= n_s - floor(n_s * 0.05)),
 			MIN(total_ms) FILTER (WHERE ok), MAX(total_ms) FILTER (WHERE ok), AVG(size_bytes) FILTER (WHERE ok),
-			COUNT(*) FILTER (WHERE maintenance), AVG(px_connect_ms) FILTER (WHERE measured), AVG(px_connect_ms) FILTER (WHERE ok)
+			COUNT(*) FILTER (WHERE maintenance), AVG(px_connect_ms) FILTER (WHERE measured), AVG(px_connect_ms) FILTER (WHERE ok),
+			ARRAY[MIN(max_dns_ms), MIN(max_connect_ms), MIN(max_tls_ms), MIN(max_ttfb_ms), MIN(max_download_ms), MIN(max_total_ms)]
 		FROM y GROUP BY 1, 2
 		ON CONFLICT (monitor_id, t) DO UPDATE SET checks = EXCLUDED.checks, successes = EXCLUDED.successes,
 			measured = EXCLUDED.measured, violations = EXCLUDED.violations, avg_dns_ms = EXCLUDED.avg_dns_ms,
@@ -240,9 +305,9 @@ func (s *Store) rollupRange(ctx context.Context, table string, step time.Duratio
 			ok_p95_total_ms = EXCLUDED.ok_p95_total_ms, ok_trim_mean_ms = EXCLUDED.ok_trim_mean_ms,
 			ok_min_total_ms = EXCLUDED.ok_min_total_ms, ok_max_total_ms = EXCLUDED.ok_max_total_ms,
 			ok_avg_size_bytes = EXCLUDED.ok_avg_size_bytes, maintenance = EXCLUDED.maintenance,
-			px_connect_ms = EXCLUDED.px_connect_ms, ok_px_connect_ms = EXCLUDED.ok_px_connect_ms
+			px_connect_ms = EXCLUDED.px_connect_ms, ok_px_connect_ms = EXCLUDED.ok_px_connect_ms, limits = EXCLUDED.limits
 			WHERE `+replace,
-		fmt.Sprintf("%d seconds", int(step.Seconds())), from, to)
+		fmt.Sprintf("%d seconds", int(step.Seconds())), from, to, monitors)
 	return err
 }
 

@@ -269,6 +269,8 @@ watch([rawOn, range, id], async ([on]) => {
   rawWindow.value = null
   if (!on) return
   rawLoading.value = true
+  // Le rendu serveur montre l'attente sans rien lire : ses lectures n'arriveraient jamais au navigateur, qui les referait.
+  if (import.meta.server) return
   try { await fetchRaw(true) } finally { rawLoading.value = false }
 }, { immediate: true }) // immédiat : une adresse ouverte avec ?data=raw charge tout de suite les données brutes
 // Point sans requête : l'intervalle reste dans la courbe (le graphique le trace à 0 quand un filtre est actif).

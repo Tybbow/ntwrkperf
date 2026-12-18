@@ -1,7 +1,9 @@
 package httpapi
 
 import (
+	"cmp"
 	"context"
+	"database/sql"
 	"errors"
 	"log/slog"
 	"net/http"
@@ -347,8 +349,8 @@ func (s *Server) domainSeries(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	if _, err := s.store.GetDomain(r.Context(), id); err != nil {
-		dbErr(w, err)
+	if ds, err := s.store.DomainNames(r.Context(), id); err != nil || len(ds) == 0 { // absent, ou hors du périmètre
+		dbErr(w, cmp.Or(err, sql.ErrNoRows))
 		return
 	}
 	ms, err := s.store.ListMonitors(r.Context(), id, nil)
@@ -377,7 +379,7 @@ func (s *Server) allDomainsSeries(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	ds, err := s.store.ListDomains(r.Context(), 0)
+	ds, err := s.store.DomainNames(r.Context(), 0)
 	if err != nil {
 		dbErr(w, err)
 		return

@@ -115,7 +115,8 @@ export async function relay(event: H3Event, path: string, access: Access, token?
       })
       if (!res.ok) {
         if (res.status >= 500) outcome = 'upstream5xx'
-        throw publicError(method, res.status, undefined)
+        // Le corps n'est pas lu : avec un jeton de compte, un refus (401) de l'API ne peut être que celui de la session.
+        throw publicError(method, res.status, res.status === 401 && token ? 'session' : undefined)
       }
       for (const h of FORWARDED) {
         const v = res.headers.get(h)

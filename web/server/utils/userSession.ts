@@ -14,12 +14,23 @@ export const userLoginAll = new FailureLimiter(50, QUARTER)
 
 export type { SessionUser }
 
+/** Le jeton du cookie de session, s'il a la forme d'un jeton (sans le vérifier auprès de l'API). */
+export function sessionToken(event: H3Event): string | null {
+  const token = getCookie(event, USER_COOKIE)
+  return token && /^[\w-]{20,100}$/.test(token) ? token : null
+}
+
+/** L'API a refusé le jeton transmis : session fermée ou expirée (voir publicError dans relay.ts). */
+export function sessionRefused(err: unknown): boolean {
+  return (err as { statusCode?: number })?.statusCode === 401 && /^Session expirée/.test(String((err as { statusMessage?: string })?.statusMessage ?? ''))
+}
+
 /** Le compte connecté (jeton et compte), lu une fois par requête ; null sans session valide. */
 export async function currentUser(event: H3Event): Promise<{ token: string; user: SessionUser } | null> {
   if (event.context.userSession !== undefined) return event.context.userSession
-  const token = getCookie(event, USER_COOKIE)
+  const token = sessionToken(event)
   let out: { token: string; user: SessionUser } | null = null
-  if (token && /^[\w-]{20,100}$/.test(token)) {
+  if (token) {
     const { apiBase, apiKey } = useRuntimeConfig(event)
     try {
       const res = await $fetch<{ user: SessionUser | null }>('/api/auth/me', {

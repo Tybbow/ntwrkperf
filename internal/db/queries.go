@@ -6,8 +6,11 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
+
+	"github.com/jackc/pgx/v5/pgtype"
 
 	"monitoring/internal/model"
 )
@@ -230,35 +233,28 @@ func (s *Store) MonitorStats(ctx context.Context, monitorID model.ID, from, to t
 	st.Coverage = plan.coverage(from, to)
 	var okRaw int // requêtes réussies hors maintenance : celles dont on calcule les durées
 	ok := okSQL("")
+	// La médiane, les p95 et p99 et la moyenne tronquée (sans floor(5 %) des plus lentes) se calculent ici sur les durées, que
+	// la base envoie sans les trier : une seule lecture des mesures, sans tri en base.
+	var times []float64
 	err = s.DB.QueryRowContext(ctx, `SELECT
 		COUNT(*), COUNT(*) FILTER (WHERE success), COUNT(*) FILTER (WHERE maintenance), COUNT(*) FILTER (WHERE `+ok+`),
 		AVG(dns_ms) FILTER (WHERE `+ok+`), AVG(connect_ms) FILTER (WHERE `+ok+`), AVG(proxy_ms) FILTER (WHERE `+ok+`),
 		AVG(tls_ms) FILTER (WHERE `+ok+`), AVG(ttfb_ms) FILTER (WHERE `+ok+`),
 		AVG(download_ms) FILTER (WHERE `+ok+`), AVG(total_ms) FILTER (WHERE `+ok+`),
-		MIN(total_ms) FILTER (WHERE `+ok+`),
-		percentile_cont(0.5)  WITHIN GROUP (ORDER BY total_ms) FILTER (WHERE `+ok+`),
-		percentile_cont(0.95) WITHIN GROUP (ORDER BY total_ms) FILTER (WHERE `+ok+`),
-		percentile_cont(0.99) WITHIN GROUP (ORDER BY total_ms) FILTER (WHERE `+ok+`),
-		MAX(total_ms) FILTER (WHERE `+ok+`), AVG(size_bytes) FILTER (WHERE `+ok+`),
-		AVG(CASE WHEN via_proxy THEN connect_ms ELSE 0 END) FILTER (WHERE `+ok+`)
+		MIN(total_ms) FILTER (WHERE `+ok+`), MAX(total_ms) FILTER (WHERE `+ok+`), AVG(size_bytes) FILTER (WHERE `+ok+`),
+		AVG(CASE WHEN via_proxy THEN connect_ms ELSE 0 END) FILTER (WHERE `+ok+`), array_agg(total_ms) FILTER (WHERE `+ok+`)
 		FROM checks WHERE monitor_id=$1 AND checked_at >= $2 AND checked_at < $3`, monitorID, rawFrom, to).Scan(
 		&st.Checks, &st.Successes, &st.Maintenance, &okRaw, &st.AvgDNSMs, &st.AvgConnectMs, &st.AvgProxyMs, &st.AvgTLSMs, &st.AvgTTFBMs,
-		&st.AvgDownload, &st.AvgTotalMs, &st.MinTotalMs, &st.P50TotalMs, &st.P95TotalMs, &st.P99TotalMs,
-		&st.MaxTotalMs, &st.AvgSizeBytes, &st.PxConnect)
+		&st.AvgDownload, &st.AvgTotalMs, &st.MinTotalMs, &st.MaxTotalMs, &st.AvgSizeBytes, &st.PxConnect, pgtype.NewMap().SQLScanner(&times))
 	if err != nil {
 		return st, err
 	}
+	slices.Sort(times)
+	st.P50TotalMs, st.P95TotalMs, st.P99TotalMs = percentileCont(times, 0.5), percentileCont(times, 0.95), percentileCont(times, 0.99)
+	st.TrimMeanMs = trimmedMean(times)
 	if st.Checks > 0 {
 		u := 100 * float64(st.Successes) / float64(st.Checks)
 		st.UptimePct = &u
-	}
-	// Moyenne tronquée : on écarte floor(5 %) des checks réussis les plus lents.
-	err = s.DB.QueryRowContext(ctx, `SELECT AVG(total_ms) FROM (
-			SELECT total_ms, row_number() OVER (ORDER BY total_ms) AS rn, COUNT(*) OVER () AS n
-			FROM checks WHERE monitor_id=$1 AND checked_at >= $2 AND checked_at < $3 AND `+ok+`) t
-		WHERE rn <= n - floor(n * 0.05)`, monitorID, rawFrom, to).Scan(&st.TrimMeanMs)
-	if err != nil {
-		return st, err
 	}
 	if rawFrom.After(from) {
 		err = s.addRollupStats(ctx, &st, monitorID, from, plan, okRaw)
@@ -379,6 +375,34 @@ func (s *Store) ListDomains(ctx context.Context, id model.ID) ([]model.DomainSum
 		var d model.DomainSummary
 		if err := rows.Scan(&d.ID, &d.Name, &d.CreatedAt, &d.Monitors, &d.OpenIncidents,
 			&d.Uptime24h, &d.UptimeSource, &d.UptimeURLs24h, &d.P95Total24h, &d.IconV, &d.DomainExpiry, &d.SpaceID, &d.Public); err != nil {
+			return nil, err
+		}
+		if p, ok := perimeterOf(ctx); ok && !p.Read[d.ID] {
+			continue // hors du périmètre du compte
+		}
+		out = append(out, d)
+	}
+	return out, rows.Err()
+}
+
+// DomainName : un domaine, sans rien de calculé.
+type DomainName struct {
+	ID   model.ID
+	Name string
+}
+
+// DomainNames : les domaines (id 0 = tous) du périmètre du contexte, par nom, comme ListDomains mais sans ses calculs sur
+// 24 h : de quoi savoir quels domaines lire, ou si un domaine existe et se voit.
+func (s *Store) DomainNames(ctx context.Context, id model.ID) ([]DomainName, error) {
+	rows, err := s.DB.QueryContext(ctx, `SELECT id, name FROM domains WHERE ($1::bigint = 0 OR id = $1) ORDER BY name`, id)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []DomainName{}
+	for rows.Next() {
+		var d DomainName
+		if err := rows.Scan(&d.ID, &d.Name); err != nil {
 			return nil, err
 		}
 		if p, ok := perimeterOf(ctx); ok && !p.Read[d.ID] {
