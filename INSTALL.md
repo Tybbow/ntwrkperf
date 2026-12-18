@@ -173,6 +173,20 @@ Gardez le fichier `.env` et une copie de la base :
 docker compose exec -T db pg_dump -U monitoring monitoring | gzip > sauvegarde-$(date +%F).sql.gz
 ```
 
+### Restaurer
+
+Dans une base vide (une installation neuve, avant toute mesure, ou après `docker compose down -v`, qui efface tout) :
+
+```sh
+docker compose up -d db
+gunzip -c sauvegarde-2026-12-18.sql.gz | docker compose exec -T db psql -U monitoring -d monitoring -v ON_ERROR_STOP=1
+docker compose up -d
+```
+
+Vérifié sur une base de test : mesures, incidents et réglages identiques, et le service redémarre dessus. Revenir à une version
+antérieure du code fonctionne aussi sur une base déjà mise à jour (elle ignore ce qu'elle ne connaît pas), mais il n'y a pas de
+migration inverse : pour retrouver exactement l'état d'avant une mise à jour, restaurez la sauvegarde faite juste avant.
+
 ### Journaux
 
 Les services écrivent aussi leurs journaux dans des fichiers (volume Docker `logs`, dossier `/var/log/ntwrkperf` dans les conteneurs `api` et `checker`). Niveau, fichiers, rotation et espace libre minimum se règlent dans **Paramètres > Système > Journaux**, qui propose aussi une archive anonymisée à joindre à une demande de support. Sans configuration, le niveau est « Info » et un fichier tourne à 10 Mo, 5 fichiers gardés. Pour lire les fichiers à la main : `docker compose exec api ls /var/log/ntwrkperf` n'est pas possible (l'image n'a pas de shell), utilisez l'archive de l'administration ou `docker run --rm -v <projet>_logs:/l alpine cat /l/ntwrkperf.log`.
@@ -386,6 +400,20 @@ Keep the `.env` file and a copy of the database:
 ```sh
 docker compose exec -T db pg_dump -U monitoring monitoring | gzip > backup-$(date +%F).sql.gz
 ```
+
+### Restoring
+
+Into an empty database (a new installation, before any measurement, or after `docker compose down -v`, which erases everything):
+
+```sh
+docker compose up -d db
+gunzip -c backup-2026-12-18.sql.gz | docker compose exec -T db psql -U monitoring -d monitoring -v ON_ERROR_STOP=1
+docker compose up -d
+```
+
+Verified on a test database: identical measurements, incidents and settings, and the service restarts on it. Going back to an
+earlier version of the code also works on a database that was already upgraded (it ignores what it does not know), but there is
+no reverse migration: to get back exactly the state before an upgrade, restore the backup made just before it.
 
 ### Logs
 

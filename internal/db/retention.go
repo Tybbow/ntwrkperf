@@ -174,6 +174,10 @@ func (s *Store) rollup(ctx context.Context, table string, step time.Duration) er
 // cumul qui compte plus de requêtes (des mesures purgées entre-temps ne l'appauvrissent jamais) ; rebuild : aussi par un
 // cumul qui en compte autant (recalcul d'une formule).
 //
+// Tranches UTC : date_bin part de minuit UTC (1970-01-01 00:00 +00), donc un cumul d'un jour couvre minuit à minuit UTC, pas
+// le jour local de l'utilisateur. Les heures sont les mêmes partout sauf pour les fuseaux décalés d'une demi-heure. Les lectures
+// (tiers.go, time.Truncate) font la même hypothèse : la changer demanderait de recalculer tous les cumuls.
+//
 // Deux populations : les requêtes « mesurées » (réussies, ou en échec avec une durée : avg_*, p95, comme les graphiques) et
 // les requêtes réussies seulement (ok_* : les statistiques d'une URL). Ni l'une ni l'autre ne compte les requêtes en
 // maintenance : la page de maintenance répond vite et ne dit rien de la vitesse du site. Elles restent dans checks et
@@ -191,7 +195,7 @@ func (s *Store) rollupRange(ctx context.Context, table string, step time.Duratio
 			maintenance, px_connect_ms, ok_px_connect_ms)
 		WITH x AS (
 			SELECT c.monitor_id, date_bin($1::interval, c.checked_at, timestamptz '1970-01-01 00:00:00+00') AS t, c.success,
-				((c.success OR c.total_ms > 0) AND NOT c.maintenance) AS measured, (c.success AND NOT c.maintenance) AS ok, c.maintenance,
+				(`+measuredSQL("c.")+`) AS measured, (`+okSQL("c.")+`) AS ok, c.maintenance,
 				CASE WHEN c.via_proxy THEN c.connect_ms ELSE 0 END AS px_connect_ms,
 				c.dns_ms, c.connect_ms, c.proxy_ms, c.tls_ms, c.ttfb_ms, c.download_ms, c.total_ms, c.size_bytes,
 				m.max_dns_ms, m.max_connect_ms, m.max_tls_ms, m.max_ttfb_ms, m.max_download_ms, m.max_total_ms

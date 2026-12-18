@@ -121,9 +121,13 @@ Tests: a PostgreSQL database kept for testing (never the one with real measureme
 locale such as `en_US.utf8`. The packages share this database: run them one after the other (`-p 1`).
 
 ```sh
+scripts/check.sh   # everything, on a throwaway database (Docker) when TEST_DATABASE_URL is not set
 TEST_DATABASE_URL="postgres://monitoring:…@127.0.0.1:5432/monitoring_test?sslmode=disable" go test -p 1 ./...
 cd web && npm test && npx nuxi typecheck
 ```
+
+To take over the code (path of a measurement, sensitive rules and their tests, verified backup and restore, diagnosis):
+[docs/reprise.md](docs/reprise.md) (in French).
 
 ## Limitations of this version
 

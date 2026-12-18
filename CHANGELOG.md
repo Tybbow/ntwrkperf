@@ -1,5 +1,19 @@
 # Changelog
 
+## 2.4.2 (18 décembre 2026)
+
+**Correction importante** : une installation neuve des versions 2.3.1 à 2.4.1 ne démarrait pas (le schéma ajoutait une colonne à la table `users` avant de la créer : « relation "users" does not exist »). Les bases existantes n'étaient pas touchées. Le schéma est désormais testé sur une base vide, deux fois de suite.
+
+Maintenabilité, sans changement de résultat :
+
+- Une seule définition des populations de latence (contrôles réussis hors maintenance, contrôles chronométrés hors maintenance) pour les statistiques, les listes, les graphiques, les cumuls et le temps habituel (`internal/db/populations.go`).
+- Une seule définition du battement du checker et de ses seuils (15 s, périmé à 45 s, arrêté à 3 min), partagée par le checker, le watchdog, le bandeau et la santé de la plateforme.
+- Contrat JSON entre l'API et l'interface : des réponses de référence produites par Go (mesure nominale, maintenance, erreur HTTP, proxy, données absentes, statistiques estimées, domaine sans inspection), comparées aux types TypeScript. Les colonnes des scripts de rapport Python et PowerShell sont comparées entre elles et à la documentation.
+- Test de caractérisation de l'état d'une URL (`ComputeStatus`), qui n'en avait pas.
+- 10 clés de traduction inutilisées retirées (restes de l'ancienne carte du certificat).
+- `scripts/check.sh` : tous les contrôles (gofmt, vet, tests Go avec -race sur une base PostgreSQL jetable, tests web, typage strict, construction) ; un test Go ignoré faute de base fait échouer le contrôle. Même script dans un workflow GitHub Actions, sans déploiement.
+- Documentation : guide de reprise (`docs/reprise.md` : chemin d'une mesure, règles sensibles et leurs tests, décisions, diagnostic), restauration d'une sauvegarde vérifiée (INSTALL.md).
+
 ## 2.4.1 (17 décembre 2026)
 
 **Mise à jour** : deux tables nouvelles (`platform_samples`, `platform_events`), créées seules au démarrage. Le battement du checker porte en plus son état détaillé (champ `telemetry`). Retour arrière possible sans rien défaire : une version antérieure ignore ces tables et ce champ (voir ADMIN.md, « Retour arrière »).

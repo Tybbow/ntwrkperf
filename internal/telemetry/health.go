@@ -20,10 +20,18 @@ const (
 	StateStale    = "stale"
 )
 
+// Le battement du checker : sa fréquence et les deux seuils qui en découlent. Source unique : le checker bat à BeatEvery
+// (cmd/checker/network.go), le watchdog de l'API (cmd/api/watchdog.go), le bandeau des pages (httpapi, overview) et la santé
+// de la plateforme jugent avec BeatStale et BeatStopped. La page « Version et état » de l'administration reprend BeatStopped
+// en dur (180 000 ms) : à changer avec lui.
+const (
+	BeatEvery   = 15 * time.Second
+	BeatStale   = 3 * BeatEvery   // trois battements manqués : données périmées, pas encore un arrêt
+	BeatStopped = 3 * time.Minute // sans battement depuis plus longtemps, le checker est arrêté (seuil historique)
+)
+
 // Seuils (justification dans ADMIN.md, « Santé de la plateforme ») :
 const (
-	BeatStale      = 45 * time.Second // trois battements manqués (un toutes les 15 s)
-	BeatStopped    = 3 * time.Minute  // le seuil historique du watchdog (cmd/api/watchdog.go)
 	MinEligible    = 10               // en deçà, une couverture ne veut rien dire
 	CoverageLow    = 0.90             // part des créneaux persistés en deçà de laquelle la collecte est dégradée
 	LateMin        = 10 * time.Second // retard p95 toléré au démarrage d'une mesure, au moins
@@ -81,24 +89,26 @@ func WindowOf(cur CheckerSnapshot, prev *CheckerSnapshot) CheckerWindow {
 	}
 	w.From, w.SinceBoot = prev.At, false
 	p, c := prev.Slots, cur.Slots
-	w.Slots = SlotCounts{Eligible: sub(c.Eligible, p.Eligible), Missed: sub(c.Missed, p.Missed), Started: sub(c.Started, p.Started),
-		InFlight: c.InFlight, Persisted: sub(c.Persisted, p.Persisted), IgnoredNetwork: sub(c.IgnoredNetwork, p.IgnoredNetwork),
-		WriteFailed: sub(c.WriteFailed, p.WriteFailed), CancelledReconfig: sub(c.CancelledReconfig, p.CancelledReconfig),
-		CancelledShutdown: sub(c.CancelledShutdown, p.CancelledShutdown)}
+	w.Slots = SlotCounts{Eligible: Delta(c.Eligible, p.Eligible), Missed: Delta(c.Missed, p.Missed), Started: Delta(c.Started, p.Started),
+		InFlight: c.InFlight, Persisted: Delta(c.Persisted, p.Persisted), IgnoredNetwork: Delta(c.IgnoredNetwork, p.IgnoredNetwork),
+		WriteFailed: Delta(c.WriteFailed, p.WriteFailed), CancelledReconfig: Delta(c.CancelledReconfig, p.CancelledReconfig),
+		CancelledShutdown: Delta(c.CancelledShutdown, p.CancelledShutdown)}
 	w.Results = map[string]uint64{}
 	for k, v := range cur.Results {
-		w.Results[k] = sub(v, prev.Results[k])
+		w.Results[k] = Delta(v, prev.Results[k])
 	}
 	w.Lateness, w.Write = cur.Lateness.Sub(prev.Lateness), cur.Write.Sub(prev.Write)
 	w.PoolWait = max(0, cur.DB.WaitMs-prev.DB.WaitMs)
 	return w
 }
 
-func sub(a, b uint64) uint64 {
-	if a < b {
+// Delta : ce qu'un compteur a gagné entre deux états de la même génération. Jamais négatif : un compteur qui recule vient
+// d'un redémarrage, et l'écart est alors inconnu (0), pas une perte.
+func Delta(cur, prev uint64) uint64 {
+	if cur < prev {
 		return 0
 	}
-	return a - b
+	return cur - prev
 }
 
 // HealthInput : ce que l'appelant a pu lire.
@@ -287,7 +297,7 @@ func evalAPI(in HealthInput) Component {
 	}
 	if p := in.APIPrev; p != nil && p.Gen == in.API.Gen && in.API.At.Sub(p.At) >= WindowMin {
 		for _, r := range p.Routes {
-			count, server, timeouts = sub(count, r.Count), sub(server, r.Server), sub(timeouts, r.Timeouts)
+			count, server, timeouts = Delta(count, r.Count), Delta(server, r.Server), Delta(timeouts, r.Timeouts)
 		}
 	}
 	switch {

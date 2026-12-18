@@ -229,17 +229,18 @@ func (s *Store) MonitorStats(ctx context.Context, monitorID model.ID, from, to t
 	rawFrom := plan.raw
 	st.Coverage = plan.coverage(from, to)
 	var okRaw int // requêtes réussies hors maintenance : celles dont on calcule les durées
+	ok := okSQL("")
 	err = s.DB.QueryRowContext(ctx, `SELECT
-		COUNT(*), COUNT(*) FILTER (WHERE success), COUNT(*) FILTER (WHERE maintenance), COUNT(*) FILTER (WHERE success AND NOT maintenance),
-		AVG(dns_ms) FILTER (WHERE success AND NOT maintenance), AVG(connect_ms) FILTER (WHERE success AND NOT maintenance), AVG(proxy_ms) FILTER (WHERE success AND NOT maintenance),
-		AVG(tls_ms) FILTER (WHERE success AND NOT maintenance), AVG(ttfb_ms) FILTER (WHERE success AND NOT maintenance),
-		AVG(download_ms) FILTER (WHERE success AND NOT maintenance), AVG(total_ms) FILTER (WHERE success AND NOT maintenance),
-		MIN(total_ms) FILTER (WHERE success AND NOT maintenance),
-		percentile_cont(0.5)  WITHIN GROUP (ORDER BY total_ms) FILTER (WHERE success AND NOT maintenance),
-		percentile_cont(0.95) WITHIN GROUP (ORDER BY total_ms) FILTER (WHERE success AND NOT maintenance),
-		percentile_cont(0.99) WITHIN GROUP (ORDER BY total_ms) FILTER (WHERE success AND NOT maintenance),
-		MAX(total_ms) FILTER (WHERE success AND NOT maintenance), AVG(size_bytes) FILTER (WHERE success AND NOT maintenance),
-		AVG(CASE WHEN via_proxy THEN connect_ms ELSE 0 END) FILTER (WHERE success AND NOT maintenance)
+		COUNT(*), COUNT(*) FILTER (WHERE success), COUNT(*) FILTER (WHERE maintenance), COUNT(*) FILTER (WHERE `+ok+`),
+		AVG(dns_ms) FILTER (WHERE `+ok+`), AVG(connect_ms) FILTER (WHERE `+ok+`), AVG(proxy_ms) FILTER (WHERE `+ok+`),
+		AVG(tls_ms) FILTER (WHERE `+ok+`), AVG(ttfb_ms) FILTER (WHERE `+ok+`),
+		AVG(download_ms) FILTER (WHERE `+ok+`), AVG(total_ms) FILTER (WHERE `+ok+`),
+		MIN(total_ms) FILTER (WHERE `+ok+`),
+		percentile_cont(0.5)  WITHIN GROUP (ORDER BY total_ms) FILTER (WHERE `+ok+`),
+		percentile_cont(0.95) WITHIN GROUP (ORDER BY total_ms) FILTER (WHERE `+ok+`),
+		percentile_cont(0.99) WITHIN GROUP (ORDER BY total_ms) FILTER (WHERE `+ok+`),
+		MAX(total_ms) FILTER (WHERE `+ok+`), AVG(size_bytes) FILTER (WHERE `+ok+`),
+		AVG(CASE WHEN via_proxy THEN connect_ms ELSE 0 END) FILTER (WHERE `+ok+`)
 		FROM checks WHERE monitor_id=$1 AND checked_at >= $2 AND checked_at < $3`, monitorID, rawFrom, to).Scan(
 		&st.Checks, &st.Successes, &st.Maintenance, &okRaw, &st.AvgDNSMs, &st.AvgConnectMs, &st.AvgProxyMs, &st.AvgTLSMs, &st.AvgTTFBMs,
 		&st.AvgDownload, &st.AvgTotalMs, &st.MinTotalMs, &st.P50TotalMs, &st.P95TotalMs, &st.P99TotalMs,
@@ -254,7 +255,7 @@ func (s *Store) MonitorStats(ctx context.Context, monitorID model.ID, from, to t
 	// Moyenne tronquée : on écarte floor(5 %) des checks réussis les plus lents.
 	err = s.DB.QueryRowContext(ctx, `SELECT AVG(total_ms) FROM (
 			SELECT total_ms, row_number() OVER (ORDER BY total_ms) AS rn, COUNT(*) OVER () AS n
-			FROM checks WHERE monitor_id=$1 AND checked_at >= $2 AND checked_at < $3 AND success AND NOT maintenance) t
+			FROM checks WHERE monitor_id=$1 AND checked_at >= $2 AND checked_at < $3 AND `+ok+`) t
 		WHERE rn <= n - floor(n * 0.05)`, monitorID, rawFrom, to).Scan(&st.TrimMeanMs)
 	if err != nil {
 		return st, err
@@ -364,7 +365,7 @@ func (s *Store) ListDomains(ctx context.Context, id model.ID) ([]model.DomainSum
 		LEFT JOIN dm ON dm.domain_id = d.id
 		LEFT JOIN domain_icons ic ON ic.domain_id = d.id
 		LEFT JOIN LATERAL (
-			SELECT percentile_cont(0.95) WITHIN GROUP (ORDER BY ch.total_ms) FILTER (WHERE ch.success AND NOT ch.maintenance) AS p95
+			SELECT percentile_cont(0.95) WITHIN GROUP (ORDER BY ch.total_ms) FILTER (WHERE `+okSQL("ch.")+`) AS p95
 			FROM checks ch JOIN monitors mc ON mc.id = ch.monitor_id
 			WHERE mc.domain_id = d.id AND ch.checked_at > now() - interval '24 hours') c ON true
 		WHERE ($1::bigint = 0 OR d.id = $1)

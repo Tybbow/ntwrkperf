@@ -46,7 +46,7 @@ func (s *Store) Stats24h(ctx context.Context, ids []model.ID) (map[model.ID]Agg2
 	}
 	rows, err := s.DB.QueryContext(ctx, `SELECT monitor_id,
 		100.0 * COUNT(*) FILTER (WHERE success) / COUNT(*),
-		percentile_cont(0.95) WITHIN GROUP (ORDER BY total_ms) FILTER (WHERE success AND NOT maintenance)
+		percentile_cont(0.95) WITHIN GROUP (ORDER BY total_ms) FILTER (WHERE `+okSQL("")+`)
 		FROM checks WHERE monitor_id = ANY($1) AND checked_at > now() - interval '24 hours'
 		GROUP BY monitor_id`, ids)
 	if err != nil {
@@ -189,7 +189,7 @@ func (s *Store) series(ctx context.Context, by GroupBy, ids []model.ID, from, to
 	// première mesure) reste hors des moyennes, comme une requête en maintenance (la page de maintenance répond vite).
 	rows, err := s.DB.QueryContext(ctx, `WITH x AS (
 			SELECT `+key+` AS gid, date_bin($2::interval, c.checked_at, $3::timestamptz) AS t, c.success,
-				((c.success OR c.total_ms > 0) AND NOT c.maintenance) AS measured, CASE WHEN c.via_proxy THEN c.connect_ms ELSE 0 END AS px_connect_ms,
+				(`+measuredSQL("c.")+`) AS measured, CASE WHEN c.via_proxy THEN c.connect_ms ELSE 0 END AS px_connect_ms,
 				c.dns_ms, c.connect_ms, c.proxy_ms, c.tls_ms, c.ttfb_ms, c.download_ms, c.total_ms, c.size_bytes,
 				m.max_dns_ms, m.max_connect_ms, m.max_tls_ms, m.max_ttfb_ms, m.max_download_ms, m.max_total_ms
 			FROM checks c JOIN monitors m ON m.id = c.monitor_id

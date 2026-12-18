@@ -6,6 +6,7 @@ import (
 
 	"monitoring/internal/db"
 	"monitoring/internal/model"
+	"monitoring/internal/telemetry"
 )
 
 func (s *Server) overview(w http.ResponseWriter, r *http.Request) {
@@ -39,8 +40,8 @@ func (s *Server) overview(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, o)
 }
 
-// checkerStale : sans battement depuis ce temps, le checker est considéré arrêté (la même durée que la surveillance de l'API).
-const checkerStale = 3 * time.Minute
+// checkerStale : sans battement depuis ce temps, le checker est considéré arrêté (le même seuil que le watchdog de l'API).
+const checkerStale = telemetry.BeatStopped
 
 func (s *Server) listDomains(w http.ResponseWriter, r *http.Request) {
 	ds, _, err := s.domainSummaries(r.Context(), 0)

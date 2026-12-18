@@ -144,8 +144,10 @@ func TestSchedulerCountsMissedSlots(t *testing.T) {
 	if c.Missed == 0 || c.Started < 2 || !c.Reconciled() {
 		t.Fatalf("créneaux : %+v (attendu des créneaux manqués, et des comptes rapprochés)", c)
 	}
-	if c.Eligible < 5 {
-		t.Fatalf("créneaux éligibles : %d en 6 s à 1 s d'intervalle", c.Eligible)
+	// La cohorte se ferme au dernier démarrage : selon la durée réelle des mesures (plus longue sous -race ou en charge),
+	// 3 à 6 créneaux sont comptés en 6,5 s. Le nombre exact n'est pas l'objet du test : les créneaux manqués et le rapprochement.
+	if c.Eligible < 3 {
+		t.Fatalf("créneaux éligibles : %d en 6,5 s à 1 s d'intervalle", c.Eligible)
 	}
 }
 

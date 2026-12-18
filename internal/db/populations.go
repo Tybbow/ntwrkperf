@@ -1,0 +1,19 @@
+package db
+
+// Populations de latence : quelles mesures entrent dans un temps (moyenne, médiane, p95, minimum, maximum). Source unique des
+// prédicats SQL, pour que les statistiques, les listes, les graphiques et les cumuls ne divergent pas (en 2.4.0, l'exclusion de
+// la maintenance a dû être ajoutée à six endroits). alias : le préfixe de la table dans la requête (« c. », « ch. » ou vide).
+//
+// La maintenance reste une réussite technique (success = true : elle compte dans la disponibilité, à part), mais n'a pas de
+// durée : la page de maintenance répond vite, souvent en 200, et ne dit rien de la vitesse du site.
+
+// okSQL : les contrôles réussis hors maintenance. Statistiques d'une URL, p95 sur 24 h des listes, colonnes ok_* des cumuls,
+// temps habituel des alertes de lenteur.
+func okSQL(alias string) string { return alias + "success AND NOT " + alias + "maintenance" }
+
+// measuredSQL : les contrôles chronométrés hors maintenance, réussis ou en échec avec une durée relevée (503, délai dépassé
+// pendant le DNS…). Graphiques et colonnes avg_* / p95_total_ms des cumuls : ils montrent ce qui s'est passé, échecs compris.
+// Seul un échec sans aucune durée (erreur avant la première mesure) en est exclu.
+func measuredSQL(alias string) string {
+	return "(" + alias + "success OR " + alias + "total_ms > 0) AND NOT " + alias + "maintenance"
+}

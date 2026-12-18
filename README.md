@@ -119,9 +119,13 @@ Tests : une base PostgreSQL réservée aux essais (jamais celle des vraies mesur
 locale comme `en_US.utf8` ou `fr_FR.utf8`. Les paquets partagent cette base : lancez-les l'un après l'autre (`-p 1`).
 
 ```sh
+scripts/check.sh   # tout, sur une base jetable (Docker) si TEST_DATABASE_URL n'est pas défini
 TEST_DATABASE_URL="postgres://monitoring:…@127.0.0.1:5432/monitoring_test?sslmode=disable" go test -p 1 ./...
 cd web && npm test && npx nuxi typecheck
 ```
+
+Pour reprendre le code (chemin d'une mesure, règles sensibles et leurs tests, sauvegarde et restauration vérifiées,
+diagnostic) : [docs/reprise.md](docs/reprise.md).
 
 ## Limites de cette version
 

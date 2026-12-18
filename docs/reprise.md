@@ -1,0 +1,96 @@
+# Reprendre ntwrkperf
+
+Pour un développeur qui reprend le projet : où vit chaque règle, comment la tester, comment livrer sans risque. Le reste est
+ailleurs et n'est pas répété ici : l'installation dans [INSTALL.md](../INSTALL.md), l'administration et les métriques internes
+dans [ADMIN.md](../ADMIN.md), les versions dans [CHANGELOG.md](../CHANGELOG.md), le vocabulaire dans [glossaire.md](glossaire.md).
+
+## Les pièces
+
+| Pièce | Rôle | Fichiers d'entrée |
+|---|---|---|
+| `cmd/checker` | Planifie et fait les contrôles, écrit les résultats, ouvre et ferme les incidents, envoie les mails et les connecteurs, cumule et purge, inspecte le TLS, publie son état (battement) | `main.go`, `scheduler.go`, `incidents.go`, `notify.go`, `channels.go`, `tls.go`, `telemetry.go`, `network.go` |
+| `cmd/api` | Sert l'API, surveille le checker (watchdog) et la santé de la plateforme | `main.go`, `watchdog.go`, `platform.go` |
+| `internal/probe` | Une requête HTTP découpée en phases, la réponse attendue, la maintenance, l'inspection TLS | `probe.go`, `assert.go`, `dns.go`, `tlsinspect.go` |
+| `internal/db` | Toutes les requêtes SQL, le schéma (rejoué à chaque démarrage), les partitions, les cumuls, le plan de lecture | `schema.sql`, `queries.go`, `series.go`, `retention.go`, `tiers.go`, `populations.go`, `partition.go` |
+| `internal/model` | Les types partagés et les règles pures : état d'une URL, groupes ET / OU, parts de disponibilité | `model.go`, `status.go`, `group.go` |
+| `internal/httpapi` | Les routes, les droits (clé d'API, compte, visiteur), les formats de sortie (JSON, CSV) | `server.go`, `actor.go`, `monitors.go`, `domains.go`, `export.go`, `platform.go` |
+| `internal/telemetry` | L'autosurveillance : compteurs, créneaux, histogrammes, jugement de santé (pur, testable à horloge fixe) | `slots.go`, `hist.go`, `health.go` |
+| `web/server` | Le serveur Nuxt : relais vers l'API (et ce que chaque niveau d'accès peut appeler), session d'administration, connexion | `utils/relay.ts`, `utils/admin.ts`, `routes/[espace]/_api/[...path].ts` |
+| `web/app` | Les pages et composants ; types des réponses de l'API dans `utils/types.ts` | `pages/`, `components/`, `utils/` |
+| Scripts de rapport | Export quotidien pour Power BI, en Python et en PowerShell, téléchargés depuis la page Rapport | `web/app/assets/scripts/rapport_ntwrkperf.{py,ps1}` |
+
+## Le chemin d'une mesure
+
+1. **Planification** : `Scheduler.sync` relit les URL actives toutes les 10 s et garde une boucle par URL (`scheduler.go`, `start`, `loop`). Un minuteur par URL ; une URL modifiée redémarre sa boucle après la fin de la mesure en cours.
+2. **Contrôle** : `probe.RunTrace` (`internal/probe/probe.go`) fait la requête, mesure les phases, vérifie la réponse attendue et repère la maintenance.
+3. **Garde-fou réseau** : un échec alors que le checker n'atteint plus Internet est écarté (`network.go`).
+4. **Écriture** : `Store.InsertCheck` (`internal/db/queries.go`) dans la partition du jour (`partition.go`) ; la page reçue est gardée pour un échec ou une maintenance (`keepPage`).
+5. **Incident** : `trackIncident` (`cmd/checker/incidents.go`) ouvre après N échecs de suite, ferme au premier contrôle réussi ; les incidents de groupe suivent (`groups.go`).
+6. **Envois** : mails (`notify.go`, `accountnotify.go`, `groupnotify.go`), connecteurs et tickets (`channels.go`, `tickets.go`), chacun avec ses nouveaux essais.
+7. **Cumuls et purge** : chaque heure, `RollupChecks` puis `PurgeChecks` (`internal/db/retention.go`).
+8. **Lecture** : `MonitorStats`, `Series`, `domainSummaries` choisissent mesures brutes ou cumuls avec `planTiers` (`tiers.go`) et servent `/api/monitors/{id}/stats`, `/series`, `/api/domains`.
+9. **Relais** : le serveur Nuxt transmet en filtrant par niveau d'accès (`web/server/utils/relay.ts`, et `internal/httpapi/actor.go` côté API).
+10. **Affichage** : `web/app/pages/monitors/[id].vue`, `components/DomainsPage.vue`, `ImpactMap.vue`… ; textes dans `web/i18n/locales`.
+11. **CSV** : `/api/monitors/{id}/export` (`internal/httpapi/export.go`), relu par les scripts de rapport qui écrivent `urls.csv`, `disponibilite_*.csv` et `mesures_*.csv`.
+
+## Règles sensibles
+
+| Règle | Source de vérité | Consommateurs | Tests |
+|---|---|---|---|
+| État d'une URL (en échec = dernier contrôle échoué, lent = N fois au-delà d'un seuil) | `model.ComputeStatus` (`internal/model/status.go`) | listes, domaines, groupes, carte | `internal/model/status_test.go` (caractérisation), `internal/db/store_test.go` |
+| Incident après N échecs de suite, maintenance ignorée | `cmd/checker/incidents.go` | mails, connecteurs, page Incidents | `incidents_test.go`, `alerts_test.go` |
+| Populations de latence (réussis hors maintenance / chronométrés hors maintenance) | `internal/db/populations.go` | statistiques, p95 des listes, graphiques, cumuls, temps habituel | `retention_test.go` (`TestMaintenanceStaysOutOfDurations`, `TestRollupStatsKeepSuccessOnlyDurations`) |
+| Maintenance : réussite technique sans durée, part à part dans les 100 % | `probe.inMaintenance`, `model.Stats.FillShares` | disponibilité, incidents, statistiques | `internal/probe/maintenance_test.go`, `retention_test.go` |
+| Cumuls : tranches UTC, lus en entier, version et recalcul une fois | `retention.go` (`rollupVersion`), `tiers.go` (`planTiers`) | statistiques, séries, export par heure ou jour | `retention_test.go`, `series_test.go`, `coverage_test.go` |
+| Période demandée et période analysée | `tierPlan.coverage` (`tiers.go`) | `/stats`, bouton « Période de calcul » | `coverage_test.go`, `httpapi/series_test.go` |
+| Groupes ET / OU, trois niveaux | `model.EvaluateGroups`, `db.SetGroupParent` | état des groupes, alertes de groupe, carte | `internal/model/group_test.go`, `internal/db/subgroups_test.go` |
+| Battement : 15 s, périmé à 45 s, arrêté à 3 min | `telemetry.BeatEvery`, `BeatStale`, `BeatStopped` | checker, watchdog, bandeau des pages, santé de la plateforme | `cmd/api/watchdog_test.go`, `internal/telemetry` |
+| Créneaux et rapprochement de la collecte | `telemetry.Slots`, `SlotCounts.Reconciled` | santé de la plateforme | `internal/telemetry`, `cmd/checker/telemetry_test.go` |
+| Qui peut appeler quoi | `web/server/utils/relay.ts` (`allowed`) et `internal/httpapi/actor.go` | toutes les pages | `web/tests/relay.test.ts`, `internal/httpapi/perimeter_test.go` |
+| Forme des réponses JSON | les structs de `internal/model` | `web/app/utils/types.ts` | `internal/model/contract_test.go` + `web/tests/contracts.test.ts` |
+| Colonnes des rapports Power BI | `export.go`, scripts Python et PowerShell | Power BI | `web/tests/reportScripts.test.ts` |
+
+## Installer et contrôler
+
+Prérequis : Go 1.26, Node 22 ou 24, Docker (pour PostgreSQL 17). En production, seule la voie Docker Compose est prise en
+charge (Linux, ou Windows et macOS avec Docker Desktop) : voir INSTALL.md.
+
+```sh
+scripts/check.sh          # tout : gofmt, vet, tests Go -race sur une base jetable, tests web, typage strict, construction
+scripts/check.sh --go     # Go seulement
+scripts/check.sh --web    # web seulement
+```
+
+Sans `TEST_DATABASE_URL`, le script démarre une base PostgreSQL jetable dans Docker et la supprime à la fin. Avec, il utilise
+la base donnée, **jamais celle de production** : les tests y écrivent et y suppriment des lignes. Les paquets partagent la base,
+d'où `-p 1` ; un test qui s'ignore faute de base fait échouer le script (sans base, 86 tests Go s'ignorent). La CI
+(`.github/workflows/ci.yml`) lance le même script, sans rien déployer.
+
+Après un changement voulu de la forme des réponses : `go test ./internal/model -run TestJSONContracts -update`, puis mettre à
+jour `web/app/utils/types.ts` jusqu'à ce que `npm test` passe.
+
+## Sauvegarder, restaurer, revenir en arrière
+
+Vérifié sur une base jetable (une base 2.2.1 avec des mesures, passée à la version actuelle, sauvegardée et restaurée) :
+
+- **Sauvegarde** : `docker compose exec -T db pg_dump -U monitoring monitoring | gzip > sauvegarde.sql.gz` (INSTALL.md).
+- **Restauration des données** : dans une base vide, `gunzip -c sauvegarde.sql.gz | docker compose exec -T db psql -U monitoring -d monitoring -v ON_ERROR_STOP=1`. Mesures, sommes et maintenance identiques ; l'API redémarre dessus (le schéma rejoué ne change rien).
+- **Retour du binaire** : une version antérieure (2.2.1 vérifiée) démarre sur une base passée à la version actuelle ; elle ignore les tables et colonnes qu'elle ne connaît pas, et recalcule les cumuls à sa propre version tant que les mesures brutes existent.
+- **Migration inverse** : il n'y en a pas. Les ajouts au schéma restent en place (sans gêne) ; pour revenir exactement à l'état d'avant, restaurer la sauvegarde faite avant la mise à jour.
+
+## Diagnostic de départ
+
+- **Checker silencieux** : Paramètres > Système > Santé de la plateforme (battement, créneaux démarrés, dernier résultat). Puis `docker compose logs --tail=100 checker`. Battement présent mais aucun créneau démarré : planificateur bloqué.
+- **Trous dans l'historique** : créneaux manqués (mesures plus longues que l'intervalle), mesures écartées (réseau du checker interrompu), écritures perdues (base) : les trois se lisent dans la santé de la plateforme. Une période ancienne sans cumul : mesures brutes purgées avant d'être cumulées.
+- **Statistique inattendue** : vérifier la population (réussis hors maintenance pour les indicateurs, chronométrés échecs compris pour les graphiques), le « ≈ » (lu dans les cumuls) et le bouton « Période de calcul » (bornes déplacées).
+- **Session indisponible** : la page affiche que la connexion ne peut pas être vérifiée (le serveur web n'a pas joint l'API) ; les sessions d'administration sont signées avec une clé tirée au démarrage du serveur web, donc un redémarrage les ferme toutes (`web/server/utils/admin.ts`).
+
+## Décisions
+
+- **Deux populations de latence, pas une** : les indicateurs décrivent le service quand il répond (réussis hors maintenance) ; les graphiques montrent ce qui s'est passé (échecs chronométrés compris). Les fusionner ferait mentir l'un ou l'autre.
+- **Maintenance réussie mais sans durée** : elle ne doit ni ouvrir d'incident ni compter comme panne, et sa page rapide fausserait le p95.
+- **Tranches UTC** : un cumul est le même pour tous les fuseaux ; le jour local n'est pas un cumul (il se lit en heures).
+- **Un cumul se lit en entier** : on ne sait pas répartir ses requêtes ; les bornes réellement lues sont dites (`coverage`).
+- **Contrat JSON par exemples plutôt que génération de types** : les types TypeScript portent des commentaires et des unions que la génération perdrait ; le test compare les réponses réelles aux types, sans nouvel outil.
+- **`envOr` en double** (cmd/api, cmd/checker) : six lignes, deux programmes ; un paquet de plus coûterait davantage.
+- **staticcheck n'est pas lancé** : son installation n'a pas pu se faire ici ; `go vet` et la recherche de code mort par les sources le remplacent. À ajouter à `scripts/check.sh` quand il est disponible.

@@ -16,7 +16,7 @@ const beat = computed(() => sys.value?.checker ?? null)
 const checker = computed(() => {
   const b = beat.value
   if (b) {
-    if (now.value - Date.parse(b.at) > 180_000) return { cls: 'sp-bad', text: t('adx.version.stopped') }
+    if (now.value - Date.parse(b.at) > 180_000) return // telemetry.BeatStopped côté Go : à changer avec lui { cls: 'sp-bad', text: t('adx.version.stopped') }
     if (b.network_down_since) return { cls: 'sp-warn', text: t('adx.version.networkDown') }
     return { cls: 'sp-ok', text: t('adx.version.active') }
   }

@@ -297,9 +297,9 @@ func apiTrend(list []db.PlatformSample, from time.Time, step time.Duration) []ap
 		}
 		for g, r := range cur.Routes {
 			pr := prev.Routes[g]
-			a.p.Count += sub(r.Count, pr.Count)
-			a.p.Server += sub(r.Server, pr.Server)
-			a.p.Timeouts += sub(r.Timeouts, pr.Timeouts)
+			a.p.Count += telemetry.Delta(r.Count, pr.Count)
+			a.p.Server += telemetry.Delta(r.Server, pr.Server)
+			a.p.Timeouts += telemetry.Delta(r.Timeouts, pr.Timeouts)
 		}
 		a.lat = a.lat.Add(cur.Latency.Sub(prev.Latency))
 		prev = &cur
@@ -310,13 +310,6 @@ func apiTrend(list []db.PlatformSample, from time.Time, step time.Duration) []ap
 		res = append(res, a.p)
 	}
 	return res
-}
-
-func sub(a, b uint64) uint64 {
-	if a < b {
-		return 0
-	}
-	return a - b
 }
 
 // ---------- réglage des alertes internes ----------

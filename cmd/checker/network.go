@@ -165,7 +165,7 @@ func (g *netGuard) Since() *time.Time {
 }
 
 const (
-	beatEvery    = 15 * time.Second
+	beatEvery    = telemetry.BeatEvery
 	samplesEvery = 20  // battements entre deux échantillons : 5 minutes
 	purgeEvery   = 240 // battements entre deux ménages des échantillons : 1 heure
 )

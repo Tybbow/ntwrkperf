@@ -19,7 +19,7 @@ import (
 
 const (
 	watchEvery = 30 * time.Second
-	staleAfter = 3 * time.Minute // un battement plus vieux : le checker est arrêté
+	staleAfter = telemetry.BeatStopped // un battement plus vieux : le checker est arrêté
 
 	// Une interruption du réseau du checker n'est annoncée qu'après 2 minutes : une coupure de quelques secondes ne
 	// vaut pas deux messages.

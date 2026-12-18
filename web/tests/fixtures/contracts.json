@@ -1,0 +1,348 @@
+{
+  "bucket_empty": {
+    "type": "Bucket",
+    "value": {
+      "t": "2026-12-18T10:00:00Z",
+      "checks": 0,
+      "successes": 0,
+      "violations": 0,
+      "avg_dns_ms": null,
+      "avg_connect_ms": null,
+      "avg_proxy_ms": null,
+      "avg_tls_ms": null,
+      "avg_ttfb_ms": null,
+      "avg_download_ms": null,
+      "avg_total_ms": null,
+      "p95_total_ms": null,
+      "trim_mean_total_ms": null,
+      "min_total_ms": null,
+      "max_total_ms": null,
+      "avg_size_bytes": null
+    }
+  },
+  "bucket_hourly": {
+    "type": "Bucket",
+    "value": {
+      "t": "2026-12-18T10:00:00Z",
+      "checks": 60,
+      "successes": 59,
+      "violations": 2,
+      "avg_dns_ms": 4,
+      "avg_connect_ms": 12,
+      "avg_proxy_ms": 0,
+      "avg_tls_ms": 20,
+      "avg_ttfb_ms": 80,
+      "avg_download_ms": 3,
+      "avg_total_ms": 119,
+      "p95_total_ms": 160,
+      "trim_mean_total_ms": 117,
+      "min_total_ms": 90,
+      "max_total_ms": 400,
+      "avg_size_bytes": 5120
+    }
+  },
+  "check_http_error": {
+    "type": "Check",
+    "value": {
+      "id": "9I27jBb6hK",
+      "monitor_id": "ET9ZJbRhq4",
+      "checked_at": "2026-12-18T10:00:00Z",
+      "success": false,
+      "status_code": 503,
+      "error": "statut 503",
+      "dns_ms": 0,
+      "connect_ms": 0,
+      "tls_ms": 0,
+      "ttfb_ms": 58,
+      "download_ms": 0,
+      "total_ms": 61,
+      "size_bytes": 0,
+      "proxy_ms": 0
+    }
+  },
+  "check_maintenance": {
+    "type": "Check",
+    "value": {
+      "id": "969fGIt6fF",
+      "monitor_id": "ET9ZJbRhq4",
+      "checked_at": "2026-12-18T10:00:00Z",
+      "success": true,
+      "status_code": 200,
+      "dns_ms": 0,
+      "connect_ms": 0,
+      "tls_ms": 0,
+      "ttfb_ms": 0,
+      "download_ms": 0,
+      "total_ms": 8,
+      "size_bytes": 0,
+      "maintenance": true,
+      "proxy_ms": 0
+    }
+  },
+  "check_no_response": {
+    "type": "Check",
+    "value": {
+      "id": "Id0dX3FLMy",
+      "monitor_id": "ET9ZJbRhq4",
+      "checked_at": "2026-12-18T10:00:00Z",
+      "success": false,
+      "status_code": 0,
+      "error": "timeout",
+      "dns_ms": 0,
+      "connect_ms": 0,
+      "tls_ms": 0,
+      "ttfb_ms": 0,
+      "download_ms": 0,
+      "total_ms": 10000,
+      "size_bytes": 0,
+      "proxy_ms": 0
+    }
+  },
+  "check_ok": {
+    "type": "Check",
+    "value": {
+      "id": "K3NHQNjCQw",
+      "monitor_id": "ET9ZJbRhq4",
+      "checked_at": "2026-12-18T10:00:00Z",
+      "success": true,
+      "status_code": 200,
+      "dns_ms": 4.2,
+      "connect_ms": 12,
+      "tls_ms": 20,
+      "ttfb_ms": 80,
+      "download_ms": 3,
+      "total_ms": 119.2,
+      "size_bytes": 5120,
+      "tls_expiry": "2027-02-18T10:00:00Z",
+      "ip": "192.0.2.10",
+      "dns_server": "1.1.1.1",
+      "proxy_ms": 0
+    }
+  },
+  "check_proxy": {
+    "type": "Check",
+    "value": {
+      "id": "FW1KrFVT5D",
+      "monitor_id": "ET9ZJbRhq4",
+      "checked_at": "2026-12-18T10:00:00Z",
+      "success": true,
+      "status_code": 200,
+      "dns_ms": 0,
+      "connect_ms": 9,
+      "tls_ms": 22,
+      "ttfb_ms": 70,
+      "download_ms": 0,
+      "total_ms": 140,
+      "size_bytes": 0,
+      "proxy_ms": 31,
+      "via_proxy": true,
+      "trace": true
+    }
+  },
+  "domain_private_empty": {
+    "type": "DomainSummary",
+    "value": {
+      "space_id": "GyUBqnssDZ",
+      "is_public": false,
+      "id": "1yEcaHRJaD",
+      "name": "interne.exemple",
+      "created_at": "2026-12-18T10:00:00Z",
+      "monitors": 0,
+      "status": "nodata",
+      "counts": {
+        "up": 0,
+        "degraded": 0,
+        "down": 0,
+        "nodata": 0,
+        "paused": 0
+      },
+      "open_incidents": 0,
+      "uptime_24h": null,
+      "uptime_source": "urls",
+      "uptime_urls_24h": null,
+      "p95_total_24h": null,
+      "tls_expiry": null,
+      "domain_expiry": null,
+      "icon_v": 0
+    }
+  },
+  "domain_public": {
+    "type": "DomainSummary",
+    "value": {
+      "is_public": true,
+      "id": "IiSMrobipP",
+      "name": "exemple.fr",
+      "created_at": "2026-12-18T10:00:00Z",
+      "monitors": 2,
+      "status": "down",
+      "counts": {
+        "up": 1,
+        "degraded": 0,
+        "down": 1,
+        "nodata": 0,
+        "paused": 0
+      },
+      "open_incidents": 1,
+      "uptime_24h": 50,
+      "uptime_source": "home",
+      "uptime_urls_24h": 75,
+      "p95_total_24h": 210,
+      "tls_expiry": "2027-02-18T10:00:00Z",
+      "tls": {
+        "worst": "warn",
+        "findings": 1,
+        "not_after": "2027-02-18T10:00:00Z",
+        "hosts": 2
+      },
+      "domain_expiry": "2027-02-18T10:00:00Z",
+      "icon_v": 1734515000
+    }
+  },
+  "stats_empty": {
+    "type": "Stats",
+    "value": {
+      "since": "2026-12-18T09:00:00Z",
+      "until": "2026-12-18T10:00:00Z",
+      "checks": 0,
+      "successes": 0,
+      "uptime_pct": null,
+      "maintenance": 0,
+      "maintenance_unknown": false,
+      "up_pct": null,
+      "down_pct": null,
+      "maintenance_pct": null,
+      "avg_dns_ms": null,
+      "avg_connect_ms": null,
+      "avg_proxy_ms": null,
+      "avg_tls_ms": null,
+      "avg_ttfb_ms": null,
+      "avg_download_ms": null,
+      "avg_total_ms": null,
+      "min_total_ms": null,
+      "p50_total_ms": null,
+      "p95_total_ms": null,
+      "p99_total_ms": null,
+      "trim_mean_total_ms": null,
+      "max_total_ms": null,
+      "avg_size_bytes": null,
+      "estimated": false,
+      "coverage": {
+        "effective_from": "2026-12-18T09:00:00Z",
+        "effective_to": "2026-12-18T10:00:00Z",
+        "resolutions": [
+          "raw"
+        ],
+        "bounds_adjusted": false,
+        "segments": [
+          {
+            "resolution": "raw",
+            "from": "2026-12-18T09:00:00Z",
+            "to": "2026-12-18T10:00:00Z"
+          }
+        ]
+      }
+    }
+  },
+  "stats_estimated": {
+    "type": "Stats",
+    "value": {
+      "since": "2026-09-19T09:30:00Z",
+      "until": "2026-12-18T10:00:00Z",
+      "checks": 129600,
+      "successes": 129000,
+      "uptime_pct": 99.54,
+      "maintenance": 0,
+      "maintenance_unknown": true,
+      "up_pct": 99.54,
+      "down_pct": 0.46,
+      "maintenance_pct": null,
+      "avg_dns_ms": null,
+      "avg_connect_ms": null,
+      "avg_proxy_ms": null,
+      "avg_tls_ms": null,
+      "avg_ttfb_ms": null,
+      "avg_download_ms": null,
+      "avg_total_ms": 120,
+      "min_total_ms": 80,
+      "p50_total_ms": null,
+      "p95_total_ms": 170,
+      "p99_total_ms": null,
+      "trim_mean_total_ms": 118,
+      "max_total_ms": 9000,
+      "avg_size_bytes": null,
+      "estimated": true,
+      "coverage": {
+        "effective_from": "2026-09-20T10:00:00Z",
+        "effective_to": "2026-12-18T10:00:00Z",
+        "resolutions": [
+          "daily",
+          "hourly",
+          "raw"
+        ],
+        "bounds_adjusted": true,
+        "segments": [
+          {
+            "resolution": "daily",
+            "from": "2026-09-20T10:00:00Z",
+            "to": "2026-11-08T10:00:00Z"
+          },
+          {
+            "resolution": "hourly",
+            "from": "2026-11-08T10:00:00Z",
+            "to": "2026-11-09T10:00:00Z"
+          },
+          {
+            "resolution": "raw",
+            "from": "2026-11-09T10:00:00Z",
+            "to": "2026-12-18T10:00:00Z"
+          }
+        ]
+      }
+    }
+  },
+  "stats_raw": {
+    "type": "Stats",
+    "value": {
+      "since": "2026-12-17T10:00:00Z",
+      "until": "2026-12-18T10:00:00Z",
+      "checks": 1440,
+      "successes": 1438,
+      "uptime_pct": 99.86,
+      "maintenance": 0,
+      "maintenance_unknown": false,
+      "up_pct": 99.86,
+      "down_pct": 0.14,
+      "maintenance_pct": 0,
+      "avg_dns_ms": 4,
+      "avg_connect_ms": 12,
+      "avg_proxy_ms": 0,
+      "avg_tls_ms": 20,
+      "avg_ttfb_ms": 80,
+      "avg_download_ms": 3,
+      "avg_total_ms": 119,
+      "min_total_ms": 90,
+      "p50_total_ms": 115,
+      "p95_total_ms": 160,
+      "p99_total_ms": 240,
+      "trim_mean_total_ms": 117,
+      "max_total_ms": 900,
+      "avg_size_bytes": 5120,
+      "estimated": false,
+      "coverage": {
+        "effective_from": "2026-12-17T10:00:00Z",
+        "effective_to": "2026-12-18T10:00:00Z",
+        "resolutions": [
+          "raw"
+        ],
+        "bounds_adjusted": false,
+        "segments": [
+          {
+            "resolution": "raw",
+            "from": "2026-12-17T10:00:00Z",
+            "to": "2026-12-18T10:00:00Z"
+          }
+        ]
+      }
+    }
+  }
+}
