@@ -103,7 +103,8 @@ func TestCheckOutcomesCounted(t *testing.T) {
 	}
 	raw, _ := json.Marshal(sn)
 	host := strings.TrimPrefix(ok.URL, "http://")
-	for _, private := range []string{host, "secret-path", "token", "tel-ok", "503"} {
+	for _, private := range []string{host, "secret-path", "token", "tel-ok", `"503"`} {
+		// « 503 » entre guillemets : le code HTTP comme clé ou valeur texte. Le nombre nu peut sortir par hasard d'une durée.
 		if strings.Contains(string(raw), private) {
 			t.Fatalf("donnée privée publiée : %q", private)
 		}
