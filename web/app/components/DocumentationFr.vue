@@ -267,7 +267,7 @@ const PARAMS = [
               </p>
               <p>
                 <strong>Affichages.</strong> L’administration choisit ceux que le site propose et celui par défaut (Paramètres >
-                Site > Affichages), et peut remettre à zéro les choix des comptes. Chaque compte masque ensuite ceux qu’il ne
+                Site public > Affichages), et peut remettre à zéro les choix des comptes. Chaque compte masque ensuite ceux qu’il ne
                 veut pas voir dans « Mon compte > Affichages ».
               </p>
               <p>
@@ -830,8 +830,8 @@ const PARAMS = [
 ADMIN_PASSWORD=un-mot-de-passe-long   # 12 caractères au moins
 API_KEY=une-cle-longue                # pour les scripts (en-tête X-API-Key)</code></pre>
           <figure class="shot">
-            <img src="/captures/parametres.png" width="1440" height="992" loading="lazy" decoding="async"
-                 alt="Les paramètres de l'administration : cinq blocs, Surveillance, Notifications, Site public, Données, Système et sécurité, avec leurs pages">
+            <img src="/captures/fr/parametres.webp" width="1440" height="1194" loading="lazy" decoding="async"
+                 alt="Les paramètres de l’administration : six cartes, Surveillance, Notifications, Site public, Données, Accès et sécurité, Exploitation, avec leurs pages">
             <figcaption class="muted">Les paramètres de l’administration, rangés par thème.</figcaption>
           </figure>
           <dl class="defs">
@@ -877,8 +877,7 @@ API_KEY=une-cle-longue                # pour les scripts (en-tête X-API-Key)</c
               Les identifiants (Basic, Bearer ou en-tête, chiffrés dans la base et jamais réaffichés), les valeurs par défaut de
               l’ajout d’une URL (fréquence, délai, redirections, alertes), la résolution DNS (un serveur principal et jusqu’à
               deux de secours) et le proxy de sortie (adresse, identifiants chiffrés, hôtes exclus, et trois affichages de ses
-              temps : détaillé, une seule phase Proxy, ou aucun). Système et sécurité comprend aussi les journaux : niveau, fichiers,
-              rotation, espace libre minimum, et l’archive anonymisée pour le support.
+              temps : détaillé, une seule phase Proxy, ou aucun).
             </dd>
             <dt>Notifications</dt>
             <dd>
@@ -893,8 +892,15 @@ API_KEY=une-cle-longue                # pour les scripts (en-tête X-API-Key)</c
               La taille de chaque table, la durée de conservation des mesures (brutes, par heure, par jour) et celle des pages
               gardées.
             </dd>
-            <dt>Système et sécurité</dt>
-            <dd>L’accès à l’administration, les clés (leur présence seulement), les comptes et leurs groupes, l’inscription, les journaux, la santé de la plateforme, et la version avec l’état du checker.</dd>
+            <dt>Accès et sécurité</dt>
+            <dd>L’accès à l’administration, l’inscription et la connexion, les comptes et leurs groupes, et les clés (leur présence seulement).</dd>
+            <dt>Exploitation</dt>
+            <dd>
+              Le fonctionnement de ntwrkperf lui-même. La santé de la plateforme repère une anomalie (service de collecte, base de
+              données, tâches de fond, envois, API, ressources). Les journaux règlent niveau, fichiers, rotation et espace libre
+              minimum, et préparent l’archive anonymisée pour le support. Version et état donne la version installée et le
+              dernier signal du service de collecte.
+            </dd>
           </dl>
 
           <h3>Mode du site</h3>
@@ -1081,7 +1087,7 @@ API_KEY=une-cle-longue                # pour les scripts (en-tête X-API-Key)</c
           </p>
           <p>
             Le serveur DNS utilisé pour les résolutions se choisit au démarrage, avec la variable
-            <code>DNS_SERVER</code> (fichier <code>.env</code>), ou dans Paramètres > Résolution DNS. Une liste séparée par
+            <code>DNS_SERVER</code> (fichier <code>.env</code>), ou dans Paramètres > Surveillance > Résolution DNS. Une liste séparée par
             des virgules ajoute jusqu’à deux serveurs de secours (<code>systeme,cloudflare</code>) : ils ne sont interrogés que
             si le principal ne répond pas (erreur, ou aucune réponse au bout de 3 secondes), jamais pour un nom qui n’existe pas,
             et chaque requête enregistre le serveur qui a répondu. Il vaut pour le checker comme pour le bouton « Tester » :

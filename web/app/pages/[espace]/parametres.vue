@@ -20,13 +20,25 @@ const current = computed(() => {
   return S.title
 })
 const onIndex = computed(() => route.path.replace(/\/$/, '') === `${root.value}/parametres`)
+// Le menu défile dans sa propre zone (hauteur de l'écran) : l'entrée de la page ouverte y est ramenée en vue, sans faire
+// défiler la page (les cartes Accès et sécurité et Exploitation sont en bas d'un menu de 23 entrées).
+const side = ref<HTMLElement>()
+function revealActive() {
+  const box = side.value
+  const el = box?.querySelector<HTMLElement>('a.on')
+  if (!box || !el || box.scrollHeight <= box.clientHeight) return
+  const top = el.offsetTop
+  if (top < box.scrollTop || top + el.offsetHeight > box.scrollTop + box.clientHeight) box.scrollTop = Math.max(0, top - box.clientHeight / 3)
+}
+onMounted(() => nextTick(revealActive))
+watch(() => route.path, () => nextTick(revealActive))
 </script>
 
 <template>
   <div class="set" :class="{ full: onIndex }">
     <details v-if="!onIndex" class="menu" :open="menuOpen" @toggle="menuOpen = ($event.target as HTMLDetailsElement).open">
     <summary>{{ S.menu }} <span class="muted">· {{ current }}</span></summary>
-    <nav class="side" :aria-label="S.menu">
+    <nav ref="side" class="side" :aria-label="S.menu">
       <NuxtLink :to="`${root}/parametres`" class="all" exact-active-class="">{{ S.all }}</NuxtLink>
       <section v-for="g in settingsMenu" :key="g.id" class="grp">
         <h2><SettingsIcon :name="g.icon" class="ic" />{{ g.title }}</h2>
@@ -47,7 +59,7 @@ const onIndex = computed(() => route.path.replace(/\/$/, '') === `${root.value}/
 .set.full { grid-template-columns: minmax(0, 1fr); }
 .content { min-width: 0; }
 .menu > summary { display: none; }
-.side { position: sticky; top: 76px; display: grid; gap: 22px; max-height: calc(100vh - 96px); overflow-y: auto; padding-right: 4px; }
+.side { position: sticky; /* repère des offsetTop de revealActive */ top: 76px; display: grid; gap: 22px; max-height: calc(100vh - 96px); overflow-y: auto; padding-right: 4px; }
 .all { font-size: var(--step--1); color: var(--ink-2); text-decoration: none; }
 .all:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 .grp h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font-size: var(--step--1); font-weight: 600; color: var(--ink-2); letter-spacing: 0.02em; }

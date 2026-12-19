@@ -10,7 +10,7 @@ const TITLE = computed(() => t('pres.seoTitle'))
 const DESCRIPTION = computed(() => t('pres.seoDescription'))
 
 // Les textes de la page viennent des fichiers de langue : chaque liste est lue à l'affichage, dans la langue de la page.
-const ADMIN = computed(() => ['mon', 'not', 'site', 'data', 'sys'].map(k => ({ t: t(`pres.adm.${k}T`), d: t(`pres.adm.${k}D`) })))
+const ADMIN = computed(() => ['mon', 'not', 'site', 'data', 'sec', 'ops'].map(k => ({ t: t(`pres.adm.${k}T`), d: t(`pres.adm.${k}D`) })))
 const FAQ = computed(() => [1, 2, 3, 4, 5, 6, 7].map(n => ({ q: t(`pres.faq.${n}.q`), a: t(`pres.faq.${n}.a`) })))
 
 // Adresse absolue pour les balises canonical et Open Graph : PUBLIC_URL, sauf adresse locale.
@@ -206,7 +206,7 @@ const BENEFITS = computed(() => ['one', 'data', 'names', 'admin', 'noPres', 'mai
         <h2 class="solo">{{ t('pres.adminTitle') }}</h2>
         <p class="solo-p">{{ t('pres.adminIntro') }}</p>
         <figure class="admin-shot" tabindex="0">
-          <img src="/captures/parametres.png" width="1440" height="992" loading="lazy" decoding="async"
+          <img :src="`/captures/${locale}/parametres.webp`" width="1440" height="1194" loading="lazy" decoding="async"
                :alt="fr(t('pres.adminShotAlt'))">
         </figure>
         <dl class="ruled">

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // Les vues de l'application, en captures réelles : un onglet par vue, navigable au clavier (flèches gauche et droite).
-const { t } = useI18n()
-// Les textes viennent des fichiers de langue (pres.view.<id>.alt et .text) ; les captures sont les mêmes dans toutes les langues.
+const { t, locale } = useI18n()
+// Les textes viennent des fichiers de langue (pres.view.<id>.alt et .text). Les captures sont celles de l'interface dans la langue
+// de la page : web/public/captures/<langue>/<vue>.webp (scripts/captures/captures.sh).
 const VIEWS = [
   { id: 'liste', label: 'footer.viewList' },
   { id: 'ruche', label: 'footer.viewHoneycomb' },
@@ -36,7 +37,7 @@ function onKey(e: KeyboardEvent, i: number) {
     >
       <p class="what">{{ fr(t(`pres.view.${v.id}.text`)) }}</p>
       <div class="shot">
-        <img :src="`/captures/${v.id}.webp`" :alt="fr(t(`pres.view.${v.id}.alt`))" width="1440" height="900" loading="lazy" decoding="async">
+        <img :src="`/captures/${locale}/${v.id}.webp`" :alt="fr(t(`pres.view.${v.id}.alt`))" width="1440" height="900" loading="lazy" decoding="async">
       </div>
     </div>
   </div>

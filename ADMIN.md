@@ -6,7 +6,7 @@
 
 Ce guide décrit l'espace d'administration de ntwrkperf : ce qu'il contient, chaque thème des paramètres, les alertes et la conservation des données. L'installation et le fichier `.env` sont dans [INSTALL.md](INSTALL.md). La page **Documentation** du site explique les mesures, les graphiques et l'API.
 
-![Paramètres de l'administration, rangés par thème](docs/captures/parametres.png)
+![Paramètres de l'administration : six cartes, Surveillance, Notifications, Site public, Données, Accès et sécurité, Exploitation](docs/captures/parametres.png)
 
 ### Accès et sécurité
 
@@ -22,15 +22,16 @@ L'espace d'administration est à l'adresse `/<ADMIN_PATH>`. Cette adresse n'est 
 - **Tableau de bord** : domaines, URL actives ou en pause, requêtes, incidents ouverts, abonnés, taille de la base. Un bandeau prévient quand le checker ne répond plus.
 - **URL surveillées** : ajouter, modifier, mettre en pause, supprimer. Chaque URL a ses cases **Panne** et **Lenteur**, avec une case « tout cocher » en tête de chaque colonne.
 - **Groupes** : réunir des domaines sous un nom (voir plus bas).
-- **Paramètres** : le sommaire ci-dessus, un bloc par thème, puis une page par réglage avec son aide à droite. Les réglages qui viennent du `.env` sont affichés en lecture seule. Les autres s'appliquent en quelques secondes, sans redémarrage.
+- **Paramètres** : le sommaire ci-dessus, six cartes sur deux rangées, puis une page par réglage avec son aide à droite. Les réglages qui viennent du `.env` sont affichés en lecture seule. Les autres s'appliquent en quelques secondes, sans redémarrage.
 
 | Thème | Pages | Ce qu'on y règle |
 |---|---|---|
-| Surveillance | Identifiants, Valeurs par défaut, Résolution DNS | Les identifiants des URL protégées (Basic, Bearer ou en-tête), chiffrés dans la base avec AES-256-GCM et `SECRETS_KEY`, jamais réaffichés. Changer une valeur met à jour toutes les URL qui l'utilisent. Les valeurs proposées à l'ajout d'une URL (fréquence, délai, redirections, alertes). Le serveur DNS principal et jusqu'à deux serveurs de secours, qui l'emportent sur `DNS_SERVER`. |
-| Notifications | Alertes, Envoi des mails, Connecteurs, Abonnés | Les réglages communs des alertes (voir plus bas), le serveur SMTP avec un mail de test, les connecteurs de messagerie et la liste des abonnés. |
-| Site public | Mode du site, Adresse et référencement | Le mode Public ou Interne (voir plus bas), l'adresse publique, `robots.txt` et `sitemap.xml`. |
+| Surveillance | Identifiants, Valeurs par défaut, Résolution DNS, Proxy | Ce qui concerne les cibles suivies. Les identifiants des URL protégées (Basic, Bearer ou en-tête), chiffrés dans la base avec AES-256-GCM et `SECRETS_KEY`, jamais réaffichés. Changer une valeur met à jour toutes les URL qui l'utilisent. Les valeurs proposées à l'ajout d'une URL (fréquence, délai, redirections, alertes). Le serveur DNS principal et jusqu'à deux serveurs de secours, qui l'emportent sur `DNS_SERVER`. Le proxy de sortie (voir Proxy). |
+| Notifications | Alertes, Alertes par groupe, Envoi des e-mails, Connecteurs, Abonnés | Les réglages communs des alertes (voir plus bas), les règles de chaque groupe, le serveur SMTP avec un e-mail de test, les connecteurs de messagerie et la liste des abonnés. |
+| Site public | Mode du site, Langue du site, Affichages, Adresse et référencement | Le mode Public ou Interne (voir plus bas), la langue par défaut, les affichages de la liste et la couche des dépendances de la carte, l'adresse publique, `robots.txt` et `sitemap.xml`. |
 | Données | Base de données, Pages gardées | La taille de chaque table, la durée de conservation des mesures et celle des pages gardées (voir plus bas). |
-| Système et sécurité | Accès à l'administration, Clés et chiffrement, Journaux, Comptes, Groupes d'utilisateurs, Version et état | La session et les essais de mot de passe, la présence des clés (jamais leur valeur), les comptes et leurs groupes (voir Comptes), la version installée et l'état du checker (dernier battement, réseau). |
+| Accès et sécurité | Accès à l'administration, Inscription et connexion, Comptes, Groupes d'utilisateurs, Clés et chiffrement | Qui entre et avec quels droits : la session et les essais de mot de passe, l'inscription libre et la connexion par Google ou Microsoft, les comptes et leurs groupes (voir Comptes), la présence des clés (jamais leur valeur). |
+| Exploitation | Santé de la plateforme, Journaux, Version et état | Le fonctionnement de ntwrkperf lui-même : repérer une anomalie (service de collecte, base de données, tâches de fond, envois, API, ressources), lire les journaux et préparer l'archive pour le support, puis vérifier la version installée et le dernier signal du service de collecte. |
 
 ### Groupes
 
@@ -76,7 +77,7 @@ La page **Paramètres > Notifications > Alertes par groupe** montre, en lecture 
 
 ### Alertes
 
-Chaque URL a deux cases dans **URL surveillées** : **Panne** (l'URL ne répond plus) et **Lenteur** (elle répond, mais trop lentement). Les cases en haut de la liste les règlent d'un coup pour toutes les URL affichées, recherche et filtre compris. Les mêmes réglages sont dans le formulaire de l'URL, et leurs valeurs par défaut dans **Paramètres > Valeurs par défaut**.
+Chaque URL a deux cases dans **URL surveillées** : **Panne** (l'URL ne répond plus) et **Lenteur** (elle répond, mais trop lentement). Les cases en haut de la liste les règlent d'un coup pour toutes les URL affichées, recherche et filtre compris. Les mêmes réglages sont dans le formulaire de l'URL, et leurs valeurs par défaut dans **Paramètres > Surveillance > Valeurs par défaut**.
 
 - **Panne** : un incident s'ouvre après N échecs de suite (3 par défaut) et se ferme à la première réussite.
 - **Lenteur** : au-delà des seuils réglés sur l'URL, phase par phase. Sans seuil Total, l'URL est comparée à son temps habituel : médiane et écart de ses requêtes réussies des 7 derniers jours, recalculés chaque heure, sans alerte avant 24 h de mesures. Dans **Paramètres > Notifications > Alertes**, la *sensibilité* (3 écarts habituels par défaut) et l'*écart minimal* (300 ms) règlent le déclenchement.
@@ -88,9 +89,9 @@ Les alertes de certificat et de nom de domaine se coupent dans **Paramètres > N
 
 ### Mails et abonnés
 
-Les alertes partent d'une boîte mail ordinaire. Le serveur se règle dans **Paramètres > Notifications > Envoi des mails** : serveur, port, identifiant, mot de passe, expéditeur. Un bouton essaie les valeurs du formulaire avant de les enregistrer. Le mot de passe est chiffré dans la base avec `SECRETS_KEY` et ne s'affiche plus. Chez OVH : `ssl0.ovh.net` port 465 pour une boîte MX Plan ou incluse dans un hébergement, `pro1.mail.ovh.net` port 587 pour une boîte Email Pro (le numéro du serveur est dans l'espace client OVH). L'authentification suit ce que le serveur propose : PLAIN, sinon LOGIN (serveurs Exchange, Email Pro, Microsoft 365). Chaque mail accepté par le serveur d'envoi est noté dans les journaux (niveau Info). Sans réglage enregistré, aucun mail ne part. « Effacer les réglages » les retire. Les anciennes variables `SMTP_*` d'un `.env` existant sont copiées ici une seule fois à la mise à jour, puis ignorées.
+Les alertes partent d'une boîte mail ordinaire. Le serveur se règle dans **Paramètres > Notifications > Envoi des e-mails** : serveur, port, identifiant, mot de passe, expéditeur. Un bouton essaie les valeurs du formulaire avant de les enregistrer. Le mot de passe est chiffré dans la base avec `SECRETS_KEY` et ne s'affiche plus. Chez OVH : `ssl0.ovh.net` port 465 pour une boîte MX Plan ou incluse dans un hébergement, `pro1.mail.ovh.net` port 587 pour une boîte Email Pro (le numéro du serveur est dans l'espace client OVH). L'authentification suit ce que le serveur propose : PLAIN, sinon LOGIN (serveurs Exchange, Email Pro, Microsoft 365). Chaque mail accepté par le serveur d'envoi est noté dans les journaux (niveau Info). Sans réglage enregistré, aucun mail ne part. « Effacer les réglages » les retire. Les anciennes variables `SMTP_*` d'un `.env` existant sont copiées ici une seule fois à la mise à jour, puis ignorées.
 
-Chacun s'abonne depuis la page d'un domaine, et l'administration peut aussi abonner une adresse à un **groupe** (Paramètres > Notifications > Abonnés) : elle reçoit alors les incidents du groupe entier. Un abonné à tous les domaines reçoit aussi ceux des groupes.
+Chacun s'abonne depuis la page d'un domaine, et l'administration peut aussi abonner une adresse à un **groupe** (**Settings > Notifications > Subscribers**) : elle reçoit alors les incidents du groupe entier. Un abonné à tous les domaines reçoit aussi ceux des groupes.
 
 Chacun s'abonne depuis la page d'un domaine. L'adresse ne reçoit rien tant qu'elle n'a pas cliqué sur le lien de confirmation, et chaque mail contient un lien pour arrêter les alertes. **Paramètres > Notifications > Abonnés** liste les abonnés et peut abonner une adresse à tous les domaines.
 
@@ -144,11 +145,20 @@ Le garde-fou « panne de mon réseau » teste le proxy lui-même au lieu d'adres
 - **Battement du checker** : le checker écrit un battement toutes les 15 secondes. Sans nouvelle depuis 3 minutes, l'API prévient, puis une seconde fois quand il reprend.
 - **Réseau du checker** : si son réseau reste interrompu plus de 2 minutes, l'API prévient aussi, puis au retour avec la durée de la coupure.
 
-Ces messages partent vers les adresses « Alertes du système » (**Paramètres > Notifications > Alertes**, 5 au plus) et vers les connecteurs qui suivent tous les domaines. Un bandeau en haut du site le signale aussi, et **Paramètres > Système et sécurité > Version et état** montre l'état du checker. Le détail (collecte, base, tâches, envois) est dans **Santé de la plateforme**, ci-dessous.
+Ces messages partent vers les adresses « Alertes du système » (**Paramètres > Notifications > Alertes**, 5 au plus) et vers les connecteurs qui suivent tous les domaines. Un bandeau en haut du site le signale aussi, et **Paramètres > Exploitation > Version et état** montre l'état du checker. Le détail (collecte, base, tâches, envois) est dans **Santé de la plateforme**, ci-dessous.
 
 ### Santé de la plateforme
 
-**Paramètres > Système > Santé de la plateforme** indique si ntwrkperf fonctionne : le checker est-il en cours d'exécution, produit-il à temps les mesures attendues, et où apparaît un retard ou une perte ? En haut, l'état de chaque composant puis, sur trois lignes distinctes et seulement quand elles existent, la raison de l'état, l'âge des données sur lesquelles il repose et une recommandation de vérification. En dessous : le parcours des créneaux, le réseau de la sonde, la base, les tâches de fond, les envois, l'API et le serveur web, les ressources de chaque processus, les tendances et la chronologie. Les données affichées sont actualisées toutes les 15 secondes.
+**Paramètres > Exploitation > Santé de la plateforme** indique si ntwrkperf fonctionne : le checker est-il en cours d'exécution, produit-il à temps les mesures attendues, et où apparaît un retard ou une perte ? En haut, l'état de chaque composant puis, sur trois lignes distinctes et seulement quand elles existent, la raison de l'état, l'âge des données sur lesquelles il repose et une recommandation de vérification. En dessous : le parcours des créneaux, le réseau de la sonde, la base, les tâches de fond, les envois, l'API et le serveur web, les ressources de chaque processus, les tendances et la chronologie. Les données affichées sont actualisées toutes les 15 secondes.
+
+**Repérer une anomalie de la plateforme.**
+
+- *Objectif* : savoir si ntwrkperf lui-même fonctionne, indépendamment de l'état des sites surveillés.
+- *Droits* : l'administration (mot de passe `ADMIN_PASSWORD`).
+- *Étapes* : ouvrez **Paramètres**, carte **Exploitation**, puis **Santé de la plateforme**. Lisez **État des composants** en haut de la page. Pour un composant qui n'est pas *normal*, lisez la raison, l'âge des données et la recommandation affichées sous son nom, puis la section correspondante plus bas (collecte, base, tâches, envois). Si la recommandation renvoie aux journaux, ouvrez **Journaux** dans la même carte.
+- *Résultat attendu* : chaque composant à l'état *normal*, et une couverture de la collecte proche de 100 %. Une couverture de 100 % avec des échecs HTTP signifie que la collecte fonctionne et que ce sont les sites qui échouent.
+
+![Santé de la plateforme : état des composants, puis la collecte des mesures](docs/captures/sante.png)
 
 **États.** *Normal*, *dégradé*, *arrêté*, *inconnu* (rien ne permet de conclure : par exemple la base est injoignable, donc le battement est illisible, et le checker n'est pas pour autant déclaré arrêté) et *données périmées* (le dernier état publié est trop vieux pour décrire le présent, sans l'être assez pour conclure à un arrêt). Sans URL active, la collecte affiche « aucune mesure attendue ».
 
@@ -225,7 +235,7 @@ API : `GET /api/admin/platform?window=1h|24h|7d|14d` (administration) rend l'ét
 
 ### Journaux
 
-**Paramètres > Système > Journaux** règle ce que les services écrivent, sans redémarrage (les services relisent le réglage toutes les 10 secondes).
+**Paramètres > Exploitation > Journaux** règle ce que les services écrivent, sans redémarrage (les services relisent le réglage toutes les 10 secondes).
 
 - **Niveau** : *Désactivé* (rien n'est écrit), *Erreurs* (défaillances des services, par exemple une mesure qui n'a pas pu être enregistrée), *Avertissements* (DNS de secours utilisé, réseau du checker interrompu, connexion refusée à l'administration, espace disque bas), *Informations* (par défaut : démarrages, réglages modifiés, incidents, alertes envoyées, cumuls et purges) ou *Débogage* (en plus, chaque mesure et chaque appel de l'API et du serveur web : beaucoup de lignes, à réserver à la recherche d'un problème). Les mots de passe, jetons, clés et cookies ne sont jamais écrits, quel que soit le niveau.
 - **Services** : `api`, `worker` (le checker), `web` (le serveur web de l'interface) et `bdd` (les événements de la base de données vus par ces services : cumuls, purges, partitions). Les journaux internes de PostgreSQL ne se règlent pas d'ici (`docker compose logs db`).
@@ -234,7 +244,27 @@ API : `GET /api/admin/platform?window=1h|24h|7d|14d` (administration) rend l'ét
 - **Espace libre minimum** (10 % par défaut, ou en Go) : en dessous, les plus vieux fichiers tournés sont supprimés. S'il en manque encore, les fichiers ne reçoivent plus rien jusqu'au retour de l'espace (les conteneurs continuent d'écrire sur leur sortie).
 - **Archive pour le support** : un zip de tous les fichiers, à joindre à une demande d'aide. La case **Anonymiser** (cochée par défaut) remplace les domaines, URL, adresses IP, serveurs DNS et adresses mail par des repères stables (`domaine-001`, `ip-002`, `dns-001`, `url-003`, `email-001`) : la même valeur porte le même repère dans tous les fichiers, donc on suit ce qui se passe sans rien révéler. L'anonymisation est faite au mieux : **Aperçu** montre les dernières lignes telles que l'archive les contiendra.
 
+**Préparer une archive pour le support.**
+
+- *Objectif* : joindre à une demande d'aide les journaux utiles, sans révéler vos domaines ni vos adresses.
+- *Droits* : l'administration.
+- *Étapes* : ouvrez **Paramètres**, carte **Exploitation**, puis **Journaux**. Si le problème doit être reproduit, choisissez le niveau *Informations* ou *Débogage* et enregistrez, puis reproduisez-le. Dans **Archive pour le support**, laissez **Anonymiser** cochée, vérifiez les lignes avec **Aperçu**, puis cliquez sur **Télécharger les journaux**. Remettez ensuite le niveau habituel.
+- *Résultat attendu* : un fichier zip qui contient tous les fichiers de journaux, avec des repères (`domaine-001`, `ip-002`…) à la place des valeurs sensibles.
+
+![Journaux : niveau, fichiers, rotation et archive pour le support](docs/captures/journaux.png)
+
 Le dossier des journaux demande la variable `LOG_DIR` et un volume, déjà dans `docker-compose.yml`. Les requêtes lentes de la base ne sont pas journalisées : seuls les événements ci-dessus le sont.
+
+### Version et état
+
+**Paramètres > Exploitation > Version et état** donne la version installée (avec le lien vers les notes de version) et l'état du service de collecte : *Actif*, réseau interrompu, ou sans nouvelle, avec son dernier signal de présence, sa date de démarrage, la dernière mesure et la fréquence la plus rapide des URL actives.
+
+- *Objectif* : vérifier après une mise à jour que la bonne version tourne et que le service de collecte mesure.
+- *Droits* : l'administration.
+- *Étapes* : ouvrez **Paramètres**, carte **Exploitation**, puis **Version et état**. Comparez la version au numéro attendu, puis lisez l'état du **Vérificateur de mesures**.
+- *Résultat attendu* : l'état *Actif*, un dernier signal de présence récent (le service en envoie un toutes les 15 secondes) et une dernière mesure récente. Sans signal depuis 3 minutes, le service est considéré arrêté : `docker compose logs checker`.
+
+![Version et état : la version installée et le vérificateur de mesures](docs/captures/version.png)
 
 ### Conservation des données
 
@@ -272,7 +302,7 @@ L'interface existe en français, anglais, allemand, espagnol et portugais. La la
 
 ### Comptes
 
-**Paramètres > Système et sécurité > Comptes** crée un compte par adresse mail (l'inscription libre est dans « Inscription et connexion », ci-dessous), et **Groupes d'utilisateurs** les range. Un compte appartient à des groupes d'utilisateurs, et chaque groupe d'utilisateurs reçoit des **groupes de domaines** (onglet Groupes) avec un niveau : **Lecture** (voir) ou **Gestion** (modifier, mettre en pause, interroger et supprimer les URL de ces domaines). Un domaine qui n'est dans aucun groupe n'est visible que des administrateurs.
+**Paramètres > Accès et sécurité > Comptes** crée un compte par adresse mail (l'inscription libre est dans « Inscription et connexion », ci-dessous), et **Groupes d'utilisateurs** les range. Un compte appartient à des groupes d'utilisateurs, et chaque groupe d'utilisateurs reçoit des **groupes de domaines** (onglet Groupes) avec un niveau : **Lecture** (voir) ou **Gestion** (modifier, mettre en pause, interroger et supprimer les URL de ces domaines). Un domaine qui n'est dans aucun groupe n'est visible que des administrateurs.
 
 - **Activation** : définir `PASSWORD_PEPPER` dans le `.env` (16 caractères au moins, `openssl rand -base64 32`), puis relancer l'API. Sans elle, les comptes sont désactivés et le reste fonctionne comme avant. À sauvegarder avec le `.env` : la changer rend tous les mots de passe inutilisables.
 - **Invitation** : la personne reçoit un lien, valable 7 jours et utilisable une fois, pour choisir son mot de passe (12 caractères au moins). Si l'envoi de mails n'est pas réglé, le lien s'affiche dans l'administration pour que vous le transmettiez vous-même.
@@ -294,7 +324,7 @@ Avec les comptes, chaque personne a **son espace** (page **Mes URL**, une liste 
 
 ### Inscription libre, Google et Microsoft
 
-**Paramètres > Système et sécurité > Inscription et connexion** règle qui peut créer un compte sans invitation. Tout est éteint par défaut : une installation existante ne change pas.
+**Paramètres > Accès et sécurité > Inscription et connexion** règle qui peut créer un compte sans invitation. Tout est éteint par défaut : une installation existante ne change pas.
 
 - **Inscription libre** : n'importe qui peut créer un compte. **Par adresse mail** : la personne entre son adresse sur la page **S'inscrire** (`/inscription`, lien dans l'en-tête à côté de « Se connecter ») et reçoit un lien (7 jours) qui confirme l'adresse et sert à choisir le mot de passe. Il faut l'envoi de mails réglé et une adresse de l'interface connue : sans eux, la page S'inscrire répond que l'inscription n'est pas ouverte, même si la case est cochée ici, et le formulaire affiche un avertissement. La réponse ne dit jamais si l'adresse avait déjà un compte, et l'inscription est limitée (5 demandes par heure et par adresse IP, 60 par heure pour tout le site).
 - **Google et Microsoft** : les pages de connexion et d'inscription proposent « Continuer avec Google » et « Continuer avec Microsoft » (« S'inscrire avec … » sur la seconde). Il faut déclarer une application chez le fournisseur : console Google Cloud (ID client OAuth, « Application Web »), portail Microsoft Entra (inscription d'application, comptes personnels Microsoft, « Web »). Le formulaire affiche l'**adresse de retour** à y inscrire (`<adresse du site>/api/auth/oidc/google/callback`, ou `…/microsoft/callback`), puis on saisit l'identifiant et le secret du client. Le secret est chiffré avec `SECRETS_KEY` et n'est jamais réaffiché.
@@ -324,9 +354,9 @@ La liste complète des appels est dans la page **Documentation** du site, sectio
 
 This guide describes the ntwrkperf administration area: what it contains, each settings theme, alerts and data retention. Installation and the `.env` file are covered in [INSTALL.md](INSTALL.md#english). The site's **Documentation** page explains the measurements, the charts and the API.
 
-> The interface is in French. Page and button names are given in French, with a translation.
+> The interface is available in French, English, German, Spanish and Portuguese. Page and button names are given as the English interface shows them.
 
-![Administration settings, grouped by theme](docs/captures/parametres.png)
+![Administration settings: six cards, Monitoring, Notifications, Public site, Data, Access and security, Operations](docs/captures/en/parametres.png)
 
 ### Access and security
 
@@ -339,37 +369,38 @@ The administration area is at `/<ADMIN_PATH>`. That address is linked from no pa
 
 ### What the administration area contains
 
-- **Tableau de bord** (dashboard): domains, active or paused URLs, requests, open incidents, subscribers, database size. A banner warns when the checker stops answering.
-- **URL surveillées** (monitored URLs): add, edit, pause, delete. Each URL has its **Panne** (outage) and **Lenteur** (slowness) checkboxes, with a "check all" box at the top of each column.
-- **Groupes** (groups): bring domains together under a name (see below).
-- **Paramètres** (settings): the summary above, one block per theme, then one page per setting with its help on the right. Settings that come from `.env` are shown read-only. The others apply within seconds, without a restart.
+- **Dashboard**: domains, active or paused URLs, requests, open incidents, subscribers, database size. A banner warns when the checker stops answering.
+- **Monitored URLs**: add, edit, pause, delete. Each URL has its **Outage** and **Slowness** checkboxes, with a "check all" box at the top of each column.
+- **Groups**: bring domains together under a name (see below).
+- **Settings**: the summary above, six cards in two rows, then one page per setting with its help on the right. Settings that come from `.env` are shown read-only. The others apply within seconds, without a restart.
 
 | Theme | Pages | What you set there |
 |---|---|---|
-| Surveillance (monitoring) | Credentials, Defaults, DNS resolution | Credentials for protected URLs (Basic, Bearer or header), encrypted in the database with AES-256-GCM and `SECRETS_KEY`, never shown again. Changing a value updates every URL that uses it. The values offered when adding a URL (frequency, timeout, redirects, alerts). The primary DNS server and up to two fallbacks, which override `DNS_SERVER`. |
-| Notifications | Alerts, Sending emails, Connectors, Subscribers | The shared alert settings (see below), the SMTP server with a test email, the messaging connectors and the subscriber list. |
-| Site public (public site) | Site mode, Address and search engines | Public or Internal mode (see below), the public address, `robots.txt` and `sitemap.xml`. |
-| Données (data) | Database, Kept pages | The size of each table, how long measurements are kept and how long kept pages are kept (see below). |
-| Système et sécurité (system and security) | Access, Keys and encryption, Logs, Accounts, User groups, Version and status | Session and password attempts, whether keys are set (never their value), accounts and their groups (see Accounts), the installed version and the checker's state (last heartbeat, network). |
+| Monitoring | Credentials, Default values, DNS resolution, Proxy | What concerns the monitored targets. Credentials for protected URLs (Basic, Bearer or header), encrypted in the database with AES-256-GCM and `SECRETS_KEY`, never shown again. Changing a value updates every URL that uses it. The values offered when adding a URL (frequency, timeout, redirects, alerts). The primary DNS server and up to two fallbacks, which override `DNS_SERVER`. The outgoing proxy (see Proxy). |
+| Notifications | Alerts, Alerts by group, Email sending, Connectors, Subscribers | The shared alert settings (see below), each group's rules, the SMTP server with a test email, the messaging connectors and the subscriber list. |
+| Public site | Site mode, Site language, Displays, Address and search engine optimisation | Public or Internal mode (see below), the default language, the list displays and the map's dependency layer, the public address, `robots.txt` and `sitemap.xml`. |
+| Data | Database, Saved pages | The size of each table, how long measurements are kept and how long saved pages are kept (see below). |
+| Access and security | Administration access, Sign-up and sign-in, Accounts, User groups, Keys and encryption | Who gets in and with which rights: the session and password attempts, free sign-up and sign-in with Google or Microsoft, accounts and their groups (see Accounts), whether keys are set (never their value). |
+| Operations | Platform health, Logs, Version and status | How ntwrkperf itself runs: spot an anomaly (collection service, database, background tasks, sending, API, resources), read the logs and prepare the archive for support, then check the installed version and the collection service's last signal. |
 
 ### Groups
 
-A group brings domains together under a name, for example "Production" or "Clients". The **Groupes** tab of the administration area has two parts:
+A group brings domains together under a name, for example "Production" or "Clients". The **Groups** tab of the administration area has two parts:
 
-- **Tous les groupes** (all groups): the list, with each group's number of domains. Click a group to choose it, rename one with "Renommer" (Enter saves, Escape cancels), remove one with "Supprimer" (after confirmation: its domains are not deleted), and create one by typing its name (60 characters at most, unique regardless of case, 200 groups at most).
-- **Two rectangles**: on the left "Domaines" (those not in the chosen group), on the right the group. Each rectangle has a search box and a "Tout sélectionner" (select all) button (the domains that match the search). A selected domain stays displayed when the search changes: search, select, search for something else, select, then click the arrow once. Click domains to select them, then the right arrow to add them or the left arrow to remove them. The arrows only prepare the group: "Enregistrer les domaines" (save the domains) saves it, and a notification confirms it. Groups changed but not yet saved are marked "non enregistré" (unsaved), and leaving the page asks for confirmation.
+- **All groups**: the list, with each group's number of domains. Click a group to choose it, rename one with "Rename", remove one with "Delete", and create one by typing its name (60 characters at most, unique regardless of case, 200 groups at most).
+- **Two rectangles**: on the left "Domains", on the right the group. Each rectangle has a search box and a "Select all" button (the domains that match the search). A selected domain stays displayed when the search changes: search, select, search for something else, select, then click the arrow once. Click domains to select them, then the right arrow to add them or the left arrow to remove them. The arrows only prepare the group: "Save the domains" saves it, and a notification confirms it. Groups changed but not yet saved are marked "unsaved", and leaving the page asks for confirmation.
 
 When **adding a URL**, the form offers the groups to tick: the URL's domain joins them (without leaving its other groups). A domain can be in several groups. Deleting a domain removes it from its groups. Groups work as a filter: when any exist, the domain list has a "Groupe" selector next to the search box, which applies to all four views (`?groupe=<identifier>` in the address). Groups are only managed in the administration area, in internal mode as in public mode, so the secret address is never revealed.
 
 #### Subgroups
 
-A group can contain others, up to **three levels** ("World › Europe › France"). Each group's **Dans** (in) choice puts it inside another (or at the top level), and the creation form offers the parent. A loop (a group inside one of its subgroups) and a fourth level are refused. A group's domains include those of its subgroups: the list filter, the counts, the history and account access count them. For its alert rules, each subgroup counts as **one member**, hit according to its own rules (even when its alerts are off): an AND group is down only if all its domains and all its subgroups are. A subscriber, a connector or a user group that follows a group also receives the incidents of its subgroups. Deleting a group moves its subgroups to the top level.
+A group can contain others, up to **three levels** ("World › Europe › France"). Each group's **In** choice puts it inside another (or at the top level), and the creation form offers the parent. A loop (a group inside one of its subgroups) and a fourth level are refused. A group's domains include those of its subgroups: the list filter, the counts, the history and account access count them. For its alert rules, each subgroup counts as **one member**, hit according to its own rules (even when its alerts are off): an AND group is down only if all its domains and all its subgroups are. A subscriber, a connector or a user group that follows a group also receives the incidents of its subgroups. Deleting a group moves its subgroups to the top level.
 
 #### Dependencies between groups
 
-Below the two rectangles, **Dépendances entre groupes** (dependencies between groups) declares that a group depends on another ("A → B": A depends on B), with an optional label and a **required** or optional nature. On the map (by group), the "Show dependencies" box draws these relations as purple arrows and marks the **potential impact** of an affected group (down, slow or without data) on those depending on it, directly or not: "risk linked to Authentication", "indirect dependency to check". It is a display layer: it changes neither a group's state, nor availability, incidents or alerts, and sends no notification. A declared link guides the investigation; it does not prove the cause.
+Below the two rectangles, **Dependencies between groups** declares that a group depends on another ("A → B": A depends on B), with an optional label and a **required** or optional nature. On the map (by group), the "Show dependencies" box draws these relations as purple arrows and marks the **potential impact** of an affected group (down, slow or without data) on those depending on it, directly or not: "risk linked to Authentication", "indirect dependency to check". It is a display layer: it changes neither a group's state, nor availability, incidents or alerts, and sends no notification. A declared link guides the investigation; it does not prove the cause.
 
-Refused: a group depending on itself, a duplicate, a loop (the message gives the path, for example "Authentication → Shop → API → Authentication") and an unknown group. Deleting a group removes its dependencies. Only the administration writes them; an ordinary account only sees those whose two groups are in its scope, and the impact is computed on those groups only. **Paramètres > Site public > Affichages** turns the layer off without deleting the dependencies.
+Refused: a group depending on itself, a duplicate, a loop (the message gives the path, for example "Authentication → Shop → API → Authentication") and an unknown group. Deleting a group removes its dependencies. Only the administration writes them; an ordinary account only sees those whose two groups are in its scope, and the impact is computed on those groups only. **Settings > Public site > Displays** turns the layer off without deleting the dependencies.
 
 Dependencies live in the `group_dependencies` table, created at startup (version 2.5.6). Rollback: an earlier version ignores it; to delete it, `DROP TABLE group_dependencies;` then `DELETE FROM app_settings WHERE key = 'map_dependencies';`.
 
@@ -377,7 +408,7 @@ API: `GET /api/groups/dependencies` (`enabled`, `edges`, `impacts`: for each gro
 
 #### Group alerts
 
-The **Alertes** button of each group (next to Renommer and Supprimer) opens a window that decides when the whole group is down or slow. Two rules per alert type, **AND** or **OR**:
+The **Alerts** button of each group (next to Renommer and Supprimer) opens a window that decides when the whole group is down or slow. Two rules per alert type, **AND** or **OR**:
 
 - **A domain is hit** when one (OR) or all (AND) of its URLs are.
 - **The group is hit** when one (OR) or all (AND) of its domains are.
@@ -388,31 +419,31 @@ A URL's state for the group is read from its measurements, like the opening of a
 
 A group incident appears on the Incidents page and in the bell. It is announced by email to the group's subscribers and to those of all domains, and to the connectors that follow the group (Connecteurs page: groups, besides domains). The rules also set the group's state shown in the list, even when its alerts are off.
 
-The **Paramètres > Notifications > Alertes par groupe** page shows, read-only, how each group alerts: its rules in plain words, the alerts its URLs send on their own (with a **double alert** warning when the group and its URLs both alert), the connectors that follow the group, its subscribers, and the recipients of every alert (connectors and subscribers on "all domains"). Domains without a group are listed too. "Modifier" opens the group's settings window.
+The **Settings > Notifications > Alerts by group** page shows, read-only, how each group alerts: its rules in plain words, the alerts its URLs send on their own (with a **double alert** warning when the group and its URLs both alert), the connectors that follow the group, its subscribers, and the recipients of every alert (connectors and subscribers on "all domains"). Domains without a group are listed too. "Modifier" opens the group's settings window.
 
 #### Display by group
 
-Next to the period selector, **Domains / Groups / My sites** (shown when groups exist or an account is signed in) changes the display. **My sites** (`?affichage=perso`) keeps only the domains of the spaces the signed-in account owns; the **Including my subscriptions** box (`&abonnements=1`, remembered by the browser) adds the domains it is subscribed to, directly or through a followed group. An old `?affichage=mes` link still works. **Groups** switches the list to groups: one entry per group in every view (list, grid, honeycomb, favicons, map), each subgroup under its parent, with its state, counts, availability over the period and history. With AND, a group can stay online while a domain is down: the counts always show it. The **Sans groupe** entry gathers domains that are in no group (`?groupe=aucun`). A click opens the group's domains.
+Next to the period selector, **Domains / Groups / My sites** (shown when groups exist or an account is signed in) changes the display. **My sites** (`?affichage=perso`) keeps only the domains of the spaces the signed-in account owns; the **Including my subscriptions** box (`&abonnements=1`, remembered by the browser) adds the domains it is subscribed to, directly or through a followed group. An old `?affichage=mes` link still works. **Groups** switches the list to groups: one entry per group in every view (list, grid, honeycomb, favicons, map), each subgroup under its parent, with its state, counts, availability over the period and history. With AND, a group can stay online while a domain is down: the counts always show it. The **No group** entry gathers domains that are in no group (`?groupe=aucun`). A click opens the group's domains.
 
 ### Alerts
 
-Each URL has two checkboxes in **URL surveillées**: **Panne** (outage: the URL stops answering) and **Lenteur** (slowness: it answers, but too slowly). The checkboxes at the top of the list set them for every displayed URL at once, search and filter included. The same settings are in the URL's form, and their defaults in **Paramètres > Valeurs par défaut** (defaults).
+Each URL has two checkboxes in **Monitored URLs**: **Outage** and **Slowness**. The checkboxes at the top of the list set them for every displayed URL at once, search and filter included. The same settings are in the URL's form, and their defaults in **Settings > Monitoring > Default values**.
 
 - **Outage**: an incident opens after N failures in a row (3 by default) and closes on the first success.
-- **Slowness**: beyond the thresholds set on the URL, phase by phase. With no Total threshold, the URL is compared to its usual time: median and spread of its successful requests over the last 7 days, recomputed every hour, with no alert before 24 hours of measurements. In **Paramètres > Notifications > Alertes**, the *sensitivity* (3 usual spreads by default) and the *minimum gap* (300 ms) tune the trigger.
+- **Slowness**: beyond the thresholds set on the URL, phase by phase. With no Total threshold, the URL is compared to its usual time: median and spread of its successful requests over the last 7 days, recomputed every hour, with no alert before 24 hours of measurements. In **Settings > Notifications > Alerts**, the *sensitivity* (3 usual spreads by default) and the *minimum gap* (300 ms) tune the trigger.
 - **Certificate**: one alert when it goes under the orange threshold, one under the red threshold (30 and 7 days by default). The same thresholds colour the date in the interface. A renewed certificate starts over. The checker also inspects each https host once a day (and as soon as the check sees another certificate): the chain, the negotiated version and suite, what the server still accepts (TLS 1.0, RC4, 3DES, CBC, RSA exchange) and the certificate's defects. A green, yellow or red padlock next to each domain name sums it up, and a click opens the details. A certificate that **changes authority** (Let's Encrypt → another) sends a certificate alert; a renewal by the same authority is only recorded.
 - **Domain name**: one alert when the domain name approaches its end (30 and 7 days by default). The date is read once a day from the registry's public directory (RDAP). Only the domain name is sent to it. Some extensions do not publish this date. It shows on the domain page.
-- **Maintenance**: in the URL form's "Réponse attendue" (expected response), a word that appears on the maintenance page. If the response contains it, whatever the status code, there is no incident and no alert, and the received page is kept. Its timings count in no average or p95 (it answers fast and says nothing about the speed of the site); it still counts in availability.
+- **Maintenance**: in the URL form's "Expected response", a word that appears on the maintenance page. If the response contains it, whatever the status code, there is no incident and no alert, and the received page is kept. Its timings count in no average or p95 (it answers fast and says nothing about the speed of the site); it still counts in availability.
 
-Certificate and domain name alerts can be turned off in **Paramètres > Notifications > Alertes**.
+Certificate and domain name alerts can be turned off in **Settings > Notifications > Alerts**.
 
 ### Emails and subscribers
 
-Alerts are sent from an ordinary mailbox. The server is set in **Paramètres > Notifications > Envoi des mails** (sending emails): server, port, login, password, sender. A button tries the form's values before saving them. The password is encrypted in the database with `SECRETS_KEY` and never shown again. At OVH: `ssl0.ovh.net` port 465 for an MX Plan mailbox or one included with web hosting, `pro1.mail.ovh.net` port 587 for an Email Pro mailbox (the server number is in the OVH customer area). Authentication follows what the server offers: PLAIN, otherwise LOGIN (Exchange, Email Pro, Microsoft 365 servers). Every email accepted by the sending server is written to the logs (Info level). Without saved settings, no email is sent. "Effacer les réglages" (clear settings) removes them. The old `SMTP_*` variables of an existing `.env` are copied there once when updating, then ignored.
+Alerts are sent from an ordinary mailbox. The server is set in **Settings > Notifications > Email sending**: server, port, login, password, sender. A button tries the form's values before saving them. The password is encrypted in the database with `SECRETS_KEY` and never shown again. At OVH: `ssl0.ovh.net` port 465 for an MX Plan mailbox or one included with web hosting, `pro1.mail.ovh.net` port 587 for an Email Pro mailbox (the server number is in the OVH customer area). Authentication follows what the server offers: PLAIN, otherwise LOGIN (Exchange, Email Pro, Microsoft 365 servers). Every email accepted by the sending server is written to the logs (Info level). Without saved settings, no email is sent. "Clear settings" removes them. The old `SMTP_*` variables of an existing `.env` are copied there once when updating, then ignored.
 
-Anyone can subscribe from a domain's page, and the administration area can also subscribe an address to a **group** (Paramètres > Notifications > Abonnés): it then receives the whole group's incidents. A subscriber to all domains also receives group incidents.
+Anyone can subscribe from a domain's page, and the administration area can also subscribe an address to a **group** (**Settings > Notifications > Subscribers**): it then receives the whole group's incidents. A subscriber to all domains also receives group incidents.
 
-Anyone can subscribe from a domain's page. The address receives nothing until it clicks the confirmation link, and every email contains a link to stop the alerts. **Paramètres > Notifications > Abonnés** (subscribers) lists subscribers and can subscribe an address to every domain.
+Anyone can subscribe from a domain's page. The address receives nothing until it clicks the confirmation link, and every email contains a link to stop the alerts. **Settings > Notifications > Subscribers** lists subscribers and can subscribe an address to every domain.
 
 URLs of one domain that go down together make a single email. When a large share of domains goes down at once, the email flags it as a likely general outage, which usually comes from the monitoring side's network.
 
@@ -424,7 +455,7 @@ To keep emails out of spam folders, the sender's domain must publish an SPF reco
 
 The same alerts can also go to a messaging service, with no mail server: **webhook** (a JSON POST, with an optional HMAC signature), **Slack**, **Discord**, **Microsoft Teams** ("Workflows" flow), **Telegram** and **ntfy**.
 
-In **Paramètres > Notifications > Connecteurs**, add a connector, choose all domains or only some, and **Tester** (test) sends a real message before you save. The webhook address and tokens are encrypted with `SECRETS_KEY` (without it, a connector cannot be saved) and never shown again. A failed delivery is retried (from 30 seconds up to 15 minutes) for 24 hours, and never arrives twice.
+In **Settings > Notifications > Connectors**, add a connector, choose all domains or only some, and **Test** sends a real message before you save. The webhook address and tokens are encrypted with `SECRETS_KEY` (without it, a connector cannot be saved) and never shown again. A failed delivery is retried (from 30 seconds up to 15 minutes) for 24 hours, and never arrives twice.
 
 A webhook receives:
 
@@ -442,19 +473,19 @@ A webhook receives:
 - **Jira** (Cloud and Data Center, REST API v2): address, project key, issue type (Bug by default), optional priority, token. Cloud: the account's email and an Atlassian API token. Data Center: a personal access token, no email. On resolution the ticket gets a comment, then it is closed if you give the number of the closing **transition** (it depends on your project's workflow).
 - **ServiceNow** (Table API): instance address, a service account, the table (`incident` by default), urgency and impact (1 to 3), an optional assignment group. On resolution the state becomes "resolved" (6 by default, adjustable) with a close code and note.
 - The ticket reference is saved before delivery is recorded: a retry after a failure never creates a second ticket. If your instance refuses the closing (different workflow, mandatory field), the comment or work note is still added and the error shows on the connector: the ticket must be closed by hand.
-- **Tester** checks access (read-only) without creating a ticket. Certificate and domain name alerts do not create tickets. For any other tool (ITSM, GLPI…), the signed JSON webhook remains the entry point. These two connectors were only tried against fake servers, not a real Jira or ServiceNow.
+- **Test** checks access (read-only) without creating a ticket. Certificate and domain name alerts do not create tickets. For any other tool (ITSM, GLPI…), the signed JSON webhook remains the entry point. These two connectors were only tried against fake servers, not a real Jira or ServiceNow.
 
 ### Proxy
 
-**Paramètres > Surveillance > Proxy** sends measurements, the URL test, icon lookup, the domain name directory and the connectors through an HTTP proxy. Give its address (`http://host:port`), optionally a user and a password (encrypted with `SECRETS_KEY`, never shown again), and the **excluded** hosts (a host, a domain and its subdomains, an address, a `10.0.0.0/8` network, or `*`). Local addresses never go through it. With nothing set here, the `HTTP_PROXY`, `HTTPS_PROXY` and `NO_PROXY` variables of the `.env` apply as before. **Tester le proxy** connects, asks for a tunnel and reads the answer (200, 407 for refused credentials, 403 for a forbidden destination).
+**Settings > Monitoring > Proxy** sends measurements, the URL test, icon lookup, the domain name directory and the connectors through an HTTP proxy. Give its address (`http://host:port`), optionally a user and a password (encrypted with `SECRETS_KEY`, never shown again), and the **excluded** hosts (a host, a domain and its subdomains, an address, a `10.0.0.0/8` network, or `*`). Local addresses never go through it. With nothing set here, the `HTTP_PROXY`, `HTTPS_PROXY` and `NO_PROXY` variables of the `.env` apply as before. **Test the proxy** connects, asks for a tunnel and reads the answer (200, 407 for refused credentials, 403 for a forbidden destination).
 
 Behind a proxy, the measured DNS is that of the proxy's name and the recorded address is its own. The connection is the TCP connection to the proxy. In HTTPS, the proxy's answer to its `CONNECT` request is one more phase, **Proxy**, between the connection and TLS. Three **displays**, losing nothing (both times are always recorded, you can switch afterwards):
 
 | Display | What the chart and tables show |
 |---|---|
-| Détaillé (detailed) | the connection to the proxy (Connexion) and its answer (Proxy) as two phases |
+| Detailed | the connection to the proxy (Connection) and its answer (Proxy) as two phases |
 | Proxy (default) | a single Proxy phase: its connection and answer together |
-| Aucun (none) | everything in the Connexion phase, as without a proxy |
+| None | everything in the Connection phase, as without a proxy |
 
 The "my network is down" safeguard tests the proxy itself instead of public addresses: an unreachable proxy is announced as an interruption of the checker's network, and failed measurements are then ignored. A URL's connection threshold counts the connection and the proxy's answer.
 
@@ -464,11 +495,20 @@ The "my network is down" safeguard tests the proxy itself instead of public addr
 - **Checker heartbeat**: the checker writes a heartbeat every 15 seconds. With no news for 3 minutes, the API warns, then once more when it resumes.
 - **Checker network**: if its network stays down for more than 2 minutes, the API warns too, then again when it is back, with the outage duration.
 
-These messages go to the "Alertes du système" (system alerts) addresses (**Paramètres > Notifications > Alertes**, 5 at most) and to the connectors that follow every domain. A banner at the top of the site shows it as well, and **Paramètres > Système et sécurité > Version et état** shows the checker's state. The details (collection, database, tasks, sending) are in **Platform health**, below.
+These messages go to the "System alerts" addresses (**Settings > Notifications > Alerts**, 5 at most) and to the connectors that follow every domain. A banner at the top of the site shows it as well, and **Settings > Operations > Version and status** shows the checker's state. The details (collection, database, tasks, sending) are in **Platform health**, below.
 
 ### Platform health
 
-**Paramètres > Système > Santé de la plateforme** (Settings > System > Platform health) tells whether ntwrkperf is working: is the checker running, does it produce the expected measurements on time, and where is a delay or a loss? At the top, the state of each component then, on three separate lines and only when they exist, the reason for the state, the age of the data it rests on and a recommended check. Below: the path of the slots, the probe network, the database, background tasks, sending, the API and the web server, each process's resources, trends and the timeline. The page refreshes every 15 seconds.
+**Settings > Operations > Platform health** tells whether ntwrkperf is working: is the checker running, does it produce the expected measurements on time, and where is a delay or a loss? At the top, the state of each component then, on three separate lines and only when they exist, the reason for the state, the age of the data it rests on and a recommended check. Below: the path of the slots, the probe network, the database, background tasks, sending, the API and the web server, each process's resources, trends and the timeline. The page refreshes every 15 seconds.
+
+**Spotting a platform anomaly.**
+
+- *Goal*: know whether ntwrkperf itself is working, regardless of the state of the monitored sites.
+- *Rights*: the administration (`ADMIN_PASSWORD` password).
+- *Steps*: open **Settings**, the **Operations** card, then **Platform health**. Read **Component states** at the top of the page. For a component that is not *normal*, read the reason, the age of the data and the recommendation shown under its name, then the matching section further down (collection, database, tasks, sending). If the recommendation points to the logs, open **Logs** in the same card.
+- *Expected result*: every component *normal*, and a collection coverage close to 100%. A 100% coverage with HTTP failures means collection works and the sites are the ones failing.
+
+![Platform health: component states, then measurement collection](docs/captures/en/sante.png)
 
 **States.** *Normal*, *degraded*, *stopped*, *unknown* (nothing allows a conclusion: for example the database is unreachable, so the heartbeat cannot be read, and the checker is not declared stopped for all that) and *stale data* (the last published state is too old to describe the present, without being old enough to conclude it has stopped). With no active URL, collection shows "no measurement expected".
 
@@ -532,7 +572,7 @@ Setting at the bottom of the page: **do nothing**, **record in the timeline only
 - **Slow database, connection waits**: heavy queries in progress (summaries, purge on the hour), disk, or too many simultaneous queries.
 - **Today's partition missing**: the "Partitions" task fails; checker logs (table creation rights).
 - **Task failing or late**: checker logs, filtered on the task; "Summaries" and "Purge" must succeed every hour.
-- **Channel failing**: **Paramètres > Notifications > Connecteurs**, Test button (address, token, outbound network).
+- **Channel failing**: **Settings > Notifications > Connectors**, Test button (address, token, outbound network).
 - **API, 5xx errors or timeouts**: `docker compose logs api`, looking for "requête en erreur".
 
 **What needs external monitoring.** If the whole installation is down (machine, Docker, database), nothing can report it from inside. Have an external tool query the API's `GET /health` (which also checks PostgreSQL) from another machine.
@@ -545,20 +585,40 @@ API: `GET /api/admin/platform?window=1h|24h|7d|14d` (administration) returns the
 
 ### Logs
 
-**Paramètres > Système > Journaux** (logs) sets what the services write, without a restart (services re-read the setting every 10 seconds).
+**Settings > Operations > Logs** sets what the services write, without a restart (services re-read the setting every 10 seconds).
 
 - **Level**: *Désactivé* (off: nothing is written), *Erreurs* (service failures, for example a measurement that could not be saved), *Avertissements* (fallback DNS used, checker network interrupted, refused administration login, low disk space), *Informations* (default: starts, settings changed, incidents, alerts sent, rollups and purges) or *Débogage* (also every measurement and every API and web server call: a lot of lines, only for chasing a problem). Passwords, tokens, keys and cookies are never written, whatever the level.
 - **Services**: `api`, `worker` (the checker), `web` (the interface's web server) and `bdd` (database events seen by these services: rollups, purges, partitions). PostgreSQL's own logs are not set from here (`docker compose logs db`).
 - **Files**: a single file (`ntwrkperf.log`) or one file per service (`api.log`, `worker.log`, `web.log`, `bdd.log`), in the `LOG_DIR` folder (Docker volume `logs`). Every line also stays on the containers' output (`docker compose logs`).
 - **Rotation**: file size (10 MiB by default) and number of files kept (5, the current one included). A full file becomes `.log.1`, the previous one `.log.2`… and the oldest disappears. Several services can write to the same file: rotation is protected by a lock.
 - **Minimum free space** (10% by default, or in GB): below it, the oldest rotated files are deleted. If it is still short, the files receive nothing until space returns (containers keep writing to their output).
-- **Support archive**: a zip of all the files, to attach to a help request. The **Anonymiser** box (ticked by default) replaces domains, URLs, IP addresses, DNS servers and email addresses with stable markers (`domaine-001`, `ip-002`, `dns-001`, `url-003`, `email-001`): the same value has the same marker in every file, so you can follow what happens while revealing nothing. Anonymization is best effort: **Aperçu** (preview) shows the last lines as the archive will contain them.
+- **Support archive**: a zip of all the files, to attach to a help request. The **Anonymise** box (ticked by default) replaces domains, URLs, IP addresses, DNS servers and email addresses with stable markers (`domaine-001`, `ip-002`, `dns-001`, `url-003`, `email-001`): the same value has the same marker in every file, so you can follow what happens while revealing nothing. Anonymization is best effort: **Preview** shows the last lines as the archive will contain them.
+
+**Preparing an archive for support.**
+
+- *Goal*: attach the useful logs to a help request without revealing your domains or addresses.
+- *Rights*: the administration.
+- *Steps*: open **Settings**, the **Operations** card, then **Logs**. If the problem must be reproduced, choose the *Information* or *Debug* level and save, then reproduce it. In **Archive for support**, leave **Anonymise** checked, check the lines with **Preview**, then click **Download the logs**. Then set the usual level back.
+- *Expected result*: a zip file containing every log file, with markers (`domaine-001`, `ip-002`…) instead of sensitive values.
+
+![Logs: level, files, rotation and archive for support](docs/captures/en/journaux.png)
 
 The log folder needs the `LOG_DIR` variable and a volume, both already in `docker-compose.yml`. Slow database queries are not logged: only the events above are.
 
+### Version and status
+
+**Settings > Operations > Version and status** gives the installed version (with the link to the release notes) and the state of the collection service: *Active*, network interrupted, or no news, with its last heartbeat, start time, last measurement and the fastest frequency among active URLs.
+
+- *Goal*: check after an update that the right version runs and that the collection service measures.
+- *Rights*: the administration.
+- *Steps*: open **Settings**, the **Operations** card, then **Version and status**. Compare the version with the expected number, then read the state of the **Measurement checker**.
+- *Expected result*: the *Active* state, a recent last heartbeat (the service sends one every 15 seconds) and a recent last measurement. With no heartbeat for 3 minutes, the service is considered stopped: `docker compose logs checker`.
+
+![Version and status: the installed version and the measurement checker](docs/captures/en/version.png)
+
 ### Data retention
 
-Adjustable in **Paramètres > Données > Base de données** (database), which also shows the size of each table.
+Adjustable in **Settings > Data > Database**, which also shows the size of each table.
 
 | Level | Default | Content |
 |---|---|---|
@@ -572,11 +632,11 @@ Since 2.5.0, a finished hour that is already summarised is also read from its su
 
 **Upgrading to 2.5.0 and rolling back.** Summaries gain a column (`limits`) and move to version 5: those whose raw measurements still exist are recomputed once, on the checker's first hourly run (measured at 4 seconds for 460,000 measurements; allow about 10 seconds per million). Until then, everything is read from the raw measurements, as before. An earlier version starts on the upgraded database: it ignores the `limits` column and the `rollup_dirty` table (2.5.1), recomputes its own summaries as version 4, and 2.5.x recomputes them as version 5 if you come back.
 
-**Kept pages**: a failed request keeps the page it received. With a URL's "Garder la page de chaque requête" (keep every request's page) box, successful requests keep theirs too, for 48 hours by default (1 hour to 30 days, in **Paramètres > Données > Pages gardées**). The "Page" button of the request log shows them, to every visitor.
+**Kept pages**: a failed request keeps the page it received. With a URL's "Keep the page of every request" box, successful requests keep theirs too, for 48 hours by default (1 hour to 30 days, in **Settings > Data > Saved pages**). The "Page" button of the request log shows them, to every visitor.
 
 ### Public or internal
 
-The **Mode du site** (site mode) setting chooses what visitors see:
+The **Site mode** setting chooses what visitors see:
 
 - **Internal** (default): `/` is the domain list. The site asks search engines not to index it.
 - **Private**: sign-in required. An anonymous visitor sees only the sign-in page and the subscription email links, nothing is indexed, and each account sees only the domains of the groups opened to its user groups. Requires accounts (`PASSWORD_PEPPER`). An existing installation does not change mode.
@@ -584,7 +644,7 @@ The **Mode du site** (site mode) setting chooses what visitors see:
 
 ### Displays
 
-**Paramètres > Site public > Affichages** (displays) chooses the list displays the site offers (list, grid, honeycomb, favicons, map: at least one) and the one a visitor sees before choosing anything. Each account then hides the ones it does not want in **Mon compte > Affichages** (my account > displays); **Réinitialiser les choix des comptes** (reset the accounts' choices) gives every account back all the displays offered. The **map** draws the list as a tree: the site, its groups and subgroups (or its domains) and their URLs, each dot in the colour of its state, with the certificate padlock after each domain name; “Domaines sans groupe” (domains in no group) adds those that are in no group (hidden by default). The “i” button of the root and of each group explains their state from the `GET /api/groups/overview` response (`why` field: members, counted members, members failing and slow under the domain rule), limited to the reader's scope. The root takes the most severe state among the reader's domains, without applying the group rules.
+**Settings > Public site > Displays** chooses the list displays the site offers (list, grid, honeycomb, favicons, map: at least one) and the one a visitor sees before choosing anything. Each account then hides the ones it does not want in **My account > Displays**; **Reset the accounts' choices** gives every account back all the displays offered. The **map** draws the list as a tree: the site, its groups and subgroups (or its domains) and their URLs, each dot in the colour of its state, with the certificate padlock after each domain name; “Domains in no group” adds those that are in no group (hidden by default). The “i” button of the root and of each group explains their state from the `GET /api/groups/overview` response (`why` field: members, counted members, members failing and slow under the domain rule), limited to the reader's scope. The root takes the most severe state among the reader's domains, without applying the group rules.
 
 ### Languages
 
@@ -592,7 +652,7 @@ The interface exists in French, English, German, Spanish and Portuguese. The lan
 
 ### Accounts
 
-**Paramètres > Système et sécurité > Comptes** (Settings > System and security > Accounts) creates an account per email address, and **Groupes d'utilisateurs** (user groups) arranges them. An account belongs to user groups, and each user group is given **domain groups** (Groups tab) with a level: **Read** (see) or **Manage** (change, pause, poll and delete the URLs of those domains). A domain that is in no group is visible to administrators only.
+**Settings > Access and security > Accounts** creates an account per email address, and **User groups** arranges them. An account belongs to user groups, and each user group is given **domain groups** (Groups tab) with a level: **Read** (see) or **Manage** (change, pause, poll and delete the URLs of those domains). A domain that is in no group is visible to administrators only.
 
 - **Enabling**: set `PASSWORD_PEPPER` in the `.env` (at least 16 characters, `openssl rand -base64 32`), then restart the API. Without it, accounts are disabled and everything else works as before. Back it up with the `.env`: changing it makes all passwords unusable.
 - **Invitation**: the person receives a link, valid for 7 days and usable once, to choose their password (at least 12 characters). If email sending is not set up, the link is shown in the administration for you to pass on yourself.
@@ -614,7 +674,7 @@ With accounts, each person has **their own space** (**My URLs** page, a list of 
 
 ### Open sign-up, Google and Microsoft
 
-**Settings > System and security > Sign-up and sign-in** (Inscription et connexion) sets who can create an account without an invitation. Everything is off by default: an existing installation does not change.
+**Settings > Access and security > Sign-up and sign-in** sets who can create an account without an invitation. Everything is off by default: an existing installation does not change.
 
 - **Open sign-up**: anyone can create an account. **By email address**: the person enters their address on the **Sign up** page (`/inscription`, link in the header next to “Log in”) and receives a link (7 days) that confirms the address and is used to choose the password. Mail sending must be set up and the interface address known: without them, the Sign up page answers that sign-up is not open, even if the box is ticked here, and the form shows a warning. The response never says whether the address already had an account, and sign-up is limited (5 requests per hour per IP address, 60 per hour for the whole site).
 - **Google and Microsoft**: the sign-in and sign-up pages offer “Continue with Google” and “Continue with Microsoft” (“Sign up with …” on the second). An application must be registered with the provider: Google Cloud console (OAuth client ID, “Web application”), Microsoft Entra portal (app registration, personal Microsoft accounts, “Web”). The form shows the **redirect address** to enter there (`<site address>/api/auth/oidc/google/callback`, or `…/microsoft/callback`), then you enter the client ID and secret. The secret is encrypted with `SECRETS_KEY` and never shown again.
@@ -636,4 +696,4 @@ curl -X POST http://localhost:3000/api/monitors \
 
 Reading public data needs no key. Subscriber addresses, the mail configuration, the settings and the request settings of URLs (headers, body, forced IP, credential, response checks) are only returned with the key. Identifiers (`id`, `domain_id`, `monitor_id`…) are 10-character strings (`JQnOb8zykC`) that cannot be guessed or enumerated.
 
-The full list of calls is on the site's **Documentation** page, API section. The **Rapport** (report) page gives two scripts (Python and PowerShell) that export the availability and measurements of every domain as CSV files for Power BI.
+The full list of calls is on the site's **Documentation** page, API section. The **Report** page gives two scripts (Python and PowerShell) that export the availability and measurements of every domain as CSV files for Power BI.

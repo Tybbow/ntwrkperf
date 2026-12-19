@@ -817,7 +817,7 @@
     "deps": {
       "title": "Dependencias entre grupos",
       "help": "Declare que un grupo depende de otro. En el mapa, la capa «Mostrar las dependencias» señala entonces en violeta el impacto potencial de un grupo afectado sobre los que dependen de él. Las dependencias no cambian ni el estado de los grupos, ni sus alertas, ni sus incidentes.",
-      "off": "La capa está desactivada en Ajustes › Sitio público › Vistas: las dependencias siguen guardadas, pero no se muestran en el mapa.",
+      "off": "La capa está desactivada en Parámetros › Sitio público › Vistas: las dependencias siguen guardadas, pero no se muestran en el mapa.",
       "needTwo": "Cree al menos dos grupos para declarar una dependencia.",
       "from": "Grupo",
       "to": "Depende de",
@@ -2225,7 +2225,7 @@
       },
       "1": {
         "term": "Verificador de mediciones",
-        "text": "El servicio de recogida (checker) se considera activo si la última medición tiene menos de tres veces el intervalo de comprobación más corto configurado."
+        "text": "El servicio de recogida (checker) envía una señal de actividad cada 15 segundos. Está activo mientras llega esa señal y se considera detenido tras 3 minutos sin señal. Una versión que todavía no envía señal se evalúa por su última medición: activa si tiene menos de tres veces el intervalo de comprobación más corto (60 segundos como mínimo)."
       },
       "2": {
         "term": "Actualizar",
@@ -2611,17 +2611,22 @@
       },
       "journaux": {
         "label": "Registros",
-        "summary": "Nivel, archivos, rotación, archivo para el soporte"
+        "summary": "Nivel de registro, archivos, rotación y archivo para el soporte"
       },
-      "title": "Sistema y seguridad",
       "sante": {
         "label": "Salud de la plataforma",
-        "summary": "Recogida, base, tareas de fondo, envíos y recursos"
+        "summary": "Recogida de mediciones, base de datos, tareas de fondo, envíos, API y recursos"
       },
       "version": {
         "label": "Versión y estado",
-        "summary": "Versión, estado y última señal de actividad del servicio de recogida"
+        "summary": "Versión instalada, estado del servicio de recogida y su última señal"
       }
+    },
+    "securite": {
+      "title": "Acceso y seguridad"
+    },
+    "exploitation": {
+      "title": "Operación"
     }
   },
   "mon": {
@@ -2751,7 +2756,8 @@
     "sizeStart": "Inicio",
     "sizeTitle": "Tamaño de la respuesta ({range})",
     "thresholds": "Umbrales",
-    "timeout": "Tiempo máximo"
+    "timeout": "Tiempo máximo",
+    "pollRow": "Frecuencia"
   },
   "nav": {
     "documentation": "Documentación",
@@ -2850,11 +2856,13 @@
       "notT": "Notificaciones",
       "siteD": "Elija el modo público o interno y configure la dirección pública y el posicionamiento del sitio.",
       "siteT": "Sitio público",
-      "sysD": "Gestione el acceso a la administración y compruebe la presencia de las claves sin mostrar su valor. Consulte la versión instalada y el estado del servicio de recogida.",
-      "sysT": "Sistema y seguridad"
+      "secT": "Acceso y seguridad",
+      "secD": "Proteja el acceso a la administración, configure el registro y el inicio de sesión, gestione las cuentas y sus grupos, y compruebe la presencia de las claves sin mostrar su valor.",
+      "opsT": "Operación",
+      "opsD": "Detecte una anomalía del propio ntwrkperf en la salud de la plataforma, consulte los registros y compruebe después la versión instalada y el estado del servicio de recogida."
     },
     "adminIntro": "La administración está en una dirección confidencial protegida por contraseña. Los ajustes se ordenan por temas y cada uno tiene su ayuda. Puede cambiar los ajustes habituales sin editar ningún archivo ni reiniciar los servicios.",
-    "adminShotAlt": "Las cinco secciones de la administración y sus páginas: Supervisión, Notificaciones, Sitio público, Datos, Sistema y seguridad",
+    "adminShotAlt": "Las seis secciones de los parámetros y sus páginas: Supervisión, Notificaciones, Sitio público, Datos, Acceso y seguridad, Operación",
     "adminTitle": "Una administración para ajustarlo todo en un mismo lugar",
     "ago24": "hace 24 h",
     "alertsL1": "Confirme su dirección con el enlace recibido por correo para activar las alertas.",
@@ -2984,7 +2992,7 @@
       }
     },
     "viewDashboard": "Ver el panel",
-    "viewsIntro": "Elija la vista Lista, Panal, Favicons o Cuadrícula y filtre por dominio y por período, de 1 h a 30 días. Las capturas siguientes muestran las vistas de la aplicación.",
+    "viewsIntro": "Elija la vista Lista, Cuadrícula, Panal, Favicons o Mapa y filtre por dominio o por grupo y por período, de 1 h a 30 días. Las capturas siguientes muestran tres de estas vistas.",
     "viewsLabel": "Vistas de la aplicación",
     "viewsTitle": "Una vista para cada forma de supervisar",
     "whenLong": "Posibles causas de una lentitud:"

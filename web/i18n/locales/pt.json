@@ -817,7 +817,7 @@
     "deps": {
       "title": "Dependências entre grupos",
       "help": "Declare que um grupo depende de outro. No mapa, a camada «Mostrar as dependências» assinala então a violeta o impacto potencial de um grupo afetado sobre os que dele dependem. As dependências não alteram o estado dos grupos, nem os seus alertas, nem os seus incidentes.",
-      "off": "A camada está desativada em Definições › Site público › Vistas: as dependências continuam guardadas, mas não aparecem no mapa.",
+      "off": "A camada está desativada em Parâmetros › Site público › Vistas: as dependências continuam guardadas, mas não aparecem no mapa.",
       "needTwo": "Crie pelo menos dois grupos para declarar uma dependência.",
       "from": "Grupo",
       "to": "Depende de",
@@ -2225,7 +2225,7 @@
       },
       "1": {
         "term": "Verificador de medições",
-        "text": "O serviço de recolha (checker) é considerado ativo se a última medição tiver menos do triplo do intervalo de verificação mais curto configurado."
+        "text": "O serviço de recolha (checker) envia um sinal de atividade a cada 15 segundos. Está ativo enquanto esse sinal chega e é considerado parado após 3 minutos sem sinal. Uma versão que ainda não envia sinal é avaliada pela sua última medição: ativa se tiver menos do triplo do intervalo de verificação mais curto (60 segundos no mínimo)."
       },
       "2": {
         "term": "Atualizar",
@@ -2611,17 +2611,22 @@
       },
       "journaux": {
         "label": "Registos",
-        "summary": "Nível, ficheiros, rotação, arquivo para o suporte"
+        "summary": "Nível de registo, ficheiros, rotação e arquivo para o suporte"
       },
-      "title": "Sistema e segurança",
       "sante": {
         "label": "Saúde da plataforma",
-        "summary": "Recolha, base, tarefas de fundo, envios e recursos"
+        "summary": "Recolha das medições, base de dados, tarefas de fundo, envios, API e recursos"
       },
       "version": {
         "label": "Versão e estado",
-        "summary": "Versão, estado e último sinal de atividade do serviço de recolha"
+        "summary": "Versão instalada, estado do serviço de recolha e o seu último sinal"
       }
+    },
+    "securite": {
+      "title": "Acesso e segurança"
+    },
+    "exploitation": {
+      "title": "Operação"
     }
   },
   "mon": {
@@ -2751,7 +2756,8 @@
     "sizeStart": "Início",
     "sizeTitle": "Tamanho da resposta ({range})",
     "thresholds": "Limiares",
-    "timeout": "Tempo máximo"
+    "timeout": "Tempo máximo",
+    "pollRow": "Frequência"
   },
   "nav": {
     "documentation": "Documentação",
@@ -2850,11 +2856,13 @@
       "notT": "Notificações",
       "siteD": "Escolha o modo público ou interno e configure o endereço público e a indexação do site.",
       "siteT": "Site público",
-      "sysD": "Gira o acesso à administração e verifique a presença das chaves sem mostrar o seu valor. Consulte a versão instalada e o estado do serviço de recolha.",
-      "sysT": "Sistema e segurança"
+      "secT": "Acesso e segurança",
+      "secD": "Proteja o acesso à administração, configure o registo e o início de sessão, gira as contas e os seus grupos, e verifique a presença das chaves sem mostrar o seu valor.",
+      "opsT": "Operação",
+      "opsD": "Detete uma anomalia do próprio ntwrkperf na saúde da plataforma, consulte os registos e verifique depois a versão instalada e o estado do serviço de recolha."
     },
     "adminIntro": "A administração está acessível num endereço confidencial protegido por palavra-passe. As definições estão organizadas por tema, cada uma com a sua ajuda. Pode alterar as definições habituais sem editar ficheiros nem reiniciar os serviços.",
-    "adminShotAlt": "As cinco secções da administração e as suas páginas: Monitorização, Notificações, Site público, Dados, Sistema e segurança",
+    "adminShotAlt": "As seis secções dos parâmetros e as suas páginas: Monitorização, Notificações, Site público, Dados, Acesso e segurança, Operação",
     "adminTitle": "Uma administração para configurar tudo no mesmo sítio",
     "ago24": "há 24 h",
     "alertsL1": "Confirme o seu endereço com a ligação recebida por e-mail para ativar os alertas.",
@@ -2984,7 +2992,7 @@
       }
     },
     "viewDashboard": "Ver o painel",
-    "viewsIntro": "Escolha a vista Lista, Favo, Favicons ou Grelha e filtre por domínio e por período, de 1 h a 30 dias. As capturas abaixo mostram as vistas da aplicação.",
+    "viewsIntro": "Escolha a vista Lista, Grelha, Favo, Favicons ou Mapa e filtre por domínio ou por grupo e por período, de 1 h a 30 dias. As capturas abaixo mostram três destas vistas.",
     "viewsLabel": "Vistas da aplicação",
     "viewsTitle": "Uma vista para cada forma de monitorizar",
     "whenLong": "Causas possíveis de uma lentidão:"

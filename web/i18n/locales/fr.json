@@ -440,7 +440,7 @@
       "code": "Code",
       "connection": "Connexion",
       "credential": "Identifiant",
-      "credentialHelp": "Authentification enregistrée dans Paramètres > Identifiants.",
+      "credentialHelp": "Authentification enregistrée dans Paramètres > Surveillance > Identifiants.",
       "credentialNone": "Aucun",
       "dnsServer": "Serveur DNS",
       "editIntro": "Pour modifier l’adresse, la méthode HTTP ou le code attendu, supprimez l’URL et ajoutez-la de nouveau. Vous pouvez modifier les autres paramètres ici. Sélectionnez « Interroger maintenant » pour lancer un contrôle immédiat.",
@@ -2225,7 +2225,7 @@
       },
       "1": {
         "term": "Vérificateur de mesures",
-        "text": "Le service de collecte (checker) est considéré comme actif si l’âge de la dernière mesure est inférieur à trois fois le plus court intervalle de contrôle configuré."
+        "text": "Le service de collecte (checker) envoie un signal de présence toutes les 15 secondes. Il est actif tant que ce signal arrive, et considéré comme arrêté sans signal depuis 3 minutes. Une version qui n’envoie pas encore de signal est jugée sur sa dernière mesure : active si elle date de moins de trois fois l’intervalle de contrôle le plus court (60 secondes au moins)."
       },
       "2": {
         "term": "Mettre à jour",
@@ -2611,17 +2611,22 @@
       },
       "journaux": {
         "label": "Journaux",
-        "summary": "Niveau, fichiers, rotation, archive pour le support"
+        "summary": "Niveau de journalisation, fichiers, rotation et archive pour le support"
       },
-      "title": "Système et sécurité",
       "sante": {
         "label": "Santé de la plateforme",
-        "summary": "Collecte, base, tâches de fond, envois et ressources"
+        "summary": "Collecte des mesures, base de données, tâches de fond, envois, API et ressources"
       },
       "version": {
         "label": "Version et état",
-        "summary": "Version, état et dernier signal de présence du service de collecte"
+        "summary": "Version installée, état du service de collecte et son dernier signal"
       }
+    },
+    "securite": {
+      "title": "Accès et sécurité"
+    },
+    "exploitation": {
+      "title": "Exploitation"
     }
   },
   "mon": {
@@ -2751,7 +2756,8 @@
     "sizeStart": "Début",
     "sizeTitle": "Taille de la réponse ({range})",
     "thresholds": "Seuils",
-    "timeout": "Délai maximum"
+    "timeout": "Délai maximum",
+    "pollRow": "Fréquence"
   },
   "nav": {
     "documentation": "Documentation",
@@ -2850,11 +2856,13 @@
       "notT": "Notifications",
       "siteD": "Choisissez le mode public ou interne et configurez l’adresse publique et le référencement du site.",
       "siteT": "Site public",
-      "sysD": "Gérez l’accès à l’administration et vérifiez la présence des clés sans afficher leur valeur. Consultez la version installée et l’état du service de collecte.",
-      "sysT": "Système et sécurité"
+      "secT": "Accès et sécurité",
+      "secD": "Protégez l’accès à l’administration, réglez l’inscription et la connexion, gérez les comptes et leurs groupes, et vérifiez la présence des clés sans afficher leur valeur.",
+      "opsT": "Exploitation",
+      "opsD": "Repérez une anomalie de ntwrkperf lui-même dans la santé de la plateforme, consultez les journaux, puis vérifiez la version installée et l’état du service de collecte."
     },
     "adminIntro": "L’administration est accessible à une adresse confidentielle protégée par mot de passe. Les paramètres sont classés par thème et accompagnés d’une aide. Vous pouvez modifier les réglages courants sans éditer de fichier ni redémarrer les services.",
-    "adminShotAlt": "Les cinq rubriques de l’administration et leurs pages respectives : Surveillance, Notifications, Site public, Données, Système et sécurité",
+    "adminShotAlt": "Les six rubriques des paramètres et leurs pages : Surveillance, Notifications, Site public, Données, Accès et sécurité, Exploitation",
     "adminTitle": "Une administration pour tout régler au même endroit",
     "ago24": "il y a 24 h",
     "alertsL1": "Confirmez votre adresse à l’aide du lien reçu par e-mail pour activer les alertes.",
@@ -2984,7 +2992,7 @@
       }
     },
     "viewDashboard": "Voir le tableau de bord",
-    "viewsIntro": "Choisissez la vue Liste, Ruche, Favicons ou Grille, puis filtrez par domaine et par période, de 1 h à 30 jours. Les captures ci-dessous présentent les différentes vues de l’application.",
+    "viewsIntro": "Choisissez la vue Liste, Grille, Ruche, Favicons ou Carte, puis filtrez par domaine ou par groupe et par période, de 1 h à 30 jours. Les captures ci-dessous présentent trois de ces vues.",
     "viewsLabel": "Vues de l’application",
     "viewsTitle": "Une vue pour chaque façon de surveiller",
     "whenLong": "Causes possibles d’une lenteur :"

@@ -817,7 +817,7 @@
     "deps": {
       "title": "Abhängigkeiten zwischen Gruppen",
       "help": "Legen Sie fest, dass eine Gruppe von einer anderen abhängt. Auf der Karte markiert die Ebene „Abhängigkeiten anzeigen“ dann in Violett die mögliche Auswirkung einer betroffenen Gruppe auf die von ihr abhängigen. Abhängigkeiten ändern weder den Zustand der Gruppen noch ihre Alarme oder Vorfälle.",
-      "off": "Die Ebene ist unter Einstellungen › Öffentliche Website › Anzeigen ausgeschaltet: Die Abhängigkeiten bleiben gespeichert, werden aber nicht auf der Karte angezeigt.",
+      "off": "Die Ebene ist unter Einstellungen › Öffentliche Website › Ansichten: Die Abhängigkeiten bleiben gespeichert, werden aber nicht auf der Karte angezeigt.",
       "needTwo": "Erstellen Sie mindestens zwei Gruppen, um eine Abhängigkeit festzulegen.",
       "from": "Gruppe",
       "to": "Hängt ab von",
@@ -2225,7 +2225,7 @@
       },
       "1": {
         "term": "Mess-Checker",
-        "text": "Der Erfassungsdienst (Checker) gilt als aktiv, wenn die letzte Messung jünger ist als das Dreifache des kürzesten eingerichteten Prüfintervalls."
+        "text": "Der Erfassungsdienst (Checker) sendet alle 15 Sekunden ein Lebenszeichen. Er ist aktiv, solange dieses Lebenszeichen eintrifft, und gilt nach 3 Minuten ohne Lebenszeichen als angehalten. Eine Version, die noch kein Lebenszeichen sendet, wird nach ihrer letzten Messung beurteilt: aktiv, wenn diese jünger ist als das Dreifache des kürzesten Prüfintervalls (mindestens 60 Sekunden)."
       },
       "2": {
         "term": "Aktualisieren",
@@ -2611,17 +2611,22 @@
       },
       "journaux": {
         "label": "Protokolle",
-        "summary": "Stufe, Dateien, Rotation, Archiv für den Support"
+        "summary": "Protokollstufe, Dateien, Rotation und Archiv für den Support"
       },
-      "title": "System und Sicherheit",
       "sante": {
         "label": "Zustand der Plattform",
-        "summary": "Erfassung, Datenbank, Hintergrundaufgaben, Versand und Ressourcen"
+        "summary": "Erfassung der Messungen, Datenbank, Hintergrundaufgaben, Versand, API und Ressourcen"
       },
       "version": {
         "label": "Version und Status",
-        "summary": "Version, Status und letztes Lebenszeichen des Erfassungsdienstes"
+        "summary": "Installierte Version, Zustand des Erfassungsdienstes und sein letztes Lebenszeichen"
       }
+    },
+    "securite": {
+      "title": "Zugang und Sicherheit"
+    },
+    "exploitation": {
+      "title": "Betrieb"
     }
   },
   "mon": {
@@ -2751,7 +2756,8 @@
     "sizeStart": "Anfang",
     "sizeTitle": "Antwortgröße ({range})",
     "thresholds": "Schwellenwerte",
-    "timeout": "Maximale Dauer"
+    "timeout": "Maximale Dauer",
+    "pollRow": "Häufigkeit"
   },
   "nav": {
     "documentation": "Dokumentation",
@@ -2850,11 +2856,13 @@
       "notT": "Benachrichtigungen",
       "siteD": "Wählen Sie den öffentlichen oder internen Modus und legen Sie die öffentliche Adresse und die Suchmaschineneinstellungen der Website fest.",
       "siteT": "Öffentliche Website",
-      "sysD": "Verwalten Sie den Zugang zur Administration und prüfen Sie das Vorhandensein der Schlüssel, ohne ihren Wert anzuzeigen. Sehen Sie die installierte Version und den Zustand des Erfassungsdienstes ein.",
-      "sysT": "System und Sicherheit"
+      "secT": "Zugang und Sicherheit",
+      "secD": "Schützen Sie den Zugang zur Administration, regeln Sie Registrierung und Anmeldung, verwalten Sie Konten und ihre Gruppen und prüfen Sie, ob die Schlüssel vorhanden sind, ohne ihren Wert anzuzeigen.",
+      "opsT": "Betrieb",
+      "opsD": "Erkennen Sie eine Auffälligkeit von ntwrkperf selbst im Zustand der Plattform, lesen Sie die Protokolle und prüfen Sie dann die installierte Version und den Zustand des Erfassungsdienstes."
     },
     "adminIntro": "Die Administration ist unter einer vertraulichen, passwortgeschützten Adresse erreichbar. Die Einstellungen sind nach Themen geordnet und jeweils mit einer Hilfe versehen. Gängige Einstellungen ändern Sie, ohne eine Datei zu bearbeiten oder die Dienste neu zu starten.",
-    "adminShotAlt": "Die fünf Bereiche der Administration und ihre Seiten: Überwachung, Benachrichtigungen, Öffentliche Website, Daten, System und Sicherheit",
+    "adminShotAlt": "Die sechs Bereiche der Einstellungen und ihre Seiten: Überwachung, Benachrichtigungen, Öffentliche Website, Daten, Zugang und Sicherheit, Betrieb",
     "adminTitle": "Ein Verwaltungsbereich, um alles an einem Ort einzustellen",
     "ago24": "vor 24 Std.",
     "alertsL1": "Bestätigen Sie Ihre Adresse über den per E-Mail erhaltenen Link, um die Alarme zu aktivieren.",
@@ -2984,7 +2992,7 @@
       }
     },
     "viewDashboard": "Zum Dashboard",
-    "viewsIntro": "Wählen Sie die Ansicht Liste, Wabe, Favicons oder Raster und filtern Sie dann nach Domäne und Zeitraum, von 1 Std. bis 30 Tagen. Die Bildschirmfotos unten zeigen die Ansichten der Anwendung.",
+    "viewsIntro": "Wählen Sie die Ansicht Liste, Raster, Wabe, Favicons oder Karte und filtern Sie dann nach Domäne oder Gruppe und nach Zeitraum, von 1 Std. bis 30 Tagen. Die Bildschirmfotos unten zeigen drei dieser Ansichten.",
     "viewsLabel": "Ansichten der Anwendung",
     "viewsTitle": "Eine Ansicht für jede Art der Überwachung",
     "whenLong": "Mögliche Ursachen einer Verlangsamung:"

@@ -34,7 +34,9 @@ useHead({ title: `${S.title} · Administration · ntwrkperf` })
 <style scoped>
 .head { margin: 0 0 32px; }
 .intro { margin: 10px 0 0; max-width: 70ch; text-wrap: pretty; }
-.groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 20px; }
+/* Trois colonnes au plus (deux rangées de trois cartes), deux quand la largeur le permet, une sur petit écran. L'ordre du
+   code est l'ordre de lecture, ligne par ligne, au clavier comme à l'écran. Les cartes gardent leur hauteur naturelle. */
+.groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, max(300px, calc((100% - 40px) / 3))), 1fr)); gap: 20px; align-items: start; }
 .group { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px 22px 12px; }
 .top { display: flex; align-items: center; gap: 14px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
 .ic { color: var(--ink-2); flex: none; }

@@ -6,7 +6,7 @@ Un outil de supervision HTTP/HTTPS en temps réel, à héberger soi-même.
 
 Chaque requête est découpée phase par phase (**DNS, connexion TCP, TLS, attente du serveur, téléchargement**) : quand un site ralentit, on voit tout de suite si la cause est le DNS, le réseau, le chiffrement ou le serveur lui-même.
 
-![Liste des domaines](docs/captures/liste.png)
+![Liste des domaines : état, historique sur 24 h, p95 et disponibilité de chaque domaine](docs/captures/liste.png)
 
 ## Pourquoi cet outil
 
@@ -20,7 +20,7 @@ Chaque requête est découpée phase par phase (**DNS, connexion TCP, TLS, atten
 
   S'y ajoutent le code HTTP, la taille de la réponse, l'adresse IP contactée, le serveur DNS utilisé et la date d'expiration du certificat. Quand l'URL redirige, chaque phase additionne toutes les étapes de la redirection : la somme des phases fait toujours le temps total.
 - **Alerté.** Par mail, chacun s'abonne aux domaines qui le concernent. Les alertes partent aussi vers Slack, Teams, Discord, Telegram, ntfy ou tout outil qui reçoit un webhook.
-- **Lisible.** Les URL sont regroupées par domaine, avec quatre affichages : liste, grille, ruche et favicons.
+- **Lisible.** Les URL sont regroupées par domaine ou par groupe, avec cinq affichages : liste, grille, ruche, favicons et carte.
 - **Protégé.** Tout le monde peut consulter. Ajouter, modifier ou supprimer une URL passe par un espace d'administration (adresse secrète et mot de passe).
 - **Interne ou public.** Un réglage choisit l'accueil : la liste des domaines (outil d'entreprise) ou une page de présentation pour le web.
 - **Léger.** Un checker et une API en Go, PostgreSQL, une interface Nuxt. Le tout démarre avec Docker Compose.
@@ -40,6 +40,7 @@ Chaque requête est découpée phase par phase (**DNS, connexion TCP, TLS, atten
 
 - Disponibilité par site (page d'accueil) et par URL, médiane, moyenne tronquée, p95 et p99.
 - Graphiques de latence par phase, sur 1 h, 6 h, 24 h, 7 jours ou 30 jours, en moyennes ou en données brutes (une requête, un point). Au survol, un point marque la mesure et l'infobulle donne la date et toutes les valeurs. Un bouton « ? » explique le graphique.
+- Carte : le site, ses groupes, ses domaines et ses URL en arbre. Un bouton explique l'état de la racine et de chaque groupe (règle appliquée, membres en cause, éléments masqués), et une couche facultative montre les dépendances déclarées entre groupes et leur impact potentiel.
 - Vue « Favicons » : l'icône de chaque site, cherchée automatiquement à l'ajout d'une URL (la plus nette est gardée) ou saisie à la main.
 - Journaux réglables (niveau, un fichier ou un par service, rotation, espace libre minimum) et archive anonymisée à joindre à une demande de support.
 - Proxy de sortie (adresse, identifiants chiffrés, hôtes exclus) avec trois affichages de ses temps, et un ticket Jira ou ServiceNow par incident, dans l'administration.
@@ -69,11 +70,15 @@ Chaque requête est découpée phase par phase (**DNS, connexion TCP, TLS, atten
 
 | Ruche | Favicons |
 |---|---|
-| ![Vue ruche](docs/captures/ruche.png) | ![Vue favicons](docs/captures/favicons.png) |
+| ![Vue ruche : un hexagone par domaine, coloré selon son état](docs/captures/ruche.png) | ![Vue favicons : l'icône de chaque site, sur un fond qui suit son état](docs/captures/favicons.png) |
+
+| Carte | Paramètres |
+|---|---|
+| ![Carte par groupe : le site, ses groupes, ses domaines et ses URL en arbre](docs/captures/carte.png) | ![Paramètres de l'administration : six cartes](docs/captures/parametres.png) |
 
 | Page d'un domaine | Page d'une URL |
 |---|---|
-| ![Page d'un domaine, avec l'abonnement aux alertes par mail](docs/captures/domaine.png) | ![Détail d'une URL, données brutes](docs/captures/url.png) |
+| ![Page d'un domaine : ses URL, le détail de leurs phases et leur historique](docs/captures/domaine.png) | ![Détail d'une URL, données brutes](docs/captures/url.png) |
 
 ## Démarrage rapide
 
@@ -129,7 +134,7 @@ diagnostic) : [docs/reprise.md](docs/reprise.md).
 
 ## Limites de cette version
 
-- **Un seul administrateur.** Un mot de passe unique ouvre l'administration : pas de comptes ni de rôles. La consultation est libre pour tous ceux qui atteignent le site. Sur Internet, placez-le derrière HTTPS (voir [INSTALL.md](INSTALL.md)).
+- **Un seul mot de passe d'administration.** L'espace d'administration s'ouvre avec `ADMIN_PASSWORD`. Les comptes, facultatifs, donnent des droits par groupe de domaines et par espace (voir [ADMIN.md](ADMIN.md)). Hors mode Privé, la consultation est libre pour tous ceux qui atteignent le site. Sur Internet, placez-le derrière HTTPS (voir [INSTALL.md](INSTALL.md)).
 - **Sondes HTTP et HTTPS seulement** : pas de ping, de TCP brut ni de base de données interrogée en direct.
 - **Un seul point de mesure** : toutes les requêtes partent de la machine du checker.
 - **Données brutes très denses** : à une requête toutes les 10 secondes, 30 jours en données brutes font 259 000 points. Ils se chargent en une vingtaine de secondes et le graphique réagit avec plusieurs secondes de retard. Le mode moyenné reste fluide sur toutes les périodes.

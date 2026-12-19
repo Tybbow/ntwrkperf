@@ -45,7 +45,7 @@ Le reste sert cette promesse : simplicité (une URL, une fréquence) et lecture 
 ## Evidence on Hand
 
 - Données réelles : une centaine d'URL réparties sur environ 80 domaines publics, mesurées en continu dans la base locale.
-- Captures d'écran : `docs/captures/` (liste, ruche, favicons, domaine, url) pour le README, `web/public/captures/` (liste, ruche, favicons, en webp) pour la page de présentation.
+- Captures d'écran, refaites par `scripts/captures/captures.sh` (voir `docs/captures.md`) : `docs/captures/` en français et `docs/captures/en/` en anglais (liste, ruche, favicons, carte, domaine, url, paramètres, santé, journaux, version) pour les README et ADMIN.md, `web/public/captures/<langue>/` (liste, ruche, favicons, paramètres, en webp) pour la page de présentation et la documentation du site.
 - Documentation intégrée : `web/app/pages/documentation.vue` ; historique : `CHANGELOG.md`.
 - Aucun client, témoignage ni chiffre d'usage : ne pas en inventer.
 

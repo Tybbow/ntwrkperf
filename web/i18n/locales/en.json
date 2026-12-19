@@ -2225,7 +2225,7 @@
       },
       "1": {
         "term": "Measurement checker",
-        "text": "The collection service (checker) counts as running if the last measurement is younger than three times the shortest check interval configured."
+        "text": "The collection service (checker) sends a heartbeat every 15 seconds. It is active while the heartbeat arrives, and counts as stopped with no heartbeat for 3 minutes. A version that does not send a heartbeat yet is judged on its last measurement: active if it is younger than three times the shortest check interval (60 seconds at least)."
       },
       "2": {
         "term": "Updating",
@@ -2611,17 +2611,22 @@
       },
       "journaux": {
         "label": "Logs",
-        "summary": "Level, files, rotation, archive for support"
+        "summary": "Logging level, files, rotation and archive for support"
       },
-      "title": "System and security",
       "sante": {
         "label": "Platform health",
-        "summary": "Collection, database, background tasks, sending and resources"
+        "summary": "Measurement collection, database, background tasks, sending, API and resources"
       },
       "version": {
         "label": "Version and status",
-        "summary": "Version, status and last heartbeat of the collection service"
+        "summary": "Installed version, state of the collection service and its last signal"
       }
+    },
+    "securite": {
+      "title": "Access and security"
+    },
+    "exploitation": {
+      "title": "Operations"
     }
   },
   "mon": {
@@ -2751,7 +2756,8 @@
     "sizeStart": "Start",
     "sizeTitle": "Response size ({range})",
     "thresholds": "Thresholds",
-    "timeout": "Maximum time"
+    "timeout": "Maximum time",
+    "pollRow": "Frequency"
   },
   "nav": {
     "documentation": "Documentation",
@@ -2850,11 +2856,13 @@
       "notT": "Notifications",
       "siteD": "Choose public or internal mode and configure the site’s public address and search engine settings.",
       "siteT": "Public site",
-      "sysD": "Manage access to the administration and check that the keys are present without showing their value. View the installed version and the status of the collection service.",
-      "sysT": "System and security"
+      "secT": "Access and security",
+      "secD": "Protect access to the administration, set up sign-up and sign-in, manage accounts and their groups, and check that the keys are present without showing their value.",
+      "opsT": "Operations",
+      "opsD": "Spot an anomaly in ntwrkperf itself in the platform health, read the logs, then check the installed version and the state of the collection service."
     },
     "adminIntro": "The administration is reached at a confidential address protected by a password. Settings are grouped by theme, each with its own help. You can change everyday settings without editing a file or restarting the services.",
-    "adminShotAlt": "The five sections of the administration and their pages: Monitoring, Notifications, Public site, Data, System and security",
+    "adminShotAlt": "The six settings sections and their pages: Monitoring, Notifications, Public site, Data, Access and security, Operations",
     "adminTitle": "An administration area to set everything up in one place",
     "ago24": "24 h ago",
     "alertsL1": "Confirm your address with the link received by email to activate the alerts.",
@@ -2984,7 +2992,7 @@
       }
     },
     "viewDashboard": "Open the dashboard",
-    "viewsIntro": "Choose the List, Honeycomb, Favicons or Grid view, then filter by domain and by period, from 1 h to 30 days. The screenshots below show the application’s views.",
+    "viewsIntro": "Choose the List, Grid, Honeycomb, Favicons or Map view, then filter by domain or by group and by period, from 1 h to 30 days. The screenshots below show three of these views.",
     "viewsLabel": "Application views",
     "viewsTitle": "A view for every way of monitoring",
     "whenLong": "Possible causes of slowness:"

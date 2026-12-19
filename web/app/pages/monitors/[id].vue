@@ -482,7 +482,7 @@ const nextPoll = computed(() => {
         <section class="block">
           <h2 class="section-title">{{ t('mon.conf') }}</h2>
           <dl class="conf">
-            <dt>Poll</dt>
+            <dt>{{ t('mon.pollRow') }}</dt>
             <dd>
               {{ t('mon.pollEvery', { n: m.interval_seconds }) }}<template v-if="nextPoll">,
                 <span :class="{ 'deg-t': nextPoll.late }"><ClientOnly>{{ nextPoll.text }}</ClientOnly></span></template>

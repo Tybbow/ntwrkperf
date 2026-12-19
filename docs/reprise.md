@@ -86,7 +86,7 @@ Vérifié sur une base jetable (une base 2.2.1 avec des mesures, passée à la v
 
 ## Diagnostic de départ
 
-- **Checker silencieux** : Paramètres > Système > Santé de la plateforme (battement, créneaux démarrés, dernier résultat). Puis `docker compose logs --tail=100 checker`. Battement présent mais aucun créneau démarré : planificateur bloqué.
+- **Checker silencieux** : Paramètres > Exploitation > Santé de la plateforme (battement, créneaux démarrés, dernier résultat). Puis `docker compose logs --tail=100 checker`. Battement présent mais aucun créneau démarré : planificateur bloqué.
 - **Trous dans l'historique** : créneaux manqués (mesures plus longues que l'intervalle), mesures écartées (réseau du checker interrompu), écritures perdues (base) : les trois se lisent dans la santé de la plateforme. Une période ancienne sans cumul : mesures brutes purgées avant d'être cumulées.
 - **Statistique inattendue** : vérifier la population (réussis hors maintenance pour les indicateurs, chronométrés échecs compris pour les graphiques), le « ≈ » (lu dans les cumuls) et le bouton « Période de calcul » (bornes déplacées).
 - **Session indisponible** : la page affiche que la connexion ne peut pas être vérifiée (le serveur web n'a pas joint l'API) ; les sessions d'administration sont signées avec une clé tirée au démarrage du serveur web, donc un redémarrage les ferme toutes (`web/server/utils/admin.ts`).

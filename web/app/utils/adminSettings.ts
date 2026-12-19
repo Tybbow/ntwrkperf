@@ -1,8 +1,13 @@
 // Paramètres de l'administration : le menu (thèmes et pages) et les textes d'aide affichés à droite de chaque page.
-// Ajouter une page de réglages : une entrée ici, un fichier dans pages/[espace]/parametres/<thème>/<page>.vue, et ses
+// Ajouter une page de réglages : une entrée ici, un fichier dans pages/[espace]/parametres/<dossier>/<page>.vue, et ses
 // textes dans i18n/locales (clés menu.* et help.*). Les libellés sont lus à l'affichage : ils suivent la langue de la page.
+//
+// Le classement (les cartes du sommaire) est séparé du chemin : dir est le dossier de l'adresse (id par défaut). « Accès et
+// sécurité » et « Exploitation » gardent ainsi le dossier systeme de l'ancienne carte « Système et sécurité » : aucune
+// adresse ne change (…/parametres/systeme/sante, …/journaux, …/version, …/comptes). Ordre : deux rangées de trois cartes,
+// lues ligne par ligne (Surveillance, Notifications, Site public, puis Données, Accès et sécurité, Exploitation).
 export interface SettingsItem { slug: string; label: string; summary: string }
-export interface SettingsGroup { id: string; title: string; icon: 'probe' | 'bell' | 'globe' | 'data' | 'shield'; items: SettingsItem[] }
+export interface SettingsGroup { id: string; dir?: string; title: string; icon: 'probe' | 'bell' | 'globe' | 'data' | 'shield' | 'pulse'; items: SettingsItem[] }
 export interface HelpEntry { term: string; text: string }
 
 export const settingsMenu: SettingsGroup[] = [
@@ -38,20 +43,25 @@ export const settingsMenu: SettingsGroup[] = [
     ],
   },
   {
-    id: 'systeme', get title() { return tr('menu.systeme.title') }, icon: 'shield', items: [
+    id: 'securite', dir: 'systeme', get title() { return tr('menu.securite.title') }, icon: 'shield', items: [
       { slug: 'acces', get label() { return tr('menu.systeme.acces.label') }, get summary() { return tr('menu.systeme.acces.summary') } },
-      { slug: 'cles', get label() { return tr('menu.systeme.cles.label') }, get summary() { return tr('menu.systeme.cles.summary') } },
-      { slug: 'journaux', get label() { return tr('menu.systeme.journaux.label') }, get summary() { return tr('menu.systeme.journaux.summary') } },
       { slug: 'inscription', get label() { return tr('menu.systeme.inscription.label') }, get summary() { return tr('menu.systeme.inscription.summary') } },
       { slug: 'comptes', get label() { return tr('menu.systeme.comptes.label') }, get summary() { return tr('menu.systeme.comptes.summary') } },
       { slug: 'groupes-utilisateurs', get label() { return tr('menu.systeme.groupes-utilisateurs.label') }, get summary() { return tr('menu.systeme.groupes-utilisateurs.summary') } },
+      { slug: 'cles', get label() { return tr('menu.systeme.cles.label') }, get summary() { return tr('menu.systeme.cles.summary') } },
+    ],
+  },
+  {
+    id: 'exploitation', dir: 'systeme', get title() { return tr('menu.exploitation.title') }, icon: 'pulse', items: [
       { slug: 'sante', get label() { return tr('menu.systeme.sante.label') }, get summary() { return tr('menu.systeme.sante.summary') } },
+      { slug: 'journaux', get label() { return tr('menu.systeme.journaux.label') }, get summary() { return tr('menu.systeme.journaux.summary') } },
       { slug: 'version', get label() { return tr('menu.systeme.version.label') }, get summary() { return tr('menu.systeme.version.summary') } },
     ],
   },
 ]
 
-export const settingsPath = (root: string, g: SettingsGroup, i: SettingsItem) => `${root}/parametres/${g.id}/${i.slug}`
+/** L'adresse d'une page de réglages : le dossier (dir) et non la carte qui la classe. */
+export const settingsPath = (root: string, g: SettingsGroup, i: SettingsItem) => `${root}/parametres/${g.dir ?? g.id}/${i.slug}`
 
 export const settingsLabels = {
   get title() { return tr('set.title') },

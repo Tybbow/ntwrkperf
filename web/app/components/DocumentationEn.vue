@@ -264,7 +264,7 @@ const PARAMS = [
                 that group.
               </p>
               <p>
-                <strong>Displays.</strong> The administration chooses those the site offers and the default one (Settings > Site >
+                <strong>Displays.</strong> The administration chooses those the site offers and the default one (Settings > Public site >
                 Displays), and can reset the accounts' choices. Each account then hides the ones it does not want in “My account >
                 Displays”.
               </p>
@@ -821,8 +821,8 @@ const PARAMS = [
 ADMIN_PASSWORD=un-mot-de-passe-long   # at least 12 characters
 API_KEY=une-cle-longue                # for scripts (X-API-Key header)</code></pre>
           <figure class="shot">
-            <img src="/captures/parametres.png" width="1440" height="992" loading="lazy" decoding="async"
-                 alt="The administration settings: five blocks, Monitoring, Notifications, Public site, Data, System and security, with their pages">
+            <img src="/captures/en/parametres.webp" width="1440" height="1194" loading="lazy" decoding="async"
+                 alt="The administration settings: six cards, Monitoring, Notifications, Public site, Data, Access and security, Operations, with their pages">
             <figcaption class="muted">The administration settings, arranged by theme (screenshot in French).</figcaption>
           </figure>
           <dl class="defs">
@@ -868,8 +868,7 @@ API_KEY=une-cle-longue                # for scripts (X-API-Key header)</code></p
               Credentials (Basic, Bearer or header, encrypted in the database and never shown again), the default values for
               adding a URL (frequency, timeout, redirects, alerts), DNS resolution (a main server and up to
               two backups) and the outgoing proxy (address, encrypted credentials, excluded hosts, and three displays of its
-              times: detailed, a single Proxy phase, or none). System and security also includes the logs: level, files,
-              rotation, minimum free space, and the anonymised archive for support.
+              times: detailed, a single Proxy phase, or none).
             </dd>
             <dt>Notifications</dt>
             <dd>
@@ -884,8 +883,14 @@ API_KEY=une-cle-longue                # for scripts (X-API-Key header)</code></p
               The size of each table, the retention of measurements (raw, by hour, by day) and that of the kept
               pages.
             </dd>
-            <dt>System and security</dt>
-            <dd>Access to the administration, the keys (their presence only) and the version with the state of the checker.</dd>
+            <dt>Access and security</dt>
+            <dd>Access to the administration, sign-up and sign-in, accounts and their groups, and the keys (only whether they are set).</dd>
+            <dt>Operations</dt>
+            <dd>
+              How ntwrkperf itself runs. Platform health spots an anomaly (collection service, database, background tasks,
+              sending, API, resources). Logs sets the level, files, rotation and minimum free space, and prepares the anonymised
+              archive for support. Version and status gives the installed version and the collection service's last signal.
+            </dd>
           </dl>
 
           <h3>Site mode</h3>
@@ -1072,7 +1077,7 @@ API_KEY=une-cle-longue                # for scripts (X-API-Key header)</code></p
           </p>
           <p>
             The DNS server used for resolution is chosen at startup, with the
-            <code>DNS_SERVER</code> variable (<code>.env</code> file), or in Settings > DNS resolution. A comma-separated
+            <code>DNS_SERVER</code> variable (<code>.env</code> file), or in Settings > Monitoring > DNS resolution. A comma-separated
             list adds up to two backup servers (<code>systeme,cloudflare</code>): they are used only
             if the main one does not answer (error, or nothing after 3 seconds), never for a name that does not exist,
             and each request records the server that answered. It applies to the checker as to the “Test” button:

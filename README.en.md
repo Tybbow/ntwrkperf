@@ -6,9 +6,9 @@ A self-hosted, real-time HTTP/HTTPS monitoring tool.
 
 Every request is broken down phase by phase (**DNS, TCP connection, TLS, server wait, download**): when a site slows down, you can see right away whether the cause is DNS, the network, encryption or the server itself.
 
-> The user interface is in French for now. Labels are short and the screens are visual, so it stays easy to use.
+> The interface is available in French, English, German, Spanish and Portuguese. The screenshots below show the English interface.
 
-![Domain list](docs/captures/liste.png)
+![Domain list: state, 24 h history, p95 and availability of each domain](docs/captures/en/liste.png)
 
 ## Why this tool
 
@@ -22,7 +22,7 @@ Every request is broken down phase by phase (**DNS, TCP connection, TLS, server 
 
   It also records the HTTP status code, response size, IP address reached, DNS server used and certificate expiry date. When the URL redirects, each phase adds up every step of the redirect, so the phases always add up to the total time.
 - **Alerting.** By email, anyone subscribes to the domains they care about. Alerts also go to Slack, Teams, Discord, Telegram, ntfy or any tool that receives a webhook.
-- **Readable.** URLs are grouped by domain, with four views: list, grid, honeycomb and favicons.
+- **Readable.** URLs are grouped by domain or by group, with five views: list, grid, honeycomb, favicons and map.
 - **Protected.** Anyone can look. Adding, changing or deleting a URL goes through an administration area (secret address and password).
 - **Internal or public.** One setting chooses the home page: the domain list (a company tool) or a presentation page for the web.
 - **Lightweight.** A Go checker and API, PostgreSQL, a Nuxt interface. Everything starts with Docker Compose.
@@ -42,6 +42,7 @@ Every request is broken down phase by phase (**DNS, TCP connection, TLS, server 
 
 - Availability per site (home page) and per URL, median, trimmed mean, p95 and p99.
 - Per-phase latency charts over 1 h, 6 h, 24 h, 7 days or 30 days, averaged or as raw data (one request, one point). On hover, a dot marks the measurement and the tooltip gives the date and every value. A "?" button explains the chart.
+- Map: the site, its groups, domains and URLs as a tree. A button explains the state of the root and of each group (rule applied, members involved, hidden items), and an optional layer shows the dependencies declared between groups and their potential impact.
 - "Favicons" view: the icon of every site, looked up automatically when a URL is added (the sharpest one is kept) or entered by hand.
 - Configurable logs (level, one file or one per service, rotation, minimum free space) and an anonymized archive to attach to a support request.
 - Outbound proxy (address, encrypted credentials, excluded hosts) with three displays of its timings, and a Jira or ServiceNow ticket per incident, in the administration area.
@@ -71,11 +72,15 @@ Every request is broken down phase by phase (**DNS, TCP connection, TLS, server 
 
 | Honeycomb | Favicons |
 |---|---|
-| ![Honeycomb view](docs/captures/ruche.png) | ![Favicons view](docs/captures/favicons.png) |
+| ![Honeycomb view: one hexagon per domain, coloured by its state](docs/captures/en/ruche.png) | ![Favicons view: each site's icon, on a background that follows its state](docs/captures/en/favicons.png) |
+
+| Map | Settings |
+|---|---|
+| ![Map by group: the site, its groups, domains and URLs as a tree](docs/captures/en/carte.png) | ![Administration settings: six cards](docs/captures/en/parametres.png) |
 
 | Domain page | URL page |
 |---|---|
-| ![Domain page, with email alert subscription](docs/captures/domaine.png) | ![URL detail, raw data](docs/captures/url.png) |
+| ![Domain page: its URLs, the detail of their phases and their history](docs/captures/en/domaine.png) | ![URL detail, raw data](docs/captures/en/url.png) |
 
 ## Quick start
 
@@ -95,8 +100,8 @@ The script asks for the site mode (Internal, Public or Private), creates the `.e
 |---|---|
 | [INSTALL.md](INSTALL.md#english) | Step-by-step installation, going online with HTTPS, updating, backing up, every `.env` setting and PostgreSQL memory. |
 | [ADMIN.md](ADMIN.md#english) | The administration area: settings by theme, alerts, emails and subscribers, connectors, monitoring reliability, data retention, public and internal modes, API key. |
-| The site's **Documentation** page | Measurements, states, indicators, charts and the full API reference (in French). |
-| The site's **Rapport** (report) page | The Python and PowerShell scripts, and the steps to build a Power BI report (in French). |
+| The site's **Documentation** page | Measurements, states, indicators, charts and the full API reference (French and English). |
+| The site's **Report** page | The Python and PowerShell scripts, and the steps to build a Power BI report (French and English). |
 | [CHANGELOG.md](CHANGELOG.md) | What's new in each version (in French). |
 
 ## Architecture
@@ -131,7 +136,7 @@ To take over the code (path of a measurement, sensitive rules and their tests, v
 
 ## Limitations of this version
 
-- **A single administrator.** One password opens the administration area: no accounts or roles. Anyone who can reach the site can look at it. On the Internet, put it behind HTTPS (see [INSTALL.md](INSTALL.md#english)).
+- **A single administration password.** The administration area opens with `ADMIN_PASSWORD`. Accounts, which are optional, give rights per domain group and per space (see [ADMIN.md](ADMIN.md#english)). Outside Private mode, anyone who can reach the site can look at it. On the Internet, put it behind HTTPS (see [INSTALL.md](INSTALL.md#english)).
 - **HTTP and HTTPS probes only**: no ping, raw TCP or direct database checks.
 - **A single measuring point**: every request leaves from the checker's machine.
 - **Very dense raw data**: at one request every 10 seconds, 30 days of raw data make 259,000 points. They take about twenty seconds to load and the chart responds several seconds late. Averaged mode stays smooth over every period.

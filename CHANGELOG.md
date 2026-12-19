@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.5.7 (19 décembre 2026)
+
+**Mise à jour** : interface et documentation seulement, rien à faire côté base. Aucune adresse ne change.
+
+- **Paramètres réorganisés** : la carte « Système et sécurité » est scindée en deux. **Accès et sécurité** regroupe Accès à l'administration, Inscription et connexion, Comptes, Groupes d'utilisateurs, Clés et chiffrement. **Exploitation** regroupe Santé de la plateforme, Journaux, Version et état, avec sa propre icône. Le sommaire affiche six cartes, en deux rangées de trois sur grand écran, en deux colonnes quand la largeur le permet et en une seule sur mobile. L'ordre de lecture au clavier suit celui de l'écran. Les adresses ne bougent pas (`…/parametres/systeme/sante`, `…/journaux`, `…/version`, `…/comptes`…) : le classement est séparé du chemin. Un test vérifie que chaque page apparaît une seule fois, à son adresse d'avant, et qu'elle a son fichier.
+- **Documentation** : chemins de navigation corrigés partout (« Paramètres > Exploitation > Journaux », « Paramètres > Accès et sécurité > Comptes »…), tableaux des thèmes refaits, procédures pas à pas pour Santé de la plateforme, Journaux et Version et état. La partie anglaise d'ADMIN.md cite désormais les libellés de l'interface anglaise. Le README anglais ne dit plus que l'interface est en français. Les deux README mentionnent les cinq affichages et la carte, et ne disent plus qu'il n'y a pas de comptes.
+- **Captures refaites** sur une instance de démonstration (domaines `.example`, données fictives) : README, ADMIN.md, page de présentation et documentation du site. Les images du site existent dans les cinq langues, celles des guides en français et en anglais. Nouvelles images : carte, Santé de la plateforme, Journaux, Version et état. Commande et prérequis : `docs/captures.md` (`scripts/captures/captures.sh`).
+- Corrections constatées sur les écrans illustrés : le libellé « Poll » de la fiche d'une URL devient « Fréquence » (cinq langues), l'aide de Version et état décrit le vrai critère (signal de présence, arrêt après 3 minutes sans signal), le menu des paramètres ramène l'entrée ouverte dans sa zone visible. Bilan : `docs/administration-documentation.md`.
+
 ## 2.5.6 (19 décembre 2026)
 
 **Mise à jour** : une table ajoutée (`group_dependencies`), créée seule au démarrage, vide. Retour arrière possible : une version antérieure l'ignore (voir ADMIN.md, « Dépendances entre groupes »). Sans dépendance déclarée, rien ne change. La réponse de `GET /api/groups/overview` gagne un champ `why` (ajout : les anciens clients l'ignorent).

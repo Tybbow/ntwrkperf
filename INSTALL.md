@@ -38,7 +38,7 @@ cp .env.example .env
 chmod 600 .env
 ```
 
-`API_KEY`, `ADMIN_PATH`, `ADMIN_PASSWORD` et `POSTGRES_PASSWORD` sont obligatoires : Docker Compose refuse de démarrer sans elles. Ajoutez aussi `SECRETS_KEY` et `PASSWORD_PEPPER`, ce dernier étant indispensable aux comptes et au mode privé. Pour tirer une valeur au hasard : `openssl rand -hex 16`. Le mode du site se choisit ensuite dans l'administration (**Paramètres > Site public > Mode**).
+`API_KEY`, `ADMIN_PATH`, `ADMIN_PASSWORD` et `POSTGRES_PASSWORD` sont obligatoires : Docker Compose refuse de démarrer sans elles. Ajoutez aussi `SECRETS_KEY` et `PASSWORD_PEPPER`, ce dernier étant indispensable aux comptes et au mode privé. Pour tirer une valeur au hasard : `openssl rand -hex 16`. Le mode du site se choisit ensuite dans l'administration (**Paramètres > Site public > Mode du site**).
 
 Dans les deux cas, gardez une copie du fichier `.env` en lieu sûr : sans `SECRETS_KEY` et `PASSWORD_PEPPER`, les identifiants enregistrés et les mots de passe des comptes sont perdus.
 
@@ -144,7 +144,7 @@ Avec Caddy à la place de nginx, `encode zstd gzip` et `reverse_proxy 127.0.0.1:
 
 ### 6. Alertes par mail (facultatif)
 
-Renseignez la boîte d'envoi dans l'administration, **Paramètres > Notifications > Envoi des mails** : serveur, port, identifiant, mot de passe (chiffré avec `SECRETS_KEY`) et expéditeur. Un bouton envoie un mail de test avant d'enregistrer. Le changement s'applique en quelques secondes, sans redémarrage.
+Renseignez la boîte d'envoi dans l'administration, **Paramètres > Notifications > Envoi des e-mails** : serveur, port, identifiant, mot de passe (chiffré avec `SECRETS_KEY`) et expéditeur. Un bouton envoie un mail de test avant d'enregistrer. Le changement s'applique en quelques secondes, sans redémarrage.
 
 L'abonnement aux alertes, les connecteurs (Slack, Teams, webhook…) et les autres réglages sont décrits dans [ADMIN.md](ADMIN.md).
 
@@ -189,7 +189,7 @@ migration inverse : pour retrouver exactement l'état d'avant une mise à jour, 
 
 ### Journaux
 
-Les services écrivent aussi leurs journaux dans des fichiers (volume Docker `logs`, dossier `/var/log/ntwrkperf` dans les conteneurs `api` et `checker`). Niveau, fichiers, rotation et espace libre minimum se règlent dans **Paramètres > Système > Journaux**, qui propose aussi une archive anonymisée à joindre à une demande de support. Sans configuration, le niveau est « Info » et un fichier tourne à 10 Mo, 5 fichiers gardés. Pour lire les fichiers à la main : `docker compose exec api ls /var/log/ntwrkperf` n'est pas possible (l'image n'a pas de shell), utilisez l'archive de l'administration ou `docker run --rm -v <projet>_logs:/l alpine cat /l/ntwrkperf.log`.
+Les services écrivent aussi leurs journaux dans des fichiers (volume Docker `logs`, dossier `/var/log/ntwrkperf` dans les conteneurs `api` et `checker`). Niveau, fichiers, rotation et espace libre minimum se règlent dans **Paramètres > Exploitation > Journaux**, qui propose aussi une archive anonymisée à joindre à une demande de support. Sans configuration, le niveau est « Info » et un fichier tourne à 10 Mo, 5 fichiers gardés. Pour lire les fichiers à la main : `docker compose exec api ls /var/log/ntwrkperf` n'est pas possible (l'image n'a pas de shell), utilisez l'archive de l'administration ou `docker run --rm -v <projet>_logs:/l alpine cat /l/ntwrkperf.log`.
 
 ### Réglages du fichier .env
 
@@ -200,7 +200,7 @@ Les services écrivent aussi leurs journaux dans des fichiers (volume Docker `lo
 | `ADMIN_PASSWORD` | *(obligatoire)* | Mot de passe de l'espace d'administration : 12 caractères au moins. |
 | `POSTGRES_PASSWORD` | *(obligatoire)* | Mot de passe de la base, fixé au premier démarrage. Une base créée avant la 1.8.3 avec l'ancien mot de passe par défaut : `POSTGRES_PASSWORD=monitoring`. |
 | `SECRETS_KEY` | *(vide)* | Chiffre les identifiants, les mots de passe et les jetons enregistrés dans l'administration : 16 caractères au moins (`openssl rand -base64 32`). Facultative tant que rien de tel n'est enregistré. À sauvegarder avec le `.env` : sans elle, ces valeurs sont illisibles. |
-| `PASSWORD_PEPPER` | *(vide)* | Active les comptes (Paramètres > Système > Comptes). Mêlé à chaque mot de passe avant son empreinte : 16 caractères au moins (`openssl rand -base64 32`). Sans lui, les comptes sont désactivés. À sauvegarder avec le `.env` : le changer rend tous les mots de passe des comptes inutilisables (il faut alors renvoyer les invitations). |
+| `PASSWORD_PEPPER` | *(vide)* | Active les comptes (Paramètres > Accès et sécurité > Comptes). Mêlé à chaque mot de passe avant son empreinte : 16 caractères au moins (`openssl rand -base64 32`). Sans lui, les comptes sont désactivés. À sauvegarder avec le `.env` : le changer rend tous les mots de passe des comptes inutilisables (il faut alors renvoyer les invitations). |
 | `WEB_PORT` | `3000` | Port de l'interface. |
 | `WEB_HOST` | `0.0.0.0` | Adresse d'écoute de l'interface. `127.0.0.1` derrière un serveur HTTPS placé sur la même machine. |
 | `API_PORT` | `8080` | Port de l'API. |
@@ -266,7 +266,7 @@ cp .env.example .env
 chmod 600 .env
 ```
 
-`API_KEY`, `ADMIN_PATH`, `ADMIN_PASSWORD` and `POSTGRES_PASSWORD` are required: Docker Compose refuses to start without them. Also add `SECRETS_KEY` and `PASSWORD_PEPPER`, the latter being required for accounts and private mode. To draw a random value: `openssl rand -hex 16`. The site mode is then chosen in the administration area (**Paramètres > Site public > Mode**).
+`API_KEY`, `ADMIN_PATH`, `ADMIN_PASSWORD` and `POSTGRES_PASSWORD` are required: Docker Compose refuses to start without them. Also add `SECRETS_KEY` and `PASSWORD_PEPPER`, the latter being required for accounts and private mode. To draw a random value: `openssl rand -hex 16`. The site mode is then chosen in the administration area (**Settings > Public site > Site mode**).
 
 Either way, keep a copy of the `.env` file somewhere safe: without `SECRETS_KEY` and `PASSWORD_PEPPER`, the saved credentials and the account passwords are lost.
 
@@ -372,7 +372,7 @@ With Caddy instead of nginx, `encode zstd gzip` and `reverse_proxy 127.0.0.1:300
 
 ### 6. Email alerts (optional)
 
-Enter the sending mailbox in the administration area, **Paramètres > Notifications > Envoi des mails** (sending emails): server, port, user, password (encrypted with `SECRETS_KEY`) and sender. A button sends a test email before saving. The change applies within a few seconds, without a restart.
+Enter the sending mailbox in the administration area, **Settings > Notifications > Email sending**: server, port, user, password (encrypted with `SECRETS_KEY`) and sender. A button sends a test email before saving. The change applies within a few seconds, without a restart.
 
 Alert subscriptions, connectors (Slack, Teams, webhook…) and the other settings are described in [ADMIN.md](ADMIN.md#english).
 
@@ -417,7 +417,7 @@ no reverse migration: to get back exactly the state before an upgrade, restore t
 
 ### Logs
 
-The services also write their logs to files (Docker volume `logs`, folder `/var/log/ntwrkperf` in the `api` and `checker` containers). Level, files, rotation and minimum free space are set in **Paramètres > Système > Journaux**, which also offers an anonymized archive to attach to a support request. By default the level is "Info" and a file rotates at 10 MB, keeping 5 files. To read the files by hand: `docker compose exec api ls /var/log/ntwrkperf` does not work (the image has no shell), so use the administration archive or `docker run --rm -v <project>_logs:/l alpine cat /l/ntwrkperf.log`.
+The services also write their logs to files (Docker volume `logs`, folder `/var/log/ntwrkperf` in the `api` and `checker` containers). Level, files, rotation and minimum free space are set in **Settings > Operations > Logs**, which also offers an anonymized archive to attach to a support request. By default the level is "Info" and a file rotates at 10 MB, keeping 5 files. To read the files by hand: `docker compose exec api ls /var/log/ntwrkperf` does not work (the image has no shell), so use the administration archive or `docker run --rm -v <project>_logs:/l alpine cat /l/ntwrkperf.log`.
 
 ### .env settings
 
@@ -428,7 +428,7 @@ The services also write their logs to files (Docker volume `logs`, folder `/var/
 | `ADMIN_PASSWORD` | *(required)* | Administration password: at least 12 characters. |
 | `POSTGRES_PASSWORD` | *(required)* | Database password, set on the database's first start. A database created before 1.8.3 with the old default password: `POSTGRES_PASSWORD=monitoring`. |
 | `SECRETS_KEY` | *(empty)* | Encrypts the credentials, passwords and tokens saved in the administration area: at least 16 characters (`openssl rand -base64 32`). Optional until such a value is saved. Back it up with the `.env`: without it, those values are unreadable. |
-| `PASSWORD_PEPPER` | *(empty)* | Enables accounts (Settings > System and security > Accounts). Mixed into every password before it is fingerprinted: at least 16 characters (`openssl rand -base64 32`). Without it, accounts are disabled. Back it up with the `.env`: changing it makes all account passwords unusable (invitations must then be sent again). |
+| `PASSWORD_PEPPER` | *(empty)* | Enables accounts (Settings > Access and security > Accounts). Mixed into every password before it is fingerprinted: at least 16 characters (`openssl rand -base64 32`). Without it, accounts are disabled. Back it up with the `.env`: changing it makes all account passwords unusable (invitations must then be sent again). |
 | `WEB_PORT` | `3000` | Interface port. |
 | `WEB_HOST` | `0.0.0.0` | Interface listen address. `127.0.0.1` behind an HTTPS server on the same machine. |
 | `API_PORT` | `8080` | API port. |
