@@ -492,6 +492,8 @@ type SiteInfo struct {
 	// visiteur qui n'a rien choisi. Chacun masque ensuite ceux qu'il ne veut pas voir, dans son navigateur.
 	Views       []string `json:"views"`
 	DefaultView string   `json:"default_view"`
+	// Dependencies : la carte propose la couche des dépendances entre groupes (Paramètres > Site public > Affichages).
+	Dependencies bool `json:"dependencies"`
 }
 
 // AllViews : les affichages de la liste des domaines (et des groupes), dans l'ordre des boutons.

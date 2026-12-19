@@ -51,7 +51,12 @@ const { data: series, refresh: r3 } = useApi<CountSeries[]>('/api/domains/series
 const { data: groupSeries, refresh: r6 } = useApi<CountSeries[]>('/api/groups/series', {
   query: computed(() => ({ range: range.value, points: 48 })), enabled: needGroupSeries,
 })
-const { data: allMonitors, refresh: r7 } = useApi<Monitor[]>('/api/monitors', { enabled: onMap })
+const { data: allMonitors, error: mErr, refresh: r7 } = useApi<Monitor[]>('/api/monitors', { enabled: onMap })
+// La carte date l'état qu'elle montre (dernière réponse reçue) et signale une actualisation en échec : l'état affiché reste
+// alors celui de cette date.
+const mapAt = ref<number | null>(null)
+watch([domains, groupsOv, allMonitors], () => { mapAt.value = Date.now() }, { immediate: true })
+const mapStale = computed(() => !!(mErr.value || (inGroups.value && gOvErr.value)) && !!allMonitors.value)
 watch(inGroups, (on) => { if (on) r5() })
 watch(needDomainSeries, (on) => { if (on) r3() })
 watch(needGroupSeries, (on) => { if (on) r6() })
@@ -82,6 +87,8 @@ useSeoPage({
 const howtoOf = (name: string) => ({ title: t(`dom.howto.${name}.title`), paras: [t(`dom.howto.${name}.p1`), t(`dom.howto.${name}.p2`, { scale: t('dom.howto.scale') })] })
 const HOWTO_KEY: Record<View, string> = { liste: 'list', grille: 'grid', ruche: 'honeycomb', favicons: 'favicons', carte: 'map' }
 const howto = computed(() => howtoOf(byGroup.value && view.value !== 'carte' ? 'group' : HOWTO_KEY[view.value]))
+// La carte par groupe cherche aussi dans les domaines.
+const searchLabel = computed(() => t(groupMode.value ? (view.value === 'carte' ? 'map.search' : 'dom.searchGroup') : 'dom.searchDomain'))
 function setView(v: View) {
   saved.value = v
   router.replace({ query: { ...route.query, vue: v, page: undefined } })
@@ -217,11 +224,6 @@ const groupRows = computed<GroupRow[]>(() => {
       return { ...g, name, depth: q ? 0 : depth, path: g.ungrouped ? name : path.join(' › '), uptime: checks ? (100 * b.reduce((n, x) => n + x.successes, 0)) / checks : null }
     })
 })
-// La carte par groupe : les groupes que la recherche garde (avec elle, à plat : leur parent peut manquer).
-const mapGroups = computed(() => {
-  const keep = new Set(groupRows.value.map(g => g.id))
-  return (groups.value ?? []).filter(g => keep.has(g.id))
-})
 // Le filtre par groupe : l'arbre, chaque sous-groupe en retrait.
 const groupOptions = computed(() => groupTree(groups.value ?? []).map(it => ({ id: it.group.id, label: `${'\u00a0\u00a0\u00a0'.repeat(it.depth)}${it.depth ? '↳ ' : ''}${it.group.name}` })))
 // Lien d'un groupe : la liste de ses domaines (filtre ?groupe=), dans l'affichage par domaine.
@@ -300,7 +302,7 @@ function tally(d: DomainSummary) {
 
       <section v-if="domains?.length" ref="listTop" class="domains">
         <div class="tools">
-          <input v-model="search" type="search" class="search" :placeholder="t(groupMode ? 'dom.searchGroup' : 'dom.searchDomain')" :aria-label="t(groupMode ? 'dom.searchGroup' : 'dom.searchDomain')">
+          <input v-model="search" type="search" class="search" :placeholder="searchLabel" :aria-label="searchLabel">
           <label v-if="mine" class="subs-opt"><input type="checkbox" :checked="withSubs" @change="setWithSubs(($event.target as HTMLInputElement).checked)">{{ t('dom.withSubs') }}</label>
           <select v-if="groups?.length && !groupMode" v-model="groupId" class="group-select" :aria-label="t('dom.filterGroup')">
             <option value="">{{ t('dom.allGroups') }}</option>
@@ -314,11 +316,12 @@ function tally(d: DomainSummary) {
         <!-- Affichage par groupe : une entrée par groupe, dans les mêmes quatre vues. Un clic ouvre la liste de ses domaines. -->
         <p v-if="groupsPending" class="muted">…</p>
         <template v-else-if="byGroup">
-          <p v-if="!groupRows.length" class="muted">{{ search ? t('dom.noGroupMatchSearch', { search }) : t('dom.noGroupMatch') }}</p>
+          <!-- La carte cherche elle-même, dans les groupes et les domaines, et garde les ancêtres qui situent un résultat. -->
           <ImpactMap
-            v-else-if="view === 'carte'" :domains="domains ?? []" :monitors="allMonitors ?? null" :groups="mapGroups" :overview="groupsOv ?? []"
-            :ungrouped-label="t('dom.noGroup')" :group-to="groupLink"
+            v-if="view === 'carte'" :domains="domains ?? []" :monitors="allMonitors ?? null" :groups="groups ?? []" :overview="groupsOv ?? []"
+            :ungrouped-label="t('dom.noGroup')" :group-to="groupLink" :search="search" :computed-at="mapAt" :stale="mapStale"
           />
+          <p v-else-if="!groupRows.length" class="muted">{{ search ? t('dom.noGroupMatchSearch', { search }) : t('dom.noGroupMatch') }}</p>
           <template v-else-if="view === 'ruche' || view === 'favicons'">
             <nav v-if="level" class="level" :aria-label="t('dom.levelNav')">
               <NuxtLink :to="localePath(levelLink())">{{ t('dom.allGroups') }}</NuxtLink>
@@ -395,7 +398,7 @@ function tally(d: DomainSummary) {
           {{ t(withSubs ? 'dom.mineEmptySubs' : 'dom.mineEmpty') }} <NuxtLinkLocale to="/mes-urls">{{ t('dom.mineAdd') }}</NuxtLinkLocale><template v-if="withSubs"> · <NuxtLinkLocale to="/mes-abonnements">{{ t('dom.mineSubsLink') }}</NuxtLinkLocale></template>
         </p>
         <p v-else-if="!shown.length" class="muted">{{ noMatch }}</p>
-        <ImpactMap v-else-if="view === 'carte'" :domains="shown" :monitors="allMonitors ?? null" />
+        <ImpactMap v-else-if="view === 'carte'" :domains="shown" :monitors="allMonitors ?? null" :computed-at="mapAt" :stale="mapStale" />
         <HoneycombView v-else-if="view === 'ruche'" :domains="shown" :query="carry" :series="seriesById" />
         <FaviconWall v-else-if="view === 'favicons'" :domains="shown" :query="carry" :series="seriesById" />
         <ul v-else-if="view === 'grille'" class="cards">

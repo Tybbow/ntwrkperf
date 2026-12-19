@@ -75,6 +75,21 @@ test('groupes : lecture libre, écriture réservée à l\'administration', () =>
   }
 })
 
+test('dépendances entre groupes : lecture libre (limitée au périmètre par l\'API), écriture réservée à l\'administration', () => {
+  const D = 'a1B2c3D4e5'
+  assert.equal(allowed('GET', 'groups/dependencies', 'public'), true)
+  assert.equal(allowed('GET', 'groups/dependencies', 'user'), true)
+  for (const access of ['public', 'user', 'none'] as const) {
+    assert.equal(allowed('POST', 'groups/dependencies', access), false, access)
+    assert.equal(allowed('PATCH', `groups/dependencies/${D}`, access), false, access)
+    assert.equal(allowed('DELETE', `groups/dependencies/${D}`, access), false, access)
+  }
+  assert.equal(allowed('POST', 'groups/dependencies', 'admin'), true)
+  assert.equal(allowed('PATCH', `groups/dependencies/${D}`, 'admin'), true)
+  assert.equal(allowed('DELETE', `groups/dependencies/${D}`, 'admin'), true)
+  assert.equal(allowed('DELETE', 'groups/dependencies/12', 'admin'), false) // un nombre n\'est pas un identifiant
+})
+
 test('proxy de sortie : réglages et essai réservés à l\'administration', () => {
   assert.equal(allowed('GET', 'settings/proxy', 'public'), false)
   assert.equal(allowed('GET', 'settings/proxy', 'admin'), true)

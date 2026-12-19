@@ -813,6 +813,27 @@
       "resume": "Fortsetzen",
       "search": "URL oder Domäne suchen",
       "title": "Überwachte URLs"
+    },
+    "deps": {
+      "title": "Abhängigkeiten zwischen Gruppen",
+      "help": "Legen Sie fest, dass eine Gruppe von einer anderen abhängt. Auf der Karte markiert die Ebene „Abhängigkeiten anzeigen“ dann in Violett die mögliche Auswirkung einer betroffenen Gruppe auf die von ihr abhängigen. Abhängigkeiten ändern weder den Zustand der Gruppen noch ihre Alarme oder Vorfälle.",
+      "off": "Die Ebene ist unter Einstellungen › Öffentliche Website › Anzeigen ausgeschaltet: Die Abhängigkeiten bleiben gespeichert, werden aber nicht auf der Karte angezeigt.",
+      "needTwo": "Erstellen Sie mindestens zwei Gruppen, um eine Abhängigkeit festzulegen.",
+      "from": "Gruppe",
+      "to": "Hängt ab von",
+      "pick": "Gruppe wählen",
+      "label": "Bezeichnung (optional)",
+      "labelHint": "z. B. Zugriffstoken",
+      "required": "Unverzichtbar",
+      "add": "Abhängigkeit hinzufügen",
+      "convention": "Eine optionale Abhängigkeit meldet eine Auswirkung, ohne zu unterstellen, dass die Gruppe unverfügbar ist. Schleifen werden abgelehnt: Hängt A von B ab, kann B nicht von A abhängen, auch nicht über Umwege.",
+      "empty": "Keine Abhängigkeit festgelegt.",
+      "dependsOn": "hängt ab von",
+      "labelOf": "Bezeichnung der Abhängigkeit von {from} von {to}",
+      "remove": "Löschen",
+      "added": "Abhängigkeit hinzugefügt: {from} → {to}.",
+      "removed": "Abhängigkeit gelöscht: {from} → {to}.",
+      "saved": "Abhängigkeit gespeichert."
     }
   },
   "adx": {
@@ -848,7 +869,10 @@
       "reset": "Wahl der Konten zurücksetzen",
       "resetAsk": "Alle angebotenen Ansichten werden für jedes Konto wiederhergestellt.",
       "resetConfirm": "Zurücksetzen",
-      "resetDone": "Die Wahl der Konten wurde zurückgesetzt."
+      "resetDone": "Die Wahl der Konten wurde zurückgesetzt.",
+      "depsTitle": "Karte: Abhängigkeiten zwischen Gruppen",
+      "depsLabel": "Ebene der Abhängigkeiten anbieten",
+      "depsHelp": "Ausgeschaltet zeigt die Karte weder Abhängigkeiten noch ihre mögliche Auswirkung. Die unter Gruppen festgelegten Abhängigkeiten bleiben erhalten und erscheinen wieder, wenn die Ebene eingeschaltet wird."
     },
     "adresse": {
       "allowed": "Erlaubt (öffentlicher Modus)",
@@ -1503,8 +1527,8 @@
       "scale": "Die Verfügbarkeit über 24 Std. beruht auf den Prüfungen der Startseite. Eine Unterbrechung zwischen zwei Prüfungen kann unbemerkt bleiben. P95 ist das 95. Perzentil der Antwortzeiten erfolgreicher Prüfungen ohne Wartung.",
       "map": {
         "title": "Die Karte",
-        "p1": "Die Karte zeigt die Hierarchie von Website, Gruppen, Untergruppen, Domänen und URLs. Die Farbe jedes Punktes zeigt seinen Status. UND- und ODER-Regeln bestimmen den Status der Gruppen. Klicken Sie auf das Schloss einer Domäne, um ihr Zertifikat anzuzeigen.",
-        "p2": "Domänen, die online sind, sind eingeklappt. Bei einer Auffälligkeit klappt der Zweig bis zur betroffenen URL auf. „Nur Auffälligkeiten“ zeigt die Zweige mit einer fehlgeschlagenen oder langsamen URL. „Domains ohne Gruppe“ nimmt auch nicht zugeordnete Domänen auf. {scale}"
+        "p1": "Die Karte zeigt die Hierarchie der Website, ihrer Gruppen, Untergruppen, Domänen und URLs. Jeder Punkt trägt die Farbe und das Symbol seines Zustands. Der Zustand einer Gruppe folgt ihren UND- und ODER-Regeln. Die Wurzel übernimmt den schwerwiegendsten Zustand der Domänen. Die Schaltfläche „i“ erklärt den Zustand der Wurzel und jeder Gruppe.",
+        "p2": "Ein eingeklappter Zweig zeigt eine Zusammenfassung seines Inhalts. „Zweige ohne Auffälligkeit einklappen“ lässt die Pfade zu einer Auffälligkeit, einer Wartung oder einer Pause aufgeklappt. „Nur Auffälligkeiten“ blendet den Rest aus, und „Domänen ohne Gruppe“ fügt die nicht zugeordneten Domänen hinzu. {scale}"
       }
     },
     "incident": "Vorfall",
@@ -2331,18 +2355,165 @@
   "map": {
     "label": "Karte der Gruppen, Domains und URLs",
     "onlyIssues": "Nur Auffälligkeiten",
-    "issuesHint": "Zeigt nur die Zweige mit einer fehlgeschlagenen oder langsamen URL.",
+    "issuesHint": "Zeigt nur die Zweige, die zu einer fehlgeschlagenen, langsamen oder URL ohne aktuelle Daten führen. Elemente, die online, pausiert oder in Wartung sind, werden ausgeblendet.",
     "expand": "Alles aufklappen",
     "collapse": "Zweige ohne Auffälligkeit einklappen",
     "allGood": "Keine Auffälligkeit erkannt.",
-    "helpLabel": "Die Karte benutzen",
-    "helpDot": "Klicken Sie auf den Punkt einer Domäne, um ihre URLs ein- oder auszublenden.",
+    "helpDot": "Klicken Sie auf den Punkt einer Gruppe oder Domäne, um ihren Zweig auf- oder einzuklappen.",
     "helpName": "Klicken Sie auf den Namen eines Elements, um seine Seite zu öffnen.",
     "helpLock": "Klicken Sie auf das Schloss, um Zertifikat und TLS-Konfiguration anzuzeigen.",
     "since": "seit {dur}",
     "open": "{name} aufklappen",
     "close": "{name} einklappen",
-    "ungrouped": "Domains ohne Gruppe"
+    "ungrouped": "Domänen ohne Gruppe",
+    "ungroupedHint": "Fügt der Karte den Zweig „Ohne Gruppe“ hinzu. Diese Domänen zählen immer für den Zustand der Wurzel, auch wenn sie ausgeblendet sind.",
+    "collapseHint": "Klappt die Zweige ein, die vollständig online sind. Pfade zu einer Auffälligkeit, einer Wartung oder einer Pause bleiben aufgeklappt, auch unter einer Gruppe, die online ist.",
+    "textView": "Textfassung",
+    "helpButton": "Wie benutze ich die Karte?",
+    "helpWhy": "Die Schaltfläche „i“ der Wurzel und jeder Gruppe erklärt ihren Zustand: die angewandte Regel, die betroffenen Mitglieder und die von der Anzeige ausgeblendeten.",
+    "helpCollapsed": "Ein eingeklappter Zweig behält seinen Knoten und eine Zusammenfassung seines Inhalts. Ein roter Kreis markiert eine Auffälligkeit, die seit dem Einklappen aufgetreten ist.",
+    "helpText": "Die Textfassung zeigt denselben Baum als verschachtelte Listen, bedienbar mit Tastatur und Bildschirmleser.",
+    "search": "Gruppe oder Domäne suchen…",
+    "noMatch": "Keine Gruppe und keine Domäne entspricht „{search}“.",
+    "stale": "Die Aktualisierung ist fehlgeschlagen. Der angezeigte Zustand stammt aus der letzten Antwort, empfangen {age}.",
+    "fresh": "neue Auffälligkeit",
+    "freshAnnounce": "Neue Auffälligkeit in einem eingeklappten Zweig: {names}.",
+    "collapsedSum": "eingeklappter Zweig: {sum}",
+    "legend": {
+      "title": "Legende",
+      "stale": "Messungen zu alt",
+      "maint": "In Wartung",
+      "lock": "Zertifikat, gefärbt nach seinem eigenen Zustand, unabhängig von dem des Dienstes",
+      "collapsed": "Eingeklappter Zweig",
+      "fresh": "Neue Auffälligkeit in einem eingeklappten Zweig"
+    },
+    "sum": {
+      "domains": "{n} Domäne | {n} Domänen",
+      "urls": "{n} URL | {n} URLs",
+      "up": "{n} online",
+      "degradedD": "{n} langsam",
+      "degradedU": "{n} langsam",
+      "down": "{n} fehlgeschlagen",
+      "nodata": "{n} ohne Daten",
+      "paused": "{n} pausiert",
+      "maint": "davon {n} in Wartung"
+    },
+    "why": {
+      "button": "Warum dieser Zustand?",
+      "explainOf": "Zustand von {name} erklären",
+      "title": "{name} · {state}",
+      "close": "Schließen",
+      "computed": "Zustand berechnet um {time}, anhand der letzten Messung jeder URL.",
+      "nDomainsScope": "{n} Domäne in Ihrem Bereich | {n} Domänen in Ihrem Bereich",
+      "nShown": "{n} auf der Karte angezeigt",
+      "rootScope": "{domains}, davon {shown}.",
+      "rootRule": "Die Wurzel übernimmt den schwerwiegendsten Zustand der Domänen in Ihrem Bereich. Sie wendet die Gruppenregeln nicht an: Eine fehlgeschlagene Domäne lässt sie fehlschlagen, auch wenn ihre Gruppe online bleibt.",
+      "rootUp": "Keine Domäne in Ihrem Bereich ist fehlgeschlagen, langsam oder ohne aktuelle Daten.",
+      "rootPaused": "Alle URLs in Ihrem Bereich sind pausiert.",
+      "rootEmpty": "Keine Domäne in Ihrem Bereich.",
+      "ungrouped": "Diese Domänen gehören zu keiner Gruppe. Sie werden nach den Standardregeln beurteilt.",
+      "rule": {
+        "down": "Fehlerregel: {domain} {group}",
+        "downDomain": {
+          "any": "Eine Domäne ist fehlgeschlagen, sobald eine ihrer URLs fehlschlägt.",
+          "all": "Eine Domäne ist fehlgeschlagen, wenn alle ihre URLs fehlschlagen."
+        },
+        "downGroup": {
+          "any": "Die Gruppe ist fehlgeschlagen, sobald eines ihrer Mitglieder fehlschlägt.",
+          "all": "Die Gruppe ist fehlgeschlagen, wenn alle ihre gezählten Mitglieder fehlschlagen."
+        },
+        "slow": "Langsamkeitsregel: {domain} {group}",
+        "slowDomain": {
+          "any": "Eine Domäne ist langsam, sobald eine ihrer URLs langsam oder fehlgeschlagen ist.",
+          "all": "Eine Domäne ist langsam, wenn alle ihre URLs langsam oder fehlgeschlagen sind."
+        },
+        "slowGroup": {
+          "any": "Die Gruppe ist langsam, sobald eines ihrer Mitglieder langsam ist.",
+          "all": "Die Gruppe ist langsam, wenn alle ihre gezählten Mitglieder langsam sind."
+        }
+      },
+      "members": "Gezählte Mitglieder: {counted} von {members}. Mitglieder sind die Domänen der Gruppe und ihre Untergruppen. Ein Mitglied ohne bekannten Zustand wird nicht gezählt.",
+      "v": {
+        "downReached": "Die Fehlerregel ist erfüllt: {n} fehlgeschlagenes Mitglied von {counted}. | Die Fehlerregel ist erfüllt: {n} fehlgeschlagene Mitglieder von {counted}.",
+        "slowReached": "Die Langsamkeitsregel ist erfüllt: {n} langsames oder fehlgeschlagenes Mitglied von {counted}. | Die Langsamkeitsregel ist erfüllt: {n} langsame oder fehlgeschlagene Mitglieder von {counted}.",
+        "downNot": "Die Fehlerregel ist nicht erfüllt: {n} fehlgeschlagenes Mitglied von {counted}. | Die Fehlerregel ist nicht erfüllt: {n} fehlgeschlagene Mitglieder von {counted}.",
+        "slowNot": "Die Langsamkeitsregel ist nicht erfüllt: {n} langsames oder fehlgeschlagenes Mitglied von {counted}. | Die Langsamkeitsregel ist nicht erfüllt: {n} langsame oder fehlgeschlagene Mitglieder von {counted}.",
+        "allGood": "Kein Mitglied ist fehlgeschlagen oder langsam.",
+        "noMember": "Diese Gruppe enthält weder Domänen noch Untergruppen.",
+        "noneKnown": "Kein Mitglied hat einen bekannten Zustand: keine Messung oder keine aktuelle.",
+        "paused": "Alle URLs dieser Gruppe sind pausiert."
+      },
+      "alertsOff": "Die Alarme dieser Gruppe sind deaktiviert. Ihr Zustand wird angezeigt, aber es wird kein Gruppenalarm gesendet.",
+      "undetermined": "Ursache des Zustands nicht ermittelt. Letzte Aktualisierung um {time}.",
+      "list": {
+        "down": "Fehlgeschlagene Domänen",
+        "degraded": "Langsame Domänen",
+        "nodata": "Domänen ohne aktuelle Daten",
+        "downMembers": "Fehlgeschlagene Mitglieder",
+        "slowMembers": "Langsame Mitglieder"
+      },
+      "hidden": {
+        "ungrouped": "Ausgeblendet: Der Zweig „Ohne Gruppe“ wird nicht angezeigt.",
+        "filter": "Durch den Filter „Nur Auffälligkeiten“ ausgeblendet.",
+        "search": "Durch die Suche ausgeblendet.",
+        "collapsed": "In einem eingeklappten Zweig."
+      },
+      "unnamed": "Element ohne Namen",
+      "show": "Anzeigen",
+      "showAll": "Alle ausgeblendeten Elemente anzeigen",
+      "restore": "Meine Ansicht wiederherstellen",
+      "breakdown": "Domänen des Zweigs, ohne Doppelte: {sum}.",
+      "breakdownRoot": "Domänen in Ihrem Bereich: {sum}.",
+      "more": "Vollständige Liste anzeigen ({n} weitere)"
+    },
+    "dep": {
+      "show": "Abhängigkeiten anzeigen",
+      "focus": "Nur die der erklärten Gruppe",
+      "focusHint": "Öffnen Sie die Erklärung einer Gruppe (Schaltfläche „i“), um nur ihre Beziehungen zu zeichnen.",
+      "legendTitle": "Legende der Abhängigkeiten",
+      "convention": "A → B bedeutet „A hängt von B ab“. Die mögliche Auswirkung breitet sich von B nach A aus.",
+      "lgMember": "Zugehörigkeit (Gruppe, Domäne, URL)",
+      "lgRequired": "Unverzichtbare Abhängigkeit",
+      "lgOptional": "Optionale Abhängigkeit",
+      "lgImpact": "Mögliche Auswirkung durch eine Abhängigkeit, getrennt vom gemessenen Zustand",
+      "none": "Keine Abhängigkeit festgelegt.",
+      "hidden": "{n} Beziehung wird nicht gezeichnet: Eine ihrer Gruppen ist ausgeblendet oder in einem eingeklappten Zweig. | {n} Beziehungen werden nicht gezeichnet: Eine ihrer Gruppen ist ausgeblendet oder in einem eingeklappten Zweig.",
+      "risk": "Risiko durch {name}",
+      "optional": "optionale Abhängigkeit betroffen: {name}",
+      "indirect": "indirekte Abhängigkeit prüfen",
+      "arrow": "{from} hängt von {to} ab",
+      "required": "unverzichtbar",
+      "optionalWord": "optional",
+      "quoted": "„{s}“",
+      "whyTitle": "Abhängigkeiten",
+      "noRelation": "Für diese Gruppe ist keine Abhängigkeit festgelegt.",
+      "dependsOn": "Hängt ab von: {list}.",
+      "obs": {
+        "down": "Bei dieser Gruppe werden Fehlschläge beobachtet.",
+        "degraded": "Es wird Langsamkeit beobachtet.",
+        "up": "Die Prüfungen dieser Gruppe sind normal.",
+        "nodata": "Der Zustand dieser Gruppe ist unbekannt.",
+        "paused": "Diese Gruppe ist pausiert."
+      },
+      "imp": {
+        "direct": {
+          "down": "Eine direkte Abhängigkeit ist fehlgeschlagen: {name}.",
+          "degraded": "Eine direkte Abhängigkeit ist langsam: {name}.",
+          "nodata": "Eine direkte Abhängigkeit hat keine aktuellen Daten: {name}."
+        },
+        "indirect": {
+          "down": "Eine indirekte Abhängigkeit ist fehlgeschlagen: {name}.",
+          "degraded": "Eine indirekte Abhängigkeit ist langsam: {name}.",
+          "nodata": "Eine indirekte Abhängigkeit hat keine aktuellen Daten: {name}."
+        }
+      },
+      "path": "Pfad: {path}.",
+      "optionalNote": "Dieser Pfad führt über eine optionale Abhängigkeit, die nicht ausreicht, um diese Gruppe unverfügbar zu machen.",
+      "caveat": "Eine festgelegte Verbindung lenkt die Untersuchung. Sie beweist nicht die Ursache.",
+      "impactedBy": "Mögliche Auswirkung auf: {list}.",
+      "directWord": "direkt",
+      "indirectWord": "indirekt"
+    }
   },
   "menu": {
     "donnees": {

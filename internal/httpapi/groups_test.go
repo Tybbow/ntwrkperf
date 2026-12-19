@@ -215,6 +215,13 @@ func TestGroupAlertsAPI(t *testing.T) {
 		DomainsDegraded int    `json:"domains_degraded"`
 		OpenIncident    string `json:"open_incident"`
 		Counts          struct{ Up, Down int }
+		Why             struct {
+			Members, Counted int
+			Down, Slow       []struct {
+				ID    string `json:"id"`
+				Group bool   `json:"group"`
+			}
+		} `json:"why"`
 	}
 	find := func() overview {
 		code, raw := call("GET", "/api/groups/overview", "", true)
@@ -235,7 +242,8 @@ func TestGroupAlertsAPI(t *testing.T) {
 		t.Fatalf("ET sur la panne : %+v", o)
 	}
 	call("PUT", "/api/groups/"+id+"/alerts", `{"slow_group":"all"}`, true) // ET aussi sur la lenteur : rien à signaler
-	if o := find(); o.Status != "up" || o.DomainsDown != 1 {
+	// Le groupe reste en ligne, et la carte peut dire pourquoi : un membre en panne sur deux comptés, la règle les demande tous.
+	if o := find(); o.Status != "up" || o.DomainsDown != 1 || o.Why.Members != 2 || o.Why.Counted != 2 || len(o.Why.Down) != 1 || o.Why.Down[0].Group {
 		t.Fatalf("ET partout : %+v", o)
 	}
 	call("PUT", "/api/groups/"+id+"/alerts", `{"down_group":"any","slow_group":"any"}`, true) // OU : un domaine suffit

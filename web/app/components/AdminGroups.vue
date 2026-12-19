@@ -293,6 +293,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warnUnload))
       </section>
 
       <GroupAlertsDialog v-if="alertsFor" :group="alertsFor" @close="alertsFor = null" @saved="alertsSaved" />
+      <AdminDependencies :groups="groups" />
     </template>
   </div>
 </template>

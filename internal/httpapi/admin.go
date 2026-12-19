@@ -34,9 +34,9 @@ func (s *Server) siteInfo(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, in)
 }
 
-// putSite : PUT /api/settings/site {presentation, private, language, views, default_view} : le mode du site, sa langue par
-// défaut, et les affichages proposés (views et default_view vont ensemble). Chaque champ est facultatif, mais il en faut au
-// moins un.
+// putSite : PUT /api/settings/site {presentation, private, language, views, default_view, dependencies} : le mode du site, sa
+// langue par défaut, les affichages proposés (views et default_view vont ensemble) et la couche des dépendances de la carte.
+// Chaque champ est facultatif, mais il en faut au moins un.
 func (s *Server) putSite(w http.ResponseWriter, r *http.Request) {
 	var in struct {
 		Presentation *bool     `json:"presentation"`
@@ -44,13 +44,14 @@ func (s *Server) putSite(w http.ResponseWriter, r *http.Request) {
 		Language     *string   `json:"language"`
 		Views        *[]string `json:"views"`
 		DefaultView  *string   `json:"default_view"`
+		Dependencies *bool     `json:"dependencies"`
 		ResetUsers   bool      `json:"reset_user_views"` // tous les comptes revoient tous les affichages proposés
 	}
 	if !decodeBody(w, r, &in) {
 		return
 	}
-	if in.Presentation == nil && in.Private == nil && in.Language == nil && in.Views == nil && !in.ResetUsers {
-		writeErr(w, http.StatusBadRequest, "presentation, private (true ou false), language, views ou reset_user_views requis")
+	if in.Presentation == nil && in.Private == nil && in.Language == nil && in.Views == nil && in.Dependencies == nil && !in.ResetUsers {
+		writeErr(w, http.StatusBadRequest, "presentation, private (true ou false), language, views, dependencies ou reset_user_views requis")
 		return
 	}
 	if in.ResetUsers {
@@ -90,6 +91,12 @@ func (s *Server) putSite(w http.ResponseWriter, r *http.Request) {
 	}
 	if in.Language != nil {
 		if err := s.store.SetLanguage(r.Context(), *in.Language); err != nil {
+			dbErr(w, err)
+			return
+		}
+	}
+	if in.Dependencies != nil {
+		if err := s.store.SetDependencies(r.Context(), *in.Dependencies); err != nil {
 			dbErr(w, err)
 			return
 		}

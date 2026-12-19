@@ -163,6 +163,21 @@ CREATE TABLE IF NOT EXISTS group_incidents (
 CREATE UNIQUE INDEX IF NOT EXISTS idx_group_incidents_one_open ON group_incidents(group_id) WHERE resolved_at IS NULL;
 CREATE INDEX IF NOT EXISTS idx_group_incidents_started ON group_incidents(started_at DESC);
 
+-- Dépendances fonctionnelles entre groupes (2.5.6) : group_id dépend de depends_on (« A → B »). Une couche d'affichage de la
+-- carte : elle ne change ni l'état d'un groupe, ni ses alertes, ni ses incidents. Retour arrière : une version antérieure
+-- l'ignore (DROP TABLE group_dependencies pour l'effacer). Un groupe supprimé emporte ses dépendances.
+CREATE TABLE IF NOT EXISTS group_dependencies (
+    id         BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    group_id   BIGINT      NOT NULL REFERENCES domain_groups(id) ON DELETE CASCADE,
+    depends_on BIGINT      NOT NULL REFERENCES domain_groups(id) ON DELETE CASCADE,
+    label      TEXT        NOT NULL DEFAULT '',
+    required   BOOLEAN     NOT NULL DEFAULT true,  -- indispensable, ou facultative
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CONSTRAINT group_dependencies_not_self CHECK (group_id <> depends_on),
+    CONSTRAINT group_dependencies_once UNIQUE (group_id, depends_on)
+);
+CREATE INDEX IF NOT EXISTS idx_group_dependencies_on ON group_dependencies(depends_on); -- suppression d'un groupe
+
 -- Abonnés par mail à un groupe : ils reçoivent les incidents du groupe (pas ceux de chaque URL de ses domaines).
 CREATE TABLE IF NOT EXISTS subscriber_groups (
     subscriber_id BIGINT      NOT NULL REFERENCES subscribers(id) ON DELETE CASCADE,

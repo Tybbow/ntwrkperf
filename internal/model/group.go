@@ -9,9 +9,11 @@ import (
 // DomainTally : l'état des URL d'un domaine, pour juger un groupe. Seules comptent les URL dont l'état est connu.
 type DomainTally struct {
 	Name  string
-	Known int // URL dont l'état est connu
-	Down  int // URL en panne
-	Slow  int // URL lentes ou pires (une URL en panne compte aussi ici)
+	ID    ID   // le domaine, ou le sous-groupe (Group) : rempli par EvaluateGroups, pour dire quels membres sont touchés
+	Group bool // un sous-groupe compté comme membre
+	Known int  // URL dont l'état est connu
+	Down  int  // URL en panne
+	Slow  int  // URL lentes ou pires (une URL en panne compte aussi ici)
 }
 
 // RuleHit applique une règle ET / OU : hit constats vrais sur total. Sans constat vrai, elle ne l'est jamais.
@@ -30,26 +32,41 @@ func RuleHit(rule string, hit, total int) bool {
 // lenteur. Les alertes coupées du groupe (Down, Slow) comptent seulement si respectFlags est vrai : le checker les respecte,
 // l'affichage montre l'état du groupe même quand ses alertes sont coupées.
 func (a GroupAlerts) Evaluate(domains []DomainTally, respectFlags bool) (kind string, names []string, counted int) {
-	var down, slow []string
+	down, slow, counted := a.Hits(domains)
+	switch {
+	case (a.Down || !respectFlags) && RuleHit(a.DownGroup, len(down), counted):
+		return "down", tallyNames(down), counted
+	case (a.Slow || !respectFlags) && RuleHit(a.SlowGroup, len(slow), counted):
+		return "slow", tallyNames(slow), counted
+	}
+	return "", nil, counted
+}
+
+// Hits applique la règle de domaine du groupe à chacun de ses membres : ceux qui sont en panne, ceux qui sont lents (une
+// panne compte aussi comme une lenteur), et le nombre de membres comptés (ceux dont l'état est connu). La règle de groupe
+// (Evaluate) décide ensuite si ces membres suffisent.
+func (a GroupAlerts) Hits(domains []DomainTally) (down, slow []DomainTally, counted int) {
 	for _, d := range domains {
 		if d.Known == 0 {
 			continue
 		}
 		counted++
 		if RuleHit(a.DownDomain, d.Down, d.Known) {
-			down = append(down, d.Name)
+			down = append(down, d)
 		}
 		if RuleHit(a.SlowDomain, d.Slow, d.Known) {
-			slow = append(slow, d.Name)
+			slow = append(slow, d)
 		}
 	}
-	switch {
-	case (a.Down || !respectFlags) && RuleHit(a.DownGroup, len(down), counted):
-		return "down", down, counted
-	case (a.Slow || !respectFlags) && RuleHit(a.SlowGroup, len(slow), counted):
-		return "slow", slow, counted
+	return down, slow, counted
+}
+
+func tallyNames(list []DomainTally) []string {
+	out := make([]string, len(list))
+	for i, d := range list {
+		out[i] = d.Name
 	}
-	return "", nil, counted
+	return out
 }
 
 // DescribeDomains : « 2 domaines sur 5 : a.com, b.com » (cinq noms au plus).
@@ -118,11 +135,29 @@ type TreeGroup struct {
 }
 
 // GroupVerdict : ce que vaut un groupe : Kind ("down", "slow" ou ""), les membres touchés (domaines et sous-groupes) et le
-// nombre de membres comptés (ceux dont l'état est connu).
+// nombre de membres comptés (ceux dont l'état est connu). Members, Down et Slow expliquent le verdict : tous ses membres
+// (ses domaines à lui et ses sous-groupes), puis ceux que la règle de domaine juge en panne ou lents, que la règle de groupe
+// ait suffi ou non (voir GroupAlerts.Hits).
 type GroupVerdict struct {
-	Kind    string
-	Names   []string
-	Counted int
+	Kind       string
+	Names      []string
+	Counted    int
+	Members    int
+	Down, Slow []MemberRef
+}
+
+// MemberRef : un membre d'un groupe, domaine ou sous-groupe.
+type MemberRef struct {
+	ID    ID   `json:"id"`
+	Group bool `json:"group,omitempty"`
+}
+
+func memberRefs(list []DomainTally) []MemberRef {
+	out := make([]MemberRef, len(list))
+	for i, d := range list {
+		out[i] = MemberRef{ID: d.ID, Group: d.Group}
+	}
+	return out
 }
 
 // EvaluateGroups évalue chaque groupe d'après ses domaines (tallies, par identifiant) et ses sous-groupes : un sous-groupe
@@ -140,11 +175,13 @@ func EvaluateGroups(groups []TreeGroup, tallies map[ID]DomainTally, respectFlags
 		g := groups[i]
 		list := make([]DomainTally, 0, len(g.DomainIDs)+len(children[g.ID]))
 		for _, d := range g.DomainIDs {
-			list = append(list, tallies[d])
+			t := tallies[d]
+			t.ID, t.Group = d, false
+			list = append(list, t)
 		}
 		for _, c := range children[g.ID] {
 			cs := state[groups[c].ID]
-			t := DomainTally{Name: "groupe " + groups[c].Name}
+			t := DomainTally{Name: "groupe " + groups[c].Name, ID: groups[c].ID, Group: true}
 			if cs.Counted > 0 {
 				t.Known = 1
 				switch cs.Kind {
@@ -169,8 +206,7 @@ func EvaluateGroups(groups []TreeGroup, tallies map[ID]DomainTally, respectFlags
 		for _, c := range children[g.ID] {
 			visit(c, depth+1)
 		}
-		kind, names, counted := g.Alerts.Evaluate(members(i), false)
-		state[g.ID] = GroupVerdict{Kind: kind, Names: names, Counted: counted}
+		state[g.ID] = verdictOf(g.Alerts, members(i), false)
 	}
 	for i := range groups {
 		visit(i, 0)
@@ -180,8 +216,25 @@ func EvaluateGroups(groups []TreeGroup, tallies map[ID]DomainTally, respectFlags
 	}
 	out := make(map[ID]GroupVerdict, len(groups))
 	for i, g := range groups {
-		kind, names, counted := g.Alerts.Evaluate(members(i), true)
-		out[g.ID] = GroupVerdict{Kind: kind, Names: names, Counted: counted}
+		out[g.ID] = verdictOf(g.Alerts, members(i), true)
 	}
 	return out
+}
+
+// verdictOf : le verdict d'un groupe d'après ses membres, avec ce qui l'explique.
+func verdictOf(a GroupAlerts, members []DomainTally, respectFlags bool) GroupVerdict {
+	kind, names, counted := a.Evaluate(members, respectFlags)
+	down, slow, _ := a.Hits(members)
+	return GroupVerdict{Kind: kind, Names: names, Counted: counted, Members: len(members), Down: memberRefs(down), Slow: memberRefs(slow)}
+}
+
+// VerdictOf : le verdict d'un groupe évalué seul, sans sous-groupe (l'entrée « Sans groupe » de la liste).
+func VerdictOf(a GroupAlerts, domains map[ID]DomainTally, ids []ID) GroupVerdict {
+	list := make([]DomainTally, 0, len(ids))
+	for _, id := range ids {
+		t := domains[id]
+		t.ID = id
+		list = append(list, t)
+	}
+	return verdictOf(a, list, false)
 }

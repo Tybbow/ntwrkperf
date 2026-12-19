@@ -813,6 +813,27 @@
       "resume": "Retomar",
       "search": "Pesquisar um URL ou um domínio",
       "title": "URLs monitorizados"
+    },
+    "deps": {
+      "title": "Dependências entre grupos",
+      "help": "Declare que um grupo depende de outro. No mapa, a camada «Mostrar as dependências» assinala então a violeta o impacto potencial de um grupo afetado sobre os que dele dependem. As dependências não alteram o estado dos grupos, nem os seus alertas, nem os seus incidentes.",
+      "off": "A camada está desativada em Definições › Site público › Vistas: as dependências continuam guardadas, mas não aparecem no mapa.",
+      "needTwo": "Crie pelo menos dois grupos para declarar uma dependência.",
+      "from": "Grupo",
+      "to": "Depende de",
+      "pick": "Escolher um grupo",
+      "label": "Etiqueta (opcional)",
+      "labelHint": "Ex.: tokens de acesso",
+      "required": "Indispensável",
+      "add": "Adicionar a dependência",
+      "convention": "Uma dependência opcional assinala um impacto sem dar a entender que o grupo está indisponível. Os ciclos são recusados: se A depende de B, B não pode depender de A, nem por um desvio.",
+      "empty": "Nenhuma dependência declarada.",
+      "dependsOn": "depende de",
+      "labelOf": "Etiqueta da dependência de {from} em relação a {to}",
+      "remove": "Eliminar",
+      "added": "Dependência adicionada: {from} → {to}.",
+      "removed": "Dependência eliminada: {from} → {to}.",
+      "saved": "Dependência guardada."
     }
   },
   "adx": {
@@ -848,7 +869,10 @@
       "reset": "Repor a escolha das contas",
       "resetAsk": "Todas as vistas propostas serão restabelecidas para cada conta.",
       "resetConfirm": "Repor",
-      "resetDone": "A escolha das contas foi reposta."
+      "resetDone": "A escolha das contas foi reposta.",
+      "depsTitle": "Mapa: dependências entre grupos",
+      "depsLabel": "Disponibilizar a camada de dependências",
+      "depsHelp": "Desativada, o mapa deixa de mostrar as dependências e o seu impacto potencial. As dependências declaradas em Grupos são mantidas e regressam quando a camada é reativada."
     },
     "adresse": {
       "allowed": "Permitida (modo público)",
@@ -1503,8 +1527,8 @@
       "scale": "A disponibilidade em 24 h baseia-se nas verificações da página inicial. Uma interrupção entre duas verificações pode passar despercebida. O P95 é o percentil 95 dos tempos de resposta das verificações bem-sucedidas, excluindo a manutenção.",
       "map": {
         "title": "O mapa",
-        "p1": "O mapa mostra a hierarquia do site, dos grupos, dos subgrupos, dos domínios e dos URL. A cor de cada ponto indica o seu estado. As regras E e OU determinam o estado dos grupos. Clique no cadeado de um domínio para ver o seu certificado.",
-        "p2": "Os domínios online aparecem recolhidos. Em caso de anomalia, o ramo abre-se até ao URL em causa. «Apenas anomalias» mostra os ramos que contêm um URL em falha ou lento. «Domínios sem grupo» inclui também os domínios não atribuídos. {scale}"
+        "p1": "O mapa apresenta a hierarquia do site, dos seus grupos, subgrupos, domínios e URL. Cada ponto tem a cor e o símbolo do seu estado. O estado de um grupo segue as suas regras E e OU. A raiz assume o estado mais grave dos domínios. O botão «i» explica o estado da raiz e de cada grupo.",
+        "p2": "Um ramo recolhido apresenta o resumo do seu conteúdo. «Recolher os ramos sem anomalias» mantém expandidos os caminhos até uma anomalia, uma manutenção ou uma pausa. «Apenas anomalias» oculta o resto, e «Domínios sem grupo» acrescenta os domínios sem atribuição. {scale}"
       }
     },
     "incident": "Incidente",
@@ -2331,18 +2355,165 @@
   "map": {
     "label": "Mapa dos grupos, domínios e URL",
     "onlyIssues": "Apenas anomalias",
-    "issuesHint": "Mostra apenas os ramos que contêm um URL em falha ou lento.",
+    "issuesHint": "Mostra apenas os ramos que levam a um URL em falha, lento ou sem dados recentes. Os elementos online, em pausa ou em manutenção ficam ocultos.",
     "expand": "Expandir tudo",
     "collapse": "Recolher os ramos sem anomalias",
     "allGood": "Nenhuma anomalia detetada.",
-    "helpLabel": "Usar o mapa",
-    "helpDot": "Clique no ponto de um domínio para mostrar ou ocultar os seus URL.",
+    "helpDot": "Clique no ponto de um grupo ou de um domínio para expandir ou recolher o seu ramo.",
     "helpName": "Clique no nome de um elemento para abrir a sua página.",
     "helpLock": "Clique no cadeado para consultar o certificado e a configuração TLS.",
     "since": "há {dur}",
     "open": "Expandir {name}",
     "close": "Recolher {name}",
-    "ungrouped": "Domínios sem grupo"
+    "ungrouped": "Domínios sem grupo",
+    "ungroupedHint": "Acrescenta ao mapa o ramo «Sem grupo». Estes domínios contam sempre para o estado da raiz, mesmo quando ocultos.",
+    "collapseHint": "Recolhe os ramos totalmente online. Os caminhos até uma anomalia, uma manutenção ou uma pausa ficam expandidos, mesmo sob um grupo online.",
+    "textView": "Versão de texto",
+    "helpButton": "Como usar o mapa?",
+    "helpWhy": "O botão «i» da raiz e de cada grupo explica o seu estado: a regra aplicada, os membros afetados e os que a vista oculta.",
+    "helpCollapsed": "Um ramo recolhido mantém o seu nó e o resumo do seu conteúdo. Um círculo vermelho assinala uma anomalia surgida desde que foi recolhido.",
+    "helpText": "A versão de texto apresenta a mesma árvore em listas encaixadas, utilizáveis com o teclado e com um leitor de ecrã.",
+    "search": "Procurar um grupo ou um domínio…",
+    "noMatch": "Nenhum grupo nem domínio corresponde a «{search}».",
+    "stale": "A atualização falhou. O estado apresentado é o da última resposta, recebida {age}.",
+    "fresh": "nova anomalia",
+    "freshAnnounce": "Nova anomalia num ramo recolhido: {names}.",
+    "collapsedSum": "ramo recolhido: {sum}",
+    "legend": {
+      "title": "Legenda",
+      "stale": "Medições demasiado antigas",
+      "maint": "Em manutenção",
+      "lock": "Certificado, colorido segundo o seu próprio estado, independente do do serviço",
+      "collapsed": "Ramo recolhido",
+      "fresh": "Nova anomalia num ramo recolhido"
+    },
+    "sum": {
+      "domains": "{n} domínio | {n} domínios",
+      "urls": "{n} URL",
+      "up": "{n} online",
+      "degradedD": "{n} lento | {n} lentos",
+      "degradedU": "{n} lento | {n} lentos",
+      "down": "{n} em falha",
+      "nodata": "{n} sem dados",
+      "paused": "{n} em pausa",
+      "maint": "dos quais {n} em manutenção"
+    },
+    "why": {
+      "button": "Porquê este estado?",
+      "explainOf": "Explicar o estado de {name}",
+      "title": "{name} · {state}",
+      "close": "Fechar",
+      "computed": "Estado calculado às {time}, a partir da última medição de cada URL.",
+      "nDomainsScope": "{n} domínio no seu âmbito | {n} domínios no seu âmbito",
+      "nShown": "{n} apresentado no mapa | {n} apresentados no mapa",
+      "rootScope": "{domains}, dos quais {shown}.",
+      "rootRule": "A raiz assume o estado mais grave dos domínios do seu âmbito. Não aplica as regras dos grupos: um domínio em falha coloca-a em falha, mesmo que o seu grupo continue online.",
+      "rootUp": "Nenhum domínio do seu âmbito está em falha, lento ou sem dados recentes.",
+      "rootPaused": "Todos os URL do seu âmbito estão em pausa.",
+      "rootEmpty": "Nenhum domínio no seu âmbito.",
+      "ungrouped": "Estes domínios não pertencem a nenhum grupo. São avaliados com as regras predefinidas.",
+      "rule": {
+        "down": "Regra de falha: {domain} {group}",
+        "downDomain": {
+          "any": "um domínio fica em falha assim que um dos seus URL falha.",
+          "all": "um domínio fica em falha quando todos os seus URL falham."
+        },
+        "downGroup": {
+          "any": "O grupo fica em falha assim que um dos seus membros falha.",
+          "all": "O grupo fica em falha quando todos os seus membros contados falham."
+        },
+        "slow": "Regra de lentidão: {domain} {group}",
+        "slowDomain": {
+          "any": "um domínio fica lento assim que um dos seus URL fica lento ou em falha.",
+          "all": "um domínio fica lento quando todos os seus URL estão lentos ou em falha."
+        },
+        "slowGroup": {
+          "any": "O grupo fica lento assim que um dos seus membros o fica.",
+          "all": "O grupo fica lento quando todos os seus membros contados o estão."
+        }
+      },
+      "members": "Membros contados: {counted} de {members}. Os membros são os domínios do grupo e os seus subgrupos. Um membro sem estado conhecido não é contado.",
+      "v": {
+        "downReached": "A regra de falha é cumprida: {n} membro em falha de {counted}. | A regra de falha é cumprida: {n} membros em falha de {counted}.",
+        "slowReached": "A regra de lentidão é cumprida: {n} membro lento ou em falha de {counted}. | A regra de lentidão é cumprida: {n} membros lentos ou em falha de {counted}.",
+        "downNot": "A regra de falha não é cumprida: {n} membro em falha de {counted}. | A regra de falha não é cumprida: {n} membros em falha de {counted}.",
+        "slowNot": "A regra de lentidão não é cumprida: {n} membro lento ou em falha de {counted}. | A regra de lentidão não é cumprida: {n} membros lentos ou em falha de {counted}.",
+        "allGood": "Nenhum membro está em falha nem lento.",
+        "noMember": "Este grupo não contém nenhum domínio nem subgrupo.",
+        "noneKnown": "Nenhum membro tem um estado conhecido: nenhuma medição, ou nenhuma recente.",
+        "paused": "Todos os URL deste grupo estão em pausa."
+      },
+      "alertsOff": "Os alertas deste grupo estão desativados. O seu estado é apresentado, mas nenhum alerta de grupo é enviado.",
+      "undetermined": "Origem do estado não determinada. Última atualização às {time}.",
+      "list": {
+        "down": "Domínios em falha",
+        "degraded": "Domínios lentos",
+        "nodata": "Domínios sem dados recentes",
+        "downMembers": "Membros em falha",
+        "slowMembers": "Membros lentos"
+      },
+      "hidden": {
+        "ungrouped": "Oculto: o ramo «Sem grupo» não está visível.",
+        "filter": "Oculto pelo filtro «Apenas anomalias».",
+        "search": "Oculto pela pesquisa.",
+        "collapsed": "Num ramo recolhido."
+      },
+      "unnamed": "Elemento sem nome",
+      "show": "Mostrar",
+      "showAll": "Mostrar todos os elementos ocultos",
+      "restore": "Repor a minha vista",
+      "breakdown": "Domínios do ramo, sem duplicados: {sum}.",
+      "breakdownRoot": "Domínios do seu âmbito: {sum}.",
+      "more": "Ver a lista completa (mais {n})"
+    },
+    "dep": {
+      "show": "Mostrar as dependências",
+      "focus": "Apenas as do grupo explicado",
+      "focusHint": "Abra a explicação de um grupo (botão «i») para desenhar apenas as suas relações.",
+      "legendTitle": "Legenda das dependências",
+      "convention": "A → B significa «A depende de B». O impacto potencial propaga-se de B para A.",
+      "lgMember": "Pertença (grupo, domínio, URL)",
+      "lgRequired": "Dependência indispensável",
+      "lgOptional": "Dependência opcional",
+      "lgImpact": "Impacto potencial assinalado por uma dependência, distinto do estado medido",
+      "none": "Nenhuma dependência declarada.",
+      "hidden": "{n} relação não é desenhada: um dos seus grupos está oculto ou num ramo recolhido. | {n} relações não são desenhadas: um dos seus grupos está oculto ou num ramo recolhido.",
+      "risk": "risco ligado a {name}",
+      "optional": "dependência opcional afetada: {name}",
+      "indirect": "dependência indireta a verificar",
+      "arrow": "{from} depende de {to}",
+      "required": "indispensável",
+      "optionalWord": "opcional",
+      "quoted": "«{s}»",
+      "whyTitle": "Dependências",
+      "noRelation": "Nenhuma dependência declarada para este grupo.",
+      "dependsOn": "Depende de: {list}.",
+      "obs": {
+        "down": "São observadas falhas neste grupo.",
+        "degraded": "É observada lentidão.",
+        "up": "As verificações deste grupo são nominais.",
+        "nodata": "O estado deste grupo é desconhecido.",
+        "paused": "Este grupo está em pausa."
+      },
+      "imp": {
+        "direct": {
+          "down": "Uma dependência direta está em falha: {name}.",
+          "degraded": "Uma dependência direta está lenta: {name}.",
+          "nodata": "Uma dependência direta não tem dados recentes: {name}."
+        },
+        "indirect": {
+          "down": "Uma dependência indireta está em falha: {name}.",
+          "degraded": "Uma dependência indireta está lenta: {name}.",
+          "nodata": "Uma dependência indireta não tem dados recentes: {name}."
+        }
+      },
+      "path": "Caminho: {path}.",
+      "optionalNote": "Este caminho passa por uma dependência opcional, que não basta para tornar este grupo indisponível.",
+      "caveat": "Uma ligação declarada orienta a investigação. Não prova a causa.",
+      "impactedBy": "Impacto potencial em: {list}.",
+      "directWord": "direto",
+      "indirectWord": "indireto"
+    }
   },
   "menu": {
     "donnees": {

@@ -146,6 +146,9 @@ func (s *Store) SiteInfo(ctx context.Context) (model.SiteInfo, error) {
 	if in.Views, in.DefaultView, err = s.Views(ctx); err != nil {
 		return in, err
 	}
+	if in.Dependencies, err = s.Dependencies(ctx); err != nil {
+		return in, err
+	}
 	var last24h int64
 	// Domaines et URL visibles de tous (ceux du site, et ceux des espaces rendus publics) : la page de présentation ne dit rien
 	// des espaces privés. Le nombre de mesures reste celui de tout le service.

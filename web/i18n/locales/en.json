@@ -813,6 +813,27 @@
       "resume": "Resume",
       "search": "Search a URL or a domain",
       "title": "Monitored URLs"
+    },
+    "deps": {
+      "title": "Dependencies between groups",
+      "help": "Declare that a group depends on another. On the map, the “Show dependencies” layer then marks in purple the potential impact of an affected group on those that depend on it. Dependencies change neither the groups’ state, nor their alerts, nor their incidents.",
+      "off": "The layer is turned off in Settings › Public site › Displays: dependencies stay saved but are not shown on the map.",
+      "needTwo": "Create at least two groups to declare a dependency.",
+      "from": "Group",
+      "to": "Depends on",
+      "pick": "Choose a group",
+      "label": "Label (optional)",
+      "labelHint": "E.g. access tokens",
+      "required": "Required",
+      "add": "Add the dependency",
+      "convention": "An optional dependency reports an impact without implying that the group is unavailable. Loops are refused: if A depends on B, B cannot depend on A, even through a detour.",
+      "empty": "No dependency declared.",
+      "dependsOn": "depends on",
+      "labelOf": "Label of the dependency of {from} on {to}",
+      "remove": "Delete",
+      "added": "Dependency added: {from} → {to}.",
+      "removed": "Dependency deleted: {from} → {to}.",
+      "saved": "Dependency saved."
     }
   },
   "adx": {
@@ -848,7 +869,10 @@
       "reset": "Reset the accounts' choices",
       "resetAsk": "All the display modes offered will be restored for every account.",
       "resetConfirm": "Reset",
-      "resetDone": "The accounts' choices have been reset."
+      "resetDone": "The accounts' choices have been reset.",
+      "depsTitle": "Map: dependencies between groups",
+      "depsLabel": "Offer the dependency layer",
+      "depsHelp": "When off, the map no longer shows dependencies or their potential impact. Dependencies declared in Groups are kept and come back when the layer is turned on again."
     },
     "adresse": {
       "allowed": "Allowed (public mode)",
@@ -1503,8 +1527,8 @@
       "scale": "24 h availability is based on the checks of the home page. An interruption between two checks can go unnoticed. P95 is the 95th percentile of response times of successful checks, excluding maintenance.",
       "map": {
         "title": "The map",
-        "p1": "The map shows the hierarchy of the site, groups, subgroups, domains and URLs. The colour of each dot shows its status. AND and OR rules determine group status. Click a domain’s padlock to view its certificate.",
-        "p2": "Online domains are collapsed. When there is an anomaly, the branch expands down to the URL concerned. “Anomalies only” shows the branches containing a failing or slow URL. “Domains in no group” also includes unassigned domains. {scale}"
+        "p1": "The map shows the hierarchy of the site, its groups, subgroups, domains and URLs. Each dot carries the colour and symbol of its state. A group’s state follows its AND and OR rules. The root takes the most severe state among the domains. The “i” button explains the state of the root and of each group.",
+        "p2": "A collapsed branch shows a summary of its contents. “Collapse branches without anomaly” keeps the paths to an anomaly, a maintenance or a pause expanded. “Anomalies only” hides the rest, and “Domains in no group” adds the unassigned domains. {scale}"
       }
     },
     "incident": "Incident",
@@ -2331,18 +2355,165 @@
   "map": {
     "label": "Map of groups, domains and URLs",
     "onlyIssues": "Anomalies only",
-    "issuesHint": "Shows only the branches containing a failing or slow URL.",
+    "issuesHint": "Shows only the branches that lead to a failing or slow URL, or to one without recent data. Online, paused and maintenance items are hidden.",
     "expand": "Expand all",
     "collapse": "Collapse branches without anomaly",
     "allGood": "No anomaly detected.",
-    "helpLabel": "Using the map",
-    "helpDot": "Click a domain’s dot to show or hide its URLs.",
+    "helpDot": "Click the dot of a group or domain to expand or collapse its branch.",
     "helpName": "Click an item’s name to open its page.",
     "helpLock": "Click the padlock to view the certificate and the TLS configuration.",
     "since": "for {dur}",
     "open": "Expand {name}",
     "close": "Collapse {name}",
-    "ungrouped": "Domains in no group"
+    "ungrouped": "Domains in no group",
+    "ungroupedHint": "Adds the “No group” branch to the map. These domains always count towards the root’s state, even when hidden.",
+    "collapseHint": "Collapses the branches that are entirely online. Paths to an anomaly, a maintenance or a pause stay expanded, even under an online group.",
+    "textView": "Text version",
+    "helpButton": "How to use the map?",
+    "helpWhy": "The “i” button of the root and of each group explains its state: the rule applied, the members involved and those hidden by the display.",
+    "helpCollapsed": "A collapsed branch keeps its node and a summary of its contents. A red circle marks an anomaly that appeared since it was collapsed.",
+    "helpText": "The text version shows the same tree as nested lists, usable with a keyboard and a screen reader.",
+    "search": "Search for a group or domain…",
+    "noMatch": "No group or domain matches “{search}”.",
+    "stale": "The refresh failed. The state shown is from the last response, received {age}.",
+    "fresh": "new anomaly",
+    "freshAnnounce": "New anomaly in a collapsed branch: {names}.",
+    "collapsedSum": "collapsed branch: {sum}",
+    "legend": {
+      "title": "Legend",
+      "stale": "Measurements too old",
+      "maint": "In maintenance",
+      "lock": "Certificate, coloured by its own state, independent of the service’s",
+      "collapsed": "Collapsed branch",
+      "fresh": "New anomaly in a collapsed branch"
+    },
+    "sum": {
+      "domains": "{n} domain | {n} domains",
+      "urls": "{n} URL | {n} URLs",
+      "up": "{n} online",
+      "degradedD": "{n} slow",
+      "degradedU": "{n} slow",
+      "down": "{n} failing",
+      "nodata": "{n} without data",
+      "paused": "{n} paused",
+      "maint": "including {n} in maintenance"
+    },
+    "why": {
+      "button": "Why this state?",
+      "explainOf": "Explain the state of {name}",
+      "title": "{name} · {state}",
+      "close": "Close",
+      "computed": "State calculated at {time}, from the latest measurement of each URL.",
+      "nDomainsScope": "{n} domain in your scope | {n} domains in your scope",
+      "nShown": "{n} shown on the map",
+      "rootScope": "{domains}, {shown}.",
+      "rootRule": "The root takes the most severe state among the domains in your scope. It does not apply the group rules: a failing domain makes it fail, even if its group stays online.",
+      "rootUp": "No domain in your scope is failing, slow or without recent data.",
+      "rootPaused": "All URLs in your scope are paused.",
+      "rootEmpty": "No domain in your scope.",
+      "ungrouped": "These domains are not in any group. They are judged with the default rules.",
+      "rule": {
+        "down": "Failure rule: {domain} {group}",
+        "downDomain": {
+          "any": "a domain fails as soon as one of its URLs fails.",
+          "all": "a domain fails when all of its URLs fail."
+        },
+        "downGroup": {
+          "any": "The group fails as soon as one of its members fails.",
+          "all": "The group fails when all of its counted members fail."
+        },
+        "slow": "Slowness rule: {domain} {group}",
+        "slowDomain": {
+          "any": "a domain is slow as soon as one of its URLs is slow or failing.",
+          "all": "a domain is slow when all of its URLs are slow or failing."
+        },
+        "slowGroup": {
+          "any": "The group is slow as soon as one of its members is.",
+          "all": "The group is slow when all of its counted members are."
+        }
+      },
+      "members": "Counted members: {counted} of {members}. The members are the group’s domains and its subgroups. A member without a known state is not counted.",
+      "v": {
+        "downReached": "The failure rule is met: {n} failing member out of {counted}. | The failure rule is met: {n} failing members out of {counted}.",
+        "slowReached": "The slowness rule is met: {n} slow or failing member out of {counted}. | The slowness rule is met: {n} slow or failing members out of {counted}.",
+        "downNot": "The failure rule is not met: {n} failing member out of {counted}. | The failure rule is not met: {n} failing members out of {counted}.",
+        "slowNot": "The slowness rule is not met: {n} slow or failing member out of {counted}. | The slowness rule is not met: {n} slow or failing members out of {counted}.",
+        "allGood": "No member is failing or slow.",
+        "noMember": "This group contains no domain and no subgroup.",
+        "noneKnown": "No member has a known state: no measurement, or no recent one.",
+        "paused": "All URLs in this group are paused."
+      },
+      "alertsOff": "This group’s alerts are turned off. Its state is shown, but no group alert is sent.",
+      "undetermined": "Origin of the state not determined. Last refresh at {time}.",
+      "list": {
+        "down": "Failing domains",
+        "degraded": "Slow domains",
+        "nodata": "Domains without recent data",
+        "downMembers": "Failing members",
+        "slowMembers": "Slow members"
+      },
+      "hidden": {
+        "ungrouped": "Hidden: the “No group” branch is not shown.",
+        "filter": "Hidden by the “Anomalies only” filter.",
+        "search": "Hidden by the search.",
+        "collapsed": "In a collapsed branch."
+      },
+      "unnamed": "Unnamed item",
+      "show": "Show",
+      "showAll": "Show all hidden items",
+      "restore": "Restore my view",
+      "breakdown": "Domains in the branch, without duplicates: {sum}.",
+      "breakdownRoot": "Domains in your scope: {sum}.",
+      "more": "Show the full list ({n} more)"
+    },
+    "dep": {
+      "show": "Show dependencies",
+      "focus": "Only those of the explained group",
+      "focusHint": "Open a group’s explanation (“i” button) to draw only its relations.",
+      "legendTitle": "Dependency legend",
+      "convention": "A → B means “A depends on B”. The potential impact travels from B to A.",
+      "lgMember": "Membership (group, domain, URL)",
+      "lgRequired": "Required dependency",
+      "lgOptional": "Optional dependency",
+      "lgImpact": "Potential impact reported by a dependency, separate from the measured state",
+      "none": "No dependency declared.",
+      "hidden": "{n} relation is not drawn: one of its groups is hidden or in a collapsed branch. | {n} relations are not drawn: one of their groups is hidden or in a collapsed branch.",
+      "risk": "risk linked to {name}",
+      "optional": "optional dependency affected: {name}",
+      "indirect": "indirect dependency to check",
+      "arrow": "{from} depends on {to}",
+      "required": "required",
+      "optionalWord": "optional",
+      "quoted": "“{s}”",
+      "whyTitle": "Dependencies",
+      "noRelation": "No dependency declared for this group.",
+      "dependsOn": "Depends on: {list}.",
+      "obs": {
+        "down": "Failures are observed on this group.",
+        "degraded": "Slowness is observed.",
+        "up": "This group’s checks are nominal.",
+        "nodata": "This group’s state is unknown.",
+        "paused": "This group is paused."
+      },
+      "imp": {
+        "direct": {
+          "down": "A direct dependency is failing: {name}.",
+          "degraded": "A direct dependency is slow: {name}.",
+          "nodata": "A direct dependency has no recent data: {name}."
+        },
+        "indirect": {
+          "down": "A indirect dependency is failing: {name}.",
+          "degraded": "A indirect dependency is slow: {name}.",
+          "nodata": "A indirect dependency has no recent data: {name}."
+        }
+      },
+      "path": "Path: {path}.",
+      "optionalNote": "This path goes through an optional dependency, which is not enough to make this group unavailable.",
+      "caveat": "A declared link guides the investigation. It does not prove the cause.",
+      "impactedBy": "Potential impact on: {list}.",
+      "directWord": "direct",
+      "indirectWord": "indirect"
+    }
   },
   "menu": {
     "donnees": {

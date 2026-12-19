@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"context"
 	"net/http"
 	"slices"
 	"time"
@@ -213,6 +214,17 @@ type groupOverview struct {
 	Status          string            `json:"status"`           // selon les règles du groupe (voir GroupAlerts)
 	OpenIncident    string            `json:"open_incident"`    // "down", "slow" ou ""
 	Alerts          model.GroupAlerts `json:"alerts"`
+	Why             groupWhy          `json:"why"` // ce qui explique Status (la carte le montre)
+}
+
+// groupWhy : d'où vient l'état d'un groupe, tiré du calcul lui-même (model.EvaluateGroups) et limité au périmètre du lecteur.
+// Members : ses membres (ses domaines à lui et ses sous-groupes) ; Counted : ceux dont l'état est connu ; Down et Slow : ceux
+// que la règle de domaine juge en panne ou lents, que la règle de groupe ait suffi ou non.
+type groupWhy struct {
+	Members int               `json:"members"`
+	Counted int               `json:"counted"`
+	Down    []model.MemberRef `json:"down"`
+	Slow    []model.MemberRef `json:"slow"`
 }
 
 // groupsOverview : GET /api/groups/overview. L'état de chaque groupe suit ses règles ET / OU sur la dernière mesure de
@@ -223,35 +235,40 @@ type groupOverview struct {
 // Seuls l'état de chaque URL (ses dernières mesures) et le nom de chaque domaine servent : ni la disponibilité ni le p95 sur
 // 24 h, ni les icônes, ni le TLS (ce que /api/domains calcule) ne sont lus.
 func (s *Server) groupsOverview(w http.ResponseWriter, r *http.Request) {
-	groups, err := s.store.ListGroups(r.Context())
+	out, err := s.groupOverviews(r.Context())
 	if err != nil {
 		dbErr(w, err)
 		return
 	}
-	summaries, err := s.store.DomainNames(r.Context(), 0)
+	writeJSON(w, http.StatusOK, out)
+}
+
+// groupOverviews : l'état de chaque groupe du périmètre du lecteur (voir groupsOverview), et « Sans groupe ».
+func (s *Server) groupOverviews(ctx context.Context) ([]groupOverview, error) {
+	groups, err := s.store.ListGroups(ctx)
 	if err != nil {
-		dbErr(w, err)
-		return
+		return nil, err
 	}
-	ms, err := s.store.ListMonitors(r.Context(), 0, nil)
+	summaries, err := s.store.DomainNames(ctx, 0)
 	if err != nil {
-		dbErr(w, err)
-		return
+		return nil, err
 	}
-	sts, err := s.statuses(r.Context(), ms)
+	ms, err := s.store.ListMonitors(ctx, 0, nil)
 	if err != nil {
-		dbErr(w, err)
-		return
+		return nil, err
+	}
+	sts, err := s.statuses(ctx, ms)
+	if err != nil {
+		return nil, err
 	}
 	byDomain := map[model.ID][]string{} // l'état de chaque URL, par domaine
 	for i, m := range ms {
 		byDomain[m.DomainID] = append(byDomain[m.DomainID], sts[i])
 	}
 	groups = withUngrouped(groups, summaries)
-	open, err := s.store.OpenGroupIncidents(r.Context())
+	open, err := s.store.OpenGroupIncidents(ctx)
 	if err != nil {
-		dbErr(w, err)
-		return
+		return nil, err
 	}
 	names := map[model.ID]string{}
 	for _, d := range summaries {
@@ -310,11 +327,14 @@ func (s *Server) groupsOverview(w http.ResponseWriter, r *http.Request) {
 		}
 		v, ok := verdicts[g.ID]
 		if !ok { // « Sans groupe »
-			var list []model.DomainTally
-			for _, did := range all {
-				list = append(list, tallies[did])
-			}
-			v.Kind, _, v.Counted = g.Alerts.Evaluate(list, false)
+			v = model.VerdictOf(g.Alerts, tallies, all)
+		}
+		o.Why = groupWhy{Members: v.Members, Counted: v.Counted, Down: v.Down, Slow: v.Slow}
+		if o.Why.Down == nil {
+			o.Why.Down = []model.MemberRef{}
+		}
+		if o.Why.Slow == nil {
+			o.Why.Slow = []model.MemberRef{}
 		}
 		kind, counted := v.Kind, v.Counted
 		switch {
@@ -331,7 +351,7 @@ func (s *Server) groupsOverview(w http.ResponseWriter, r *http.Request) {
 		}
 		out = append(out, o)
 	}
-	writeJSON(w, http.StatusOK, out)
+	return out, nil
 }
 
 // groupsSeries : GET /api/groups/series?range=&points= : l'historique de chaque groupe, réduit aux comptes de chaque tranche

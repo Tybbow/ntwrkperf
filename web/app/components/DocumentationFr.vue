@@ -58,7 +58,8 @@ const READS = [
   { path: '/api/domains/series', params: 'range, tz, points, fields', role: 'Historique (tranches de temps) de tous les domaines. fields=counts ne renvoie que les comptes de chaque tranche (t, checks, successes, violations) : c’est ce qui trace les barres d’historique de la liste, en bien plus léger et plus rapide.' },
   { path: '/api/domains/{id}/series', params: 'range, tz, points', role: 'Historique de chaque URL d’un domaine.' },
   { path: '/api/groups', params: '', role: 'Les groupes de domaines : id, name, created_at, parent_id (le groupe qui le contient, null au premier niveau), domain_ids (ses domaines à lui, liste vide s’il n’en a pas), all_domain_ids (avec ceux de ses sous-groupes) et alerts (les règles d’alerte du groupe). Libre : la liste des domaines filtre par groupe.' },
-  { path: '/api/groups/overview', params: '', role: 'L’état de chaque groupe, tel que la liste le montre : status (selon les règles ET / OU du groupe), counts (URL par état), domains_down, domains_degraded et open_incident. L’entrée « Sans groupe » (ungrouped: true) réunit les domaines qui ne sont dans aucun groupe.' },
+  { path: '/api/groups/overview', params: '', role: 'L’état de chaque groupe, tel que la liste le montre : status (selon les règles ET / OU du groupe), counts (URL par état), domains_down, domains_degraded et open_incident. L’entrée « Sans groupe » (ungrouped: true) réunit les domaines qui ne sont dans aucun groupe. why explique l’état : members (ses domaines et sous-groupes), counted (ceux dont l’état est connu), down et slow (ceux que la règle de domaine juge en échec ou lents).' },
+  { path: '/api/groups/dependencies', params: '', role: 'Les dépendances entre groupes dont les deux groupes vous sont visibles (edges) et l’impact potentiel qu’elles signalent (impacts : pour chaque groupe, les groupes touchés atteints, avec le chemin le plus court). enabled faux : la couche est coupée.' },
   { path: '/api/groups/alerts', params: '', role: 'Clé d’API requise. Les alertes de chaque groupe avec ceux qui les reçoivent : alerts (les règles), urls (leurs cases Panne et Lenteur), channels (les connecteurs), subscribers et pending (les abonnés), open_incident, et everyone (ce qui reçoit tout). Données privées.' },
   { path: '/api/groups/series', params: 'range, tz, points', role: 'L’historique de chaque groupe : les comptes (requêtes, réussies, au-delà d’un seuil) de chaque tranche, somme de ses domaines.' },
   { path: '/api/groups/incidents', params: 'status, group_id, range, tz, limit', role: 'Les pannes et lenteurs de groupes entiers.' },
@@ -114,6 +115,9 @@ const WRITES = [
   { call: 'PUT /api/groups/{id}/parent', role: 'Clé d’API requise. Range le groupe dans un autre. Corps JSON : parent_id (null : au premier niveau). 400 si cela formerait une boucle (un groupe dans l’un de ses sous-groupes) ou dépasserait trois niveaux.' },
   { call: 'PATCH /api/groups/{id}', role: 'Clé d’API requise. Renomme le groupe, sans toucher à ses domaines. Corps JSON : name (mêmes règles qu’à la création).' },
   { call: 'PUT /api/groups/{id}/domains', role: 'Clé d’API requise. Les domaines du groupe deviennent cette liste. Corps JSON : domain_ids. Un domaine peut être dans plusieurs groupes. 400 si un identifiant n’est pas un domaine.' },
+  { call: 'POST /api/groups/dependencies', role: 'Clé d’API requise. Déclare que group_id dépend de depends_on. Corps JSON : group_id, depends_on, label (facultatif, 120 caractères au plus), required (vrai par défaut). 400 pour un groupe qui dépendrait de lui-même, un doublon, une boucle (le message donne le chemin) ou un groupe inconnu.' },
+  { call: 'PATCH /api/groups/dependencies/{id}', role: 'Clé d’API requise. Change label ou required d’une dépendance.' },
+  { call: 'DELETE /api/groups/dependencies/{id}', role: 'Clé d’API requise. Supprime une dépendance.' },
   { call: 'PUT /api/groups/{id}/alerts', role: 'Clé d’API requise. Règle les alertes du groupe. Corps JSON, tous les champs facultatifs : down et slow (alerter), down_domain, down_group, slow_domain et slow_group (« any » : un seul suffit, OU. « all » : tous ensemble, ET). 400 si une règle est inconnue.' },
   { call: 'DELETE /api/groups/{id}', role: 'Clé d’API requise. Supprime le groupe, pas ses domaines. Ses sous-groupes remontent au premier niveau.' },
   { call: 'POST /api/subscriptions', role: 'Abonne une adresse aux pannes d’un domaine. Corps JSON : email et domain_id, ou email et all: true pour tous les domaines, et language (fr, en, de, es ou pt : la langue des e-mails, celle de la page par défaut). Une adresse nouvelle reçoit un e-mail de confirmation (un au plus toutes les 10 minutes). Réponse : status pending, pending_recent, already ou subscribed.' },
@@ -138,7 +142,7 @@ const WRITES = [
   { call: 'POST /api/spaces/{id}/members', role: 'Admin de l’espace. Invite une adresse. Corps JSON : email et role (user : lit, ou admin : gère les URL et invite). Un compte existant est ajouté tel quel. Sinon, un compte est créé et l’invitation est envoyée (invite_url si l’e-mail n’a pas pu être envoyé). 20 invitations par espace et par jour. PATCH /api/spaces/{id}/members/{user} change le rôle (corps : role), DELETE retire le membre. Le propriétaire reste admin et ne peut pas quitter son espace.' },
   { call: 'PATCH /api/domains/{id}', role: 'Compte qui gère le domaine. Rend le domaine d’un espace public (visible de tous) ou privé (ses membres seulement) : corps JSON is_public. Un domaine du site n’a pas de visibilité (400).' },
   { call: 'GET /api/settings/accounts', role: 'Clé d’API requise. Les réglages des comptes : signup_open (inscription libre), local (par adresse e-mail), google et microsoft (enabled, client_id, secret_set : jamais le secret), max_urls, min_interval, invites_per_day, defaults et mail_configured. PUT /api/settings/accounts les enregistre (un secret vide garde l’ancien, et le secret est chiffré avec SECRETS_KEY).' },
-  { call: 'PUT /api/settings/site', role: 'Clé d’API requise. Choisit la page d’accueil du site et sa langue par défaut. Corps JSON, au moins un champ : presentation (true : présentation en mode public, false : liste des domaines en mode interne), private (true : mode privé, qui demande PASSWORD_PEPPER), language (fr, en, de, es ou pt), views (les affichages proposés : liste, grille, ruche, favicons, carte, au moins un) avec default_view (l’un d’eux).' },
+  { call: 'PUT /api/settings/site', role: 'Clé d’API requise. Choisit la page d’accueil du site et sa langue par défaut. Corps JSON, au moins un champ : presentation (true : présentation en mode public, false : liste des domaines en mode interne), private (true : mode privé, qui demande PASSWORD_PEPPER), language (fr, en, de, es ou pt), views (les affichages proposés : liste, grille, ruche, favicons, carte, au moins un) avec default_view (l’un d’eux), dependencies (false : coupe la couche des dépendances de la carte).' },
 ]
 const FIELDS = [
   { name: 'status', role: 'up, degraded, down, nodata ou paused (voir États).' },
@@ -229,13 +233,37 @@ const PARAMS = [
               </p>
               <p>
                 <strong>Carte.</strong> La liste dessinée en arbre, de gauche à droite : le site, ses groupes et leurs sous-groupes (par
-                groupe) ou ses domaines (par domaine), puis les URL de chaque domaine. Chaque point a la couleur de son état, et
-                l’état d’un groupe suit ses règles ET / OU, ses sous-groupes compris : la branche touchée se repère d’un coup
-                d'œil. Un domaine en ligne est replié, un domaine touché est déplié jusqu’à l’URL en cause. Un clic sur un point
-                développe ou réduit ses URL, un clic sur un nom ouvre sa page, un clic sur le cadenas ouvre le certificat et la configuration TLS.
-                « Anomalies uniquement » ne garde que les branches où une URL est en échec ou lente, « Réduire les branches sans
-                anomalie » replie les domaines qui vont bien sans les masquer, et « Domaines sans groupe » (par groupe) ajoute ceux qui ne sont
-                dans aucun groupe, masqués par défaut.
+                groupe) ou ses domaines (par domaine), puis les URL de chaque domaine. Chaque point porte la couleur et le symbole de
+                son état : coche (en ligne), point d’exclamation (lent), croix (en échec), deux barres (en pause), point
+                d’interrogation (sans données), horloge (mesures trop anciennes) et clé bleue (maintenance). L’état d’un groupe suit
+                ses règles ET / OU, ses sous-groupes compris. La racine prend l’état le plus grave des domaines de votre périmètre,
+                sans appliquer ces règles : elle peut donc être en échec alors que tous les groupes visibles sont en ligne.
+                Le bouton « i » de la racine et de chaque groupe ouvre « Pourquoi cet état ? » : l’heure du calcul, la
+                règle appliquée, les membres comptés, ceux qui sont en échec ou lents, et ceux que l’affichage masque (branche
+                réduite, filtre, recherche, « Sans groupe »). « Afficher » révèle le chemin d’un élément sans changer vos choix,
+                « Restaurer ma vue » le masque de nouveau. Faute d’explication tirée des données, le panneau indique « Origine
+                de l’état non déterminée ».
+              </p>
+              <p>
+                Un clic sur le point d’un groupe ou d’un domaine développe ou réduit sa branche, un clic sur un nom ouvre sa page,
+                un clic sur le cadenas ouvre le certificat et la configuration TLS. Une branche réduite garde son nœud et la synthèse
+                de son contenu (domaines d’un groupe comptés une seule fois, URL d’un domaine). Une anomalie apparue sous une
+                branche réduite ne la déplie pas : un cercle rouge et la mention « nouvelle anomalie » la signalent.
+                « Anomalies uniquement » ne garde que les branches qui mènent à une URL en échec, lente ou sans données récentes.
+                « Réduire les branches sans anomalie » replie les branches entièrement en ligne et laisse développés les
+                chemins vers une anomalie, une maintenance ou une pause, y compris sous un groupe en ligne. « Domaines sans
+                groupe » (par groupe) ajoute ceux qui ne sont dans aucun groupe, masqués par défaut. La recherche porte sur les
+                groupes et les domaines et garde les groupes qui situent chaque résultat. « Version texte » présente la même
+                arborescence en listes, pour le clavier et les lecteurs d’écran.
+              </p>
+              <p>
+                <strong>Dépendances.</strong> Par groupe, « Afficher les dépendances » dessine les dépendances déclarées par
+                l’administration entre groupes : A → B signifie « A dépend de B », et l’impact potentiel se propage de B vers A.
+                Une flèche en tirets est indispensable, en pointillés facultative. Un losange violet et une mention (« risque lié à
+                Authentification », « dépendance indirecte à examiner ») signalent qu’une dépendance directe ou indirecte est en
+                échec, lente ou sans données récentes. Cette annotation ne remplace jamais l’état mesuré du groupe et ne change ni
+                les incidents ni les alertes. L’explication d’un groupe donne le chemin (Boutique → API → Authentification) et les
+                groupes qu’il peut toucher. « Seulement celles du groupe expliqué » limite les flèches à ce groupe.
               </p>
               <p>
                 <strong>Affichages.</strong> L’administration choisit ceux que le site propose et celui par défaut (Paramètres >

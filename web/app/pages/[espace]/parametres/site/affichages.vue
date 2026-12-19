@@ -44,6 +44,24 @@ async function save() {
     saving.value = false
   }
 }
+// La couche des dépendances de la carte : proposée, ou coupée (les dépendances déclarées sont gardées).
+const deps = ref(true)
+watch(site, (s) => { if (s) deps.value = s.dependencies !== false }, { immediate: true })
+async function saveDeps() {
+  saving.value = true
+  message.value = ''
+  failed.value = false
+  try {
+    await api('settings/site', { method: 'PUT', body: { dependencies: deps.value } })
+    await Promise.all([refresh(), refreshSite()])
+    message.value = L.saved
+  } catch (e) {
+    failed.value = true
+    message.value = apiError(e)
+  } finally {
+    saving.value = false
+  }
+}
 // Tous les comptes revoient tous les affichages proposés (ils les avaient masqués dans « Mon compte »).
 const asking = ref(false)
 async function resetUsers() {
@@ -80,6 +98,16 @@ async function resetUsers() {
       </div>
       <div class="sp-actions">
         <button type="submit" class="btn primary" :disabled="saving || !dirty || !chosen.length">{{ saving ? L.saving : L.save }}</button>
+      </div>
+    </form>
+    <form v-if="site" class="sp-card" @submit.prevent="saveDeps">
+      <div class="sp-card-head">{{ tr('adx.affichages.depsTitle') }}</div>
+      <div class="sp-card-body">
+        <label class="pick"><input v-model="deps" type="checkbox"><strong>{{ tr('adx.affichages.depsLabel') }}</strong></label>
+        <p class="muted">{{ tr('adx.affichages.depsHelp') }}</p>
+      </div>
+      <div class="sp-actions">
+        <button type="submit" class="btn primary" :disabled="saving || deps === (site.dependencies !== false)">{{ saving ? L.saving : L.save }}</button>
       </div>
     </form>
     <div v-if="site" class="sp-card">

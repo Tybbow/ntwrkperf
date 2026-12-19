@@ -225,8 +225,28 @@ func TestAPIPerimeter(t *testing.T) {
 		t.Errorf("groupes d'Alice : %s", raw)
 	}
 	_, raw = call(alice, "GET", "/api/groups/overview", nil)
-	if strings.Contains(string(raw), "test-peri B") || strings.Contains(string(raw), "test-peri-b") || strings.Contains(string(raw), "test-peri-u") {
+	// Ni nom ni identifiant hors de son périmètre, explication de l'état comprise (why).
+	if strings.Contains(string(raw), "test-peri B") || strings.Contains(string(raw), "test-peri-b") || strings.Contains(string(raw), "test-peri-u") ||
+		strings.Contains(string(raw), mB.DomainID.String()) || strings.Contains(string(raw), mU.DomainID.String()) || !strings.Contains(string(raw), `"why"`) {
 		t.Errorf("vue des groupes d'Alice : %s", raw)
+	}
+	// Dépendances : celle de A vers B (hors de son périmètre) n'existe pas pour Alice, et elle ne peut pas en écrire.
+	dAB, err := store.CreateDependency(ctx, gA.ID, gB.ID, "", true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, raw = call(alice, "GET", "/api/groups/dependencies", nil)
+	if strings.Contains(string(raw), dAB.ID.String()) || strings.Contains(string(raw), gB.ID.String()) || !strings.Contains(string(raw), `"enabled":true`) {
+		t.Errorf("dépendances d'Alice : %s", raw)
+	}
+	if _, raw = call("", "GET", "/api/groups/dependencies", nil); !strings.Contains(string(raw), dAB.ID.String()) {
+		t.Errorf("dépendances sans périmètre : %s", raw)
+	}
+	if c, _ := call(alice, "POST", "/api/groups/dependencies", map[string]any{"group_id": gA.ID.String(), "depends_on": gB.ID.String()}); c != 403 {
+		t.Errorf("Alice ajoute une dépendance : %d, attendu 403", c)
+	}
+	if c, _ := call(alice, "DELETE", "/api/groups/dependencies/"+dAB.ID.String(), nil); c != 403 {
+		t.Errorf("Alice supprime une dépendance : %d, attendu 403", c)
 	}
 	_, raw = call(alice, "GET", "/api/domains/series?range=24h", nil)
 	if strings.Contains(string(raw), mB.DomainID.String()) || strings.Contains(string(raw), mU.DomainID.String()) {

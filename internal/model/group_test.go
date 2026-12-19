@@ -55,3 +55,34 @@ func TestFillGroupTree(t *testing.T) {
 		t.Error("un parent invisible est oublié")
 	}
 }
+
+// Le verdict garde ce qui l'explique : les membres touchés par la règle de domaine, même quand la règle de groupe n'est pas
+// atteinte (un parent en ligne avec un domaine en panne), et les sous-groupes y sont désignés comme tels.
+func TestEvaluateGroupsWhy(t *testing.T) {
+	and := GroupAlerts{DownDomain: RuleAny, DownGroup: RuleAll, SlowDomain: RuleAny, SlowGroup: RuleAll}
+	or := GroupAlerts{DownDomain: RuleAny, DownGroup: RuleAny, SlowDomain: RuleAny, SlowGroup: RuleAny}
+	groups := []TreeGroup{
+		{ID: 1, Name: "Chaînes", Alerts: and, DomainIDs: []ID{10, 11}},
+		{ID: 2, ParentID: 1, Name: "Régions", Alerts: or, DomainIDs: []ID{20}},
+		{ID: 3, Name: "Vide", Alerts: or},
+	}
+	tallies := map[ID]DomainTally{10: {Known: 1, Down: 1, Slow: 1}, 11: {Known: 1}, 20: {Known: 2, Slow: 1}}
+	v := EvaluateGroups(groups, tallies, false)
+	c := v[1]
+	if c.Kind != "" || c.Members != 3 || c.Counted != 3 || len(c.Down) != 1 || c.Down[0] != (MemberRef{ID: 10}) {
+		t.Fatalf("parent en ligne, un domaine en panne : %+v", c)
+	}
+	if len(c.Slow) != 2 || c.Slow[1] != (MemberRef{ID: 2, Group: true}) {
+		t.Fatalf("la panne compte comme une lenteur, le sous-groupe lent est un membre : %+v", c.Slow)
+	}
+	if r := v[2]; r.Kind != "slow" || len(r.Slow) != 1 || r.Slow[0].ID != 20 {
+		t.Fatalf("sous-groupe lent : %+v", r)
+	}
+	if e := v[3]; e.Kind != "" || e.Members != 0 || e.Counted != 0 || len(e.Down) != 0 {
+		t.Fatalf("groupe vide : %+v", e)
+	}
+	// « Sans groupe » : évalué seul.
+	if u := VerdictOf(or, tallies, []ID{10, 11, 99}); u.Kind != "down" || u.Members != 3 || u.Counted != 2 || u.Down[0].ID != 10 {
+		t.Fatalf("sans groupe : %+v", u)
+	}
+}

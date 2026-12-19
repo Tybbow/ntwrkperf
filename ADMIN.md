@@ -45,6 +45,16 @@ Un groupe réunit des domaines sous un nom, par exemple « Production » ou « C
 
 Un groupe peut en contenir d'autres, sur **trois niveaux** au plus (« Monde › Europe › France »). Le choix **Dans** de chaque groupe le range dans un autre (ou au premier niveau), et le formulaire de création propose le parent. Une boucle (un groupe dans l'un de ses sous-groupes) et un quatrième niveau sont refusés. Les domaines d'un groupe comprennent ceux de ses sous-groupes : le filtre de la liste, les décomptes, l'historique et l'accès des comptes les comptent. Pour ses règles d'alerte, chaque sous-groupe compte comme **un membre**, touché selon ses propres règles (même si ses alertes sont coupées) : un groupe en ET n'est en panne que si tous ses domaines et tous ses sous-groupes le sont. Un abonné, un connecteur ou un groupe d'utilisateurs qui suit un groupe reçoit aussi les incidents de ses sous-groupes. Supprimer un groupe remonte ses sous-groupes au premier niveau.
 
+#### Dépendances entre groupes
+
+Sous les deux rectangles, **Dépendances entre groupes** déclare qu'un groupe dépend d'un autre (« A → B » : A dépend de B), avec un libellé facultatif et un caractère **indispensable** ou facultatif. Sur la carte (affichage par groupe), la case « Afficher les dépendances » dessine ces relations en flèches violettes et signale l'**impact potentiel** d'un groupe touché (en panne, lent ou sans données) sur ceux qui en dépendent, directement ou non : « risque lié à Authentification », « dépendance indirecte à examiner ». C'est une couche d'affichage : elle ne change ni l'état d'un groupe, ni la disponibilité, ni les incidents, ni les alertes, et n'envoie aucune notification. Un lien déclaré oriente l'investigation, il ne prouve pas la cause.
+
+Sont refusés : un groupe qui dépendrait de lui-même, un doublon, une boucle (le message donne le chemin, par exemple « Authentification → Boutique → API → Authentification ») et un groupe inconnu. Un groupe supprimé emporte ses dépendances. Seule l'administration les écrit ; un compte ordinaire ne voit que celles dont les deux groupes sont dans son périmètre, et l'impact n'est calculé que sur ces groupes. **Paramètres > Site public > Affichages** coupe la couche sans effacer les dépendances.
+
+Les dépendances sont dans la table `group_dependencies`, créée au démarrage (version 2.5.6). Retour arrière : une version antérieure l'ignore ; pour l'effacer, `DROP TABLE group_dependencies;` puis `DELETE FROM app_settings WHERE key = 'map_dependencies';`.
+
+API : `GET /api/groups/dependencies` (`enabled`, `edges`, `impacts` : pour chaque groupe, les groupes touchés atteints, avec le chemin le plus court et `required`), `POST /api/groups/dependencies` (`group_id`, `depends_on`, `label`, `required`), `PATCH` et `DELETE /api/groups/dependencies/{id}`. Chaque écriture réussie est une ligne d'information du journal de l'API (« dépendance ajoutée », « modifiée », « supprimée »).
+
 #### Alertes d'un groupe
 
 Le bouton **Alertes** de chaque groupe (à côté de Renommer et Supprimer) ouvre une fenêtre qui décide quand le groupe entier est en panne ou lent. Deux règles par type d'alerte, **ET** ou **OU** :
@@ -254,7 +264,7 @@ Le réglage **Mode du site** choisit ce que voient les visiteurs :
 
 ### Affichages
 
-**Paramètres > Site public > Affichages** choisit les affichages de la liste que le site propose (liste, grille, ruche, favicons, carte : au moins un) et celui d'un visiteur qui n'a rien choisi. Chaque compte masque ensuite ceux qu'il ne veut pas voir dans **Mon compte > Affichages** ; **Réinitialiser les choix des comptes** leur rend à tous les affichages proposés. La **carte** dessine la liste en arbre : le site, ses groupes et sous-groupes (ou ses domaines) et leurs URL, chaque point de la couleur de son état, avec le cadenas du certificat après le nom de chaque domaine ; « Domaines sans groupe » ajoute ceux qui ne sont dans aucun groupe (masqués par défaut).
+**Paramètres > Site public > Affichages** choisit les affichages de la liste que le site propose (liste, grille, ruche, favicons, carte : au moins un) et celui d'un visiteur qui n'a rien choisi. Chaque compte masque ensuite ceux qu'il ne veut pas voir dans **Mon compte > Affichages** ; **Réinitialiser les choix des comptes** leur rend à tous les affichages proposés. La **carte** dessine la liste en arbre : le site, ses groupes et sous-groupes (ou ses domaines) et leurs URL, chaque point de la couleur de son état, avec le cadenas du certificat après le nom de chaque domaine ; « Domaines sans groupe » ajoute ceux qui ne sont dans aucun groupe (masqués par défaut). Le bouton « i » de la racine et de chaque groupe explique leur état d'après la réponse de `GET /api/groups/overview` (champ `why` : membres, membres comptés, membres en panne et lents selon la règle de domaine), limitée au périmètre du lecteur. La racine prend l'état le plus grave des domaines du lecteur, sans appliquer les règles des groupes.
 
 ### Langues
 
@@ -354,6 +364,16 @@ When **adding a URL**, the form offers the groups to tick: the URL's domain join
 #### Subgroups
 
 A group can contain others, up to **three levels** ("World › Europe › France"). Each group's **Dans** (in) choice puts it inside another (or at the top level), and the creation form offers the parent. A loop (a group inside one of its subgroups) and a fourth level are refused. A group's domains include those of its subgroups: the list filter, the counts, the history and account access count them. For its alert rules, each subgroup counts as **one member**, hit according to its own rules (even when its alerts are off): an AND group is down only if all its domains and all its subgroups are. A subscriber, a connector or a user group that follows a group also receives the incidents of its subgroups. Deleting a group moves its subgroups to the top level.
+
+#### Dependencies between groups
+
+Below the two rectangles, **Dépendances entre groupes** (dependencies between groups) declares that a group depends on another ("A → B": A depends on B), with an optional label and a **required** or optional nature. On the map (by group), the "Show dependencies" box draws these relations as purple arrows and marks the **potential impact** of an affected group (down, slow or without data) on those depending on it, directly or not: "risk linked to Authentication", "indirect dependency to check". It is a display layer: it changes neither a group's state, nor availability, incidents or alerts, and sends no notification. A declared link guides the investigation; it does not prove the cause.
+
+Refused: a group depending on itself, a duplicate, a loop (the message gives the path, for example "Authentication → Shop → API → Authentication") and an unknown group. Deleting a group removes its dependencies. Only the administration writes them; an ordinary account only sees those whose two groups are in its scope, and the impact is computed on those groups only. **Paramètres > Site public > Affichages** turns the layer off without deleting the dependencies.
+
+Dependencies live in the `group_dependencies` table, created at startup (version 2.5.6). Rollback: an earlier version ignores it; to delete it, `DROP TABLE group_dependencies;` then `DELETE FROM app_settings WHERE key = 'map_dependencies';`.
+
+API: `GET /api/groups/dependencies` (`enabled`, `edges`, `impacts`: for each group, the affected groups it reaches, with the shortest path and `required`), `POST /api/groups/dependencies` (`group_id`, `depends_on`, `label`, `required`), `PATCH` and `DELETE /api/groups/dependencies/{id}`. Each successful write is an info line in the API log ("dépendance ajoutée", "modifiée", "supprimée").
 
 #### Group alerts
 
@@ -564,7 +584,7 @@ The **Mode du site** (site mode) setting chooses what visitors see:
 
 ### Displays
 
-**Paramètres > Site public > Affichages** (displays) chooses the list displays the site offers (list, grid, honeycomb, favicons, map: at least one) and the one a visitor sees before choosing anything. Each account then hides the ones it does not want in **Mon compte > Affichages** (my account > displays); **Réinitialiser les choix des comptes** (reset the accounts' choices) gives every account back all the displays offered. The **map** draws the list as a tree: the site, its groups and subgroups (or its domains) and their URLs, each dot in the colour of its state, with the certificate padlock after each domain name; “Domaines sans groupe” (domains in no group) adds those that are in no group (hidden by default).
+**Paramètres > Site public > Affichages** (displays) chooses the list displays the site offers (list, grid, honeycomb, favicons, map: at least one) and the one a visitor sees before choosing anything. Each account then hides the ones it does not want in **Mon compte > Affichages** (my account > displays); **Réinitialiser les choix des comptes** (reset the accounts' choices) gives every account back all the displays offered. The **map** draws the list as a tree: the site, its groups and subgroups (or its domains) and their URLs, each dot in the colour of its state, with the certificate padlock after each domain name; “Domaines sans groupe” (domains in no group) adds those that are in no group (hidden by default). The “i” button of the root and of each group explains their state from the `GET /api/groups/overview` response (`why` field: members, counted members, members failing and slow under the domain rule), limited to the reader's scope. The root takes the most severe state among the reader's domains, without applying the group rules.
 
 ### Languages
 

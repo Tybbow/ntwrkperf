@@ -57,7 +57,8 @@ const READS = [
   { path: '/api/domains/series', params: 'range, tz, points, fields', role: 'History (time slices) of all domains. fields=counts returns only the counts of each slice (t, checks, successes, violations): this is what draws the history bars of the list, much lighter and faster.' },
   { path: '/api/domains/{id}/series', params: 'range, tz, points', role: 'History of each URL of a domain.' },
   { path: '/api/groups', params: '', role: 'The domain groups: id, name, created_at, parent_id (the group containing it, null at the top level), domain_ids (its own domains, empty list if it has none), all_domain_ids (with those of its subgroups) and alerts (the group alert rules). Open: the domain list filters by group.' },
-  { path: '/api/groups/overview', params: '', role: 'The state of each group, as the list shows it: status (following the group AND / OR rules), counts (URLs by state), domains_down, domains_degraded and open_incident. The “No group” entry (ungrouped: true) gathers the domains that are in no group.' },
+  { path: '/api/groups/overview', params: '', role: 'The state of each group, as the list shows it: status (following the group AND / OR rules), counts (URLs by state), domains_down, domains_degraded and open_incident. The “No group” entry (ungrouped: true) gathers the domains that are in no group. why explains the state: members (its domains and subgroups), counted (those with a known state), down and slow (those the domain rule judges failing or slow).' },
+  { path: '/api/groups/dependencies', params: '', role: 'The dependencies between groups whose two groups you can see (edges) and the potential impact they report (impacts: for each group, the affected groups it reaches, with the shortest path). enabled false: the layer is turned off.' },
   { path: '/api/groups/alerts', params: '', role: 'API key required. The alerts of each group with who receives them: alerts (the rules), urls (their Outage and Slowness boxes), channels (the connectors), subscribers and pending (the subscribers), open_incident, and everyone (what receives everything). Private data.' },
   { path: '/api/groups/series', params: 'range, tz, points', role: 'The history of each group: the counts (requests, successful, over a threshold) of each slice, summed over its domains.' },
   { path: '/api/groups/incidents', params: 'status, group_id, range, tz, limit', role: 'The outages and slowness of whole groups.' },
@@ -113,6 +114,9 @@ const WRITES = [
   { call: 'PUT /api/groups/{id}/parent', role: 'API key required. Puts the group inside another. JSON body: parent_id (null: top level). 400 if this would form a loop (a group inside one of its subgroups) or exceed three levels.' },
   { call: 'PATCH /api/groups/{id}', role: 'API key required. Renames the group, without touching its domains. JSON body: name (same rules as at creation).' },
   { call: 'PUT /api/groups/{id}/domains', role: 'API key required. The group domains become this list. JSON body: domain_ids. A domain can be in several groups. 400 if an identifier is not a domain.' },
+  { call: 'POST /api/groups/dependencies', role: 'API key required. Declares that group_id depends on depends_on. JSON body: group_id, depends_on, label (optional, 120 characters at most), required (true by default). 400 for a group depending on itself, a duplicate, a loop (the message gives the path) or an unknown group.' },
+  { call: 'PATCH /api/groups/dependencies/{id}', role: 'API key required. Changes the label or required of a dependency.' },
+  { call: 'DELETE /api/groups/dependencies/{id}', role: 'API key required. Deletes a dependency.' },
   { call: 'PUT /api/groups/{id}/alerts', role: 'API key required. Sets the group alerts. JSON body, all fields optional: down and slow (alert), down_domain, down_group, slow_domain and slow_group (“any”: one is enough, OR; “all”: all together, AND). 400 if a rule is unknown.' },
   { call: 'DELETE /api/groups/{id}', role: 'API key required. Deletes the group, not its domains.' },
   { call: 'POST /api/subscriptions', role: 'Subscribes an address to the outages of a domain. JSON body: email and domain_id, or email and all: true for all domains, plus language (fr, en, de, es or pt: the language of the emails, that of the page by default). A new address receives a confirmation email (one every 10 minutes at most). Response: status pending, pending_recent, already or subscribed.' },
@@ -137,7 +141,7 @@ const WRITES = [
   { call: 'POST /api/spaces/{id}/members', role: 'Space admin. Invites an address. JSON body: email and role (user: reads, or admin: manages the URLs and invites). An existing account is added as it is; otherwise an account is created and the invitation goes out (invite_url if the email did not go out). 20 invitations per space and per day. PATCH /api/spaces/{id}/members/{user} changes the role (body: role), DELETE removes the member. The owner stays admin and cannot leave their space.' },
   { call: 'PATCH /api/domains/{id}', role: 'Account that manages the domain. Makes a space domain public (visible to everyone) or private (its members only): JSON body is_public. A site domain has no visibility (400).' },
   { call: 'GET /api/settings/accounts', role: 'API key required. The account settings: signup_open (open sign-up), local (by email address), google and microsoft (enabled, client_id, secret_set: never the secret), max_urls, min_interval, invites_per_day, defaults and mail_configured. PUT /api/settings/accounts saves them (an empty secret keeps the old one; the secret is encrypted with SECRETS_KEY).' },
-  { call: 'PUT /api/settings/site', role: 'API key required. Chooses the site home page and its default language. JSON body, at least one field: presentation (true: presentation in public mode, false: domain list in internal mode), private (true: private mode, which requires PASSWORD_PEPPER), language (fr, en, de, es or pt), views (the displays offered: liste, grille, ruche, favicons, carte, at least one) with default_view (one of them).' },
+  { call: 'PUT /api/settings/site', role: 'API key required. Chooses the site home page and its default language. JSON body, at least one field: presentation (true: presentation in public mode, false: domain list in internal mode), private (true: private mode, which requires PASSWORD_PEPPER), language (fr, en, de, es or pt), views (the displays offered: liste, grille, ruche, favicons, carte, at least one) with default_view (one of them), dependencies (false: turns off the map dependency layer).' },
 ]
 const FIELDS = [
   { name: 'status', role: 'up, degraded, down, nodata or paused (see States).' },
@@ -229,12 +233,35 @@ const PARAMS = [
               </p>
               <p>
                 <strong>Map.</strong> The list drawn as a tree, from left to right: the site, its groups and their subgroups (by group)
-                or its domains (by domain), then the URLs of each domain. Each dot has the colour of its state, and a group's
-                state follows its AND / OR rules, subgroups included: you see at once which branch is hit. A domain that is up is
-                collapsed, a domain that is hit is expanded down to the URL at fault; clicking a domain's dot expands or collapses its URLs,
-                clicking a name opens its page, clicking the padlock opens the certificate and the TLS configuration. “Anomalies only”
-                keeps only the branches where a URL is failing or slow, “Collapse branches without anomaly” folds the domains that
-                are fine without hiding them; “Domains in no group” (by group) adds those that are in no group, hidden by default.
+                or its domains (by domain), then the URLs of each domain. Each dot carries the colour and symbol of its state: a tick
+                (online), an exclamation mark (slow), a cross (failing), two bars (paused), a question mark (no data), a clock
+                (measurements too old) and a blue wrench (maintenance). A group's state follows its AND / OR rules, subgroups
+                included. The root takes the most severe state among the domains in your scope, without applying those rules: it
+                can fail while every visible group is online. The “i” button of the root and of each group opens “Why this state?”:
+                the time of the calculation, the rule applied, the counted members, those failing or slow, and those hidden by the
+                display (collapsed branch, filter, search, “No group”). “Show” reveals an item's path without changing your choices,
+                “Restore my view” hides it again. When the data cannot explain the state, the panel says “Origin of the state not
+                determined”.
+              </p>
+              <p>
+                Clicking the dot of a group or domain expands or collapses its branch, clicking a name opens its page, clicking the
+                padlock opens the certificate and the TLS configuration. A collapsed branch keeps its node and a summary of its
+                contents (a group's domains counted once, a domain's URLs). An anomaly appearing under a collapsed branch does not
+                expand it: a red circle and the words “new anomaly” mark it. “Anomalies only” keeps only the branches leading to a
+                failing or slow URL, or one without recent data. “Collapse branches without anomaly” folds the branches that are
+                entirely online and keeps the paths to an anomaly, a maintenance or a pause expanded, even under an online group.
+                “Domains in no group” (by group) adds those that are in no group, hidden by default. The search covers groups and
+                domains and keeps the groups that place each result. “Text version” shows the same tree as lists, for keyboard and
+                screen reader users.
+              </p>
+              <p>
+                <strong>Dependencies.</strong> By group, “Show dependencies” draws the dependencies declared by the administration
+                between groups: A → B means “A depends on B”, and the potential impact travels from B to A. A dashed arrow is
+                required, a dotted one optional. A purple diamond and a note (“risk linked to Authentication”, “indirect dependency to
+                check”) mark that a direct or indirect dependency is failing, slow or without recent data. This note never replaces
+                the group's measured state and changes neither incidents nor alerts. A group's explanation gives the path
+                (Shop → API → Authentication) and the groups it can affect. “Only those of the explained group” limits the arrows to
+                that group.
               </p>
               <p>
                 <strong>Displays.</strong> The administration chooses those the site offers and the default one (Settings > Site >

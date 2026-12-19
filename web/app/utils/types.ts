@@ -133,7 +133,25 @@ export interface GroupOverview {
   status: Status
   open_incident: '' | 'down' | 'slow'
   alerts: GroupAlerts
+  why?: GroupWhy
 }
+
+/** Un membre d'un groupe : un de ses domaines, ou un sous-groupe (group). */
+export interface MemberRef { id: string; group?: boolean }
+
+/** Ce qui explique l'état d'un groupe, tiré du calcul de l'API et limité au périmètre du lecteur. members : ses domaines à lui
+ *  et ses sous-groupes ; counted : ceux dont l'état est connu ; down, slow : ceux que la règle de domaine juge en échec ou
+ *  lents (une panne compte aussi comme une lenteur), que la règle de groupe ait suffi ou non. */
+export interface GroupWhy { members: number; counted: number; down: MemberRef[]; slow: MemberRef[] }
+
+/** Une dépendance fonctionnelle : le groupe group_id dépend de depends_on (« A → B »). required : indispensable ou facultative. */
+export interface GroupDependency { id: string; group_id: string; depends_on: string; label: string; required: boolean; created_at: string }
+
+/** Un groupe touché (target) que group_id atteint par ses dépendances : path va de l'un à l'autre, tous deux compris. */
+export interface DependencyImpact { group_id: string; target_id: string; target_status: Status; path: string[]; required: boolean }
+
+/** GET /api/groups/dependencies : enabled faux quand la couche est coupée (rien d'autre n'est alors rendu). */
+export interface DependencyView { enabled: boolean; edges: GroupDependency[]; impacts: DependencyImpact[] }
 
 /** Une panne ou une lenteur d'un groupe entier. */
 export interface GroupIncident {
@@ -346,6 +364,7 @@ export interface SiteInfo {
   language: string // langue par défaut du site (fr, en, de, es, pt)
   views?: string[] // affichages de la liste proposés par le site (Paramètres > Site > Affichages)
   default_view?: string // celui d'un visiteur qui n'a rien choisi
+  dependencies?: boolean // la carte propose la couche des dépendances entre groupes
 }
 
 /** GET /<admin>/_api/admin/stats : le tableau de bord de l'administration. */

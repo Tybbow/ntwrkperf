@@ -813,6 +813,27 @@
       "resume": "Reprendre",
       "search": "Rechercher une URL ou un domaine",
       "title": "URL surveillées"
+    },
+    "deps": {
+      "title": "Dépendances entre groupes",
+      "help": "Déclarez qu’un groupe dépend d’un autre. Sur la carte, la couche « Afficher les dépendances » signale alors en violet l’impact potentiel d’un groupe touché sur ceux qui en dépendent. Les dépendances ne changent ni l’état des groupes, ni leurs alertes, ni leurs incidents.",
+      "off": "La couche est coupée dans Paramètres › Site public › Affichages : les dépendances restent enregistrées mais ne s’affichent pas sur la carte.",
+      "needTwo": "Créez au moins deux groupes pour déclarer une dépendance.",
+      "from": "Groupe",
+      "to": "Dépend de",
+      "pick": "Choisir un groupe",
+      "label": "Libellé (facultatif)",
+      "labelHint": "Ex. jetons d’accès",
+      "required": "Indispensable",
+      "add": "Ajouter la dépendance",
+      "convention": "Une dépendance facultative signale un impact sans laisser entendre que le groupe est indisponible. Les boucles sont refusées : si A dépend de B, B ne peut pas dépendre de A, même par un détour.",
+      "empty": "Aucune dépendance déclarée.",
+      "dependsOn": "dépend de",
+      "labelOf": "Libellé de la dépendance de {from} envers {to}",
+      "remove": "Supprimer",
+      "added": "Dépendance ajoutée : {from} → {to}.",
+      "removed": "Dépendance supprimée : {from} → {to}.",
+      "saved": "Dépendance enregistrée."
     }
   },
   "adx": {
@@ -848,7 +869,10 @@
       "reset": "Réinitialiser les choix des comptes",
       "resetAsk": "Tous les modes d’affichage proposés seront rétablis pour chaque compte.",
       "resetConfirm": "Réinitialiser",
-      "resetDone": "Les choix des comptes sont réinitialisés."
+      "resetDone": "Les choix des comptes sont réinitialisés.",
+      "depsTitle": "Carte : dépendances entre groupes",
+      "depsLabel": "Proposer la couche des dépendances",
+      "depsHelp": "Coupée, la carte n’affiche plus les dépendances ni leur impact potentiel. Les dépendances déclarées dans Groupes sont gardées et reviennent quand la couche est rétablie."
     },
     "adresse": {
       "allowed": "Autorisée (mode public)",
@@ -1503,8 +1527,8 @@
       "scale": "La disponibilité sur 24 h repose sur les contrôles de la page d’accueil. Une interruption entre deux contrôles peut passer inaperçue. Le P95 correspond au 95ᵉ percentile des temps de réponse des contrôles réussis hors maintenance.",
       "map": {
         "title": "La carte",
-        "p1": "La carte présente la hiérarchie du site, des groupes, des sous-groupes, des domaines et des URL. La couleur de chaque point indique son état. Les règles ET et OU déterminent l’état des groupes. Cliquez sur le cadenas d’un domaine pour consulter son certificat.",
-        "p2": "Les domaines en ligne sont repliés. En cas d’anomalie, la branche se déploie jusqu’à l’URL concernée. « Anomalies uniquement » affiche les branches qui contiennent une URL en échec ou lente. « Domaines sans groupe » inclut aussi les domaines sans affectation. {scale}"
+        "p1": "La carte présente la hiérarchie du site, des groupes, des sous-groupes, des domaines et des URL. Chaque point porte la couleur et le symbole de son état. L’état d’un groupe suit ses règles ET et OU. La racine prend l’état le plus grave des domaines. Le bouton « i » explique l’état de la racine et de chaque groupe.",
+        "p2": "Une branche réduite affiche la synthèse de son contenu. « Réduire les branches sans anomalie » laisse développés les chemins vers une anomalie, une maintenance ou une pause. « Anomalies uniquement » masque le reste, et « Domaines sans groupe » ajoute les domaines sans affectation. {scale}"
       }
     },
     "incident": "Incident",
@@ -2331,18 +2355,165 @@
   "map": {
     "label": "Carte des groupes, domaines et URL",
     "onlyIssues": "Anomalies uniquement",
-    "issuesHint": "Affiche uniquement les branches contenant une URL en échec ou présentant une lenteur.",
+    "issuesHint": "N’affiche que les branches qui mènent à une URL en échec, lente ou sans données récentes. Les éléments en ligne, en pause ou en maintenance sont masqués.",
     "expand": "Tout développer",
     "collapse": "Réduire les branches sans anomalie",
     "allGood": "Aucune anomalie détectée.",
-    "helpLabel": "Utiliser la carte",
-    "helpDot": "Cliquez sur le point d’un domaine pour afficher ou masquer ses URL.",
+    "helpDot": "Cliquez sur le point d’un groupe ou d’un domaine pour développer ou réduire sa branche.",
     "helpName": "Cliquez sur le nom d’un élément pour ouvrir sa fiche.",
     "helpLock": "Cliquez sur le cadenas pour consulter le certificat et la configuration TLS.",
     "since": "depuis {dur}",
     "open": "Développer {name}",
     "close": "Réduire {name}",
-    "ungrouped": "Domaines sans groupe"
+    "ungrouped": "Domaines sans groupe",
+    "ungroupedHint": "Ajoute à la carte la branche « Sans groupe ». Ces domaines comptent toujours dans l’état de la racine, même masqués.",
+    "collapseHint": "Réduit les branches entièrement en ligne. Les chemins vers une anomalie, une maintenance ou une pause restent développés, y compris sous un groupe en ligne.",
+    "textView": "Version texte",
+    "helpButton": "Comment utiliser la carte ?",
+    "helpWhy": "Le bouton « i » de la racine et de chaque groupe explique son état : la règle appliquée, les membres concernés et ceux que l’affichage masque.",
+    "helpCollapsed": "Une branche réduite garde son nœud et la synthèse de son contenu. Un cercle rouge signale une anomalie apparue depuis sa réduction.",
+    "helpText": "La version texte présente la même arborescence sous forme de listes, utilisables au clavier et avec un lecteur d’écran.",
+    "search": "Rechercher un groupe ou un domaine…",
+    "noMatch": "Aucun groupe ni domaine ne correspond à « {search} ».",
+    "stale": "L’actualisation a échoué. L’état affiché est celui de la dernière réponse, reçue {age}.",
+    "fresh": "nouvelle anomalie",
+    "freshAnnounce": "Nouvelle anomalie dans une branche réduite : {names}.",
+    "collapsedSum": "branche réduite : {sum}",
+    "legend": {
+      "title": "Légende",
+      "stale": "Mesures trop anciennes",
+      "maint": "En maintenance",
+      "lock": "Certificat, coloré selon son propre état, indépendant de celui du service",
+      "collapsed": "Branche réduite",
+      "fresh": "Nouvelle anomalie dans une branche réduite"
+    },
+    "sum": {
+      "domains": "{n} domaine | {n} domaines",
+      "urls": "{n} URL",
+      "up": "{n} en ligne",
+      "degradedD": "{n} lent | {n} lents",
+      "degradedU": "{n} lente | {n} lentes",
+      "down": "{n} en échec",
+      "nodata": "{n} sans données",
+      "paused": "{n} en pause",
+      "maint": "dont {n} en maintenance"
+    },
+    "why": {
+      "button": "Pourquoi cet état ?",
+      "explainOf": "Expliquer l’état de {name}",
+      "title": "{name} · {state}",
+      "close": "Fermer",
+      "computed": "État calculé à {time}, d’après la dernière mesure de chaque URL.",
+      "nDomainsScope": "{n} domaine dans votre périmètre | {n} domaines dans votre périmètre",
+      "nShown": "{n} affiché sur la carte | {n} affichés sur la carte",
+      "rootScope": "{domains}, dont {shown}.",
+      "rootRule": "La racine prend l’état le plus grave des domaines de votre périmètre. Elle n’applique pas les règles des groupes : un domaine en échec la fait passer en échec, même si son groupe reste en ligne.",
+      "rootUp": "Aucun domaine de votre périmètre n’est en échec, lent ou sans données récentes.",
+      "rootPaused": "Toutes les URL de votre périmètre sont en pause.",
+      "rootEmpty": "Aucun domaine dans votre périmètre.",
+      "ungrouped": "Ces domaines ne sont rangés dans aucun groupe. Ils sont jugés avec les règles par défaut.",
+      "rule": {
+        "down": "Règle d’échec : {domain} {group}",
+        "downDomain": {
+          "any": "un domaine est en échec dès qu’une de ses URL l’est.",
+          "all": "un domaine est en échec quand toutes ses URL le sont."
+        },
+        "downGroup": {
+          "any": "Le groupe est en échec dès qu’un de ses membres l’est.",
+          "all": "Le groupe est en échec quand tous ses membres comptés le sont."
+        },
+        "slow": "Règle de lenteur : {domain} {group}",
+        "slowDomain": {
+          "any": "un domaine est lent dès qu’une de ses URL est lente ou en échec.",
+          "all": "un domaine est lent quand toutes ses URL sont lentes ou en échec."
+        },
+        "slowGroup": {
+          "any": "Le groupe est lent dès qu’un de ses membres l’est.",
+          "all": "Le groupe est lent quand tous ses membres comptés le sont."
+        }
+      },
+      "members": "Membres comptés : {counted} sur {members}. Les membres sont les domaines du groupe et ses sous-groupes. Un membre sans état connu n’est pas compté.",
+      "v": {
+        "downReached": "La règle d’échec est atteinte : {n} membre en échec sur {counted}. | La règle d’échec est atteinte : {n} membres en échec sur {counted}.",
+        "slowReached": "La règle de lenteur est atteinte : {n} membre lent ou en échec sur {counted}. | La règle de lenteur est atteinte : {n} membres lents ou en échec sur {counted}.",
+        "downNot": "La règle d’échec n’est pas atteinte : {n} membre en échec sur {counted}. | La règle d’échec n’est pas atteinte : {n} membres en échec sur {counted}.",
+        "slowNot": "La règle de lenteur n’est pas atteinte : {n} membre lent ou en échec sur {counted}. | La règle de lenteur n’est pas atteinte : {n} membres lents ou en échec sur {counted}.",
+        "allGood": "Aucun membre n’est en échec ni lent.",
+        "noMember": "Ce groupe ne contient ni domaine ni sous-groupe.",
+        "noneKnown": "Aucun membre n’a d’état connu : aucune mesure, ou plus de mesure récente.",
+        "paused": "Toutes les URL de ce groupe sont en pause."
+      },
+      "alertsOff": "Les alertes de ce groupe sont désactivées. Son état est affiché, mais aucune alerte de groupe n’est envoyée.",
+      "undetermined": "Origine de l’état non déterminée. Dernière actualisation à {time}.",
+      "list": {
+        "down": "Domaines en échec",
+        "degraded": "Domaines lents",
+        "nodata": "Domaines sans données récentes",
+        "downMembers": "Membres en échec",
+        "slowMembers": "Membres lents"
+      },
+      "hidden": {
+        "ungrouped": "Masqué : la branche « Sans groupe » n’est pas affichée.",
+        "filter": "Masqué par le filtre « Anomalies uniquement ».",
+        "search": "Masqué par la recherche.",
+        "collapsed": "Dans une branche réduite."
+      },
+      "unnamed": "Élément sans nom",
+      "show": "Afficher",
+      "showAll": "Afficher tous les éléments masqués",
+      "restore": "Restaurer ma vue",
+      "breakdown": "Domaines de la branche, sans doublon : {sum}.",
+      "breakdownRoot": "Domaines de votre périmètre : {sum}.",
+      "more": "Voir la liste complète ({n} de plus)"
+    },
+    "dep": {
+      "show": "Afficher les dépendances",
+      "focus": "Seulement celles du groupe expliqué",
+      "focusHint": "Ouvrez l’explication d’un groupe (bouton « i ») pour ne dessiner que ses relations.",
+      "legendTitle": "Légende des dépendances",
+      "convention": "A → B signifie « A dépend de B ». L’impact potentiel se propage de B vers A.",
+      "lgMember": "Appartenance (groupe, domaine, URL)",
+      "lgRequired": "Dépendance indispensable",
+      "lgOptional": "Dépendance facultative",
+      "lgImpact": "Impact potentiel signalé par une dépendance, distinct de l’état mesuré",
+      "none": "Aucune dépendance déclarée.",
+      "hidden": "{n} relation n’est pas dessinée : un de ses groupes est masqué ou dans une branche réduite. | {n} relations ne sont pas dessinées : un de leurs groupes est masqué ou dans une branche réduite.",
+      "risk": "risque lié à {name}",
+      "optional": "dépendance facultative touchée : {name}",
+      "indirect": "dépendance indirecte à examiner",
+      "arrow": "{from} dépend de {to}",
+      "required": "indispensable",
+      "optionalWord": "facultative",
+      "quoted": "« {s} »",
+      "whyTitle": "Dépendances",
+      "noRelation": "Aucune dépendance déclarée pour ce groupe.",
+      "dependsOn": "Dépend de : {list}.",
+      "obs": {
+        "down": "Des échecs sont observés sur ce groupe.",
+        "degraded": "Des lenteurs sont observées.",
+        "up": "Les contrôles de ce groupe sont nominaux.",
+        "nodata": "L’état de ce groupe est inconnu.",
+        "paused": "Ce groupe est en pause."
+      },
+      "imp": {
+        "direct": {
+          "down": "Une dépendance directe est en échec : {name}.",
+          "degraded": "Une dépendance directe est lente : {name}.",
+          "nodata": "Une dépendance directe n’a pas de données récentes : {name}."
+        },
+        "indirect": {
+          "down": "Une dépendance indirecte est en échec : {name}.",
+          "degraded": "Une dépendance indirecte est lente : {name}.",
+          "nodata": "Une dépendance indirecte n’a pas de données récentes : {name}."
+        }
+      },
+      "path": "Chemin : {path}.",
+      "optionalNote": "Ce chemin passe par une dépendance facultative, qui ne suffit pas à rendre ce groupe indisponible.",
+      "caveat": "Un lien déclaré oriente l’investigation. Il ne prouve pas la cause.",
+      "impactedBy": "Impact potentiel sur : {list}.",
+      "directWord": "direct",
+      "indirectWord": "indirect"
+    }
   },
   "menu": {
     "donnees": {
