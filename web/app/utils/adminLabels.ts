@@ -157,7 +157,6 @@ export const adminLabels = {
     get levelTitle() { return tr('adm.logs.levelTitle') },
     levels: {
       get none() { return tr('adm.logs.levels.none') },
-      get noneNote() { return tr('adm.logs.levels.noneNote') },
       get error() { return tr('adm.logs.levels.error') },
       get errorNote() { return tr('adm.logs.levels.errorNote') },
       get warn() { return tr('adm.logs.levels.warn') },

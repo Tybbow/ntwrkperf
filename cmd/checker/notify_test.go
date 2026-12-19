@@ -86,7 +86,7 @@ func TestNotifyOnce(t *testing.T) {
 	body := ana.Body()
 	for _, want := range []string{
 		"Panne : notif-a.example", "Accueil\n  https://notif-a.example/", "API\n  https://notif-a.example/api",
-		"(3 échecs de suite)", "Cause : timeout, bloqué à l'étape TLS", "Mesures : DNS 12 ms, Connexion 30 ms, TLS 10,0 s",
+		"(3 échecs consécutifs)", "Cause : timeout, bloqué à l’étape TLS", "Mesures : DNS 12 ms, Connexion 30 ms, TLS 10,0 s",
 		"Détail : https://monitoring.notif.example/monitors/", "Gérer ou arrêter ces alertes : https://monitoring.notif.example/abonnement?jeton=",
 	} {
 		if !strings.Contains(body, want) {
@@ -191,7 +191,7 @@ func TestAlertTranslated(t *testing.T) {
 // La cause d'une lenteur, enregistrée en français, est réécrite dans la langue du mail.
 func TestSlowCauseTranslated(t *testing.T) {
 	fr := "Plus lent que d'habitude : 1,2 s au lieu de 300 ms en général"
-	if got := slowCause("fr", fr); got != fr {
+	if got := slowCause("fr", fr); got != "Plus lent que d’habitude : 1,2 s au lieu de 300 ms en général" { // texte enregistré tel quel, rendu avec l’apostrophe typographique des mails
 		t.Errorf("fr : %q", got)
 	}
 	if got := slowCause("en", fr); got != "Slower than usual: 1.2 s instead of 300 ms on average" {

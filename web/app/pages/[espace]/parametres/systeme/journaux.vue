@@ -60,13 +60,14 @@ const free = computed(() => {
   const s = status.value
   return s && s.disk_bytes ? { bytes: s.free_bytes, pct: Math.round((100 * s.free_bytes) / s.disk_bytes) } : null
 })
-const LEVELS = [
-  { value: 'none', label: L.levels.none, note: L.levels.noneNote },
+// « Désactivé » se suffit : pas de note, donc pas de ligne vide. Les autres notes sont des phrases, sous le libellé.
+const LEVELS: { value: string, label: string, note?: string }[] = [
+  { value: 'none', label: L.levels.none },
   { value: 'error', label: L.levels.error, note: L.levels.errorNote },
   { value: 'warn', label: L.levels.warn, note: L.levels.warnNote },
   { value: 'info', label: L.levels.info, note: L.levels.infoNote },
   { value: 'debug', label: L.levels.debug, note: L.levels.debugNote },
-] as const
+]
 </script>
 
 <template>
@@ -99,7 +100,7 @@ const LEVELS = [
         <div class="sp-card-body">
           <label v-for="l in LEVELS" :key="l.value" class="sp-row pick">
             <input v-model="form.level" type="radio" name="lg-level" :value="l.value">
-            <span class="sp-value">{{ l.label }} <span class="muted">· {{ l.note }}</span></span>
+            <span class="sp-value">{{ l.label }}<span v-if="l.note" class="muted lvl-note">{{ l.note }}</span></span>
           </label>
         </div>
 
@@ -169,4 +170,5 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; }
   font-family: var(--font-mono); font-size: var(--step--1); line-height: 1.5; color: var(--ink-2);
   background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius);
 }
+.lvl-note { display: block; margin-top: 2px; font-size: var(--step--1); }
 </style>

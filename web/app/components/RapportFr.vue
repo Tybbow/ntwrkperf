@@ -86,7 +86,7 @@ p95 total (ms) = CALCULATE(PERCENTILE.INC(mesures[total_ms], 0.95), mesures[succ
     <header class="intro">
       <h1 class="headline">Rapport</h1>
       <p class="muted lead">
-        Récupérez les données de ntwrkperf par l'API et construisez-en un rapport Power BI : disponibilité, performances,
+        Récupérez les données de ntwrkperf par l’API et construisez-en un rapport Power BI : disponibilité, performances,
         échecs. Cette page donne deux scripts, en Python et en PowerShell, et la marche à suivre.
       </p>
     </header>
@@ -103,7 +103,7 @@ p95 total (ms) = CALCULATE(PERCENTILE.INC(mesures[total_ms], 0.95), mesures[succ
         <section id="pourquoi">
           <h2>Pourquoi un rapport</h2>
           <p>
-            L'écran répond à la question « que se passe-t-il maintenant ? ». Un rapport répond à « comment s'est passée la
+            L’écran répond à la question « que se passe-t-il maintenant ? ». Un rapport répond à « comment s’est passée la
             période ? ».
           </p>
           <dl class="defs">
@@ -115,11 +115,11 @@ p95 total (ms) = CALCULATE(PERCENTILE.INC(mesures[total_ms], 0.95), mesures[succ
             <dd>La direction et les clients ouvrent un rapport, pas un outil technique.</dd>
             <dt>Garder</dt>
             <dd>
-              Les mesures détaillées sont conservées 40 jours par défaut. Le fichier d'un mois reste aussi longtemps que vous
+              Les mesures détaillées sont conservées 40 jours par défaut. Le fichier d’un mois reste aussi longtemps que vous
               le gardez.
             </dd>
             <dt>Croiser</dt>
-            <dd>Les mesures rejoignent d'autres chiffres (tickets, ventes, trafic) pour voir l'effet d'une lenteur.</dd>
+            <dd>Les mesures rejoignent d’autres chiffres (tickets, ventes, trafic) pour voir l’effet d’une lenteur.</dd>
           </dl>
 
           <h3>Trois questions pour un bon rapport</h3>
@@ -129,7 +129,7 @@ p95 total (ms) = CALCULATE(PERCENTILE.INC(mesures[total_ms], 0.95), mesures[succ
               <strong>Était-ce rapide ?</strong> Le temps total, le p95, et la phase qui prend le temps (DNS, connexion, TLS,
               TTFB ou téléchargement).
             </li>
-            <li><strong>Qu'est-ce qui a changé ?</strong> La comparaison avec la période d'avant.</li>
+            <li><strong>Qu’est-ce qui a changé ?</strong> La comparaison avec la période d’avant.</li>
           </ul>
 
           <h3>Pourquoi hier et le mois précédent</h3>
@@ -143,12 +143,12 @@ p95 total (ms) = CALCULATE(PERCENTILE.INC(mesures[total_ms], 0.95), mesures[succ
         <!-- ------------------------------------------------------------------ -->
         <section id="donnees">
           <h2>Récupérer les données</h2>
-          <p>Les scripts utilisent la même API que l'interface. Quatre appels suffisent, toujours dans cet ordre.</p>
+          <p>Les scripts utilisent la même API que l’interface. Quatre appels suffisent, toujours dans cet ordre.</p>
           <ol class="calls">
             <li><code>GET /api/domains</code> : tous les domaines.</li>
-            <li><code>GET /api/domains/{id}</code> : les URL d'un domaine.</li>
+            <li><code>GET /api/domains/{id}</code> : les URL d’un domaine.</li>
             <li>
-              <code>GET /api/monitors/{id}/stats?range=yesterday&amp;tz=Europe/Paris</code> : la disponibilité d'une URL sur
+              <code>GET /api/monitors/{id}/stats?range=yesterday&amp;tz=Europe/Paris</code> : la disponibilité d’une URL sur
               la période.
             </li>
             <li>
@@ -167,18 +167,18 @@ p95 total (ms) = CALCULATE(PERCENTILE.INC(mesures[total_ms], 0.95), mesures[succ
           <dl class="defs">
             <dt>Visiteur</dt>
             <dd>
-              Domaines, URL, disponibilité et mesures : tout ce que montre l'interface. C'est ce que lisent les scripts, sans
+              Domaines, URL, disponibilité et mesures : tout ce que montre l’interface. C’est ce que lisent les scripts, sans
               rien demander de plus.
             </dd>
-            <dt>Clé d'API</dt>
+            <dt>Clé d’API</dt>
             <dd>
               La même lecture, plus la configuration privée des URL (en-têtes, corps des requêtes, identifiants), les abonnés
-              et les réglages. Les scripts n'écrivent que des champs choisis un à un : ces données privées ne sortent jamais
+              et les réglages. Les scripts n’écrivent que des champs choisis un à un : ces données privées ne sortent jamais
               dans les fichiers, même avec la clé.
             </dd>
           </dl>
           <p>
-            La clé n'est pas nécessaire pour ce rapport. Si votre serveur en exige une, donnez-la dans
+            La clé n’est pas nécessaire pour ce rapport. Si votre serveur en exige une, donnez-la dans
             <code>config.ini</code> (clé <code>apiKey</code>), jamais dans le script.
           </p>
 
@@ -186,16 +186,16 @@ p95 total (ms) = CALCULATE(PERCENTILE.INC(mesures[total_ms], 0.95), mesures[succ
           <ul>
             <li>
               Les mesures détaillées sont conservées 40 jours (réglable dans Paramètres, Données). Le mois précédent est donc
-              complet jusqu'au 9 du mois environ. Passé ce délai, utilisez les résumés : ajoutez
-              <code>precision=day</code> à l'appel d'export, pour une ligne par jour et par URL.
+              complet jusqu’au 9 du mois environ. Passé ce délai, utilisez les résumés : ajoutez
+              <code>precision=day</code> à l’appel d’export, pour une ligne par jour et par URL.
             </li>
             <li>
               Une URL vérifiée chaque minute donne 1 440 lignes par jour et 43 200 par mois. Pour 100 URL, cela fait 4,3
               millions de lignes par mois : Power BI les lit, mais préférez <code>precision=hour</code> ou
-              <code>precision=day</code> pour un grand nombre d'URL.
+              <code>precision=day</code> pour un grand nombre d’URL.
             </li>
             <li>
-              La disponibilité vient d'échantillons. Avec une vérification toutes les 5 minutes, une panne de 2 minutes peut
+              La disponibilité vient d’échantillons. Avec une vérification toutes les 5 minutes, une panne de 2 minutes peut
               passer entre deux mesures.
             </li>
             <li>
@@ -223,19 +223,19 @@ p95 total (ms) = CALCULATE(PERCENTILE.INC(mesures[total_ms], 0.95), mesures[succ
           <CodeBlock :code="configIni" lang="ini" file="config.ini" />
           <ul>
             <li>
-              <code>url</code> est l'adresse de l'interface. <code>timezone</code> décide où tombe minuit pour hier et pour le
+              <code>url</code> est l’adresse de l’interface. <code>timezone</code> décide où tombe minuit pour hier et pour le
               mois précédent.
             </li>
             <li><code>apiKey</code> est facultative. Si vous la renseignez, elle est écrite en clair : réservez le fichier au compte qui lance le script.</li>
             <li>
-              Derrière un proxy d'entreprise, renseignez <code>proxy</code> (adresse complète), puis <code>proxyUser</code> et
+              Derrière un proxy d’entreprise, renseignez <code>proxy</code> (adresse complète), puis <code>proxyUser</code> et
               <code>proxyPassword</code> si le proxy demande un identifiant. Proxy vide : connexion directe.
             </li>
             <li>
               <code>domainIds</code> et <code>urlIds</code> limitent le rapport aux domaines et aux URL dont vous avez besoin,
-              par leurs identifiants séparés par des virgules. L'identifiant est dans l'adresse de la page
+              par leurs identifiants séparés par des virgules. L’identifiant est dans l’adresse de la page
               (<code>/domains/FAz5q3b9Sx</code>, <code>/monitors/1a9lrXRwQs</code>) et dans <code>urls.csv</code>. Un domaine
-              donne toutes ses URL, et les deux listes s'ajoutent. Vides : tout est relevé.
+              donne toutes ses URL, et les deux listes s’ajoutent. Vides : tout est relevé.
             </li>
             <li><code>folder</code> est le dossier des CSV. Un chemin relatif part du dossier du script.</li>
           </ul>
@@ -250,8 +250,8 @@ p95 total (ms) = CALCULATE(PERCENTILE.INC(mesures[total_ms], 0.95), mesures[succ
 
           <h3>Ce que le script affiche</h3>
           <p>
-            Un résumé en JSON : les domaines, leurs URL, et pour chaque période la disponibilité et le nombre de requêtes. C'est
-            la seule chose écrite à l'écran, vous pouvez donc la rediriger vers un fichier. Extrait pour hier, le mois
+            Un résumé en JSON : les domaines, leurs URL, et pour chaque période la disponibilité et le nombre de requêtes. C’est
+            la seule chose écrite à l’écran, vous pouvez donc la rediriger vers un fichier. Extrait pour hier, le mois
             précédent a la même forme :
           </p>
           <CodeBlock :code="RESUME_JSON" lang="json" />
@@ -267,7 +267,7 @@ p95 total (ms) = CALCULATE(PERCENTILE.INC(mesures[total_ms], 0.95), mesures[succ
           <h2>Les fichiers CSV</h2>
           <p>
             Cinq fichiers sont écrits dans le dossier. La date (le jour, ou le mois) fait partie du nom : en les laissant
-            s'accumuler, vous gardez l'historique. Un jour entier (<code>2026-12-08</code>) est « hier », un mois
+            s’accumuler, vous gardez l’historique. Un jour entier (<code>2026-12-08</code>) est « hier », un mois
             (<code>2026-11</code>) est « le mois précédent ». Les colonnes <code>debut</code> et <code>fin</code> de
             <code>disponibilite</code> donnent la période exacte.
           </p>
@@ -317,8 +317,8 @@ p95 total (ms) = CALCULATE(PERCENTILE.INC(mesures[total_ms], 0.95), mesures[succ
               textes de 10 caractères, pas des nombres.
             </li>
             <li>
-              <code>disponibilite_pct</code> vaut réussies ÷ requêtes × 100. C'est le chiffre que montre l'interface pour la
-              même période. Une requête est réussie quand elle reçoit le code attendu et passe les vérifications de l'URL.
+              <code>disponibilite_pct</code> vaut réussies ÷ requêtes × 100. C’est le chiffre que montre l’interface pour la
+              même période. Une requête est réussie quand elle reçoit le code attendu et passe les vérifications de l’URL.
             </li>
           </ul>
         </section>
@@ -327,9 +327,9 @@ p95 total (ms) = CALCULATE(PERCENTILE.INC(mesures[total_ms], 0.95), mesures[succ
         <section id="planifier">
           <h2>Le lancer chaque jour</h2>
           <p>
-            Lancez le script chaque nuit, un peu après minuit. Il écrit le fichier d'hier, un nouveau fichier par jour. Le
-            fichier du mois précédent n'est écrit qu'une fois, la première nuit du mois : une fois là, le script ne le refait
-            pas. C'est voulu, car après le 9 du mois les premières mesures détaillées ne sont plus conservées. Supprimez le
+            Lancez le script chaque nuit, un peu après minuit. Il écrit le fichier d’hier, un nouveau fichier par jour. Le
+            fichier du mois précédent n’est écrit qu’une fois, la première nuit du mois : une fois là, le script ne le refait
+            pas. C’est voulu, car après le 9 du mois les premières mesures détaillées ne sont plus conservées. Supprimez le
             fichier du mois pour le refaire.
           </p>
           <p>Sous Linux, avec cron :</p>
@@ -337,7 +337,7 @@ p95 total (ms) = CALCULATE(PERCENTILE.INC(mesures[total_ms], 0.95), mesures[succ
           <p>Sous Windows, avec le planificateur de tâches :</p>
           <CodeBlock :code="TACHE" lang="powershell" />
           <p>
-            Le script trouve <code>config.ini</code> à côté de lui, d'où qu'on le lance : l'adresse du site et la clé d'API, si
+            Le script trouve <code>config.ini</code> à côté de lui, d’où qu’on le lance : l’adresse du site et la clé d’API, si
             vous en avez besoin, sont dans ce fichier, pas dans la commande. Écrivez les fichiers dans un dossier que Power BI atteint : SharePoint ou OneDrive pour que le service actualise le
             rapport tout seul, ou un dossier local avec une passerelle de données.
           </p>
@@ -373,11 +373,11 @@ p95 total (ms) = CALCULATE(PERCENTILE.INC(mesures[total_ms], 0.95), mesures[succ
           <h3>Trois mesures pour commencer</h3>
           <CodeBlock :code="DAX" lang="dax" />
 
-          <h3>Les pages d'un rapport</h3>
+          <h3>Les pages d’un rapport</h3>
           <dl class="defs">
             <dt>Synthèse</dt>
             <dd>
-              La disponibilité de la période, le p95, le nombre d'échecs, et les domaines sous l'objectif (par exemple 99,9 %).
+              La disponibilité de la période, le p95, le nombre d’échecs, et les domaines sous l’objectif (par exemple 99,9 %).
             </dd>
             <dt>Disponibilité</dt>
             <dd>Une barre par domaine, une ligne par jour : on voit quels jours ont posé problème.</dd>
@@ -388,8 +388,8 @@ p95 total (ms) = CALCULATE(PERCENTILE.INC(mesures[total_ms], 0.95), mesures[succ
             </dd>
             <dt>Échecs</dt>
             <dd>Les codes HTTP et les erreurs les plus fréquents, par domaine et par heure.</dd>
-            <dt>Détail d'une URL</dt>
-            <dd>Une page où l'on arrive par clic droit depuis les autres : les mesures de l'URL et son p95 sur la période.</dd>
+            <dt>Détail d’une URL</dt>
+            <dd>Une page où l’on arrive par clic droit depuis les autres : les mesures de l’URL et son p95 sur la période.</dd>
           </dl>
           <!-- CAPTURE POWER BI : la page Synthèse -->
           <!-- CAPTURE POWER BI : la page Disponibilité -->

@@ -55,10 +55,10 @@ func TestPlural(t *testing.T) {
 		n    int
 		want string
 	}{
-		{"fr", 0, "0 échec"}, {"fr", 1, "1 échec"}, {"fr", 2, "2 échecs"},
-		{"en", 0, "0 failures"}, {"en", 1, "1 failure"}, {"en", 3, "3 failures"},
-		{"de", 1, "1 Fehlschlag"}, {"de", 2, "2 Fehlschläge"},
-		{"es", 1, "1 fallo"}, {"pt", 2, "2 falhas"},
+		{"fr", 0, "0 échec consécutif"}, {"fr", 1, "1 échec consécutif"}, {"fr", 2, "2 échecs consécutifs"},
+		{"en", 0, "0 consecutive failures"}, {"en", 1, "1 consecutive failure"}, {"en", 3, "3 consecutive failures"},
+		{"de", 1, "1 aufeinanderfolgender Fehlschlag"}, {"de", 2, "2 aufeinanderfolgende Fehlschläge"},
+		{"es", 1, "1 fallo consecutivo"}, {"pt", 2, "2 falhas consecutivas"},
 	}
 	for _, c := range cases {
 		if got := N(c.lang, "n.failures", c.n); got != c.want {

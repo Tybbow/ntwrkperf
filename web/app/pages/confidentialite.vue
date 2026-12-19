@@ -24,24 +24,24 @@ useSeoPage({
       <h2 class="section-title">2. Ce qui est traité, et pourquoi</h2>
       <ul>
         <li>
-          <strong>Votre adresse mail, si vous vous abonnez aux alertes.</strong> Elle sert uniquement à vous envoyer un mail
-          quand un domaine suivi tombe en panne, puis quand il est rétabli. Base légale : votre consentement. Rien n'est
-          envoyé tant que vous n'avez pas confirmé l'abonnement par le lien reçu par mail. La langue dans laquelle vous vous
-          êtes abonné est gardée avec elle, pour écrire les mails dans cette langue.
+          <strong>Votre adresse e-mail, si vous vous abonnez aux alertes.</strong> Elle sert uniquement à vous envoyer un e-mail
+          quand un domaine suivi tombe en panne, puis quand il est rétabli. Base légale : votre consentement. Rien n’est
+          envoyé tant que vous n’avez pas confirmé l’abonnement par le lien reçu par mail. La langue dans laquelle vous vous
+          êtes abonné est gardée avec elle, pour écrire les e-mails dans cette langue.
         </li>
         <li>
-          <strong>Votre compte, si vous en créez un.</strong> Adresse mail, empreinte de votre mot de passe (jamais le mot de passe), date de dernière
+          <strong>Votre compte, si vous en créez un.</strong> Adresse e-mail, empreinte de votre mot de passe (jamais le mot de passe), date de dernière
           connexion, et les URL que vous ajoutez dans votre espace avec leurs mesures. Si vous vous connectez avec Google ou Microsoft, nous recevons
-          seulement votre adresse, un identifiant propre à ce fournisseur et l'indication que l'adresse est vérifiée : le fournisseur sait que vous
-          vous connectez ici, et reste soumis à sa propre politique. Base légale : l'exécution du service que vous demandez.
+          seulement votre adresse, un identifiant propre à ce fournisseur et l’indication que l’adresse est vérifiée : le fournisseur sait que vous
+          vous connectez ici, et reste soumis à sa propre politique. Base légale : l’exécution du service que vous demandez.
         </li>
         <li>
-          <strong>Des journaux techniques du serveur</strong> (adresse IP, date, page demandée), tenus par l'hébergement pour
-          la sécurité et le bon fonctionnement du site. Base légale : l'intérêt légitime de l'éditeur à protéger son service.
+          <strong>Des journaux techniques du serveur</strong> (adresse IP, date, page demandée), tenus par l’hébergement pour
+          la sécurité et le bon fonctionnement du site. Base légale : l’intérêt légitime de l’éditeur à protéger son service.
           Ils sont conservés pour une durée limitée.
         </li>
         <li>
-          <strong>Des préférences d'affichage dans votre navigateur</strong> (voir le point 4), sans lien avec votre identité.
+          <strong>Des préférences d’affichage dans votre navigateur</strong> (voir le point 4), sans lien avec votre identité.
         </li>
       </ul>
       <p>
@@ -53,15 +53,15 @@ useSeoPage({
     <section>
       <h2 class="section-title">3. Durée de conservation</h2>
       <p>
-        Votre compte, votre espace et ses mesures sont conservés jusqu'à ce que vous les supprimiez (« Mon compte » supprime tout, y compris vos abonnements aux alertes). Une adresse mail est conservée tant que l'abonnement existe. Chaque mail d'alerte contient un lien pour se
-        désabonner. Le désabonnement supprime l'adresse. Vous pouvez aussi demander sa suppression par mail.
+        Votre compte, votre espace et ses mesures sont conservés jusqu’à ce que vous les supprimiez (« Mon compte » supprime tout, y compris vos abonnements aux alertes). Une adresse e-mail est conservée tant que l’abonnement existe. Chaque e-mail d’alerte contient un lien pour se
+        désabonner. Le désabonnement supprime l’adresse. Vous pouvez aussi demander sa suppression par mail.
       </p>
     </section>
 
     <section>
       <h2 class="section-title">4. Cookies et stockage dans le navigateur</h2>
       <p>
-        Le site n'utilise ni traceur, ni mesure d'audience, ni publicité, ni service tiers : les polices et les scripts sont
+        Le site n’utilise ni traceur, ni mesure d’audience, ni publicité, ni service tiers : les polices et les scripts sont
         servis par le site lui-même. Il enregistre seulement, dans votre navigateur :
       </p>
       <ul>
@@ -71,7 +71,7 @@ useSeoPage({
       </ul>
       <p>
         Ces données ne quittent pas votre navigateur pour être analysées et ne servent à aucun suivi : elles sont
-        strictement nécessaires au confort d'affichage que vous avez choisi, et ne demandent donc pas de bandeau de consentement.
+        strictement nécessaires au confort d’affichage que vous avez choisi, et ne demandent donc pas de bandeau de consentement.
         Vous pouvez les effacer à tout moment depuis les réglages de votre navigateur.
       </p>
     </section>
@@ -79,17 +79,17 @@ useSeoPage({
     <section>
       <h2 class="section-title">5. Destinataires</h2>
       <p>
-        Vos données ne sont ni vendues, ni cédées. Elles sont traitées par l'éditeur et hébergées chez
-        {{ LEGAL.host.name }}. Les mails d'alerte sont envoyés depuis ce même hébergement. Les URL que vous rendez publiques, et leurs mesures, sont visibles de tous les visiteurs. Les autres ne sont vues que des personnes que vous invitez dans votre espace.
+        Vos données ne sont ni vendues, ni cédées. Elles sont traitées par l’éditeur et hébergées chez
+        {{ LEGAL.host.name }}. Les e-mails d’alerte sont envoyés depuis ce même hébergement. Les URL que vous rendez publiques, et leurs mesures, sont visibles de tous les visiteurs. Les autres ne sont vues que des personnes que vous invitez dans votre espace.
       </p>
     </section>
 
     <section>
       <h2 class="section-title">6. Vos droits</h2>
       <p>
-        Vous pouvez demander l'accès à vos données, leur rectification, leur effacement, la limitation de leur traitement,
+        Vous pouvez demander l’accès à vos données, leur rectification, leur effacement, la limitation de leur traitement,
         vous y opposer, et retirer votre consentement à tout moment. Écrivez à
-        <a :href="`mailto:${LEGAL.email}`">{{ LEGAL.email }}</a> : une réponse vous est donnée dans un délai d'un mois.
+        <a :href="`mailto:${LEGAL.email}`">{{ LEGAL.email }}</a> : une réponse vous est donnée dans un délai d’un mois.
         Si vous estimez que vos droits ne sont pas respectés, vous pouvez saisir la
         <a href="https://www.cnil.fr/" target="_blank" rel="noopener">CNIL</a>.
       </p>

@@ -26,7 +26,7 @@ func TestAlertTextForSlownessAndCertificates(t *testing.T) {
 
 	body := alertBody(cfg, opens, resolves, certs, nil, false, 0, 3)
 	for _, want := range []string{
-		"Lenteur : a.example", "Lent depuis ", "(3 mesures de suite)", "Cause : Plus lent que d'habitude : 2,4 s au lieu de 450 ms en général",
+		"Lenteur : a.example", "Lent depuis ", "(3 mesures consécutives)", "Cause : Plus lent que d’habitude : 2,4 s au lieu de 450 ms en général",
 		"Certificat : c.example", ", dans 6 jours : urgent", "Temps de réponse normal : b.example", "après 55 min de lenteur",
 		"Détail : https://suivi.example/monitors/",
 	} {

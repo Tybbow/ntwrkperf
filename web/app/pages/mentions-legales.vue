@@ -29,12 +29,12 @@ useSeoPage({
       <h2 class="section-title">3. Hébergeur</h2>
       <p>Le site est hébergé par :</p>
       <dl>
-        <dt>Nom de l'hébergeur</dt><dd>{{ LEGAL.host.name }}</dd>
+        <dt>Nom de l’hébergeur</dt><dd>{{ LEGAL.host.name }}</dd>
         <dt>Adresse</dt><dd>{{ LEGAL.host.address }}</dd>
         <dt>Téléphone</dt><dd><a :href="`tel:${LEGAL.host.phoneHref}`">{{ LEGAL.host.phone }}</a></dd>
         <dt>Site web</dt><dd><a :href="LEGAL.host.url" target="_blank" rel="noopener">{{ LEGAL.host.url }}</a></dd>
       </dl>
-      <p>Vous pouvez contacter {{ LEGAL.host.name }} pour toute information relative à l'hébergement du site.</p>
+      <p>Vous pouvez contacter {{ LEGAL.host.name }} pour toute information relative à l’hébergement du site.</p>
     </section>
 
     <section>
@@ -43,7 +43,7 @@ useSeoPage({
         Le logiciel ntwrkperf est un logiciel libre, publié sous licence GNU AGPL 3.0 : son code source est consultable
         et réutilisable selon les termes de cette licence sur
         <a :href="LEGAL.repo" target="_blank" rel="noopener">le dépôt GitHub du projet</a>. Le nom « ntwrkperf » et le
-        logo n'en font pas partie.
+        logo n’en font pas partie.
         Les textes, le logo et la présentation de ce site restent la propriété de leur auteur. Toute reproduction en
         dehors de ce que la licence permet demande son accord.
       </p>
@@ -52,22 +52,22 @@ useSeoPage({
     <section>
       <h2 class="section-title">5. Responsabilité</h2>
       <p>
-        Les mesures affichées (disponibilité, temps de réponse, pannes) viennent d'un seul point du réseau, le serveur qui
+        Les mesures affichées (disponibilité, temps de réponse, pannes) viennent d’un seul point du réseau, le serveur qui
         héberge ce site. Elles sont données à titre indicatif et ne constituent ni une garantie, ni une preuve, ni un
-        engagement de qualité de service des sites surveillés. L'éditeur s'efforce de les tenir exactes et à jour, sans
-        pouvoir garantir l'absence d'erreur ou d'interruption.
+        engagement de qualité de service des sites surveillés. L’éditeur s’efforce de les tenir exactes et à jour, sans
+        pouvoir garantir l’absence d’erreur ou d’interruption.
       </p>
       <p>
-        Les adresses des sites surveillés et les liens vers des sites extérieurs sont fournis pour information : l'éditeur
-        n'est pas responsable de leur contenu.
+        Les adresses des sites surveillés et les liens vers des sites extérieurs sont fournis pour information : l’éditeur
+        n’est pas responsable de leur contenu.
       </p>
     </section>
 
     <section>
       <h2 class="section-title">6. Données personnelles</h2>
       <p>
-        Le traitement des données personnelles (adresses mail des abonnés aux alertes, journaux techniques, préférences
-        d'affichage) est décrit dans la page <NuxtLinkLocale to="/confidentialite">Confidentialité</NuxtLinkLocale>.
+        Le traitement des données personnelles (adresses e-mail des abonnés aux alertes, journaux techniques, préférences
+        d’affichage) est décrit dans la page <NuxtLinkLocale to="/confidentialite">Confidentialité</NuxtLinkLocale>.
       </p>
     </section>
 
@@ -79,7 +79,7 @@ useSeoPage({
     <section>
       <h2 class="section-title">8. Contact</h2>
       <p>
-        Pour toute question, ou pour demander qu'un site ne soit plus surveillé ici :
+        Pour toute question, ou pour demander qu’un site ne soit plus surveillé ici :
         <a :href="`mailto:${LEGAL.email}`">{{ LEGAL.email }}</a>.
       </p>
     </section>

@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.5.3 (19 décembre 2026)
+
+**Mise à jour** : interface, mails et documentation seulement, rien à faire côté base.
+
+- **Français révisé** : le catalogue de l'interface (`fr.json`) intègre la relecture professionnelle fournie, vérifiée écran par écran. Quelques corrections : un nom d'hôte abîmé par le passage à « e-mail » (`pro1.mail.ovh.net`), « L'e-mail », l'aide des journaux qui citait encore « Aucun ». Les pages écrites à la main (documentation, rapport, pages juridiques) et les mails suivent la même convention : apostrophes typographiques, « e-mail », « 3 échecs consécutifs », « Service rétabli à 14:51 ».
+- **Traductions** : l'anglais, l'allemand, l'espagnol et le portugais sont retraduits directement depuis ce français pour les 532 textes qui avaient changé, avec les termes déjà en place dans chaque interface (check / Prüfung / comprobación / verificação). Les messages de la page Santé qui comptent quelque chose ont désormais leurs pluriels dans les cinq langues.
+- **Journaux** : le niveau « Désactivé » s'affiche seul, et la note de chaque autre niveau passe sous son libellé au lieu de « Libellé · Phrase ».
+- **Santé de la plateforme** : « Données mises à jour il y a 3 s » au lieu de « Âge des données : 3 s ». Les recommandations parlent du « service de collecte », avec la commande Docker à lancer.
+- **Liste des domaines sur mobile** : le sélecteur de vues passe à la ligne au lieu de déborder (anglais et espagnol à 360 px).
+- Bilan, points à arbitrer et contrôles : `docs/traductions.md`.
+
 ## 2.5.2 (18 décembre 2026)
 
 **Mise à jour** : interface et messages seulement, rien à faire côté base.

@@ -48,8 +48,8 @@ const hint = msg('adx.sante.hint.task_logs')
 test('santé : le cas de la capture donne trois lignes distinctes, dans l\'ordre motif, âge, recommandation', async () => {
   assert.deepEqual(await lines({ reason, age: age(3), hint }), [
     ['line', 'La dernière exécution de la tâche «\u00a0Cumuls\u00a0» a échoué.'],
-    ['line note', 'Âge des données\u00a0: 3\u00a0s'],
-    ['line hint', 'Consultez les journaux du service checker (docker compose logs checker) pour cette tâche.'],
+    ['line note', 'Données mises à jour il y a 3\u00a0s'],
+    ['line hint', 'Consultez les journaux du service de collecte (docker compose logs checker) pour cette tâche.'],
   ])
 })
 
@@ -63,7 +63,7 @@ test('santé : les huit combinaisons de présence, âge de zéro seconde compris
     }
     assert.deepEqual(await lines(props), want, `combinaison ${mask.toString(2).padStart(3, '0')}`)
   }
-  assert.equal(age(0), 'Âge des données\u00a0: 0\u00a0s', 'un âge nul s\'affiche')
+  assert.equal(age(0), 'Données mises à jour il y a 0\u00a0s', 'un âge nul s\'affiche')
 })
 
 test('santé : chaque information est un bloc (une ligne à l\'écran et à la copie)', () => {
@@ -79,5 +79,5 @@ test('santé : les recommandations sont des phrases autonomes et les pluriels so
   }
   assert.equal(msg('adx.sante.reason.timeouts', { count: '1' }, 1), 'Une requête a dépassé le délai imparti.')
   assert.equal(msg('adx.sante.reason.timeouts', { count: '3' }, 3), '3 requêtes ont dépassé le délai imparti.')
-  assert.equal(msg('adx.sante.reason.timeouts', { count: '0' }, 0), 'Aucune requête n\'a dépassé le délai imparti.')
+  assert.equal(msg('adx.sante.reason.timeouts', { count: '0' }, 0), 'Aucune requête n’a dépassé le délai imparti.')
 })

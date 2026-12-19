@@ -500,7 +500,7 @@ function tally(d: DomainSummary) {
 .subs-opt { display: inline-flex; align-items: center; gap: 8px; font-size: var(--step--1); color: var(--ink-2); white-space: nowrap; }
 .group-select:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 .search:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
-.toggle { display: flex; gap: 2px; margin-left: auto; border: 1px solid var(--line); border-radius: var(--radius); padding: 2px; background: var(--surface); }
+.toggle { display: flex; flex-wrap: wrap; max-width: 100%; gap: 2px; margin-left: auto; border: 1px solid var(--line); border-radius: var(--radius); padding: 2px; background: var(--surface); }
 .toggle button {
   border: 0; background: none; color: var(--ink-2); font: inherit; font-size: var(--step--1);
   padding: 6px 14px; border-radius: 6px; cursor: pointer;
