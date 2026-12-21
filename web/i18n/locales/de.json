@@ -336,44 +336,6 @@
       "title": "Zugangsdaten",
       "username": "Benutzer"
     },
-    "dashboard": {
-      "addUrl": "URL hinzufügen",
-      "alerts": "E-Mail-Alarme",
-      "approx": "etwa",
-      "attention": "Zu beobachten",
-      "change": "In den Einstellungen ändern",
-      "checks24h": "Anfragen in 24 Std.",
-      "checksStored": "Gespeicherte Anfragen",
-      "confirmed": "bestätigt",
-      "data": "Daten",
-      "dbSize": "Datenbankgröße",
-      "domains": "Domänen",
-      "incidents": "Vorfälle",
-      "lastCheck": "Letzte Anfrage",
-      "lastCheckLate": "Keine aktuelle Anfrage. Prüfen Sie, ob der Dienst checker läuft.",
-      "lastCheckNone": "keine in 24 Std.",
-      "mailOff": "nicht eingerichtet",
-      "mailOn": "eingerichtet",
-      "mailSending": "E-Mail-Versand",
-      "manageUrls": "URLs verwalten",
-      "mode": {
-        "internal": "Im internen Modus zeigt die Startseite die Domänenliste.",
-        "public": "Im öffentlichen Modus stellt die Startseite ntwrkperf vor."
-      },
-      "open": "Offen",
-      "openDown": "Ausfälle",
-      "openSlow": "Verlangsamungen",
-      "opened24h": "In 24 Std. eröffnet",
-      "pending": "ausstehend",
-      "seeIncidents": "Vorfälle ansehen",
-      "states": "Domänen nach Status",
-      "subscribers": "Abonnenten",
-      "surveillance": "Überwachung",
-      "title": "Dashboard",
-      "urls": "URLs",
-      "urlsActive": "aktiv",
-      "urlsPaused": "pausiert"
-    },
     "fn": {
       "alertsBoth": "Alarme: Ausfall und Verlangsamung",
       "alertsDown": "Alarm: Ausfall",
@@ -725,7 +687,6 @@
       "dashboard": "Dashboard",
       "groups": "Gruppen",
       "logout": "Abmelden",
-      "mail": "E-Mail-Alarme",
       "menu": "Verwaltungsbereich",
       "settings": "Einstellungen",
       "site": "Website ansehen",
@@ -796,7 +757,8 @@
         "all": "Alle",
         "degraded": "Langsam",
         "down": "Fehlgeschlagen",
-        "paused": "Pausiert"
+        "paused": "Pausiert",
+        "maintenance": "In Wartung"
       },
       "home": "Startseite",
       "intro": "Fügen Sie überwachte URLs hinzu, bearbeiten, pausieren oder löschen Sie sie. Eine Domäne wird mit ihrer ersten URL angelegt und mit der letzten gelöscht.",
@@ -834,6 +796,195 @@
       "added": "Abhängigkeit hinzugefügt: {from} → {to}.",
       "removed": "Abhängigkeit gelöscht: {from} → {to}.",
       "saved": "Abhängigkeit gespeichert."
+    },
+    "dash": {
+      "title": "Dashboard",
+      "site": {
+        "public": "Öffentliche Website",
+        "internal": "Interne Website",
+        "private": "Private Website",
+        "change": "Website-Modus ändern"
+      },
+      "addUrl": "URL hinzufügen",
+      "manageUrls": "URLs verwalten",
+      "manageGroups": "Gruppen verwalten",
+      "coll": {
+        "ok": "Erfassung läuft",
+        "degraded": "Erfassung beeinträchtigt",
+        "late": "Messungen verspätet",
+        "stale": "Signal des Dienstes verspätet",
+        "stopped": "Erfassung unterbrochen",
+        "unknown": "Erfassung: Zustand unbekannt",
+        "waiting": "Warten auf die ersten Messungen",
+        "idle": "Keine aktive URL",
+        "loading": "Zustand der Erfassung wird gelesen…",
+        "unavailable": "Erfassung: Zustand nicht verfügbar"
+      },
+      "lastCheck": "Letzte Messung {ago}",
+      "noCheck": "Keine Messung in 24 Std.",
+      "beat": "Signal des Dienstes {ago}",
+      "noBeat": "Kein Signal des Dienstes",
+      "screen": "Anzeige aktualisiert {ago}",
+      "warn": {
+        "last": "Letztes verlässliches Ergebnis: {time} ({ago}).",
+        "noLast": "Kein verlässliches Ergebnis in den letzten 24 Stunden.",
+        "oldFigures": "Die folgenden Zahlen sind veraltete Daten.",
+        "stopped": "Die Erfassung ist unterbrochen: Der Erfassungsdienst hat seit mehr als 3 Minuten kein Signal gesendet.",
+        "unknown": "Der Zustand der Erfassung ist unbekannt: Die Datenbank antwortet nicht, oder der Erfassungsdienst wurde nie gestartet.",
+        "stale": "Das Signal des Erfassungsdienstes ist verspätet: Er kann nicht als angehalten gelten, aber seine letzten Zahlen können veraltet sein.",
+        "late": "Keine aktuelle Messung, obwohl URLs aktiv sind: Die Erfassung hält die Häufigkeit der URLs nicht mehr ein.",
+        "network": "Das Netzwerk des Erfassungsdienstes ist unterbrochen: Messungen werden verworfen, das Bild ist unvollständig.",
+        "degraded": "Die Erfassung verliert Zeitfenster: Ein Teil der erwarteten Messungen fehlt.",
+        "waiting": "Der Erfassungsdienst wurde gerade gestartet: Warten auf die ersten Messungen.",
+        "health": "Zustand der Plattform öffnen"
+      },
+      "urls": {
+        "title": "Überwachte URLs",
+        "detail": "{active} aktiv · {paused} pausiert · {domains}",
+        "domains": "{n} eigene Domäne | {n} verschiedene Domänen",
+        "maint": "davon {n} in Wartung",
+        "empty": "Keine überwachte URL."
+      },
+      "states": "URLs nach Zustand",
+      "groups": {
+        "title": "Betroffene Gruppen",
+        "ratio": "{hit} von {total}",
+        "kinds": "{down} fehlgeschlagen · {slow} langsam",
+        "levels": "Hauptgruppen: {roots} von {rootsTotal} · Untergruppen: {subs} von {subsTotal}",
+        "none": "Keine Gruppe ist betroffen.",
+        "empty": "Es gibt noch keine Gruppe.",
+        "create": "Gruppe erstellen",
+        "see": "Betroffene Gruppen ansehen"
+      },
+      "inc": {
+        "title": "Offene Vorfälle",
+        "urls": "URL-Vorfälle: {n} ({kinds})",
+        "groups": "Gruppenvorfälle: {n} ({kinds})",
+        "opened24h": "{n} Vorfall in den letzten 24 Std. eröffnet | {n} Vorfälle in den letzten 24 Std. eröffnet",
+        "see": "Vorfälle ansehen"
+      },
+      "maint": {
+        "title": "Wartung",
+        "none": "Keine URL mit erkannter Wartung.",
+        "note": "Bei der letzten Prüfung erkannt. Eine pausierte URL wird nicht gezählt.",
+        "see": "URLs in Wartung ansehen"
+      },
+      "work": {
+        "title": "Zu bearbeitende Vorfälle",
+        "since": "Die Dauer beginnt mit der Eröffnung des Vorfalls. Der erste beobachtete Fehlschlag kann früher liegen.",
+        "object": "Objekt",
+        "state": "Zustand",
+        "finding": "Letzter Befund",
+        "duration": "Beobachtete Dauer",
+        "action": "Aktion",
+        "url": "URL",
+        "group": "Gruppe",
+        "openUrl": "Seite öffnen",
+        "openGroup": "Gruppe ansehen",
+        "openUrlLabel": "Seite von {name} öffnen",
+        "openGroupLabel": "Gruppe {name} ansehen",
+        "http": "HTTP {code}",
+        "slowPhases": "Langsam: {phases}",
+        "slowNoPhase": "Langsamkeit erkannt",
+        "noFinding": "Kein aktueller Befund",
+        "groupDown": "{n} fehlgeschlagenes Mitglied von {m} | {n} fehlgeschlagene Mitglieder von {m}",
+        "groupSlow": "{n} langsames Mitglied von {m} | {n} langsame Mitglieder von {m}",
+        "related": "{n} URL-Vorfall in ihren Domänen offen | {n} URL-Vorfälle in ihren Domänen offen",
+        "more": "Die anderen {n} Vorfälle anzeigen",
+        "less": "Liste einklappen",
+        "truncated": "Hier sind nur die {n} schwerwiegendsten aufgeführt: Die vollständige Liste steht auf der Seite der Vorfälle.",
+        "none": "Kein offener Vorfall",
+        "noneOld": "Es ist kein offener Vorfall bekannt, aber die Daten sind veraltet: Ziehen Sie keine Schlüsse.",
+        "total": "Gesamtzeit"
+      },
+      "watch": {
+        "title": "Zu beobachten",
+        "note": "Noch keine Vorfälle: Diese URLs werden nicht zu den offenen Vorfällen gezählt.",
+        "pending": "{streak} aufeinanderfolgender Fehlschlag von {required} erforderlichen | {streak} aufeinanderfolgende Fehlschläge von {required} erforderlichen",
+        "alertsOff": "Fehlgeschlagen, Alarme für diese URL deaktiviert",
+        "since": "seit dem ersten beobachteten Fehlschlag",
+        "action": "Messungen ansehen",
+        "actionLabel": "Messungen von {name} ansehen",
+        "more": "und {n} weitere zu beobachtende URLs"
+      },
+      "recent": {
+        "title": "Letzte Wiederherstellungen",
+        "row": "Wiederhergestellt {ago}, nach {duration}",
+        "none": "Keine Wiederherstellung erfasst."
+      },
+      "maintList": {
+        "title": "Erkannte Wartungen",
+        "last": "Letzte Prüfung um {time}",
+        "since": "Beginn beobachtet um {time}",
+        "long": "seit mehr als 24 Std. aktiv",
+        "more": "Die anderen {n} anzeigen",
+        "less": "Liste einklappen"
+      },
+      "groupList": {
+        "title": "Zu prüfende Gruppen",
+        "none": "Keine Gruppe ist betroffen.",
+        "members": "{hit} von {counted} gezählten Mitgliedern",
+        "sheet": "Seite",
+        "map": "Karte",
+        "sheetLabel": "Seite der Gruppe {name}",
+        "mapLabel": "Karte der Gruppe {name}",
+        "more": "Die anderen {n} Gruppen anzeigen"
+      },
+      "act": {
+        "title": "Pro Stunde eröffnete Vorfälle",
+        "help": "In jeder Stunde eröffnete URL- und Gruppenvorfälle, behoben oder nicht.",
+        "range": "Von {from} bis {to} · die laufende Stunde ist unvollständig · Zeitzone {tz}",
+        "unknown": "Eine Stunde ohne Messung ist unbekannt: Sie bleibt leer, das bedeutet nicht null Vorfälle.",
+        "total": "{n} Vorfall in den beobachteten Stunden eröffnet | {n} Vorfälle in den beobachteten Stunden eröffnet",
+        "caption": "Pro Stunde eröffnete Vorfälle in den letzten 24 Stunden",
+        "colHour": "Stunde",
+        "colUrl": "URL-Vorfälle",
+        "colGroup": "Gruppenvorfälle",
+        "unknownCell": "unbekannt (keine Messung)",
+        "bar": "{time}: {url} URL-Vorfall, {group} Gruppe | {time}: {url} URL-Vorfälle, {group} Gruppe",
+        "barUnknown": "{time}: unbekannt, keine Messung empfangen"
+      },
+      "ops": {
+        "title": "Betrieb",
+        "collect": "Erfassung",
+        "checks24h": "{n} Prüfungen in 24 Std. durchgeführt",
+        "coverage": "Erfassungsabdeckung: {pct}",
+        "coverageNone": "Erfassungsabdeckung: nicht veröffentlicht",
+        "notif": "Benachrichtigungen",
+        "mailOn": "E-Mail: Versand eingerichtet",
+        "mailOff": "E-Mail: Versand nicht eingerichtet",
+        "subs": "{confirmed} bestätigte Abonnenten, {pending} ausstehend",
+        "channels": "{n} aktiver Konnektor | {n} aktive Konnektoren",
+        "channelsFailing": "davon {n} mit fehlgeschlagenem letzten Versand",
+        "channelsNone": "Kein aktiver Konnektor",
+        "sending": "Versand: {state}",
+        "configNote": "Ein eingerichteter Kanal beweist nicht, dass der letzte Versand erfolgreich war.",
+        "storage": "Speicher",
+        "db": "Datenbank: {size}",
+        "stored": "Etwa {n} Messungen gespeichert",
+        "diag": "Diagnose"
+      },
+      "err": {
+        "title": "Dieser Teil konnte nicht aktualisiert werden.",
+        "kept": "Der zuletzt bekannte Zustand bleibt angezeigt.",
+        "retry": "Erneut versuchen",
+        "retrying": "Neuer Versuch…",
+        "none": "Nicht verfügbar."
+      },
+      "a11y": {
+        "summary": "Zusammenfassung"
+      },
+      "oldNone": "Keine verlässliche Information: Die Daten sind veraltet.",
+      "oldTag": "Veraltete Daten",
+      "linked": {
+        "title": "Abhängigkeit betroffen",
+        "note": "Diese Gruppen sind nach ihren eigenen Messungen in Ordnung, aber eine festgelegte Abhängigkeit ist betroffen. Sie zählen nicht zu den betroffenen Gruppen.",
+        "direct": "Direkte Abhängigkeit betroffen: {target} ({state}).",
+        "indirect": "Indirekte Abhängigkeit betroffen: {target} ({state}).",
+        "link": "Festgelegte Verbindung: {path}.",
+        "label": "Bezeichnung: „{label}“.",
+        "optional": "Optionale Abhängigkeit: Sie reicht nicht aus, um die Gruppe unverfügbar zu machen."
+      }
     }
   },
   "adx": {
@@ -992,7 +1143,6 @@
     },
     "cur": "Aktuell wirksam",
     "dash": {
-      "confirmed": "{n} bestätigt",
       "nDown": "{n} Ausfall | {n} Ausfälle",
       "nSlow": "{n} Verlangsamung | {n} Verlangsamungen"
     },

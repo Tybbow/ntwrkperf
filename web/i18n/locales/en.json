@@ -336,44 +336,6 @@
       "title": "Credentials",
       "username": "User"
     },
-    "dashboard": {
-      "addUrl": "Add a URL",
-      "alerts": "Email alerts",
-      "approx": "about",
-      "attention": "To watch",
-      "change": "Change in the settings",
-      "checks24h": "Requests over 24 h",
-      "checksStored": "Requests stored",
-      "confirmed": "confirmed",
-      "data": "Data",
-      "dbSize": "Database size",
-      "domains": "Domains",
-      "incidents": "Incidents",
-      "lastCheck": "Last request",
-      "lastCheckLate": "No recent request. Check that the checker service is running.",
-      "lastCheckNone": "none in 24 h",
-      "mailOff": "not configured",
-      "mailOn": "configured",
-      "mailSending": "Email sending",
-      "manageUrls": "Manage URLs",
-      "mode": {
-        "internal": "In internal mode, the home page shows the domain list.",
-        "public": "In public mode, the home page presents ntwrkperf."
-      },
-      "open": "Open",
-      "openDown": "outages",
-      "openSlow": "slowdowns",
-      "opened24h": "Opened in 24 h",
-      "pending": "pending",
-      "seeIncidents": "View incidents",
-      "states": "Domains by status",
-      "subscribers": "Subscribers",
-      "surveillance": "Monitoring",
-      "title": "Dashboard",
-      "urls": "URLs",
-      "urlsActive": "active",
-      "urlsPaused": "paused"
-    },
     "fn": {
       "alertsBoth": "alerts: outage and slowness",
       "alertsDown": "alert: outage",
@@ -725,7 +687,6 @@
       "dashboard": "Dashboard",
       "groups": "Groups",
       "logout": "Log out",
-      "mail": "Email alerts",
       "menu": "Administration area",
       "settings": "Settings",
       "site": "View the site",
@@ -796,7 +757,8 @@
         "all": "All",
         "degraded": "Slow",
         "down": "Failing",
-        "paused": "Paused"
+        "paused": "Paused",
+        "maintenance": "In maintenance"
       },
       "home": "home page",
       "intro": "Add, edit, pause or delete monitored URLs. A domain is created when its first URL is added and deleted when its last URL is removed.",
@@ -834,6 +796,195 @@
       "added": "Dependency added: {from} → {to}.",
       "removed": "Dependency deleted: {from} → {to}.",
       "saved": "Dependency saved."
+    },
+    "dash": {
+      "title": "Dashboard",
+      "site": {
+        "public": "Public site",
+        "internal": "Internal site",
+        "private": "Private site",
+        "change": "Change the site mode"
+      },
+      "addUrl": "Add a URL",
+      "manageUrls": "Manage URLs",
+      "manageGroups": "Manage groups",
+      "coll": {
+        "ok": "Collection running",
+        "degraded": "Collection degraded",
+        "late": "Measurements late",
+        "stale": "Service signal late",
+        "stopped": "Collection stopped",
+        "unknown": "Collection: state unknown",
+        "waiting": "Waiting for the first measurements",
+        "idle": "No active URL",
+        "loading": "Reading the collection state…",
+        "unavailable": "Collection: state unavailable"
+      },
+      "lastCheck": "Last measurement {ago}",
+      "noCheck": "No measurement in 24 h",
+      "beat": "Service signal {ago}",
+      "noBeat": "No service signal",
+      "screen": "Screen refreshed {ago}",
+      "warn": {
+        "last": "Last reliable result: {time} ({ago}).",
+        "noLast": "No reliable result in the last 24 hours.",
+        "oldFigures": "The figures below are outdated data.",
+        "stopped": "Collection is stopped: the collection service has sent no signal for more than 3 minutes.",
+        "unknown": "The collection state is unknown: the database does not answer, or the collection service has never started.",
+        "stale": "The collection service’s signal is late: it cannot be declared stopped, but its latest figures may be out of date.",
+        "late": "No recent measurement although URLs are active: collection no longer keeps up with the URLs’ frequency.",
+        "network": "The collection service’s network is interrupted: measurements are being discarded and the picture is partial.",
+        "degraded": "Collection is losing time slots: part of the expected measurements is missing.",
+        "waiting": "The collection service has just started: waiting for the first measurements.",
+        "health": "Open the platform health"
+      },
+      "urls": {
+        "title": "Monitored URLs",
+        "detail": "{active} active · {paused} paused · {domains}",
+        "domains": "{n} distinct domain | {n} distinct domains",
+        "maint": "including {n} in maintenance",
+        "empty": "No monitored URL."
+      },
+      "states": "URLs by state",
+      "groups": {
+        "title": "Affected groups",
+        "ratio": "{hit} of {total}",
+        "kinds": "{down} failing · {slow} slow",
+        "levels": "Root groups: {roots} of {rootsTotal} · Subgroups: {subs} of {subsTotal}",
+        "none": "No group is affected.",
+        "empty": "No group exists yet.",
+        "create": "Create a group",
+        "see": "See the affected groups"
+      },
+      "inc": {
+        "title": "Open incidents",
+        "urls": "URL incidents: {n} ({kinds})",
+        "groups": "Group incidents: {n} ({kinds})",
+        "opened24h": "{n} incident opened in the last 24 h | {n} incidents opened in the last 24 h",
+        "see": "See the incidents"
+      },
+      "maint": {
+        "title": "Maintenance",
+        "none": "No URL in detected maintenance.",
+        "note": "Detected at the last check. A paused URL is not counted.",
+        "see": "See the URLs in maintenance"
+      },
+      "work": {
+        "title": "Incidents to handle",
+        "since": "The duration starts when the incident was opened. The first observed failure may be earlier.",
+        "object": "Object",
+        "state": "State",
+        "finding": "Latest finding",
+        "duration": "Observed duration",
+        "action": "Action",
+        "url": "URL",
+        "group": "Group",
+        "openUrl": "Open the page",
+        "openGroup": "See the group",
+        "openUrlLabel": "Open the page of {name}",
+        "openGroupLabel": "See the group {name}",
+        "http": "HTTP {code}",
+        "slowPhases": "Slow: {phases}",
+        "slowNoPhase": "Slowness detected",
+        "noFinding": "No recent finding",
+        "groupDown": "{n} failing member out of {m} | {n} failing members out of {m}",
+        "groupSlow": "{n} slow member out of {m} | {n} slow members out of {m}",
+        "related": "{n} URL incident open in its domains | {n} URL incidents open in its domains",
+        "more": "Show the other {n} incidents",
+        "less": "Collapse the list",
+        "truncated": "Only the {n} most serious are listed here: the full list is on the incidents page.",
+        "none": "No open incident",
+        "noneOld": "No open incident is known, but the data is outdated: do not conclude.",
+        "total": "Total time"
+      },
+      "watch": {
+        "title": "To watch",
+        "note": "Not incidents yet: these URLs are not counted among the open incidents.",
+        "pending": "{streak} consecutive failure out of {required} required | {streak} consecutive failures out of {required} required",
+        "alertsOff": "Failing, alerts turned off for this URL",
+        "since": "since the first observed failure",
+        "action": "See the measurements",
+        "actionLabel": "See the measurements of {name}",
+        "more": "and {n} more URLs to watch"
+      },
+      "recent": {
+        "title": "Latest recoveries",
+        "row": "Recovered {ago}, after {duration}",
+        "none": "No recovery recorded."
+      },
+      "maintList": {
+        "title": "Detected maintenance",
+        "last": "Last check at {time}",
+        "since": "start observed at {time}",
+        "long": "ongoing for more than 24 h",
+        "more": "Show the other {n}",
+        "less": "Collapse the list"
+      },
+      "groupList": {
+        "title": "Groups to look at",
+        "none": "No group is affected.",
+        "members": "{hit} of {counted} counted members",
+        "sheet": "Page",
+        "map": "Map",
+        "sheetLabel": "Page of the group {name}",
+        "mapLabel": "Map of the group {name}",
+        "more": "Show the other {n} groups"
+      },
+      "act": {
+        "title": "Incidents opened per hour",
+        "help": "URL and group incidents opened during each hour, resolved or not.",
+        "range": "From {from} to {to} · the current hour is partial · time zone {tz}",
+        "unknown": "An hour without any measurement is unknown: it stays empty, it does not mean zero incidents.",
+        "total": "{n} incident opened over the observed hours | {n} incidents opened over the observed hours",
+        "caption": "Incidents opened per hour over the last 24 hours",
+        "colHour": "Hour",
+        "colUrl": "URL incidents",
+        "colGroup": "Group incidents",
+        "unknownCell": "unknown (no measurement)",
+        "bar": "{time}: {url} URL incident, {group} group | {time}: {url} URL incidents, {group} group",
+        "barUnknown": "{time}: unknown, no measurement received"
+      },
+      "ops": {
+        "title": "Operations",
+        "collect": "Collection",
+        "checks24h": "{n} checks performed in 24 h",
+        "coverage": "Collection coverage: {pct}",
+        "coverageNone": "Collection coverage: not published",
+        "notif": "Notifications",
+        "mailOn": "Email: sending configured",
+        "mailOff": "Email: sending not configured",
+        "subs": "{confirmed} confirmed subscribers, {pending} pending",
+        "channels": "{n} active connector | {n} active connectors",
+        "channelsFailing": "including {n} whose last sending failed",
+        "channelsNone": "No active connector",
+        "sending": "Sending: {state}",
+        "configNote": "A configured channel does not prove the last sending succeeded.",
+        "storage": "Storage",
+        "db": "Database: {size}",
+        "stored": "About {n} measurements stored",
+        "diag": "Diagnostics"
+      },
+      "err": {
+        "title": "This part could not be refreshed.",
+        "kept": "The last known state stays displayed.",
+        "retry": "Try again",
+        "retrying": "Trying again…",
+        "none": "Unavailable."
+      },
+      "a11y": {
+        "summary": "Summary"
+      },
+      "oldNone": "No reliable information: the data is outdated.",
+      "oldTag": "Outdated data",
+      "linked": {
+        "title": "Dependency affected",
+        "note": "These groups are fine by their own measurements, but a declared dependency is affected. They are not counted among the affected groups.",
+        "direct": "Direct dependency affected: {target} ({state}).",
+        "indirect": "Indirect dependency affected: {target} ({state}).",
+        "link": "Declared link: {path}.",
+        "label": "Label: “{label}”.",
+        "optional": "Optional dependency: it is not enough to make the group unavailable."
+      }
     }
   },
   "adx": {
@@ -992,7 +1143,6 @@
     },
     "cur": "In effect",
     "dash": {
-      "confirmed": "{n} confirmed",
       "nDown": "{n} outage | {n} outages",
       "nSlow": "{n} slowdown | {n} slowdowns"
     },

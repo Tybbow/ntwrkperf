@@ -336,44 +336,6 @@
       "title": "Credenciais",
       "username": "Utilizador"
     },
-    "dashboard": {
-      "addUrl": "Adicionar um URL",
-      "alerts": "Alertas por e-mail",
-      "approx": "cerca de",
-      "attention": "A vigiar",
-      "change": "Alterar nos parâmetros",
-      "checks24h": "Pedidos em 24 h",
-      "checksStored": "Pedidos armazenados",
-      "confirmed": "confirmados",
-      "data": "Dados",
-      "dbSize": "Tamanho da base de dados",
-      "domains": "Domínios",
-      "incidents": "Incidentes",
-      "lastCheck": "Último pedido",
-      "lastCheckLate": "Nenhum pedido recente. Verifique se o serviço checker está em execução.",
-      "lastCheckNone": "nenhum em 24 h",
-      "mailOff": "não configurado",
-      "mailOn": "configurado",
-      "mailSending": "Envio de e-mails",
-      "manageUrls": "Gerir os URLs",
-      "mode": {
-        "internal": "No modo interno, a página inicial mostra a lista de domínios.",
-        "public": "No modo público, a página inicial apresenta o ntwrkperf."
-      },
-      "open": "Abertos",
-      "openDown": "falhas",
-      "openSlow": "lentidões",
-      "opened24h": "Abertos em 24 h",
-      "pending": "pendentes",
-      "seeIncidents": "Ver os incidentes",
-      "states": "Domínios por estado",
-      "subscribers": "Subscritores",
-      "surveillance": "Monitorização",
-      "title": "Painel",
-      "urls": "URLs",
-      "urlsActive": "ativos",
-      "urlsPaused": "em pausa"
-    },
     "fn": {
       "alertsBoth": "alertas: falha e lentidão",
       "alertsDown": "alerta: falha",
@@ -725,7 +687,6 @@
       "dashboard": "Painel",
       "groups": "Grupos",
       "logout": "Terminar sessão",
-      "mail": "Alertas por e-mail",
       "menu": "Área de administração",
       "settings": "Parâmetros",
       "site": "Ver o site",
@@ -796,7 +757,8 @@
         "all": "Todos",
         "degraded": "Lentos",
         "down": "Em falha",
-        "paused": "Em pausa"
+        "paused": "Em pausa",
+        "maintenance": "Em manutenção"
       },
       "home": "página inicial",
       "intro": "Adicione, altere, coloque em pausa ou elimine os URL monitorizados. O domínio é criado ao adicionar o seu primeiro URL e eliminado ao remover o último.",
@@ -834,6 +796,195 @@
       "added": "Dependência adicionada: {from} → {to}.",
       "removed": "Dependência eliminada: {from} → {to}.",
       "saved": "Dependência guardada."
+    },
+    "dash": {
+      "title": "Painel",
+      "site": {
+        "public": "Site público",
+        "internal": "Site interno",
+        "private": "Site privado",
+        "change": "Alterar o modo do site"
+      },
+      "addUrl": "Adicionar um URL",
+      "manageUrls": "Gerir os URL",
+      "manageGroups": "Gerir os grupos",
+      "coll": {
+        "ok": "Recolha operacional",
+        "degraded": "Recolha degradada",
+        "late": "Medições atrasadas",
+        "stale": "Sinal do serviço atrasado",
+        "stopped": "Recolha interrompida",
+        "unknown": "Recolha: estado desconhecido",
+        "waiting": "A aguardar as primeiras medições",
+        "idle": "Nenhum URL ativo",
+        "loading": "A ler o estado da recolha…",
+        "unavailable": "Recolha: estado indisponível"
+      },
+      "lastCheck": "Última medição {ago}",
+      "noCheck": "Nenhuma medição em 24 h",
+      "beat": "Sinal do serviço {ago}",
+      "noBeat": "Nenhum sinal do serviço",
+      "screen": "Ecrã atualizado {ago}",
+      "warn": {
+        "last": "Último resultado fiável: {time} ({ago}).",
+        "noLast": "Nenhum resultado fiável nas últimas 24 horas.",
+        "oldFigures": "Os números abaixo são dados antigos.",
+        "stopped": "A recolha está interrompida: o serviço de recolha não envia nenhum sinal há mais de 3 minutos.",
+        "unknown": "O estado da recolha é desconhecido: a base de dados não responde, ou o serviço de recolha nunca arrancou.",
+        "stale": "O sinal do serviço de recolha está atrasado: não pode ser dado como parado, mas os seus últimos números podem estar desatualizados.",
+        "late": "Nenhuma medição recente embora existam URL ativos: a recolha já não acompanha a frequência dos URL.",
+        "network": "A rede do serviço de recolha está interrompida: medições são descartadas e a resposta é parcial.",
+        "degraded": "A recolha perde intervalos: falta uma parte das medições previstas.",
+        "waiting": "O serviço de recolha acabou de arrancar: a aguardar as primeiras medições.",
+        "health": "Consultar a saúde da plataforma"
+      },
+      "urls": {
+        "title": "URL monitorizados",
+        "detail": "{active} ativos · {paused} em pausa · {domains}",
+        "domains": "{n} domínio distinto | {n} domínios distintos",
+        "maint": "das quais {n} em manutenção",
+        "empty": "Nenhum URL monitorizado."
+      },
+      "states": "URL por estado",
+      "groups": {
+        "title": "Grupos afetados",
+        "ratio": "{hit} de {total}",
+        "kinds": "{down} em falha · {slow} lentos",
+        "levels": "Grupos raiz: {roots} de {rootsTotal} · Subgrupos: {subs} de {subsTotal}",
+        "none": "Nenhum grupo está afetado.",
+        "empty": "Ainda não existe nenhum grupo.",
+        "create": "Criar um grupo",
+        "see": "Ver os grupos afetados"
+      },
+      "inc": {
+        "title": "Incidentes abertos",
+        "urls": "Incidentes de URL: {n} ({kinds})",
+        "groups": "Incidentes de grupos: {n} ({kinds})",
+        "opened24h": "{n} incidente aberto nas últimas 24 h | {n} incidentes abertos nas últimas 24 h",
+        "see": "Ver os incidentes"
+      },
+      "maint": {
+        "title": "Manutenção",
+        "none": "Nenhum URL em manutenção detetada.",
+        "note": "Detetada na última verificação. Um URL em pausa não é contado.",
+        "see": "Ver os URL em manutenção"
+      },
+      "work": {
+        "title": "Incidentes a tratar",
+        "since": "A duração parte da abertura do incidente. A primeira falha observada pode ser anterior.",
+        "object": "Objeto",
+        "state": "Estado",
+        "finding": "Última constatação",
+        "duration": "Duração observada",
+        "action": "Ação",
+        "url": "URL",
+        "group": "Grupo",
+        "openUrl": "Abrir a ficha",
+        "openGroup": "Ver o grupo",
+        "openUrlLabel": "Abrir a ficha de {name}",
+        "openGroupLabel": "Ver o grupo {name}",
+        "http": "HTTP {code}",
+        "slowPhases": "Lento: {phases}",
+        "slowNoPhase": "Lentidão detetada",
+        "noFinding": "Nenhuma constatação recente",
+        "groupDown": "{n} membro em falha de {m} | {n} membros em falha de {m}",
+        "groupSlow": "{n} membro lento de {m} | {n} membros lentos de {m}",
+        "related": "{n} incidente de URL aberto nos seus domínios | {n} incidentes de URL abertos nos seus domínios",
+        "more": "Mostrar os outros {n} incidentes",
+        "less": "Reduzir a lista",
+        "truncated": "Aqui só estão listados os {n} mais graves: a lista completa está na página dos incidentes.",
+        "none": "Nenhum incidente aberto",
+        "noneOld": "Não se conhece nenhum incidente aberto, mas os dados são antigos: não conclua.",
+        "total": "Tempo total"
+      },
+      "watch": {
+        "title": "A vigiar",
+        "note": "Ainda não são incidentes: estes URL não são contados entre os incidentes abertos.",
+        "pending": "{streak} falha consecutiva de {required} exigidas | {streak} falhas consecutivas de {required} exigidas",
+        "alertsOff": "Em falha, alertas desativados para este URL",
+        "since": "desde a primeira falha observada",
+        "action": "Ver as medições",
+        "actionLabel": "Ver as medições de {name}",
+        "more": "e mais {n} URL a vigiar"
+      },
+      "recent": {
+        "title": "Últimos restabelecimentos",
+        "row": "Restabelecido {ago}, após {duration}",
+        "none": "Nenhum restabelecimento registado."
+      },
+      "maintList": {
+        "title": "Manutenções detetadas",
+        "last": "Última verificação às {time}",
+        "since": "início observado às {time}",
+        "long": "em curso há mais de 24 h",
+        "more": "Mostrar as outras {n}",
+        "less": "Reduzir a lista"
+      },
+      "groupList": {
+        "title": "Grupos a examinar",
+        "none": "Nenhum grupo está afetado.",
+        "members": "{hit} de {counted} membros contados",
+        "sheet": "Ficha",
+        "map": "Mapa",
+        "sheetLabel": "Ficha do grupo {name}",
+        "mapLabel": "Mapa do grupo {name}",
+        "more": "Mostrar os outros {n} grupos"
+      },
+      "act": {
+        "title": "Incidentes abertos por hora",
+        "help": "Incidentes de URL e de grupos abertos durante cada hora, resolvidos ou não.",
+        "range": "De {from} a {to} · a hora em curso é parcial · fuso horário {tz}",
+        "unknown": "Uma hora sem medições é desconhecida: fica vazia, não significa zero incidentes.",
+        "total": "{n} incidente aberto nas horas observadas | {n} incidentes abertos nas horas observadas",
+        "caption": "Incidentes abertos por hora nas últimas 24 horas",
+        "colHour": "Hora",
+        "colUrl": "Incidentes de URL",
+        "colGroup": "Incidentes de grupos",
+        "unknownCell": "desconhecido (nenhuma medição)",
+        "bar": "{time}: {url} incidente de URL, {group} de grupo | {time}: {url} incidentes de URL, {group} de grupo",
+        "barUnknown": "{time}: desconhecido, nenhuma medição recebida"
+      },
+      "ops": {
+        "title": "Operação",
+        "collect": "Recolha",
+        "checks24h": "{n} verificações realizadas em 24 h",
+        "coverage": "Cobertura da recolha: {pct}",
+        "coverageNone": "Cobertura da recolha: não publicada",
+        "notif": "Notificações",
+        "mailOn": "E-mail: envio configurado",
+        "mailOff": "E-mail: envio não configurado",
+        "subs": "{confirmed} subscritores confirmados, {pending} pendentes",
+        "channels": "{n} conector ativo | {n} conectores ativos",
+        "channelsFailing": "dos quais {n} com o último envio em falha",
+        "channelsNone": "Nenhum conector ativo",
+        "sending": "Envios: {state}",
+        "configNote": "Um canal configurado não prova que o último envio teve êxito.",
+        "storage": "Armazenamento",
+        "db": "Base de dados: {size}",
+        "stored": "Cerca de {n} medições guardadas",
+        "diag": "Diagnóstico"
+      },
+      "err": {
+        "title": "Não foi possível atualizar esta parte.",
+        "kept": "O último estado conhecido continua a ser apresentado.",
+        "retry": "Tentar de novo",
+        "retrying": "A tentar de novo…",
+        "none": "Indisponível."
+      },
+      "a11y": {
+        "summary": "Resumo"
+      },
+      "oldNone": "Nenhuma informação fiável: os dados são antigos.",
+      "oldTag": "Dados antigos",
+      "linked": {
+        "title": "Dependência afetada",
+        "note": "Estes grupos estão bem segundo as suas próprias medições, mas uma dependência declarada está afetada. Não contam entre os grupos afetados.",
+        "direct": "Dependência direta afetada: {target} ({state}).",
+        "indirect": "Dependência indireta afetada: {target} ({state}).",
+        "link": "Ligação declarada: {path}.",
+        "label": "Etiqueta: «{label}».",
+        "optional": "Dependência opcional: não basta para tornar o grupo indisponível."
+      }
     }
   },
   "adx": {
@@ -992,7 +1143,6 @@
     },
     "cur": "Em vigor",
     "dash": {
-      "confirmed": "{n} confirmado | {n} confirmados",
       "nDown": "{n} falha | {n} falhas",
       "nSlow": "{n} lentidão | {n} lentidões"
     },

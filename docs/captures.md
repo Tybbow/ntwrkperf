@@ -59,12 +59,21 @@ production. Une seule différence : les données sont fictives.
 |---|---|---|
 | `docs/captures/{liste,ruche,favicons,carte}.png` | liste des domaines, ruche, favicons, carte par groupe | README.md |
 | `docs/captures/{domaine,url}.png` | page de boutique.example, fiche de son URL d'accueil en données brutes | README.md |
+| `docs/captures/tableau-de-bord.png` | tableau de bord de l'administration, avec une panne, une lenteur, un groupe affecté, une dépendance affectée et une maintenance détectée | ADMIN.md |
 | `docs/captures/parametres.png` | sommaire des paramètres (six cartes) | README.md, ADMIN.md |
 | `docs/captures/{sante,journaux,version}.png` | Santé de la plateforme, Journaux, Version et état | ADMIN.md |
 | `docs/captures/en/*.png` | les mêmes écrans, interface en anglais | README.en.md, partie anglaise d'ADMIN.md |
 | `web/public/captures/<langue>/{liste,ruche,favicons}.webp` | les vues de la liste, dans chacune des cinq langues | page de présentation (onglets des vues) |
 | `web/public/captures/<langue>/parametres.webp` | le sommaire des paramètres, dans chacune des cinq langues | page de présentation, documentation du site |
 
-Les images de `docs/captures/revision-editoriale/` et `docs/captures/cartographie/` sont des preuves datées (avant/après d'un
+Les images de `docs/captures/revision-editoriale/`, `docs/captures/cartographie/`, `docs/captures/administration/` et `docs/captures/tableau-de-bord/` sont des preuves datées (avant/après d'un
 travail). Le script n'y touche pas. `web/public/og.png` (image de partage) est un visuel composé, pas une capture : il ne
 dépend pas de l'interface.
+
+## Rejouer un scénario
+
+Le faux site relit `<dossier de travail>/overrides.json` à chaque requête (voir `overrides()` dans `scripts/captures/demo-site.py`) : par
+exemple `{"messagerie.example": {"status": 200}}` rétablit le webmail, `{"partenaire-b.example": {"maintenance": false}}` termine sa
+maintenance, `{"wiki.example": {"ttfb": [50, 110]}}` supprime la lenteur. Avec `CAPTURES_KEEP=1`, le dossier de travail (et ce fichier)
+est conservé ; il sert aux captures « avant / après » d'un état (situation nominale, retour à la normale) en arrêtant ou non le
+service de collecte entre deux prises.

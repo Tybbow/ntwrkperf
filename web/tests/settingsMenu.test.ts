@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { existsSync, readdirSync } from 'node:fs'
 import { test } from 'node:test'
-import { settingsMenu, settingsPath } from '../app/utils/adminSettings.ts'
+import { settingsLink, settingsMenu, settingsPath } from '../app/utils/adminSettings.ts'
 
 const pages = new URL('../app/pages/[espace]/parametres/', import.meta.url)
 const paths = settingsMenu.flatMap(g => g.items.map(i => settingsPath('/gestion', g, i)))
@@ -35,4 +35,14 @@ test('paramètres : chaque entrée a son fichier, et chaque fichier son entrée'
   const files = readdirSync(pages, { withFileTypes: true }).filter(d => d.isDirectory())
     .flatMap(d => readdirSync(new URL(`${d.name}/`, pages)).filter(f => f.endsWith('.vue')).map(f => `/gestion/parametres/${d.name}/${f.slice(0, -4)}`))
   assert.deepEqual(files.sort(), [...paths].sort())
+})
+
+// Les liens de diagnostic du tableau de bord suivent le classement des cartes sans le connaître : Santé et Journaux sont dans
+// « Exploitation », la base dans « Données », et les trois gardent leur dossier d'adresse.
+test('paramètres : les liens de diagnostic du tableau de bord', () => {
+  assert.equal(settingsLink('/gestion', 'sante'), '/gestion/parametres/systeme/sante')
+  assert.equal(settingsLink('/gestion', 'journaux'), '/gestion/parametres/systeme/journaux')
+  assert.equal(settingsLink('/gestion', 'base'), '/gestion/parametres/donnees/base')
+  assert.equal(settingsLink('/gestion', 'mode'), '/gestion/parametres/site/mode')
+  assert.throws(() => settingsLink('/gestion', 'inconnue'))
 })

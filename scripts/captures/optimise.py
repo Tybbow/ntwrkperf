@@ -18,6 +18,9 @@ for d in [root, os.path.join(root, 'en')]:
             continue
         path = os.path.join(d, name)
         before = os.path.getsize(path)
-        im = Image.open(path).convert('RGB')
+        im = Image.open(path)
+        if im.mode == 'P':  # déjà indexée (passage précédent) : on ne la recompresse pas, elle perdrait des nuances
+            continue
+        im = im.convert('RGB')
         im.quantize(colors=256, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).save(path, optimize=True)
         print(f'{path} : {before // 1024} → {os.path.getsize(path) // 1024} Kio')

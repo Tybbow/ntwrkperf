@@ -63,6 +63,24 @@ export const settingsMenu: SettingsGroup[] = [
 /** L'adresse d'une page de réglages : le dossier (dir) et non la carte qui la classe. */
 export const settingsPath = (root: string, g: SettingsGroup, i: SettingsItem) => `${root}/parametres/${g.dir ?? g.id}/${i.slug}`
 
+/** L'adresse d'une page de réglages par son nom technique (« sante », « journaux », « base »…), pour les liens de diagnostic. */
+export function settingsLink(root: string, slug: string): string {
+  for (const g of settingsMenu) {
+    const i = g.items.find(x => x.slug === slug)
+    if (i) return settingsPath(root, g, i)
+  }
+  throw new Error(`unknown settings page: ${slug}`)
+}
+
+/** Le libellé d'une page de réglages, dans la langue de la page. */
+export function settingsLabel(slug: string): string {
+  for (const g of settingsMenu) {
+    const i = g.items.find(x => x.slug === slug)
+    if (i) return i.label
+  }
+  return slug
+}
+
 export const settingsLabels = {
   get title() { return tr('set.title') },
   get intro() { return tr('set.intro') },

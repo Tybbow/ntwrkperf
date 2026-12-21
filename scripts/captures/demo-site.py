@@ -7,12 +7,14 @@ Usage : demo-site.py <dossier de travail> [port DNS=15353] [port HTTPS=443]
   délai, pour une phase DNS réaliste.
 - HTTPS (127.0.0.1:<port HTTPS>) : un certificat par nom (SNI), signé par l'autorité « ntwrkperf demonstration CA » écrite dans
   <dossier>/ca.pem (à donner au checker et à l'API par SSL_CERT_FILE). vitrine.example a un certificat qui expire bientôt.
-  Chaque nom a son comportement (temps de réponse, état HTTP, page de maintenance) et son favicon, voir SITES.
+  Chaque nom a son comportement (temps de réponse, état HTTP, page de maintenance) et son favicon, voir SITES. Un fichier
+  <dossier>/overrides.json le change à chaud (voir overrides()), pour jouer un rétablissement ou une fin de maintenance.
 
 Rien ne sort de la machine : les noms .example sont réservés aux exemples (RFC 2606), et seul 127.0.0.1 est écouté.
 """
 import http.server
 import io
+import json
 import os
 import random
 import socket
@@ -43,6 +45,16 @@ SITES = {
     'partenaire-b.example': dict(ttfb=(80, 180), kib=8, color='#a3a3a3', letter='B', maintenance=True),
     'statut.example': dict(ttfb=(30, 70), kib=6, color='#e8e6e3', letter='S'),
 }
+
+
+def overrides():
+    """Changements de comportement à chaud : <dossier>/overrides.json, par exemple {"messagerie.example": {"status": 200}} rétablit
+    le webmail, {"partenaire-b.example": {"maintenance": false}} termine sa maintenance. Lu à chaque requête."""
+    try:
+        with open(os.path.join(WORK, 'overrides.json')) as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
 
 
 def openssl(*args):
@@ -97,6 +109,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def do_GET(self, head=False):
         host = (self.headers.get('Host') or '').split(':')[0].lower()
         s = SITES.get(host)
+        if s is not None:
+            s = {**s, **overrides().get(host, {})}
         if s is None:
             self.send_error(404)
             return

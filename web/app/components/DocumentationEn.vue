@@ -841,8 +841,8 @@ API_KEY=une-cle-longue                # for scripts (X-API-Key header)</code></p
             </dd>
             <dt>Content</dt>
             <dd>
-              Dashboard (domains, URLs, requests, incidents, subscribers, database size, and a banner when the checker no longer
-              answers), Monitored URLs (add, change, pause, delete, Outage and Slowness boxes of each URL),
+              Dashboard (the state of collection, the incidents to handle, the detected maintenance and the affected groups,
+              with the operations figures), Monitored URLs (add, change, pause, delete, Outage and Slowness boxes of each URL),
               Groups (gather domains, see below) and Settings, arranged by theme. Each settings page has its help on the right, and settings apply within a few
               seconds, without a restart. Those that come from the <code>.env</code> file are shown read-only.
             </dd>

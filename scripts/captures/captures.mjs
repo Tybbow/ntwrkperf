@@ -25,6 +25,9 @@ const SHOTS = {
   carte: { kind: 'public', path: L => `/${L}/?vue=carte&affichage=groupes&range=24h`, step: `document.querySelectorAll('.map-tools button')[1].click()` },
   domaine: { kind: 'public', path: (L, ids) => `/${L}/domains/${ids.domain}?range=24h` },
   url: { kind: 'public', path: (L, ids) => `/${L}/monitors/${ids.monitor}?range=24h&data=raw`, wait: 6000 },
+  // Le tableau de bord de l'administration : au moment de la capture, l'instance de démonstration a une panne (webmail), une lenteur
+  // (wiki), un groupe affecté et une maintenance détectée.
+  'tableau-de-bord': { kind: 'admin', path: () => `/${admin}`, full: true, max: 2200 },
   parametres: { kind: 'admin', path: () => `/${admin}/parametres`, full: true },
   sante: { kind: 'admin', path: () => `/${admin}/parametres/systeme/sante`, full: true, max: 2600 },
   journaux: { kind: 'admin', path: () => `/${admin}/parametres/systeme/journaux`, full: true },
@@ -32,7 +35,7 @@ const SHOTS = {
 }
 // Quelles images, dans quelles langues, où.
 const JOBS = [
-  ...['liste', 'ruche', 'favicons', 'carte', 'domaine', 'url', 'parametres', 'sante', 'journaux', 'version'].flatMap(name => [
+  ...['liste', 'ruche', 'favicons', 'carte', 'domaine', 'url', 'tableau-de-bord', 'parametres', 'sante', 'journaux', 'version'].flatMap(name => [
     { name, lang: 'fr', file: `docs/captures/${name}.png`, format: 'png' },
     { name, lang: 'en', file: `docs/captures/en/${name}.png`, format: 'png' },
   ]),

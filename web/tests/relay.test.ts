@@ -90,6 +90,14 @@ test('dépendances entre groupes : lecture libre (limitée au périmètre par l\
   assert.equal(allowed('DELETE', 'groups/dependencies/12', 'admin'), false) // un nombre n\'est pas un identifiant
 })
 
+test('tableau de bord : la synthèse est réservée à l\'administration', () => {
+  assert.equal(allowed('GET', 'admin/dashboard', 'public'), false)
+  assert.equal(allowed('GET', 'admin/dashboard', 'user'), false)
+  assert.equal(allowed('GET', 'admin/dashboard', 'none'), false)
+  assert.equal(allowed('GET', 'admin/dashboard', 'admin'), true)
+  assert.equal(allowed('POST', 'admin/dashboard', 'admin'), false)
+})
+
 test('proxy de sortie : réglages et essai réservés à l\'administration', () => {
   assert.equal(allowed('GET', 'settings/proxy', 'public'), false)
   assert.equal(allowed('GET', 'settings/proxy', 'admin'), true)

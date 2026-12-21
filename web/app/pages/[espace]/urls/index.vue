@@ -15,10 +15,10 @@ const { data: monitors, error, refresh } = useApi<Monitor[]>('/api/monitors')
 useLive(refresh)
 
 // ---- recherche, filtre, pagination (dans l'adresse : partageable) ----
-type Filter = 'all' | 'down' | 'degraded' | 'paused'
+type Filter = 'all' | 'down' | 'degraded' | 'paused' | 'maintenance'
 const filter = computed<Filter>(() => {
   const f = route.query.etat
-  return f === 'down' || f === 'degraded' || f === 'paused' ? f : 'all'
+  return f === 'down' || f === 'degraded' || f === 'paused' || f === 'maintenance' ? f : 'all'
 })
 const search = computed({
   get: () => (typeof route.query.q === 'string' ? route.query.q : ''),
@@ -32,13 +32,16 @@ const matches = (m: Monitor) => {
   const q = search.value.trim().toLowerCase()
   return !q || m.name.toLowerCase().includes(q) || m.url.toLowerCase().includes(q) || m.domain.toLowerCase().includes(q)
 }
+// En maintenance : la dernière mesure, récente (l'URL est en ligne), a détecté la maintenance. Une URL en pause n'en est pas une,
+// et la maintenance n'est pas un état de plus : ces URL comptent aussi parmi les URL en ligne (voir le tableau de bord).
+const inMaintenance = (m: Monitor) => m.status === 'up' && !!m.last_check?.maintenance
 const counts = computed(() => {
   const list = (monitors.value ?? []).filter(matches)
-  return { all: list.length, down: list.filter(m => m.status === 'down').length, degraded: list.filter(m => m.status === 'degraded').length, paused: list.filter(m => m.status === 'paused').length }
+  return { all: list.length, down: list.filter(m => m.status === 'down').length, degraded: list.filter(m => m.status === 'degraded').length, paused: list.filter(m => m.status === 'paused').length, maintenance: list.filter(inMaintenance).length }
 })
 const shown = computed(() => (monitors.value ?? [])
   .filter(matches)
-  .filter(m => filter.value === 'all' || m.status === filter.value)
+  .filter(m => filter.value === 'all' || (filter.value === 'maintenance' ? inMaintenance(m) : m.status === filter.value))
   .sort((a, b) => a.domain.localeCompare(b.domain, 'fr', { numeric: true }) || a.url.localeCompare(b.url)))
 const pageCount = computed(() => Math.max(1, Math.ceil(shown.value.length / perPage.value)))
 const page = computed(() => Math.min(Math.max(1, Math.floor(Number(route.query.page)) || 1), pageCount.value))
@@ -155,7 +158,7 @@ const lastTitle = (m: Monitor) => (m.enabled && m.last_check && !m.last_check.su
       <div class="tools">
         <input v-model="search" type="search" class="search" :placeholder="L.search" :aria-label="L.search">
         <div class="toggle" role="group" :aria-label="tr('adx.urls.filterState')">
-          <button v-for="f in (['all', 'down', 'degraded', 'paused'] as const)" :key="f" type="button" :aria-pressed="filter === f" @click="setFilter(f)">
+          <button v-for="f in (['all', 'down', 'degraded', 'paused', 'maintenance'] as const)" :key="f" type="button" :aria-pressed="filter === f" @click="setFilter(f)">
             {{ L.filters[f] }} <span class="c num">{{ counts[f] }}</span>
           </button>
         </div>

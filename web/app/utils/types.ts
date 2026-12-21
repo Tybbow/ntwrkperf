@@ -587,3 +587,82 @@ export interface PlatformReport {
   events: PlatformEvent[]
   web?: { gen: string; started: string; totals: { count: number; failed: number; timeouts: number; upstream5xx: number }; last5min: { count: number; failed: number; timeouts: number; upstream_5xx: number; avg_ms: number | null }; resources: { rss_bytes: number; heap_bytes: number; uptime_seconds: number } }
 }
+
+// ---- Tableau de bord de l'administration (GET /api/admin/dashboard, voir internal/model/dashboard.go) ----
+
+export type DashSection = 'site' | 'collection' | 'urls' | 'groups' | 'incidents' | 'maintenance' | 'activity' | 'ops'
+
+export type CollectionState = 'ok' | 'degraded' | 'late' | 'stale' | 'stopped' | 'unknown' | 'waiting' | 'idle'
+
+export interface DashCollection {
+  state: CollectionState
+  fresh: boolean // faux : les chiffres sont des « données anciennes », jamais un bilan rassurant
+  reason?: string
+  hint?: string
+  params?: Record<string, unknown>
+  beat_at: string | null // dernier signal du service de collecte
+  last_check_at: string | null // dernière mesure enregistrée (24 dernières heures)
+  checks_24h: number
+  coverage: number | null
+  overall: string
+  components: Array<{ id: string; state: string }>
+}
+
+export interface DashURLs { total: number; active: number; paused: number; domains: number; by_status: Counts; maintenance: number }
+
+export interface DashGroup {
+  id: string; name: string; path: string[]; root: boolean; status: 'down' | 'degraded'; alerts: GroupAlerts
+  members: number; counted: number; down_count: number; slow_count: number; open_incident: '' | 'down' | 'slow'; url_incidents: number
+}
+/** Un groupe en ligne dont une dépendance déclarée est touchée : « Dépendance affectée ». Un lien déclaré oriente l'enquête, il ne prouve pas la cause. */
+export interface DashLinked {
+  id: string; name: string; group_path: string[]; target_id: string; target_name: string; target_status: Status
+  via: string[]; direct: boolean; required: boolean; label?: string
+}
+export interface DashGroups {
+  evaluated: number; roots: number; subgroups: number; roots_affected: number; subgroups_affected: number; down: number; slow: number
+  items: DashGroup[]; linked: DashLinked[]; linked_total: number
+}
+
+export interface DashIncident {
+  kind: 'url' | 'group'; id: string; target_id: string; name: string; domain?: string; domain_id?: string; path?: string[]
+  state: 'down' | 'slow'; started_at: string; status_code?: number; error?: string; violations?: string[]; last_check_at?: string
+  counted?: number; hit?: number; url_incidents?: number
+}
+export interface DashWatch {
+  monitor_id: string; name: string; domain: string; reason: 'pending' | 'alerts_off'; streak: number; required: number
+  since: string | null; status_code?: number; error?: string
+}
+export interface DashRecovery { kind: 'url' | 'group'; target_id: string; name: string; domain?: string; path?: string[]; state: 'down' | 'slow'; started_at: string; resolved_at: string }
+export interface DashIncidents {
+  open_url_down: number; open_url_slow: number; open_group_down: number; open_group_slow: number
+  opened_24h_url: number; opened_24h_group: number
+  items: DashIncident[]; watch: DashWatch[]; watch_total: number; recent: DashRecovery[]
+}
+
+export interface DashMaintenanceURL { monitor_id: string; name: string; domain: string; last_seen_at: string; since: string | null; since_before_window: boolean }
+export interface DashMaintenance { detected: number; items: DashMaintenanceURL[] }
+
+export interface DashHour { at: string; known: boolean; checks: number; url: number; group: number }
+export interface DashActivity { from: string; hours: DashHour[] }
+
+export interface DashOps {
+  checks_24h: number; checks_total: number; database_bytes: number
+  subscribers: { total: number; confirmed: number; pending: number }
+  mail_configured: boolean
+  channels: { total: number; enabled: number; failing: number }
+  notifications: string
+}
+
+export interface Dashboard {
+  at: string
+  unavailable: DashSection[]
+  site?: { presentation: boolean; private: boolean }
+  collection?: DashCollection
+  urls?: DashURLs
+  groups?: DashGroups
+  incidents?: DashIncidents
+  maintenance?: DashMaintenance
+  activity?: DashActivity
+  ops?: DashOps
+}

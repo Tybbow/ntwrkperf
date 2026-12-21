@@ -850,8 +850,8 @@ API_KEY=une-cle-longue                # pour les scripts (en-tête X-API-Key)</c
             </dd>
             <dt>Contenu</dt>
             <dd>
-              Tableau de bord (domaines, URL, requêtes, incidents, abonnés, taille de la base, et un bandeau quand le checker ne
-              répond plus), URL surveillées (ajouter, modifier, mettre en pause, supprimer, cases Panne et Lenteur de chaque URL),
+              Tableau de bord (l’état de la collecte, les incidents à traiter, les maintenances détectées et les groupes affectés,
+              avec les chiffres d’exploitation), URL surveillées (ajouter, modifier, mettre en pause, supprimer, cases Panne et Lenteur de chaque URL),
               Groupes (réunir des domaines, voir ci-dessous) et Paramètres, rangés par thème. Chaque page de réglages a son aide à droite, et les réglages s’appliquent en quelques
               secondes, sans redémarrage. Ceux qui viennent du fichier <code>.env</code> sont affichés en lecture seule.
             </dd>

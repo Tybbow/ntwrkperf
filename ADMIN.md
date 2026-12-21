@@ -19,7 +19,7 @@ L'espace d'administration est à l'adresse `/<ADMIN_PATH>`. Cette adresse n'est 
 
 ### Ce que contient l'administration
 
-- **Tableau de bord** : domaines, URL actives ou en pause, requêtes, incidents ouverts, abonnés, taille de la base. Un bandeau prévient quand le checker ne répond plus.
+- **Tableau de bord** : l'état de la collecte, les incidents à traiter, les maintenances détectées et les groupes affectés (voir ci-dessous).
 - **URL surveillées** : ajouter, modifier, mettre en pause, supprimer. Chaque URL a ses cases **Panne** et **Lenteur**, avec une case « tout cocher » en tête de chaque colonne.
 - **Groupes** : réunir des domaines sous un nom (voir plus bas).
 - **Paramètres** : le sommaire ci-dessus, six cartes sur deux rangées, puis une page par réglage avec son aide à droite. Les réglages qui viennent du `.env` sont affichés en lecture seule. Les autres s'appliquent en quelques secondes, sans redémarrage.
@@ -32,6 +32,39 @@ L'espace d'administration est à l'adresse `/<ADMIN_PATH>`. Cette adresse n'est 
 | Données | Base de données, Pages gardées | La taille de chaque table, la durée de conservation des mesures et celle des pages gardées (voir plus bas). |
 | Accès et sécurité | Accès à l'administration, Inscription et connexion, Comptes, Groupes d'utilisateurs, Clés et chiffrement | Qui entre et avec quels droits : la session et les essais de mot de passe, l'inscription libre et la connexion par Google ou Microsoft, les comptes et leurs groupes (voir Comptes), la présence des clés (jamais leur valeur). |
 | Exploitation | Santé de la plateforme, Journaux, Version et état | Le fonctionnement de ntwrkperf lui-même : repérer une anomalie (service de collecte, base de données, tâches de fond, envois, API, ressources), lire les journaux et préparer l'archive pour le support, puis vérifier la version installée et le dernier signal du service de collecte. |
+
+### Tableau de bord
+
+![Tableau de bord : collecte opérationnelle, quatre compteurs, incidents à traiter, maintenances, groupes à examiner, activité sur 24 h et exploitation](docs/captures/tableau-de-bord.png)
+
+Le tableau de bord répond en quelques secondes à trois questions : la collecte fonctionne-t-elle, quels services demandent une intervention, quelles URL sont en maintenance. Les anomalies présentes passent avant l'historique.
+
+- *Droits* : l'administration. Une seule lecture côté serveur (`GET /api/admin/dashboard`, réservée à l'administration) porte tous les chiffres : aucune donnée secrète (identifiants d'envoi, mot de maintenance, contenu d'une réponse) n'en sort.
+- *Étapes* : ouvrez l'administration (le tableau de bord est la page d'accueil). Lisez la ligne d'état sous le titre, puis le bandeau rouge ou orange s'il y en a un, puis les quatre compteurs, puis la liste des **Incidents à traiter**. Un clic sur « Ouvrir la fiche » ou « Voir le groupe » mène à l'objet concerné.
+- *Résultat attendu* : en situation normale, « Collecte opérationnelle » et « Aucun incident ouvert », suivis des derniers rétablissements.
+
+**L'état de la collecte** distingue trois instants : la dernière mesure reçue, le dernier signal du service de collecte et la dernière actualisation de l'écran (toutes les 30 secondes). Une nouvelle réponse de l'API ne prouve pas qu'une nouvelle mesure est arrivée : l'état vient de la santé de la plateforme (signal du service : en retard après 45 secondes, arrêté après 3 minutes) et de l'âge de la dernière mesure (trois fois la fréquence de l'URL la plus rapide, 2 minutes au moins, plus une minute). Quand la collecte est interrompue, en retard ou en démarrage, un bandeau donne l'heure du dernier résultat fiable et renvoie vers **Santé de la plateforme**. Les blocs gardent leurs dernières valeurs avec la mention « Données anciennes » : le tableau de bord n'écrit jamais « Aucun incident ouvert » à partir de valeurs périmées.
+
+**Les quatre compteurs** disent chacun ce qu'ils comptent :
+
+| Bloc | Ce qui est compté | Un clic mène à |
+|---|---|---|
+| URL surveillées | Les URL, chacune dans un seul état (en ligne, lente, en échec, sans données, en pause), et les domaines distincts. « Dont N en maintenance » est un attribut des URL en ligne, pas un état de plus : il ne s'additionne pas. | La liste des URL, filtrée par état (en échec, lentes, en pause, en maintenance). |
+| Groupes affectés | Les groupes évalués, sans « Sans groupe » : combien sont en échec ou lents selon leurs règles ET / OU, racines et sous-groupes distingués. Une URL rangée dans trois groupes reste une seule URL dans le bilan des URL. | La liste des groupes à examiner, plus bas. |
+| Incidents ouverts | Le stock actuel : incidents d'URL et incidents de groupes, séparés. « N incidents ouverts au cours des dernières 24 h » est un autre nombre (ouverts pendant la période, résolus ou non). | La liste des incidents à traiter (même total), et la page publique des incidents ouverts. |
+| Maintenance | Les URL dont la dernière mesure a détecté la maintenance (voir ci-dessous). | La liste des URL en maintenance. |
+
+**Les incidents à traiter** sont rangés par gravité (panne avant lenteur), puis par ancienneté, dans un ordre stable. Chaque ligne donne l'objet, l'état, le dernier constat (code HTTP et erreur de la dernière mesure, phases au-delà de leur seuil, ou membres touchés d'un groupe) et la durée **depuis l'ouverture de l'incident** (le premier échec observé peut être antérieur). Un incident ouvert depuis plus de 24 h y figure. Les **signaux à surveiller** sont à part et ne comptent pas parmi les incidents ouverts : une URL en échec dont l'incident n'est pas encore ouvert (par exemple « 2 échecs consécutifs sur 3 requis »), ou dont les alertes sont coupées.
+
+**La maintenance détectée** est celle que le moteur a reconnue à la dernière mesure, même avec un code HTTP 200 (le mot de maintenance de l'URL figure dans la réponse). Le tableau de bord affiche la cible, l'heure de la dernière détection et, quand la série tient dans les 24 dernières heures, son début observé. Ni le mot configuré ni le contenu de la réponse ne sont affichés. Une URL en pause, ou dont la dernière mesure est trop ancienne, n'est jamais comptée en maintenance. Dès que la réponse redevient normale, l'URL sort de la liste. La maintenance neutralise les alertes de l'URL, pas l'enregistrement de la mesure. **Limite** : ntwrkperf n'a pas de fenêtres de maintenance planifiées, le tableau de bord n'en affiche donc pas.
+
+**Dépendance affectée** : sous la liste des groupes à examiner, les groupes qui vont bien selon leurs propres mesures mais dont une dépendance déclarée (voir « Dépendances entre groupes ») est en échec, lente ou sans données récentes. Le tableau de bord donne le chemin de dépendance et le libellé du lien déclaré. Ces groupes ne comptent pas parmi les groupes affectés : un lien déclaré oriente l'investigation, il ne prouve pas la cause. Rien n'est affiché quand la couche des dépendances est coupée.
+
+**L'activité sur 24 heures** compte les incidents d'URL et de groupes ouverts pendant chaque heure, résolus ou non. Une heure sans aucune mesure est **inconnue** (hachurée) : ce n'est pas zéro. La dernière heure est partielle. Un tableau équivalent est lu par les lecteurs d'écran.
+
+**Exploitation** : mesures des 24 dernières heures et couverture de la collecte, état de l'envoi des e-mails et des connecteurs (un canal configuré ne prouve pas que le dernier envoi a réussi : les connecteurs dont le dernier envoi a échoué sont comptés), abonnés confirmés et en attente, taille de la base, et les liens vers **Santé de la plateforme**, **Journaux** et **Base de données**.
+
+Si une partie ne peut pas être lue, elle le dit à sa place avec un bouton « Réessayer » qui ne relit que cette partie, et les autres restent affichées avec leur dernier état. Rien n'est calculé dans le navigateur : les états, les groupes et les incidents viennent du serveur, avec les règles utilisées partout ailleurs.
 
 ### Groupes
 
@@ -369,7 +402,7 @@ The administration area is at `/<ADMIN_PATH>`. That address is linked from no pa
 
 ### What the administration area contains
 
-- **Dashboard**: domains, active or paused URLs, requests, open incidents, subscribers, database size. A banner warns when the checker stops answering.
+- **Dashboard**: the state of collection, the incidents to handle, the detected maintenance and the affected groups (see below).
 - **Monitored URLs**: add, edit, pause, delete. Each URL has its **Outage** and **Slowness** checkboxes, with a "check all" box at the top of each column.
 - **Groups**: bring domains together under a name (see below).
 - **Settings**: the summary above, six cards in two rows, then one page per setting with its help on the right. Settings that come from `.env` are shown read-only. The others apply within seconds, without a restart.
@@ -382,6 +415,39 @@ The administration area is at `/<ADMIN_PATH>`. That address is linked from no pa
 | Data | Database, Saved pages | The size of each table, how long measurements are kept and how long saved pages are kept (see below). |
 | Access and security | Administration access, Sign-up and sign-in, Accounts, User groups, Keys and encryption | Who gets in and with which rights: the session and password attempts, free sign-up and sign-in with Google or Microsoft, accounts and their groups (see Accounts), whether keys are set (never their value). |
 | Operations | Platform health, Logs, Version and status | How ntwrkperf itself runs: spot an anomaly (collection service, database, background tasks, sending, API, resources), read the logs and prepare the archive for support, then check the installed version and the collection service's last signal. |
+
+### Dashboard
+
+![Dashboard: collection running, four counters, incidents to handle, maintenance, groups to look at, 24-hour activity and operations](docs/captures/en/tableau-de-bord.png)
+
+The dashboard answers three questions within seconds: is collection working, which services need attention, which URLs are in maintenance. Present anomalies come before history.
+
+- *Rights*: the administration. A single server-side read (`GET /api/admin/dashboard`, administration only) carries every figure; no secret (sending credentials, maintenance word, response content) comes out of it.
+- *Steps*: open the administration area (the dashboard is its home page). Read the status line under the title, then the red or orange banner if there is one, then the four counters, then the **Incidents to handle** list. Clicking "Open the page" or "See the group" leads to the object concerned.
+- *Expected result*: in a normal situation, "Collection running" and "No open incident", followed by the latest recoveries.
+
+**The collection state** tells three moments apart: the last measurement received, the collection service's last signal and the last refresh of the screen (every 30 seconds). A new API response does not prove that a new measurement arrived: the state comes from the platform health (service signal: late after 45 seconds, stopped after 3 minutes) and from the age of the last measurement (three times the fastest URL's frequency, 2 minutes at least, plus one minute). When collection is interrupted, late or starting, a banner gives the time of the last reliable result and links to **Platform health**. The blocks keep their last values with the "Outdated data" label: the dashboard never writes "No open incident" from outdated values.
+
+**The four counters** each say what they count:
+
+| Block | What is counted | A click leads to |
+|---|---|---|
+| Monitored URLs | URLs, each in a single state (online, slow, failing, no data, paused), and distinct domains. "Including N in maintenance" is an attribute of online URLs, not one more state: it does not add up. | The URL list, filtered by state (failing, slow, paused, in maintenance). |
+| Affected groups | The evaluated groups, without "No group": how many are failing or slow under their AND / OR rules, root groups and subgroups told apart. A URL filed in three groups remains a single URL in the URL summary. | The list of groups to look at, further down. |
+| Open incidents | The current stock: URL incidents and group incidents, separately. "N incidents opened in the last 24 h" is another number (opened during the period, resolved or not). | The list of incidents to handle (same total), and the public page of open incidents. |
+| Maintenance | URLs whose last measurement detected maintenance (see below). | The list of URLs in maintenance. |
+
+**Incidents to handle** are sorted by severity (outage before slowness), then by age, in a stable order. Each row gives the object, the state, the latest finding (HTTP code and error of the last measurement, phases beyond their threshold, or the affected members of a group) and the duration **since the incident was opened** (the first observed failure may be earlier). An incident open for more than 24 h is included. **Signals to watch** are kept apart and are not counted among open incidents: a failing URL whose incident is not open yet (for example "2 consecutive failures out of 3 required"), or whose alerts are turned off.
+
+**Detected maintenance** is what the engine recognised at the last measurement, even with an HTTP 200 code (the URL's maintenance word is in the response). The dashboard shows the target, the time of the last detection and, when the run fits within the last 24 hours, its observed start. Neither the configured word nor the response content is shown. A paused URL, or one whose last measurement is too old, is never counted as in maintenance. As soon as the response is normal again, the URL leaves the list. Maintenance neutralises the URL's alerts, not the recording of the measurement. **Limit**: ntwrkperf has no scheduled maintenance windows, so the dashboard shows none.
+
+**Dependency affected**: under the list of groups to look at, the groups that are fine by their own measurements but whose declared dependency (see "Dependencies between groups") is failing, slow or without recent data. The dashboard gives the dependency path and the label of the declared link. These groups are not counted among the affected groups: a declared link guides the investigation, it does not prove the cause. Nothing is shown when the dependency layer is turned off.
+
+**The 24-hour activity** counts the URL and group incidents opened during each hour, resolved or not. An hour with no measurement at all is **unknown** (hatched): it is not zero. The last hour is partial. An equivalent table is read by screen readers.
+
+**Operations**: measurements of the last 24 hours and collection coverage, the state of email and connector sending (a configured channel does not prove the last sending succeeded: connectors whose last sending failed are counted), confirmed and pending subscribers, database size, and links to **Platform health**, **Logs** and **Database**.
+
+If a part cannot be read, it says so in its place with a "Try again" button that re-reads only that part, and the others stay displayed with their last state. Nothing is calculated in the browser: states, groups and incidents come from the server, with the rules used everywhere else.
 
 ### Groups
 
