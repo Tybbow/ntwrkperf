@@ -16,11 +16,13 @@ const parentsFor = (g: Group) => possibleParents(groups.value ?? [], g.id)
 // Les domaines que ses sous-groupes ajoutent au groupe (ils comptent dans la liste quand on filtre sur lui).
 const fromSubgroups = (g: Group) => g.all_domain_ids.filter(id => !g.domain_ids.includes(id)).length
 
-const chosenId = ref<string | null>(null)
+const route = useRoute()
+const chosenId = ref<string | null>(typeof route.query.groupe === 'string' ? route.query.groupe : null)
 const chosen = computed(() => (groups.value ?? []).find(g => g.id === chosenId.value) ?? null)
 // Sans choix (ou si le groupe choisi a disparu), le premier groupe est ouvert.
 watchEffect(() => {
-  const list = groups.value ?? []
+  const list = groups.value
+  if (!list) return
   if (!chosen.value) chosenId.value = list[0]?.id ?? null
 })
 
@@ -116,11 +118,9 @@ async function moveGroup(g: Group, parent: string) {
   if (done) message.value = L.moved(g.name, p ? (groups.value ?? []).find(x => x.id === p)?.name ?? '' : null)
 }
 
-const asking = ref<string | null>(null) // groupe dont on demande la confirmation de suppression
 const renaming = ref<string | null>(null) // groupe en cours de renommage
 const renameValue = ref('')
 function startRename(g: Group) {
-  asking.value = null
   renaming.value = g.id
   renameValue.value = g.name
   nextTick(() => document.getElementById(`rename-${g.id}`)?.focus()) // le clavier écrit tout de suite, Échap annule
@@ -132,7 +132,11 @@ async function rename(g: Group) {
 async function remove(g: Group) {
   await run(() => api(`groups/${g.id}`, { method: 'DELETE' }), L.removed(g.name))
   delete drafts[g.id]
-  asking.value = null
+}
+
+function showDomains(g: Group) {
+  chosenId.value = g.id
+  nextTick(() => document.getElementById('g-move')?.scrollIntoView({ block: 'start' }))
 }
 
 // Les flèches ne font que préparer le groupe : rien n'est enregistré avant « Enregistrer les domaines ».
@@ -180,7 +184,10 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warnUnload))
     <LoadingSpinner v-else-if="!groups || !domains" />
     <template v-else>
       <section class="card" aria-labelledby="g-list">
-        <h2 id="g-list" class="card-title">{{ L.listTitle }}</h2>
+        <div class="card-head">
+          <h2 id="g-list" class="card-title">{{ L.listTitle }}</h2>
+          <NuxtLink v-if="groups.length" class="all-alerts" :to="`/${$route.params.espace}/parametres/notifications/alertes-groupes`">{{ L.allAlerts }}</NuxtLink>
+        </div>
         <p v-if="!groups.length" class="muted empty">{{ L.empty }}</p>
         <p v-if="groups.length" class="muted help">{{ L.treeHelp }}</p>
         <ul v-if="groups.length" class="list">
@@ -195,12 +202,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warnUnload))
                 <strong><span v-if="depth" class="sub-mark" aria-hidden="true">↳ </span>{{ g.name }}</strong>
                 <span class="muted">{{ L.members(membersOf(g).length) }}<template v-if="fromSubgroups(g)">{{ ` ${L.fromSubgroups(fromSubgroups(g))}` }}</template><template v-if="g.alerts.down || g.alerts.slow"> · {{ L.alertsOn(g.alerts) }}</template><template v-if="dirtyOf(g)"> · <em class="unsaved">{{ L.unsavedShort }}</em></template></span>
               </button>
-              <div v-if="asking === g.id" class="ask">
-                <span>{{ L.removeAsk(g.name) }}</span>
-                <button type="button" class="btn danger" :disabled="busy" @click="remove(g)">{{ L.removeConfirm }}</button>
-                <button type="button" class="btn" @click="asking = null">{{ L.cancel }}</button>
-              </div>
-              <div v-else class="acts">
+              <div class="acts">
                 <label class="move">
                   <span class="muted">{{ L.parent }}</span>
                   <select class="input" :value="g.parent_id ?? ''" :disabled="busy" :aria-label="L.moveLabel(g.name)" @change="moveGroup(g, ($event.target as HTMLSelectElement).value)">
@@ -208,14 +210,14 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warnUnload))
                     <option v-for="it in parentsFor(g)" :key="it.group.id" :value="it.group.id">{{ it.path.join(' › ') }}</option>
                   </select>
                 </label>
+                <button type="button" class="btn" :aria-pressed="g.id === chosenId" @click="showDomains(g)">{{ L.domains }}</button>
                 <button type="button" class="btn" :disabled="busy" @click="startRename(g)">{{ L.rename }}</button>
                 <button type="button" class="btn" :disabled="busy" @click="alertsFor = g">{{ L.configureAlerts }}</button>
-                <button type="button" class="btn" :disabled="busy" @click="asking = g.id; renaming = null">{{ L.remove }}</button>
+                <ConfirmAction :ask="L.removeAsk(g.name)" :confirm="L.removeConfirm" :disabled="busy" @confirm="remove(g)">{{ L.remove }}</ConfirmAction>
               </div>
             </template>
           </li>
         </ul>
-        <p v-if="groups.length" class="muted help"><NuxtLink :to="`/${$route.params.espace}/parametres/notifications/alertes-groupes`">{{ L.allAlerts }}</NuxtLink></p>
         <form class="create" @submit.prevent="create">
           <label class="field">
             <span>{{ L.name }}</span>
@@ -259,10 +261,12 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warnUnload))
 
             <div class="arrows">
               <button type="button" class="btn arrow" :disabled="busy || !selOut.length" :title="L.add" :aria-label="L.add" @click="move(true)">
-                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16M14 6l6 6-6 6" /></svg>
+                <ArrowIcon dir="right" />
+                <span>{{ tr('adm.groups.addShort') }}</span>
               </button>
               <button type="button" class="btn arrow" :disabled="busy || !selIn.length" :title="L.take" :aria-label="L.take" @click="move(false)">
-                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4M10 6l-6 6 6 6" /></svg>
+                <ArrowIcon dir="left" />
+                <span>{{ tr('adm.groups.takeShort') }}</span>
               </button>
             </div>
 
@@ -285,9 +289,9 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warnUnload))
             </div>
           </div>
           <div class="save-row">
-            <button type="button" class="btn primary" :disabled="busy || !dirty" @click="saveDomains">{{ busy ? L.saving : L.saveDomains }}</button>
-            <button v-if="dirty" type="button" class="btn" :disabled="busy" @click="cancelChanges">{{ L.cancelChanges }}</button>
             <span v-if="dirty" class="unsaved-note">{{ L.unsaved }}</span>
+            <button v-if="dirty" type="button" class="btn" :disabled="busy" @click="cancelChanges">{{ L.cancelChanges }}</button>
+            <button type="button" class="btn primary" :disabled="busy || !dirty" @click="saveDomains">{{ busy ? L.saving : L.saveDomains }}</button>
           </div>
         </template>
       </section>
@@ -304,21 +308,24 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warnUnload))
 .card-title { margin: 0; font-size: var(--step-1); }
 .empty, .help { margin: 0; }
 .list { list-style: none; margin: 0; padding: 0; display: grid; border: 1px solid var(--line-soft); border-radius: var(--radius); }
-.item { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 6px 8px 6px 6px; }
+.card-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; }
+.all-alerts { font-size: var(--step--1); color: var(--ink-2); }
+/* Une grille par ligne : le nom, puis des actions de même hauteur, la liste « Dans » de largeur fixe pour s'aligner. */
+.item { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px 16px; padding: 6px 8px 6px calc(6px + var(--depth, 0) * 22px); }
 .item + .item { border-top: 1px solid var(--line-soft); }
-.item { padding-left: calc(6px + var(--depth, 0) * 22px); }
 .sub-mark { color: var(--ink-3); font-weight: 400; }
 .move { display: flex; align-items: center; gap: 6px; font-size: var(--step--1); }
-.move .input { padding: 5px 8px; font-size: var(--step--1); max-width: 220px; }
+.move .input { width: 200px; height: 38px; padding: 0 8px; font-size: var(--step--1); }
+.acts .btn[aria-pressed='true'] { border-color: var(--ink-2); background: var(--surface-2); }
 .item.on { background: var(--surface-2); }
 .pick { display: grid; gap: 1px; flex: 1 1 200px; min-width: 0; text-align: left; font: inherit; color: inherit; background: none; border: 0; padding: 6px 10px; border-radius: var(--radius); cursor: pointer; }
 .pick:hover { background: var(--surface-2); }
 .pick:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 .pick .muted { font-size: var(--step--1); }
-.ask, .acts, .renaming { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.renaming { flex: 1 1 100%; padding: 4px 4px 4px 6px; }
+.acts, .renaming { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.acts { justify-content: flex-end; }
+.renaming { grid-column: 1 / -1; padding: 4px 4px 4px 6px; }
 .renaming .input { flex: 1 1 220px; max-width: 360px; }
-.ask span { font-size: var(--step--1); }
 .create { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
 .field { display: grid; gap: 4px; font-size: var(--step--1); color: var(--ink-2); flex: 1 1 240px; max-width: 360px; }
 
@@ -329,7 +336,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warnUnload))
 .tools { display: flex; gap: 8px; margin-top: 6px; }
 .find { flex: 1; min-width: 0; font-size: var(--step--1); padding: 6px 10px; }
 .all { flex: none; padding: 5px 10px; font-size: var(--step--1); }
-.save-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; }
+.save-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px 12px; }
 .unsaved { font-style: normal; color: var(--degraded); }
 .unsaved-note { font-size: var(--step--1); color: var(--degraded); }
 .box > .empty { padding: 14px; }
@@ -345,12 +352,23 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warnUnload))
 .dom:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 .dom:disabled { cursor: wait; opacity: 0.6; }
 .arrows { display: flex; flex-direction: column; justify-content: center; gap: 10px; }
-.arrow { display: grid; place-items: center; width: 48px; height: 48px; padding: 0; }
+.arrow { display: grid; justify-items: center; gap: 2px; min-width: 64px; min-height: 52px; padding: 6px 8px; }
+.arrow .arrow-icon { width: 22px; height: 22px; }
 .err { margin: 0; color: var(--down); font-weight: 600; }
+@media (max-width: 960px) {
+  .item { grid-template-columns: minmax(0, 1fr); }
+  .acts { justify-content: flex-start; padding: 0 0 4px 10px; }
+  .move { flex: 1 1 100%; }
+}
 @media (max-width: 760px) {
-  .item > .btn, .item > .ask { margin-left: 10px; } /* sous le nom, aligné avec lui */
   .shuttle { grid-template-columns: minmax(0, 1fr); }
   .arrows { flex-direction: row; justify-content: center; }
-  .arrow svg { transform: rotate(90deg); }
+  .arrow .arrow-icon { transform: rotate(90deg); }
+}
+@media (max-width: 560px) {
+  /* Deux colonnes égales : aucun bouton ne reste seul sur sa ligne. */
+  .acts { display: grid; grid-template-columns: 1fr 1fr; }
+  .move, .acts :deep(.confirm-box) { grid-column: 1 / -1; }
+  .move .input { flex: 1; min-width: 0; }
 }
 </style>

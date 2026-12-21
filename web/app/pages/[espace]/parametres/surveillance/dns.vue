@@ -108,7 +108,7 @@ async function send(value: string) {
         </div>
         <div class="sp-actions">
           <button type="submit" class="btn primary" :disabled="saving || !dirty">{{ saving ? S.saving : S.save }}</button>
-          <button v-if="data.source === 'interface'" type="button" class="btn" :disabled="saving" @click="send('')">{{ tr('adx.dns.backEnv') }}</button>
+          <ConfirmAction v-if="data.source === 'interface'" :ask="tr('adx.dns.backEnvAsk')" :confirm="tr('set.resetConfirm')" :disabled="saving" @confirm="send('')">{{ tr('adx.dns.backEnv') }}</ConfirmAction>
         </div>
       </form>
     </template>

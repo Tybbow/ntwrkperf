@@ -24,7 +24,6 @@ const body = () => ({ ...draft, port: Number(draft.port) || 465 })
 const saving = ref(false)
 const { message, failed } = useFeedback() // le résultat s'affiche en notification
 async function send(method: 'PUT' | 'DELETE') {
-  if (method === 'DELETE' && !confirm(L.clearAsk)) return
   saving.value = true
   message.value = ''
   failed.value = false
@@ -111,7 +110,7 @@ async function sendTest() {
         </div>
         <div class="sp-actions">
           <button type="submit" class="btn primary" :disabled="saving || !dirty">{{ saving ? S.saving : S.save }}</button>
-          <button v-if="settings.source === 'database'" type="button" class="btn" :disabled="saving" @click="send('DELETE')">{{ L.clear }}</button>
+          <ConfirmAction v-if="settings.source === 'database'" :ask="L.clearAsk" :confirm="L.clear" :disabled="saving" @confirm="send('DELETE')">{{ L.clear }}</ConfirmAction>
         </div>
       </form>
 

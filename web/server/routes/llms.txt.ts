@@ -9,7 +9,18 @@ export default defineEventHandler(async (event) => {
   const repo = 'https://github.com/Tybbow/ntwrkperf'
   return `# ntwrkperf
 
-> ntwrkperf is a self-hosted HTTP monitoring tool. It measures every request phase by phase (DNS, connection, TLS, TTFB, download), keeps the raw measurements, shows availability and slowness per URL and per domain, and alerts by email or through connectors (Slack, Teams, webhook, Jira, ServiceNow). Open source (AGPL 3.0), written in Go with a Nuxt interface and PostgreSQL, started with Docker Compose.
+> ntwrkperf is a self-hosted HTTP monitoring tool. It measures every request phase by phase (DNS, connection, TLS, TTFB, download), keeps the raw measurements, shows availability and slowness per URL and per domain, and alerts by email or through connectors (Slack, Teams, Discord, Telegram, ntfy, signed webhook, Jira, ServiceNow). Open source (AGPL 3.0), written in Go with a Nuxt interface and PostgreSQL, started with Docker Compose.
+
+## Features
+
+- HTTP and HTTPS checks (GET, HEAD, POST, PUT, PATCH) with custom headers and body. Success conditions on status code, response time, text, regular expression, JSON values and response headers.
+- Latency charts per phase over 1 h to 30 days, availability, median, trimmed mean, p95 and p99. CSV and JSON exports.
+- Outage and slowness incidents opened and closed automatically, certificate and domain name expiry warnings, maintenance detection by a word in the response.
+- Domain groups on three levels with AND / OR alert rules, and five views of the list: list, grid, hive, favicons and map. The map explains the state of each group and can show declared dependencies between groups.
+- Optional user accounts with rights per domain group, private mode, personal spaces, Google and Microsoft sign-in.
+- Platform health page, configurable logs, outbound proxy, adjustable data retention.
+
+It only checks HTTP and HTTPS (no ping or raw TCP), from a single measuring point: the server running the checker.
 
 This site is a live demonstration. The interface is available in French, English, German, Spanish and Portuguese (the language is the first part of the address: /fr/, /en/, /de/, /es/, /pt/). Documentation and the Report page are written in French and English.
 

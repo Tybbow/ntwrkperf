@@ -99,6 +99,10 @@ const countOn = (key: AlertKey) => shown.value.filter(m => m[key]).length
 const allOn = (key: AlertKey) => shown.value.length > 0 && countOn(key) === shown.value.length
 const someOn = (key: AlertKey) => countOn(key) > 0 && countOn(key) < shown.value.length
 
+function askRemove(m: Monitor) {
+  removing.value = m.id
+  nextTick(() => document.getElementById('rm-cancel')?.focus())
+}
 async function remove(m: Monitor) {
   busyId.value = m.id
   failure.value = ''
@@ -166,7 +170,7 @@ const lastTitle = (m: Monitor) => (m.enabled && m.last_check && !m.last_check.su
 
       <p v-if="shown.length" class="muted note">{{ L.alerts.note(shown.length) }}</p>
       <p v-if="!shown.length" class="muted">{{ L.emptyFilter }}</p>
-      <div v-else class="table-scroll">
+      <div v-else>
         <table class="grid-table">
           <thead>
             <tr>
@@ -203,18 +207,20 @@ const lastTitle = (m: Monitor) => (m.enabled && m.last_check && !m.last_check.su
                 <td class="r c-acts">
                   <span class="acts">
                     <NuxtLink :to="`${root}/urls/${m.id}`" class="btn">{{ L.edit }}</NuxtLink>
-                    <button type="button" class="btn" :disabled="busyId === m.id" :title="m.enabled ? L.pauseHint : undefined" @click="toggle(m)">{{ m.enabled ? L.pause : L.resume }}</button>
-                    <button type="button" class="btn danger" :disabled="busyId === m.id" @click="removing = m.id">{{ L.remove }}</button>
+                    <ActionMenu :label="tr('adm.more', { name: m.name })" :disabled="busyId === m.id">
+                      <button type="button" :title="m.enabled ? L.pauseHint : undefined" @click="toggle(m)">{{ m.enabled ? L.pause : L.resume }}</button>
+                      <button type="button" class="danger" @click="askRemove(m)">{{ L.remove }}</button>
+                    </ActionMenu>
                   </span>
                 </td>
               </tr>
               <tr v-if="removing === m.id" class="ask-row">
                 <td colspan="7">
-                  <div role="alertdialog" :aria-label="`${L.remove} ${m.name}`" class="ask">
-                    <p>{{ L.removeAsk }}</p>
+                  <div role="alertdialog" :aria-label="`${L.remove} ${m.name}`" class="ask" @keydown.esc="removing = null">
+                    <p><strong>{{ m.name }}</strong> · {{ L.removeAsk }}</p>
                     <span class="acts">
                       <button type="button" class="btn danger" :disabled="busyId === m.id" @click="remove(m)">{{ busyId === m.id ? L.removing : L.removeConfirm }}</button>
-                      <button type="button" class="btn" :disabled="busyId === m.id" @click="removing = null">{{ L.cancel }}</button>
+                      <button id="rm-cancel" type="button" class="btn" :disabled="busyId === m.id" @click="removing = null">{{ L.cancel }}</button>
                     </span>
                   </div>
                 </td>
@@ -249,13 +255,12 @@ const lastTitle = (m: Monitor) => (m.enabled && m.last_check && !m.last_check.su
 }
 .toggle button[aria-pressed='true'] { background: var(--ink); color: var(--paper); }
 .toggle button:hover:not([aria-pressed='true']) { color: var(--ink); }
-.toggle .c { margin-left: 4px; opacity: 0.7; }
+.toggle .c { margin-left: 4px; opacity: 0.85; }
 .note { margin: 0 0 12px; font-size: var(--step--1); }
-.table-scroll { overflow-x: auto; }
 .chk { text-align: center; white-space: nowrap; }
 .all, .one { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
 .one .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.url { min-width: 260px; max-width: 520px; }
+.url { min-width: 200px; max-width: 520px; }
 .name { font-weight: 600; text-decoration: none; overflow-wrap: anywhere; }
 .name:hover { text-decoration: underline; }
 .path { font-size: var(--step--1); overflow-wrap: anywhere; }
@@ -263,7 +268,7 @@ const lastTitle = (m: Monitor) => (m.enabled && m.last_check && !m.last_check.su
 .home-tag { margin-left: 8px; padding: 0 8px; border: 1px solid var(--line); border-radius: 999px; font-size: var(--step--1); color: var(--ink-2); white-space: nowrap; }
 .ago { display: block; font-size: var(--step--1); font-family: var(--font); }
 .nowrap { white-space: nowrap; }
-.acts { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.acts { display: inline-flex; justify-content: flex-end; gap: 8px; white-space: nowrap; }
 .grid-table tr.confirm > td { border-bottom-color: transparent; }
 .ask-row td { padding: 0 0 14px; }
 .ask { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; padding: 14px 16px; background: var(--down-soft); border: 1px solid color-mix(in srgb, var(--down) 55%, transparent); border-radius: var(--radius); }
@@ -271,8 +276,13 @@ const lastTitle = (m: Monitor) => (m.enabled && m.last_check && !m.last_check.su
 .down-t { color: var(--down); }
 
 /* Téléphone : chaque URL devient un bloc (état et nom, fréquence et dernière requête, puis les boutons), sans défilement de côté. */
-@media (max-width: 760px) {
-  .grid-table thead { display: none; }
+@media (max-width: 900px) {
+  /* L'en-tête ne garde que les deux cases « Panne » et « Lenteur » pour toute la liste, annoncées par la note au-dessus. */
+  .grid-table thead, .grid-table thead tr { display: flex; gap: 20px; }
+  .grid-table thead th { padding: 0 0 8px; border: 0; }
+  .grid-table thead th:not(.chk) { display: none; }
+  .grid-table thead { border-bottom: 1px solid var(--line); }
+  .search { width: 100%; }
   .grid-table, .grid-table tbody { display: block; }
   .grid-table tr.row {
     display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 8px 14px; padding: 14px 0;
@@ -287,8 +297,10 @@ const lastTitle = (m: Monitor) => (m.enabled && m.last_check && !m.last_check.su
   .c-alert_enabled { grid-area: alert_enabled; text-align: left; }
   .c-alert_slow { grid-area: alert_slow; text-align: left; }
   .one .lbl { position: static; width: auto; height: auto; overflow: visible; clip-path: none; font-size: var(--step--1); color: var(--ink-2); }
-  .c-acts { grid-area: acts; text-align: left; }
+  .c-acts { grid-area: acts; }
+  .grid-table tr.row > td.c-acts { text-align: left; }
   .c-acts .acts { justify-content: flex-start; }
+  .c-acts :deep(.pop) { left: 0; right: auto; }
   .grid-table tr.ask-row, .grid-table tr.ask-row > td { display: block; }
 }
 </style>

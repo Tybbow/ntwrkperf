@@ -14,14 +14,12 @@ const { now } = useLiveState()
 const groupId = ref('') // groupe choisi pour abonner une adresse
 const groupName = computed(() => (groups.value ?? []).find(g => g.id === groupId.value)?.name)
 
-const removing = ref<string | null>(null)
 const busy = ref(false)
 const { toast } = useToasts()
 async function remove(id: string) {
   busy.value = true
   try {
     await api(`subscribers/${id}`, { method: 'DELETE' })
-    removing.value = null
     await refresh()
   } catch (e) {
     toast({ kind: 'error', title: apiError(e) })
@@ -74,11 +72,7 @@ const domainsOf = (s: Subscriber) => {
                 <td>{{ domainsOf(s) }}</td>
                 <td class="muted nowrap"><ClientOnly>{{ fmtAgo(s.created_at, now) }}</ClientOnly></td>
                 <td class="r">
-                  <span v-if="removing === s.id" class="acts">
-                    <button type="button" class="btn danger" :disabled="busy" @click="remove(s.id)">{{ L.removeConfirm }}</button>
-                    <button type="button" class="btn" :disabled="busy" @click="removing = null">{{ L.cancel }}</button>
-                  </span>
-                  <button v-else type="button" class="btn" @click="removing = s.id">{{ L.remove }}</button>
+                  <ConfirmAction :ask="tr('adx.abonnes.removeAsk', { email: s.email })" :confirm="L.removeConfirm" :disabled="busy" @confirm="remove(s.id)">{{ L.remove }}</ConfirmAction>
                 </td>
               </tr>
             </tbody>
@@ -96,7 +90,6 @@ const domainsOf = (s: Subscriber) => {
 .scroll { overflow-x: auto; padding: 0 18px 8px; }
 .subs td { vertical-align: middle; }
 .email { font-weight: 600; overflow-wrap: anywhere; }
-.acts { display: inline-flex; gap: 8px; }
 .r { text-align: right; }
 .nowrap { white-space: nowrap; }
 .none { margin: 0; padding: 18px; }

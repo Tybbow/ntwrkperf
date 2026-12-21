@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.6.0 (21 décembre 2026)
+
+**Mise à jour** : interface de l’administration seulement, rien à faire côté base. Aucune adresse ne change.
+
+- **Confirmation avant de détruire** : suppression d’une dépendance, d’un compte, d’un groupe, d’un connecteur ou d’un identifiant, et retour aux valeurs d’origine (base, alertes, journaux, valeurs par défaut, proxy, DNS) posent la question sur place, avec la conséquence. Raccourcir la durée de conservation aussi. Les fenêtres du navigateur sont remplacées, sauf au moment de quitter une page avec des changements non enregistrés.
+- **Liste des URL** : « Modifier » reste visible, « Mettre en pause » et « Supprimer » passent dans un menu « ⋯ ». Plus de boutons hors écran entre 761 et 1 100 px, et les cases « Panne » et « Lenteur » de toute la liste existent aussi sur petit écran.
+- **Page d’une URL** : mise en pause, suppression et annulation sont sur place, « Interroger maintenant » et « Voir la page de cette URL » près du titre.
+- **Tableau de bord** : les incidents, maintenances, groupes et rétablissements mènent à l’administration. Les liens qui en sortent sont marqués. Les raccourcis internes ne cachent plus leur titre sous l’en-tête.
+- **Groupes** : actions alignées, bouton « Domaines », flèches nommées, enregistrement sous la colonne du groupe.
+- **En-tête, menus, flèches** : deux rangées au plus sur ordinateur et tablette, et sur téléphone il défile avec la page. Un seul dessin de flèche et de chevron. Lien de retour sur les pages d’URL et, sur petit écran, sur les paramètres.
+- **`/llms.txt`** (mode Public) : le guide pour les assistants IA décrit maintenant les fonctions (mesures, incidents, groupes, carte, dépendances, comptes) et les limites de l’outil.
+- **Divers** : listes d’accès des groupes d’utilisateurs affichant « Aucun accès » au lieu de rester vides, libellés des réglages alignés sur leur champ, ajout placé après la liste, bordures de boutons plus lisibles.
+
 ## 2.5.8 (21 décembre 2026)
 
 **Mise à jour** : interface et API seulement, rien à faire côté base. Une route de lecture est ajoutée (`GET /api/admin/dashboard`, administration seule).

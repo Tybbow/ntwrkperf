@@ -35,7 +35,7 @@ const save = (g: UserGroup) => run(async () => {
   await api(`user-groups/${g.id}`, { method: 'PATCH', body: { name: draft.name, description: draft.description, ...(g.is_admin ? {} : { access: toAccess(draftAccess.value) }) } })
   editing.value = null
 }, t('set.saved'))
-const remove = (g: UserGroup) => { if (confirm(t('adx.userGroups.deleteAsk', { name: g.name }))) run(() => api(`user-groups/${g.id}`, { method: 'DELETE' })) }
+const remove = (g: UserGroup) => run(() => api(`user-groups/${g.id}`, { method: 'DELETE' }))
 </script>
 
 <template>
@@ -43,24 +43,6 @@ const remove = (g: UserGroup) => { if (confirm(t('adx.userGroups.deleteAsk', { n
     <p v-if="error" class="sp-msg sp-bad" role="alert">{{ adminLabels.common.error }}</p>
     <LoadingSpinner v-else-if="!groups" />
     <template v-else>
-      <form class="sp-card" @submit.prevent="create">
-        <div class="sp-card-head">{{ t('adx.userGroups.add') }}</div>
-        <div class="sp-card-body">
-          <div class="sp-row">
-            <label class="sp-label" for="g-name">{{ t('adx.userGroups.name') }}</label>
-            <span class="sp-value"><input id="g-name" v-model="name" class="input" required maxlength="60" autocomplete="off"></span>
-          </div>
-          <div class="sp-row">
-            <label class="sp-label" for="g-desc">{{ t('adx.userGroups.description') }}</label>
-            <span class="sp-value"><input id="g-desc" v-model="description" class="input" maxlength="300" autocomplete="off"></span>
-          </div>
-          <div class="sp-row">
-            <span class="sp-label">{{ t('adx.userGroups.access') }}<small class="sp-note">{{ t('adx.userGroups.accessHelp') }}</small></span>
-            <span class="sp-value"><UserGroupAccess v-model="newAccess" :groups="dgroups ?? []" /></span>
-          </div>
-        </div>
-        <div class="sp-actions"><button type="submit" class="btn primary" :disabled="busy || !name.trim()">{{ t('adx.userGroups.create') }}</button></div>
-      </form>
 
       <div class="sp-card">
         <div class="sp-card-head">{{ t('adx.userGroups.list') }}</div>
@@ -86,12 +68,30 @@ const remove = (g: UserGroup) => { if (confirm(t('adx.userGroups.deleteAsk', { n
               </template>
               <template v-else>
                 <button type="button" class="btn" @click="startEdit(g)">{{ t('adx.userGroups.edit') }}</button>
-                <button v-if="!g.is_admin" type="button" class="btn" :disabled="busy" @click="remove(g)">{{ t('adx.users.delete') }}</button>
+                <ConfirmAction v-if="!g.is_admin" :ask="t('adx.userGroups.deleteAsk', { name: g.name })" :confirm="t('adx.users.delete')" :disabled="busy" @confirm="remove(g)">{{ t('adx.users.delete') }}</ConfirmAction>
               </template>
             </div>
           </div>
         </div>
       </div>
+      <form class="sp-card" @submit.prevent="create">
+        <div class="sp-card-head">{{ t('adx.userGroups.add') }}</div>
+        <div class="sp-card-body">
+          <div class="sp-row">
+            <label class="sp-label" for="g-name">{{ t('adx.userGroups.name') }}</label>
+            <span class="sp-value"><input id="g-name" v-model="name" class="input" required maxlength="60" autocomplete="off"></span>
+          </div>
+          <div class="sp-row">
+            <label class="sp-label" for="g-desc">{{ t('adx.userGroups.description') }}</label>
+            <span class="sp-value"><input id="g-desc" v-model="description" class="input" maxlength="300" autocomplete="off"></span>
+          </div>
+          <div class="sp-row">
+            <span class="sp-label">{{ t('adx.userGroups.access') }}<small class="sp-note">{{ t('adx.userGroups.accessHelp') }}</small></span>
+            <span class="sp-value"><UserGroupAccess v-model="newAccess" :groups="dgroups ?? []" /></span>
+          </div>
+        </div>
+        <div class="sp-actions"><button type="submit" class="btn primary" :disabled="busy || !name.trim()">{{ t('adx.userGroups.create') }}</button></div>
+      </form>
     </template>
   </SettingsPanel>
 </template>

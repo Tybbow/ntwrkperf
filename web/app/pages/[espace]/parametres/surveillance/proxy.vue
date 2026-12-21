@@ -125,7 +125,7 @@ async function test() {
         <div class="sp-actions">
           <button type="submit" class="btn primary" :disabled="saving || !dirty">{{ saving ? S.saving : S.save }}</button>
           <button type="button" class="btn" :disabled="testing || !form.url.trim()" @click="test">{{ testing ? L.testing : L.test }}</button>
-          <button v-if="data.enabled || data.url" type="button" class="btn" :disabled="saving" @click="reset">{{ L.resetButton }}</button>
+          <ConfirmAction v-if="data.enabled || data.url" :ask="tr('adx.proxy.resetAsk')" :confirm="tr('set.resetConfirm')" :disabled="saving" @confirm="reset">{{ L.resetButton }}</ConfirmAction>
         </div>
       </form>
     </template>

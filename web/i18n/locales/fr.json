@@ -397,7 +397,7 @@
         "text": "Texte brut"
       },
       "browserHeaders": "Envoyer les en-têtes d’un navigateur",
-      "browserHeadersHelp": "Certains sites refusent les requêtes sans les en-têtes habituels des navigateurs (User-Agent, Accept, Sec-Fetch-…). Toute valeur saisie ci-dessous remplace celle de l’en-tête correspondant. Modifier Host ne change pas l’adresse de connexion.",
+      "browserHeadersHelp": "Certains sites refusent les requêtes sans les en-têtes habituels des navigateurs (User-Agent, Accept, Sec-Fetch-…). Toute valeur saisie ci-dessus remplace celle de l’en-tête correspondant. Modifier Host ne change pas l’adresse de connexion.",
       "cancel": "Annuler",
       "code": "Code",
       "connection": "Connexion",
@@ -571,7 +571,10 @@
       "take": "Retirer du groupe",
       "title": "Groupes",
       "unsaved": "Modifications non enregistrées",
-      "unsavedShort": "non enregistré"
+      "unsavedShort": "non enregistré",
+      "addShort": "Ajouter",
+      "takeShort": "Retirer",
+      "discard": "Abandonner les changements"
     },
     "login": {
       "busy": "Connexion…",
@@ -795,7 +798,8 @@
       "remove": "Supprimer",
       "added": "Dépendance ajoutée : {from} → {to}.",
       "removed": "Dépendance supprimée : {from} → {to}.",
-      "saved": "Dépendance enregistrée."
+      "saved": "Dépendance enregistrée.",
+      "removeAsk": "Supprimer la dépendance « {from} » vers « {to} » ?"
     },
     "dash": {
       "title": "Tableau de bord",
@@ -985,11 +989,14 @@
         "label": "Libellé : « {label} ».",
         "optional": "Dépendance facultative : elle ne suffit pas à rendre le groupe indisponible."
       }
-    }
+    },
+    "leaves": "site public",
+    "more": "Autres actions : {name}"
   },
   "adx": {
     "abonnes": {
-      "subscribeAddress": "Abonner une adresse"
+      "subscribeAddress": "Abonner une adresse",
+      "removeAsk": "Retirer l’adresse {email} ?"
     },
     "acces": {
       "cookie": "Cookie de session",
@@ -1116,7 +1123,9 @@
       "tiersTitle": "Ce que chaque niveau occupe",
       "title": "Base de données",
       "unreadable": "Impossible de lire les durées de conservation. Le calcul des agrégats et la purge sont suspendus. Enregistrez de nouvelles durées ou rétablissez les valeurs par défaut.",
-      "urlsDetail": "({active} actives, {paused} en pause)"
+      "urlsDetail": "({active} actives, {paused} en pause)",
+      "shrinkAsk": "Raccourcir la conservation ? Les mesures plus anciennes seront supprimées à la prochaine purge, sans retour possible.",
+      "originalAsk": "Revenir aux durées d’origine ? Si elles sont plus courtes que les vôtres, les mesures plus anciennes seront supprimées à la prochaine purge."
     },
     "cles": {
       "apiKey": "Clé d’API",
@@ -1171,7 +1180,8 @@
       "origin": "Origine",
       "spare": "Secours {n}",
       "spareOnly": "· seulement si le principal ne répond pas",
-      "spareServers": "Serveurs de secours"
+      "spareServers": "Serveurs de secours",
+      "backEnvAsk": "Revenir au serveur DNS du fichier .env ? Votre réglage sera effacé."
     },
     "form": {
       "alertsOff": "alertes désactivées",
@@ -1236,7 +1246,8 @@
     "proxy": {
       "phNo": "intranet.entreprise.fr, 10.0.0.0/8",
       "phUrl": "http://proxy.entreprise.fr:3128",
-      "times": " (connexion {c}, tunnel vers example.com:443 {r})"
+      "times": " (connexion {c}, tunnel vers example.com:443 {r})",
+      "resetAsk": "Supprimer les réglages du proxy, mot de passe compris ? Les variables d’environnement s’appliqueront de nouveau."
     },
     "signup": {
       "active": "Activé",
@@ -3168,7 +3179,9 @@
     "save": "Enregistrer",
     "saved": "Enregistré.",
     "saving": "Enregistrement…",
-    "title": "Paramètres"
+    "title": "Paramètres",
+    "resetAsk": "Rétablir les valeurs d’origine ? Vos réglages de cette page seront effacés.",
+    "resetConfirm": "Rétablir"
   },
   "spark": {
     "label": "Évolution de la latence",

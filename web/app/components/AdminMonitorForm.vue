@@ -408,6 +408,7 @@ const totalSlow = computed(() => !result.value ? false : (limitOf('total') ?? In
           {{ editing ? (saving ? L.saving : L.save) : (saving ? L.adding : L.add) }}
         </button>
         <button type="button" class="btn" :disabled="testing || !form.url" @click="test">{{ testing ? L.testing : L.test }}</button>
+        <NuxtLink :to="`/${$route.params.espace}/urls`" class="btn">{{ adminLabels.urls.cancel }}</NuxtLink>
       </div>
     </form>
 

@@ -802,7 +802,7 @@ const PARAMS = [
               commune à toutes les URL du domaine.
             </dd>
             <dt>Mettre en pause</dt>
-            <dd>Depuis la liste des URL. Les requêtes s’arrêtent dans les 10 secondes, l’historique est conservé. « Reprendre » relance la surveillance.</dd>
+            <dd>Depuis le menu « ⋯ » de la liste des URL, ou depuis la page de modification de l’URL. Les requêtes s’arrêtent dans les 10 secondes, l’historique est conservé. « Reprendre » relance la surveillance.</dd>
             <dt>Supprimer</dt>
             <dd>
               Depuis la liste des URL. Définitif, après confirmation : l’URL, toutes ses requêtes et ses incidents. Le domaine est supprimé

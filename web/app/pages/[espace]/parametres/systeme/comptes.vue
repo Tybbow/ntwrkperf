@@ -37,7 +37,7 @@ const resend = (u: UserAccount) => run(async () => {
   const r = await api<{ mail_sent: boolean; invite_url?: string }>(`users/${u.id}/invite`, { method: 'POST' })
   invite.value = { email: u.email, sent: r.mail_sent, url: absolute(r.invite_url) }
 })
-const remove = (u: UserAccount) => { if (confirm(t('adx.users.deleteAsk', { email: u.email }))) run(() => api(`users/${u.id}`, { method: 'DELETE' })) }
+const remove = (u: UserAccount) => run(() => api(`users/${u.id}`, { method: 'DELETE' }))
 async function copy() {
   if (!invite.value?.url) return
   await navigator.clipboard?.writeText(invite.value.url).catch(() => null)
@@ -55,33 +55,6 @@ void locale
     <template v-else>
       <p v-if="sys && !sys.accounts" class="sp-msg sp-warn" role="status">{{ t('adx.users.disabled') }}</p>
 
-      <form class="sp-card" @submit.prevent="create">
-        <div class="sp-card-head">{{ t('adx.users.add') }}</div>
-        <div class="sp-card-body">
-          <div class="sp-row">
-            <label class="sp-label" for="u-email">{{ t('adx.users.email') }}</label>
-            <span class="sp-value"><input id="u-email" v-model="email" type="email" class="input" required maxlength="254" autocomplete="off"></span>
-          </div>
-          <div class="sp-row">
-            <span class="sp-label">{{ t('adx.users.groups') }}</span>
-            <span class="sp-value picks">
-              <label v-for="g in groups" :key="g.id" class="pick"><input v-model="picked" type="checkbox" :value="g.id">{{ g.name }}</label>
-            </span>
-          </div>
-        </div>
-        <div class="sp-actions"><button type="submit" class="btn primary" :disabled="busy || !email || (sys && !sys.accounts)">{{ t('adx.users.create') }}</button></div>
-      </form>
-
-      <div v-if="invite" class="sp-card" role="status">
-        <div class="sp-card-body pad">
-          <p v-if="invite.sent" class="sp-ok">{{ t('adx.users.inviteSent', { email: invite.email }) }}</p>
-          <template v-else>
-            <p class="sp-warn">{{ t('adx.users.inviteLink', { email: invite.email }) }}</p>
-            <p class="link"><code>{{ invite.url }}</code></p>
-            <button type="button" class="btn" @click="copy">{{ copied ? t('adx.users.copied') : t('adx.users.copy') }}</button>
-          </template>
-        </div>
-      </div>
 
       <div class="sp-card">
         <div class="sp-card-head">{{ t('adx.users.list') }}</div>
@@ -108,12 +81,39 @@ void locale
               <template v-else>
                 <button type="button" class="btn" @click="startEdit(u)">{{ t('adx.users.editGroups') }}</button>
                 <button v-if="u.pending" type="button" class="btn" :disabled="busy" @click="resend(u)">{{ t('adx.users.resend') }}</button>
-                <button type="button" class="btn" :disabled="busy" @click="remove(u)">{{ t('adx.users.delete') }}</button>
+                <ConfirmAction :ask="t('adx.users.deleteAsk', { email: u.email })" :confirm="t('adx.users.delete')" :disabled="busy" @confirm="remove(u)">{{ t('adx.users.delete') }}</ConfirmAction>
               </template>
             </div>
           </div>
         </div>
       </div>
+      <form class="sp-card" @submit.prevent="create">
+        <div class="sp-card-head">{{ t('adx.users.add') }}</div>
+        <div class="sp-card-body">
+          <div class="sp-row">
+            <label class="sp-label" for="u-email">{{ t('adx.users.email') }}</label>
+            <span class="sp-value"><input id="u-email" v-model="email" type="email" class="input" required maxlength="254" autocomplete="off"></span>
+          </div>
+          <div class="sp-row">
+            <span class="sp-label">{{ t('adx.users.groups') }}</span>
+            <span class="sp-value picks">
+              <label v-for="g in groups" :key="g.id" class="pick"><input v-model="picked" type="checkbox" :value="g.id">{{ g.name }}</label>
+            </span>
+          </div>
+        </div>
+        <div class="sp-actions"><button type="submit" class="btn primary" :disabled="busy || !email || (sys && !sys.accounts)">{{ t('adx.users.create') }}</button></div>
+      </form>
+      <div v-if="invite" class="sp-card" role="status">
+        <div class="sp-card-body pad">
+          <p v-if="invite.sent" class="sp-ok">{{ t('adx.users.inviteSent', { email: invite.email }) }}</p>
+          <template v-else>
+            <p class="sp-warn">{{ t('adx.users.inviteLink', { email: invite.email }) }}</p>
+            <p class="link"><code>{{ invite.url }}</code></p>
+            <button type="button" class="btn" @click="copy">{{ copied ? t('adx.users.copied') : t('adx.users.copy') }}</button>
+          </template>
+        </div>
+      </div>
+
     </template>
   </SettingsPanel>
 </template>

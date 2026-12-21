@@ -20,7 +20,7 @@ L'espace d'administration est à l'adresse `/<ADMIN_PATH>`. Cette adresse n'est 
 ### Ce que contient l'administration
 
 - **Tableau de bord** : l'état de la collecte, les incidents à traiter, les maintenances détectées et les groupes affectés (voir ci-dessous).
-- **URL surveillées** : ajouter, modifier, mettre en pause, supprimer. Chaque URL a ses cases **Panne** et **Lenteur**, avec une case « tout cocher » en tête de chaque colonne.
+- **URL surveillées** : ajouter, modifier, mettre en pause, supprimer. Chaque URL a ses cases **Panne** et **Lenteur**, avec une case « tout cocher » en tête de chaque colonne. « Mettre en pause » et « Supprimer » sont dans le menu « ⋯ » de la ligne et sur la page de modification de l’URL. Toute suppression ou réinitialisation demande confirmation sur place.
 - **Groupes** : réunir des domaines sous un nom (voir plus bas).
 - **Paramètres** : le sommaire ci-dessus, six cartes sur deux rangées, puis une page par réglage avec son aide à droite. Les réglages qui viennent du `.env` sont affichés en lecture seule. Les autres s'appliquent en quelques secondes, sans redémarrage.
 
@@ -40,7 +40,7 @@ L'espace d'administration est à l'adresse `/<ADMIN_PATH>`. Cette adresse n'est 
 Le tableau de bord répond en quelques secondes à trois questions : la collecte fonctionne-t-elle, quels services demandent une intervention, quelles URL sont en maintenance. Les anomalies présentes passent avant l'historique.
 
 - *Droits* : l'administration. Une seule lecture côté serveur (`GET /api/admin/dashboard`, réservée à l'administration) porte tous les chiffres : aucune donnée secrète (identifiants d'envoi, mot de maintenance, contenu d'une réponse) n'en sort.
-- *Étapes* : ouvrez l'administration (le tableau de bord est la page d'accueil). Lisez la ligne d'état sous le titre, puis le bandeau rouge ou orange s'il y en a un, puis les quatre compteurs, puis la liste des **Incidents à traiter**. Un clic sur « Ouvrir la fiche » ou « Voir le groupe » mène à l'objet concerné.
+- *Étapes* : ouvrez l'administration (le tableau de bord est la page d'accueil). Lisez la ligne d'état sous le titre, puis le bandeau rouge ou orange s'il y en a un, puis les quatre compteurs, puis la liste des **Incidents à traiter**. Un clic sur « Ouvrir la fiche » ou « Voir le groupe » mène à l’objet concerné, dans l’administration. Les liens marqués d’une flèche ↗ mènent au site public.
 - *Résultat attendu* : en situation normale, « Collecte opérationnelle » et « Aucun incident ouvert », suivis des derniers rétablissements.
 
 **L'état de la collecte** distingue trois instants : la dernière mesure reçue, le dernier signal du service de collecte et la dernière actualisation de l'écran (toutes les 30 secondes). Une nouvelle réponse de l'API ne prouve pas qu'une nouvelle mesure est arrivée : l'état vient de la santé de la plateforme (signal du service : en retard après 45 secondes, arrêté après 3 minutes) et de l'âge de la dernière mesure (trois fois la fréquence de l'URL la plus rapide, 2 minutes au moins, plus une minute). Quand la collecte est interrompue, en retard ou en démarrage, un bandeau donne l'heure du dernier résultat fiable et renvoie vers **Santé de la plateforme**. Les blocs gardent leurs dernières valeurs avec la mention « Données anciennes » : le tableau de bord n'écrit jamais « Aucun incident ouvert » à partir de valeurs périmées.
@@ -70,7 +70,7 @@ Si une partie ne peut pas être lue, elle le dit à sa place avec un bouton « R
 
 Un groupe réunit des domaines sous un nom, par exemple « Production » ou « Clients ». L'onglet **Groupes** de l'administration a deux parties :
 
-- **Tous les groupes** : la liste, avec le nombre de domaines de chacun. On en choisit un en cliquant dessus, on en renomme un avec « Renommer » (Entrée enregistre, Échap annule), on en supprime un avec « Supprimer » (après confirmation : les domaines ne sont pas supprimés), et on en crée un en saisissant son nom (60 caractères au plus, unique sans tenir compte des majuscules, 200 groupes au plus).
+- **Tous les groupes** : la liste, avec le nombre de domaines de chacun. On en choisit un en cliquant dessus ou avec « Domaines », on en renomme un avec « Renommer » (Entrée enregistre, Échap annule), on en supprime un avec « Supprimer » (après confirmation : les domaines ne sont pas supprimés), et on en crée un en saisissant son nom (60 caractères au plus, unique sans tenir compte des majuscules, 200 groupes au plus).
 - **Deux rectangles** : à gauche « Domaines » (ceux qui ne sont pas dans le groupe choisi), à droite le groupe. Chaque rectangle a un champ de recherche et un bouton « Tout sélectionner » (les domaines qui correspondent à la recherche). Un domaine sélectionné reste affiché quand on change la recherche : on peut chercher, sélectionner, chercher autre chose, sélectionner, puis cliquer une seule fois sur la flèche. On clique sur des domaines pour les sélectionner, puis sur la flèche vers la droite pour les ajouter, ou vers la gauche pour les retirer. Les flèches préparent le groupe : « Enregistrer les domaines » l'enregistre, et une notification le confirme. Les groupes modifiés et pas encore enregistrés sont marqués « non enregistré », et quitter la page demande confirmation.
 
 À l'**ajout d'une URL**, le formulaire propose les groupes à cocher : le domaine de l'URL les rejoint (sans quitter ses autres groupes). Un domaine peut être dans plusieurs groupes. Supprimer un domaine le retire de ses groupes. Les groupes servent de filtre : quand il en existe, la liste des domaines a un sélecteur « Groupe » à côté de la recherche, qui s'applique aux quatre affichages (`?groupe=<identifiant>` dans l'adresse). La gestion des groupes n'est que dans l'administration, en mode interne comme en mode public, pour ne pas révéler l'adresse secrète.
@@ -403,7 +403,7 @@ The administration area is at `/<ADMIN_PATH>`. That address is linked from no pa
 ### What the administration area contains
 
 - **Dashboard**: the state of collection, the incidents to handle, the detected maintenance and the affected groups (see below).
-- **Monitored URLs**: add, edit, pause, delete. Each URL has its **Outage** and **Slowness** checkboxes, with a "check all" box at the top of each column.
+- **Monitored URLs**: add, edit, pause, delete. Each URL has its **Outage** and **Slowness** checkboxes, with a "check all" box at the top of each column. Pause and delete are in the row’s “⋯” menu and on the URL’s edit page. Every deletion or reset asks for confirmation in place.
 - **Groups**: bring domains together under a name (see below).
 - **Settings**: the summary above, six cards in two rows, then one page per setting with its help on the right. Settings that come from `.env` are shown read-only. The others apply within seconds, without a restart.
 
@@ -453,7 +453,7 @@ If a part cannot be read, it says so in its place with a "Try again" button that
 
 A group brings domains together under a name, for example "Production" or "Clients". The **Groups** tab of the administration area has two parts:
 
-- **All groups**: the list, with each group's number of domains. Click a group to choose it, rename one with "Rename", remove one with "Delete", and create one by typing its name (60 characters at most, unique regardless of case, 200 groups at most).
+- **All groups**: the list, with each group's number of domains. Click a group (or “Domains”) to choose it, rename one with "Rename", remove one with "Delete", and create one by typing its name (60 characters at most, unique regardless of case, 200 groups at most).
 - **Two rectangles**: on the left "Domains", on the right the group. Each rectangle has a search box and a "Select all" button (the domains that match the search). A selected domain stays displayed when the search changes: search, select, search for something else, select, then click the arrow once. Click domains to select them, then the right arrow to add them or the left arrow to remove them. The arrows only prepare the group: "Save the domains" saves it, and a notification confirms it. Groups changed but not yet saved are marked "unsaved", and leaving the page asks for confirmation.
 
 When **adding a URL**, the form offers the groups to tick: the URL's domain joins them (without leaving its other groups). A domain can be in several groups. Deleting a domain removes it from its groups. Groups work as a filter: when any exist, the domain list has a "Groupe" selector next to the search box, which applies to all four views (`?groupe=<identifier>` in the address). Groups are only managed in the administration area, in internal mode as in public mode, so the secret address is never revealed.

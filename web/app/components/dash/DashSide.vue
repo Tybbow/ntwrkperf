@@ -15,7 +15,7 @@ const allGroups = ref(false)
 const maintRows = computed(() => (m.value ? (allMaint.value ? m.value.items : m.value.items.slice(0, FIRST)) : []))
 const groupRows = computed(() => (g.value ? (allGroups.value ? g.value.items : g.value.items.slice(0, FIRST)) : []))
 const home = computed(() => useSite().home.value)
-const sheet = (id: string) => ({ path: home.value, query: { groupe: id, affichage: 'domaines' } })
+const sheet = (id: string) => ({ path: `${dash.root.value}/groupes`, query: { groupe: id } })
 // La carte cherche par nom (groupes et domaines) : le groupe et ses ancêtres s'y situent, sans changer les choix de la personne.
 const map = (name: string) => ({ path: home.value, query: { vue: 'carte', affichage: 'groupes', domaine: name } })
 const ruleOf = (x: { status: string; alerts: { down_group: string; slow_group: string } }) =>
@@ -36,7 +36,7 @@ const linkText = (x: { via: string[]; label?: string; required: boolean }) =>
         <p v-if="!m.items.length" class="muted small">{{ t(old ? 'adm.dash.oldNone' : 'adm.dash.maint.none') }}</p>
         <ul v-else :class="{ dim: old }">
           <li v-for="u in maintRows" :key="u.monitor_id">
-            <NuxtLinkLocale prefetch-on="interaction" :to="{ path: `/monitors/${u.monitor_id}` }" class="n">{{ u.domain }}</NuxtLinkLocale>
+            <NuxtLink prefetch-on="interaction" :to="`${dash.root.value}/urls/${u.monitor_id}`" class="n">{{ u.domain }}</NuxtLink>
             <span class="muted small">{{ u.name }}</span>
             <span class="small">{{ t('adm.dash.maintList.last', { time: when(u.last_seen_at) }) }}<template v-if="u.since"> · {{ t('adm.dash.maintList.since', { time: when(u.since) }) }}</template><template v-else-if="u.since_before_window"> · {{ t('adm.dash.maintList.long') }}</template></span>
           </li>
@@ -60,8 +60,8 @@ const linkText = (x: { via: string[]; label?: string; required: boolean }) =>
             <span class="muted small">{{ ruleOf(x) }}</span>
             <span v-if="x.url_incidents" class="muted small">{{ t('adm.dash.work.related', { n: x.url_incidents }, x.url_incidents) }}</span>
             <span class="acts small">
-              <NuxtLinkLocale prefetch-on="interaction" :to="sheet(x.id)" :aria-label="t('adm.dash.groupList.sheetLabel', { name: x.name })">{{ t('adm.dash.groupList.sheet') }}</NuxtLinkLocale>
-              <NuxtLinkLocale prefetch-on="interaction" :to="map(x.name)" :aria-label="t('adm.dash.groupList.mapLabel', { name: x.name })">{{ t('adm.dash.groupList.map') }}</NuxtLinkLocale>
+              <NuxtLink prefetch-on="interaction" :to="sheet(x.id)" :aria-label="t('adm.dash.groupList.sheetLabel', { name: x.name })">{{ t('adm.dash.groupList.sheet') }}</NuxtLink>
+              <NuxtLinkLocale prefetch-on="interaction" :to="map(x.name)" :aria-label="t('adm.dash.groupList.mapLabel', { name: x.name })">{{ t('adm.dash.groupList.map') }}<SiteMark /></NuxtLinkLocale>
             </span>
           </li>
         </ul>
@@ -84,7 +84,7 @@ const linkText = (x: { via: string[]; label?: string; required: boolean }) =>
 
 <style scoped>
 .side { display: grid; gap: 28px; min-width: 0; }
-.blk { min-width: 0; }
+.blk { min-width: 0; scroll-margin-top: calc(var(--admin-bar) + 8px); }
 .h { margin: 0 0 8px; font: 600 var(--step-1) var(--font-mono); letter-spacing: -0.01em; display: flex; gap: 10px; align-items: baseline; }
 .c { font-size: var(--step-1); color: var(--ink-3); }
 .small { font-size: var(--step--1); }

@@ -9,6 +9,22 @@ const { data: m, error, refresh } = useAdminData<Monitor>(() => `monitors/${id.v
 // La confirmation « Modifications enregistrées » est affichée par le formulaire, sous le bouton Enregistrer.
 const saved = () => refresh()
 
+const busy = ref(false)
+const failure = ref('')
+async function act(method: 'PATCH' | 'DELETE', body?: Record<string, unknown>) {
+  busy.value = true
+  failure.value = ''
+  try {
+    await api(`monitors/${id.value}`, { method, body })
+    if (method === 'DELETE') await navigateTo(`${root.value}/urls`)
+    else await refresh()
+  } catch (e) {
+    failure.value = apiError(e)
+  } finally {
+    busy.value = false
+  }
+}
+
 // « Interroger maintenant » : une mesure tout de suite, enregistrée comme une mesure normale.
 const { api } = useAdmin()
 const polling = ref(false)
@@ -33,30 +49,36 @@ useHead({ title: computed(() => `${m.value?.name ?? L.editTitle} · Administrati
 
 <template>
   <div>
-    <nav class="crumbs" :aria-label="tr('dp.crumbs')"><NuxtLink :to="`${root}/urls`">{{ L.back }}</NuxtLink></nav>
+    <BackLink :to="`${root}/urls`" :label="L.back" />
     <p v-if="error" class="err" role="alert">{{ adminLabels.common.error }}</p>
     <LoadingSpinner v-else-if="!m" />
     <template v-else>
-      <h1 class="headline">{{ L.editTitle }}</h1>
+      <header class="head">
+        <h1 class="headline">{{ L.editTitle }}</h1>
+        <div class="tools">
+          <button type="button" class="btn" :disabled="polling" :title="L.pollHelp" @click="pollNow">{{ polling ? L.polling : L.pollNow }}</button>
+          <NuxtLinkLocale :to="`/monitors/${m.id}`" class="btn">{{ tr('adx.urls.seePage') }}<SiteMark /></NuxtLinkLocale>
+        </div>
+      </header>
       <p class="muted intro">{{ L.editIntro }}</p>
-      <div class="poll">
-        <button type="button" class="btn" :disabled="polling" @click="pollNow">{{ polling ? L.polling : L.pollNow }}</button>
-        <span class="muted">{{ L.pollHelp }}</span>
-        <p v-if="poll" class="pollres" :class="poll.ok ? 'up-t' : 'down-t'" role="status">{{ poll.text }}</p>
-      </div>
+      <p v-if="poll" class="pollres" :class="poll.ok ? 'up-t' : 'down-t'" role="status">{{ poll.text }}</p>
       <AdminMonitorForm :key="m.id" :monitor="m" @saved="saved" />
-      <p class="see"><NuxtLink :to="`/monitors/${m.id}`">{{ tr('adx.urls.seePage') }}</NuxtLink></p>
+      <div class="manage">
+        <button type="button" class="btn" :disabled="busy" :title="m.enabled ? adminLabels.urls.pauseHint : undefined" @click="act('PATCH', { enabled: !m.enabled })">{{ m.enabled ? adminLabels.urls.pause : adminLabels.urls.resume }}</button>
+        <ConfirmAction :ask="adminLabels.urls.removeAsk" :confirm="adminLabels.urls.removeConfirm" :disabled="busy" @confirm="act('DELETE')">{{ adminLabels.urls.remove }}</ConfirmAction>
+        <p v-if="failure" class="err" role="alert">{{ failure }}</p>
+      </div>
     </template>
   </div>
 </template>
 
 <style scoped>
-.crumbs { font-size: var(--step--1); color: var(--ink-2); margin-bottom: 8px; }
-.intro { margin: 12px 0 32px; max-width: 60ch; }
+.head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; }
+.tools { display: flex; flex-wrap: wrap; gap: 8px; }
+.intro { margin: 12px 0 28px; max-width: 60ch; }
 .err { color: var(--down); font-weight: 600; }
-.poll { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 0 0 28px; font-size: var(--step--1); }
 .up-t { color: var(--up); }
 .down-t { color: var(--down); }
-.pollres { flex-basis: 100%; margin: 0; font-weight: 600; overflow-wrap: anywhere; }
-.see { margin: 32px 0 0; font-size: var(--step--1); }
+.pollres { margin: -12px 0 24px; font-size: var(--step--1); font-weight: 600; overflow-wrap: anywhere; }
+.manage { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; max-width: 760px; margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--line); }
 </style>

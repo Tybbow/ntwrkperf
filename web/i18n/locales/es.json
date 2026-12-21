@@ -397,7 +397,7 @@
         "text": "Texto sin formato"
       },
       "browserHeaders": "Enviar los encabezados de un navegador",
-      "browserHeadersHelp": "Algunos sitios rechazan las solicitudes sin las cabeceras habituales de un navegador (User-Agent, Accept, Sec-Fetch-…). Cualquier valor introducido abajo sustituye al de la cabecera correspondiente. Cambiar Host no cambia la dirección a la que se conecta.",
+      "browserHeadersHelp": "Algunos sitios rechazan las solicitudes sin las cabeceras habituales de un navegador (User-Agent, Accept, Sec-Fetch-…). Cualquier valor introducido arriba sustituye al de la cabecera correspondiente. Cambiar Host no cambia la dirección a la que se conecta.",
       "cancel": "Cancelar",
       "code": "Código",
       "connection": "Conexión",
@@ -571,7 +571,10 @@
       "take": "Quitar del grupo",
       "title": "Grupos",
       "unsaved": "Cambios sin guardar",
-      "unsavedShort": "sin guardar"
+      "unsavedShort": "sin guardar",
+      "addShort": "Añadir",
+      "takeShort": "Quitar",
+      "discard": "Descartar los cambios"
     },
     "login": {
       "busy": "Iniciando sesión…",
@@ -795,7 +798,8 @@
       "remove": "Eliminar",
       "added": "Dependencia añadida: {from} → {to}.",
       "removed": "Dependencia eliminada: {from} → {to}.",
-      "saved": "Dependencia guardada."
+      "saved": "Dependencia guardada.",
+      "removeAsk": "¿Eliminar la dependencia de «{from}» respecto a «{to}»?"
     },
     "dash": {
       "title": "Panel",
@@ -985,11 +989,14 @@
         "label": "Etiqueta: «{label}».",
         "optional": "Dependencia opcional: no basta para dejar el grupo indisponible."
       }
-    }
+    },
+    "leaves": "sitio público",
+    "more": "Más acciones: {name}"
   },
   "adx": {
     "abonnes": {
-      "subscribeAddress": "Suscribir una dirección"
+      "subscribeAddress": "Suscribir una dirección",
+      "removeAsk": "¿Quitar la dirección {email}?"
     },
     "acces": {
       "cookie": "Cookie de sesión",
@@ -1116,7 +1123,9 @@
       "tiersTitle": "Lo que ocupa cada nivel",
       "title": "Base de datos",
       "unreadable": "No se pueden leer los tiempos de conservación. La agregación y la purga están suspendidas. Guarde nuevos tiempos o restablezca los valores por defecto.",
-      "urlsDetail": "({active} activas, {paused} en pausa)"
+      "urlsDetail": "({active} activas, {paused} en pausa)",
+      "shrinkAsk": "¿Acortar la conservación? Las mediciones más antiguas se eliminarán en la próxima purga, sin vuelta atrás.",
+      "originalAsk": "¿Restablecer las duraciones predeterminadas? Si son más cortas que las suyas, las mediciones más antiguas se eliminarán en la próxima purga."
     },
     "cles": {
       "apiKey": "Clave de API",
@@ -1171,7 +1180,8 @@
       "origin": "Origen",
       "spare": "Respaldo {n}",
       "spareOnly": "· solo si el principal no responde",
-      "spareServers": "Servidores de respaldo"
+      "spareServers": "Servidores de respaldo",
+      "backEnvAsk": "¿Volver al servidor DNS del archivo .env? Se borrará su ajuste."
     },
     "form": {
       "alertsOff": "alertas desactivadas",
@@ -1236,7 +1246,8 @@
     "proxy": {
       "phNo": "intranet.empresa.es, 10.0.0.0/8",
       "phUrl": "http://proxy.empresa.es:3128",
-      "times": " (conexión {c}, túnel hacia example.com:443 {r})"
+      "times": " (conexión {c}, túnel hacia example.com:443 {r})",
+      "resetAsk": "¿Eliminar los ajustes del proxy, incluida la contraseña? Volverán a aplicarse las variables de entorno."
     },
     "signup": {
       "active": "Activado",
@@ -3168,7 +3179,9 @@
     "save": "Guardar",
     "saved": "Guardado.",
     "saving": "Guardando…",
-    "title": "Parámetros"
+    "title": "Parámetros",
+    "resetAsk": "¿Restablecer los valores predeterminados? Se borrarán sus ajustes de esta página.",
+    "resetConfirm": "Restablecer"
   },
   "spark": {
     "label": "Evolución de la latencia",

@@ -34,6 +34,15 @@ async function send(method: 'PUT' | 'DELETE') {
     saving.value = false
   }
 }
+// Raccourcir une durée efface des mesures à la purge suivante : on le demande avant. Horaires : 0 = aucun cumul ; jours : 0 = sans limite.
+const shrinks = computed(() => {
+  const r = ret.value
+  if (!r) return false
+  const daily = (v: number) => v || Infinity
+  return Number(form.raw_days) < r.raw_days || Number(form.hourly_days) < r.hourly_days || daily(Number(form.daily_days)) < daily(r.daily_days)
+})
+const confirmSave = ref<{ start: () => void }>()
+const submit = () => (shrinks.value ? confirmSave.value?.start() : send('PUT'))
 const tiers = [
   { key: 'raw', label: 'adx.base.raw', grain: 'adx.base.grainRaw' },
   { key: 'hourly', label: 'adx.base.hourly', grain: 'adx.base.grainHourly' },
@@ -61,7 +70,7 @@ const since = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString(la
       <p v-if="retError" class="sp-msg sp-bad" role="alert">{{ adminLabels.common.error }}</p>
       <LoadingSpinner v-else-if="!ret" />
       <template v-else>
-        <form class="sp-card" @submit.prevent="send('PUT')">
+        <form class="sp-card" @submit.prevent="submit">
           <div class="sp-card-head">{{ tl('adx.base.retention') }}</div>
           <div class="sp-card-body">
             <p v-if="ret.unreadable" class="sp-msg sp-bad" role="alert">{{ tl('adx.base.unreadable') }}</p>
@@ -89,8 +98,9 @@ const since = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString(la
             <div class="sp-row"><span class="sp-label">{{ tl('adx.base.incidents') }}</span><span class="sp-value">{{ tl('adx.base.incidentsKept') }}</span></div>
           </div>
           <div class="sp-actions">
-            <button type="submit" class="btn primary" :disabled="saving || !dirty">{{ saving ? S.saving : S.save }}</button>
-            <button v-if="ret.stored" type="button" class="btn" :disabled="saving" @click="send('DELETE')">{{ tl('adx.base.original') }}</button>
+            <ConfirmAction v-if="shrinks" ref="confirmSave" primary :ask="tl('adx.base.shrinkAsk')" :confirm="S.save" :disabled="saving" @confirm="send('PUT')">{{ S.save }}</ConfirmAction>
+            <button v-else type="submit" class="btn primary" :disabled="saving || !dirty">{{ saving ? S.saving : S.save }}</button>
+            <ConfirmAction v-if="ret.stored" :ask="tl('adx.base.originalAsk')" :confirm="tl('set.resetConfirm')" :disabled="saving" @confirm="send('DELETE')">{{ tl('adx.base.original') }}</ConfirmAction>
           </div>
         </form>
       </template>

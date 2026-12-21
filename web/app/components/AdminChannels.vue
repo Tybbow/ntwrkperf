@@ -17,7 +17,6 @@ type Draft = {
 const blank = (): Draft => ({ id: null, name: '', kind: 'slack', enabled: true, all_domains: true, domain_ids: [], group_ids: [], url: '', token: '', secret: '', chat_id: '',
   user: '', project: '', issue_type: '', priority: '', transition: '', table: '', impact: '', assign_group: '', resolve_state: '' })
 const draft = ref<Draft | null>(null)
-const asking = ref<string | null>(null) // connecteur dont on demande la confirmation de suppression
 const { message, failed } = useFeedback(m => /SECRETS_KEY/.test(m)) // notification ; le cas SECRETS_KEY a son encadré
 const busy = ref(false)
 const testing = ref<string | null>(null) // 'form' ou l'identifiant d'un connecteur de la liste
@@ -33,7 +32,6 @@ const hasToken = computed(() => draft.value?.kind === 'telegram' || draft.value?
 
 function open(c?: Channel) {
   message.value = ''
-  asking.value = null
   draft.value = c
     ? { ...blank(), id: c.id, name: c.name, kind: c.kind, enabled: c.enabled, all_domains: c.all_domains, domain_ids: c.domains.map(d => d.id), group_ids: (c.groups ?? []).map(g => g.id) }
     : blank()
@@ -80,7 +78,6 @@ async function save() {
 
 async function remove(c: Channel) {
   await run(() => api(`channels/${c.id}`, { method: 'DELETE' }), L.removed)
-  asking.value = null
 }
 
 // Test : avec ce qui est saisi dans le formulaire, ou le connecteur enregistré (depuis la liste).
@@ -130,15 +127,10 @@ const scope = (c: Channel) => {
             <span v-if="c.last_error" class="down-t note">{{ c.last_error }}</span>
             <span v-else class="muted note">{{ L.lastSent }} : <LocalTime v-if="c.last_sent_at" :iso="c.last_sent_at" /><template v-else>{{ L.never }}</template></span>
           </div>
-          <div v-if="asking === c.id" class="ask">
-            <span>{{ L.removeAsk(c.name) }}</span>
-            <button type="button" class="btn danger" :disabled="busy" @click="remove(c)">{{ L.removeConfirm }}</button>
-            <button type="button" class="btn" @click="asking = null">{{ L.cancel }}</button>
-          </div>
-          <div v-else class="acts">
+          <div class="acts">
             <button type="button" class="btn" :disabled="testing !== null" @click="test(c)">{{ testing === c.id ? L.testing : L.test }}</button>
             <button type="button" class="btn" @click="open(c)">{{ L.edit }}</button>
-            <button type="button" class="btn" @click="asking = c.id; draft = null">{{ L.remove }}</button>
+            <ConfirmAction :ask="L.removeAsk(c.name)" :confirm="L.removeConfirm" :disabled="busy" @confirm="remove(c)">{{ L.remove }}</ConfirmAction>
           </div>
         </li>
       </ul>
@@ -265,7 +257,7 @@ const scope = (c: Channel) => {
           <button type="button" class="btn" @click="draft = null">{{ L.cancel }}</button>
         </div>
       </form>
-      <div v-else class="acts"><button type="button" class="btn" @click="open()">{{ L.add }}</button></div>
+      <div v-else class="acts"><button type="button" class="btn primary" @click="open()">{{ L.add }}</button></div>
 
     </template>
   </section>
@@ -281,7 +273,6 @@ const scope = (c: Channel) => {
 .who .muted, .note { font-size: var(--step--1); overflow-wrap: anywhere; }
 .tag { margin-left: 10px; padding: 1px 8px; border: 1px solid var(--line); border-radius: 999px; font-size: var(--step--1); font-weight: 400; color: var(--ink-2); }
 .acts, .ask { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.ask span { font-size: var(--step--1); }
 .form { display: grid; gap: 14px; max-width: 520px; padding: 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
 .field { display: grid; gap: 4px; font-size: var(--step--1); color: var(--ink-2); }
 .help { color: var(--ink-2); max-width: 62ch; }

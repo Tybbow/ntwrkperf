@@ -12,7 +12,7 @@ const { t } = useI18n()
     <p v-if="!groups.length" class="muted note">{{ t('adx.userGroups.noDomainGroups') }}</p>
     <label v-for="g in groups" :key="g.id" class="line">
       <span class="name">{{ g.name }}</span>
-      <select v-model="model[g.id]" class="input">
+      <select :value="model[g.id] ?? ''" class="input" @change="model[g.id] = ($event.target as HTMLSelectElement).value">
         <option value="">{{ t('adx.userGroups.levelNone') }}</option>
         <option value="read">{{ t('adx.userGroups.levelRead') }}</option>
         <option value="manage">{{ t('adx.userGroups.levelManage') }}</option>

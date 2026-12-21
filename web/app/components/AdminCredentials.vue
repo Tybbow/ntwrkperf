@@ -10,7 +10,6 @@ const { data: list, error, refresh } = useAdminData<Credential[]>('credentials')
 type Draft = { id: string | null; name: string; kind: Credential['kind']; header_name: string; username: string; secret: string }
 const blank = (): Draft => ({ id: null, name: '', kind: 'bearer', header_name: '', username: '', secret: '' })
 const draft = ref<Draft | null>(null)
-const asking = ref<string | null>(null) // identifiant dont on demande la confirmation de suppression
 const { message, failed } = useFeedback(m => /SECRETS_KEY/.test(m)) // notification ; le cas SECRETS_KEY a son encadré
 const busy = ref(false)
 
@@ -18,7 +17,6 @@ const secretLabel = computed(() => !draft.value ? '' : draft.value.kind === 'bas
 
 function open(c?: Credential) {
   message.value = ''
-  asking.value = null
   draft.value = c ? { id: c.id, name: c.name, kind: c.kind, header_name: c.header_name, username: c.username, secret: '' } : blank()
 }
 
@@ -51,8 +49,7 @@ async function save() {
 }
 
 async function remove(c: Credential) {
-  if (await run(() => api(`credentials/${c.id}`, { method: 'DELETE' }), tr('adx.cred.removed'))) asking.value = null
-  else asking.value = null
+  await run(() => api(`credentials/${c.id}`, { method: 'DELETE' }), tr('adx.cred.removed'))
 }
 
 const hasKeyProblem = computed(() => failed.value && /SECRETS_KEY/.test(message.value))
@@ -73,14 +70,9 @@ const hasKeyProblem = computed(() => failed.value && /SECRETS_KEY/.test(message.
             <strong>{{ c.name }}</strong>
             <span class="muted">{{ L.kindShort[c.kind] }}<template v-if="c.kind === 'basic'"> · {{ c.username }}</template><template v-if="c.kind === 'header'"> · {{ c.header_name }}</template> · {{ L.used(c.used_by) }}</span>
           </div>
-          <div v-if="asking === c.id" class="ask">
-            <span>{{ L.removeAsk(c.name) }}</span>
-            <button type="button" class="btn danger" :disabled="busy" @click="remove(c)">{{ L.removeConfirm }}</button>
-            <button type="button" class="btn" @click="asking = null">{{ L.cancel }}</button>
-          </div>
-          <div v-else class="acts">
+          <div class="acts">
             <button type="button" class="btn" @click="open(c)">{{ L.edit }}</button>
-            <button type="button" class="btn" @click="asking = c.id; draft = null">{{ L.remove }}</button>
+            <ConfirmAction :ask="L.removeAsk(c.name)" :confirm="L.removeConfirm" :disabled="busy" @confirm="remove(c)">{{ L.remove }}</ConfirmAction>
           </div>
         </li>
       </ul>
@@ -114,7 +106,7 @@ const hasKeyProblem = computed(() => failed.value && /SECRETS_KEY/.test(message.
           <button type="button" class="btn" @click="draft = null">{{ L.cancel }}</button>
         </div>
       </form>
-      <div v-else class="acts"><button type="button" class="btn" @click="open()">{{ L.add }}</button></div>
+      <div v-else class="acts"><button type="button" class="btn primary" @click="open()">{{ L.add }}</button></div>
 
     </template>
   </section>
@@ -129,7 +121,6 @@ const hasKeyProblem = computed(() => failed.value && /SECRETS_KEY/.test(message.
 .who { display: grid; gap: 2px; min-width: 0; }
 .who .muted { font-size: var(--step--1); overflow-wrap: anywhere; }
 .acts, .ask { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.ask span { font-size: var(--step--1); }
 .form { display: grid; gap: 14px; max-width: 460px; padding: 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
 .field { display: grid; gap: 4px; font-size: var(--step--1); color: var(--ink-2); }
 .mono { font-family: var(--font-mono); font-size: var(--step--1); }

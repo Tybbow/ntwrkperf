@@ -79,7 +79,7 @@ const filterTo = (f?: string) => (f ? { path: urlsPath.value, query: { etat: f }
         <p class="sub">{{ t('adm.dash.inc.urls', { n: totals.url, kinds: `${t('adx.dash.nDown', { n: inc.open_url_down }, inc.open_url_down)}, ${t('adx.dash.nSlow', { n: inc.open_url_slow }, inc.open_url_slow)}` }) }}</p>
         <p class="sub">{{ t('adm.dash.inc.groups', { n: totals.group, kinds: `${t('adx.dash.nDown', { n: inc.open_group_down }, inc.open_group_down)}, ${t('adx.dash.nSlow', { n: inc.open_group_slow }, inc.open_group_slow)}` }) }}</p>
         <p class="sub apart">{{ t('adm.dash.inc.opened24h', { n: fmtInt(totals.opened24h) }, totals.opened24h) }}</p>
-        <p class="more"><NuxtLinkLocale prefetch-on="interaction" :to="{ path: '/incidents', query: { status: 'open' } }">{{ t('adm.dash.inc.see') }}</NuxtLinkLocale></p>
+        <p class="more"><NuxtLinkLocale prefetch-on="interaction" :to="{ path: '/incidents', query: { status: 'open' } }">{{ t('adm.dash.inc.see') }}<SiteMark /></NuxtLinkLocale></p>
       </template>
     </article>
 
@@ -128,7 +128,7 @@ const filterTo = (f?: string) => (f ? { path: urlsPath.value, query: { etat: f }
 }
 @media (max-width: 640px) {
   .sum { grid-template-columns: minmax(0, 1fr); }
-  .blk, .blk:first-child { padding-left: 0; padding-right: 0; border-left: 0; }
+  .blk, .blk + .blk, .blk:first-child { padding-left: 0; padding-right: 0; border-left: 0; }
   .blk + .blk { border-top: 1px solid var(--line-soft); }
 }
 </style>

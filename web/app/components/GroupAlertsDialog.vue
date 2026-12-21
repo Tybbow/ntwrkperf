@@ -29,20 +29,21 @@ async function save() {
     busy.value = false
   }
 }
-// Un clic à côté de la fenêtre la ferme, sauf si des changements seraient perdus.
-function outside(e: MouseEvent) {
-  if (e.target === dialog.value && (!dirty.value || window.confirm(L.alertsLeave))) dialog.value?.close()
+// Fermer (bouton, Échap, clic à côté) avec des changements : on demande en ligne avant de les perdre.
+const leaving = ref(false)
+function tryClose() {
+  if (!dirty.value) return dialog.value?.close()
+  leaving.value = true
+  nextTick(() => document.getElementById('gad-stay')?.focus())
 }
-function cancel(e: Event) { // Échap
-  if (dirty.value && !window.confirm(L.alertsLeave)) e.preventDefault()
-}
+function outside(e: MouseEvent) { if (e.target === dialog.value) tryClose() }
 </script>
 
 <template>
-  <dialog ref="dialog" class="gad" aria-labelledby="gad-title" @close="emit('close')" @click="outside" @cancel="cancel">
+  <dialog ref="dialog" class="gad" aria-labelledby="gad-title" @close="emit('close')" @click="outside" @cancel.prevent="tryClose">
     <header class="top">
       <h2 id="gad-title" class="title">{{ L.alertsTitle(group.name) }}</h2>
-      <button type="button" class="close" @click="dialog?.close()">{{ L.close }}</button>
+      <button type="button" class="btn" @click="tryClose">{{ L.close }}</button>
     </header>
     <p class="muted help">{{ L.alertsIntro }}</p>
     <div class="rules">
@@ -75,9 +76,14 @@ function cancel(e: Event) { // Échap
     </div>
     <p class="muted help">{{ L.alertsHelp }}</p>
     <p v-if="error" class="err" role="alert">{{ error }}</p>
-    <div class="save-row">
+    <div v-if="leaving" class="leave" role="alert">
+      <span>{{ L.alertsLeave }}</span>
+      <button type="button" class="btn danger" @click="dialog?.close()">{{ tr('adm.groups.discard') }}</button>
+      <button id="gad-stay" type="button" class="btn" @click="leaving = false">{{ L.cancel }}</button>
+    </div>
+    <div v-else class="save-row">
       <button type="button" class="btn primary" :disabled="busy || !dirty" @click="save">{{ busy ? L.saving : L.saveAlerts }}</button>
-      <button type="button" class="btn" :disabled="busy" @click="dialog?.close()">{{ L.cancel }}</button>
+      <button type="button" class="btn" :disabled="busy" @click="tryClose">{{ L.cancel }}</button>
       <span v-if="dirty" class="unsaved-note">{{ L.alertsUnsaved }}</span>
     </div>
   </dialog>
@@ -92,8 +98,6 @@ function cancel(e: Event) { // Échap
 .gad::backdrop { background: rgb(0 0 0 / 0.65); }
 .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
 .title { margin: 0; font-size: var(--step-1); font-weight: 600; overflow-wrap: anywhere; }
-.close { font: inherit; font-size: var(--step--1); cursor: pointer; background: none; border: 1px solid var(--line); color: var(--ink); border-radius: 8px; padding: 6px 12px; }
-.close:hover { border-color: var(--ink-2); }
 .help { margin: 0; }
 .rules { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
 .rule-block { display: grid; gap: 10px; align-content: start; padding: 14px 16px; border: 1px solid var(--line-soft); border-radius: var(--radius); background: var(--paper); }
@@ -103,6 +107,8 @@ function cancel(e: Event) { // Échap
 .rule label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
 .rule input, .check input { accent-color: var(--ink); }
 .save-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; }
+.leave { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; padding: 10px 14px; background: var(--down-soft); border: 1px solid color-mix(in srgb, var(--down) 55%, transparent); border-radius: var(--radius); }
+.leave span { flex: 1 1 240px; }
 .unsaved-note { font-size: var(--step--1); color: var(--degraded); }
 .err { margin: 0; color: var(--down); font-weight: 600; overflow-wrap: anywhere; }
 </style>

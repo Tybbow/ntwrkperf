@@ -4,8 +4,7 @@
 const { t } = useI18n()
 const dash = inject(dashKey)!
 const list = computed(() => dash.data.value?.incidents?.recent)
-const home = computed(() => useSite().home.value)
-const to = (r: { kind: string; target_id: string }) => (r.kind === 'url' ? { path: `/monitors/${r.target_id}` } : { path: home.value, query: { groupe: r.target_id, affichage: 'domaines' } })
+const to = (r: { kind: string; target_id: string }) => (r.kind === 'url' ? `${dash.root.value}/urls/${r.target_id}` : { path: `${dash.root.value}/groupes`, query: { groupe: r.target_id } })
 const label = (r: { kind: string; name: string; path?: string[] }) => (r.kind === 'group' ? r.path?.join(' › ') ?? r.name : r.name)
 </script>
 
@@ -14,7 +13,7 @@ const label = (r: { kind: string; name: string; path?: string[] }) => (r.kind ==
     <h3 id="rec-h" class="h">{{ t('adm.dash.recent.title') }}</h3>
     <ul v-if="list?.length">
       <li v-for="r in list" :key="`${r.kind}-${r.target_id}-${r.resolved_at}`">
-        <NuxtLinkLocale prefetch-on="interaction" :to="to(r)" class="n">{{ label(r) }}</NuxtLinkLocale>
+        <NuxtLink prefetch-on="interaction" :to="to(r)" class="n">{{ label(r) }}</NuxtLink>
         <span v-if="r.domain" class="muted small">{{ r.domain }}</span>
         <span class="muted small">{{ t('adm.dash.recent.row', { ago: fmtAgo(r.resolved_at, dash.now.value), duration: fmtDuration(r.started_at, new Date(r.resolved_at).getTime()) }) }}</span>
       </li>

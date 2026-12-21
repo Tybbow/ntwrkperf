@@ -397,7 +397,7 @@
         "text": "Plain text"
       },
       "browserHeaders": "Send a browser’s headers",
-      "browserHeadersHelp": "Some sites refuse requests without the usual browser headers (User-Agent, Accept, Sec-Fetch-…). Any value entered below replaces that of the matching header. Changing Host does not change the address connected to.",
+      "browserHeadersHelp": "Some sites refuse requests without the usual browser headers (User-Agent, Accept, Sec-Fetch-…). Any value entered above replaces that of the matching header. Changing Host does not change the address connected to.",
       "cancel": "Cancel",
       "code": "Code",
       "connection": "Connection",
@@ -571,7 +571,10 @@
       "take": "Remove from the group",
       "title": "Groups",
       "unsaved": "Unsaved changes",
-      "unsavedShort": "unsaved"
+      "unsavedShort": "unsaved",
+      "addShort": "Add",
+      "takeShort": "Remove",
+      "discard": "Discard changes"
     },
     "login": {
       "busy": "Logging in…",
@@ -795,7 +798,8 @@
       "remove": "Delete",
       "added": "Dependency added: {from} → {to}.",
       "removed": "Dependency deleted: {from} → {to}.",
-      "saved": "Dependency saved."
+      "saved": "Dependency saved.",
+      "removeAsk": "Delete the dependency of “{from}” on “{to}”?"
     },
     "dash": {
       "title": "Dashboard",
@@ -985,11 +989,14 @@
         "label": "Label: “{label}”.",
         "optional": "Optional dependency: it is not enough to make the group unavailable."
       }
-    }
+    },
+    "leaves": "public site",
+    "more": "More actions: {name}"
   },
   "adx": {
     "abonnes": {
-      "subscribeAddress": "Subscribe an address"
+      "subscribeAddress": "Subscribe an address",
+      "removeAsk": "Remove the address {email}?"
     },
     "acces": {
       "cookie": "Session cookie",
@@ -1116,7 +1123,9 @@
       "tiersTitle": "What each tier takes up",
       "title": "Database",
       "unreadable": "The retention periods cannot be read. Aggregation and purging are suspended. Save new periods or restore the default values.",
-      "urlsDetail": "({active} active, {paused} paused)"
+      "urlsDetail": "({active} active, {paused} paused)",
+      "shrinkAsk": "Shorten retention? Older measurements will be deleted at the next purge. This cannot be undone.",
+      "originalAsk": "Restore the default durations? If they are shorter than yours, older measurements will be deleted at the next purge."
     },
     "cles": {
       "apiKey": "API key",
@@ -1171,7 +1180,8 @@
       "origin": "Origin",
       "spare": "Backup {n}",
       "spareOnly": "· only if the main one does not respond",
-      "spareServers": "Backup servers"
+      "spareServers": "Backup servers",
+      "backEnvAsk": "Go back to the DNS server from the .env file? Your setting will be erased."
     },
     "form": {
       "alertsOff": "alerts off",
@@ -1236,7 +1246,8 @@
     "proxy": {
       "phNo": "intranet.company.com, 10.0.0.0/8",
       "phUrl": "http://proxy.company.com:3128",
-      "times": " (connection {c}, tunnel to example.com:443 {r})"
+      "times": " (connection {c}, tunnel to example.com:443 {r})",
+      "resetAsk": "Delete the proxy settings, including the password? Environment variables will apply again."
     },
     "signup": {
       "active": "Enabled",
@@ -3168,7 +3179,9 @@
     "save": "Save",
     "saved": "Saved.",
     "saving": "Saving…",
-    "title": "Settings"
+    "title": "Settings",
+    "resetAsk": "Restore the default values? Your settings on this page will be erased.",
+    "resetConfirm": "Restore"
   },
   "spark": {
     "label": "Latency trend",

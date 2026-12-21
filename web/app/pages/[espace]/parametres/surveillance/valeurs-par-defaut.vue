@@ -21,7 +21,9 @@ function load(d: MonitorDefaults) {
   form.browser_headers = d.browser_headers
   form.alert = alertFormFrom(d)
 }
-watch(data, (d) => { if (d) load(d) }, { immediate: true })
+const stored = ref('') // le formulaire tel qu'il a été chargé : « Enregistrer » attend un changement
+watch(data, (d) => { if (d) { load(d); stored.value = JSON.stringify(form) } }, { immediate: true })
+const dirty = computed(() => JSON.stringify(form) !== stored.value)
 
 const saving = ref(false)
 const { message, failed } = useFeedback() // le résultat s'affiche en notification
@@ -33,6 +35,7 @@ async function run(fn: () => Promise<MonitorDefaults>) {
     const d = await fn()
     data.value = d
     load(d)
+    stored.value = JSON.stringify(form)
     message.value = S.saved
   } catch (e) {
     failed.value = true
@@ -83,9 +86,9 @@ const reset = () => run(() => api<MonitorDefaults>('settings/defaults', { method
           <AlertFields :form="form.alert" />
         </div>
         <div class="sp-actions">
-          <button type="submit" class="btn primary" :disabled="saving">{{ saving ? S.saving : S.save }}</button>
-          <button v-if="data.stored" type="button" class="btn" :disabled="saving" @click="reset">{{ S.reset }}</button>
-          <span v-else class="sp-tag">{{ tr('adx.base.original') }}</span>
+          <button type="submit" class="btn primary" :disabled="saving || !dirty">{{ saving ? S.saving : S.save }}</button>
+          <ConfirmAction v-if="data.stored" :ask="tr('set.resetAsk')" :confirm="tr('set.resetConfirm')" :disabled="saving" @confirm="reset">{{ S.reset }}</ConfirmAction>
+          <span v-else class="muted state">{{ tr('adx.base.original') }}</span>
         </div>
       </div>
     </form>
@@ -93,5 +96,6 @@ const reset = () => run(() => api<MonitorDefaults>('settings/defaults', { method
 </template>
 
 <style scoped>
+.state { font-size: var(--step--1); }
 .flat { border-top: 0; border-radius: 0 0 var(--radius) var(--radius); }
 </style>

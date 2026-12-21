@@ -63,7 +63,6 @@ async function saveDeps() {
   }
 }
 // Tous les comptes revoient tous les affichages proposés (ils les avaient masqués dans « Mon compte »).
-const asking = ref(false)
 async function resetUsers() {
   saving.value = true
   message.value = ''
@@ -71,7 +70,6 @@ async function resetUsers() {
   try {
     await api('settings/site', { method: 'PUT', body: { reset_user_views: true } })
     message.value = tr('adx.affichages.resetDone')
-    asking.value = false
   } catch (e) {
     failed.value = true
     message.value = apiError(e)
@@ -116,12 +114,7 @@ async function resetUsers() {
         <p class="muted">{{ tr('adx.affichages.usersHelp') }}</p>
       </div>
       <div class="sp-actions">
-        <template v-if="asking">
-          <span class="muted">{{ tr('adx.affichages.resetAsk') }}</span>
-          <button type="button" class="btn danger" :disabled="saving" @click="resetUsers">{{ tr('adx.affichages.resetConfirm') }}</button>
-          <button type="button" class="btn" @click="asking = false">{{ tr('adm.groups.cancel') }}</button>
-        </template>
-        <button v-else type="button" class="btn" :disabled="saving" @click="asking = true">{{ tr('adx.affichages.reset') }}</button>
+        <ConfirmAction :ask="tr('adx.affichages.resetAsk')" :confirm="tr('adx.affichages.resetConfirm')" :disabled="saving" @confirm="resetUsers">{{ tr('adx.affichages.reset') }}</ConfirmAction>
       </div>
     </div>
   </SettingsPanel>

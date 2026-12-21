@@ -38,7 +38,7 @@ const items = computed<Array<number | 'gap'>>(() => {
       {{ t('pager.of', { from, to, total, noun: total > 1 ? nounMany : nounOne }) }}
     </p>
     <div v-if="pageCount > 1" class="pages">
-      <button type="button" class="step" :disabled="page <= 1" :aria-label="t('pager.prev')" @click="emit('update:page', page - 1)">‹</button>
+      <button type="button" class="step" :disabled="page <= 1" :aria-label="t('pager.prev')" @click="emit('update:page', page - 1)"><ArrowIcon dir="left" /></button>
       <template v-for="(it, i) in items" :key="i">
         <span v-if="it === 'gap'" class="gap" aria-hidden="true">…</span>
         <button
@@ -46,7 +46,7 @@ const items = computed<Array<number | 'gap'>>(() => {
           :aria-label="t('pager.page', { n: it })" @click="emit('update:page', it)"
         >{{ it }}</button>
       </template>
-      <button type="button" class="step" :disabled="page >= pageCount" :aria-label="t('pager.next')" @click="emit('update:page', page + 1)">›</button>
+      <button type="button" class="step" :disabled="page >= pageCount" :aria-label="t('pager.next')" @click="emit('update:page', page + 1)"><ArrowIcon /></button>
     </div>
     <label class="per muted">
       {{ t('pager.show') }}

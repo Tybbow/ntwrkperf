@@ -32,9 +32,8 @@ function finding(i: DashIncident): string {
   if (i.state === 'slow') return i.violations?.length ? t('adm.dash.work.slowPhases', { phases: i.violations.map(phaseLabel).join(', ') }) : t('adm.dash.work.slowNoPhase')
   return httpOrError(i.status_code, i.error)
 }
-const urlTo = (id: string) => ({ path: `/monitors/${id}` })
-const home = computed(() => useSite().home.value)
-const groupTo = (id: string) => ({ path: home.value, query: { groupe: id, affichage: 'domaines' } })
+const urlTo = (id: string) => `${dash.root.value}/urls/${id}`
+const groupTo = (id: string) => ({ path: `${dash.root.value}/groupes`, query: { groupe: id } })
 const pendingText = (w: DashWatch) => (w.reason === 'alerts_off' ? t('adm.dash.watch.alertsOff') : t('adm.dash.watch.pending', { streak: w.streak, required: w.required }, w.streak))
 </script>
 
@@ -77,14 +76,14 @@ const pendingText = (w: DashWatch) => (w.reason === 'alerts_off' ? t('adm.dash.w
               </td>
               <td class="r num" :data-label="t('adm.dash.work.duration')" :title="fmtDateTime(i.started_at)">{{ dur(i.started_at) }}</td>
               <td class="act">
-                <NuxtLinkLocale prefetch-on="interaction" v-if="i.kind === 'url'" :to="urlTo(i.target_id)" :aria-label="t('adm.dash.work.openUrlLabel', { name: i.name })">{{ t('adm.dash.work.openUrl') }}</NuxtLinkLocale>
-                <NuxtLinkLocale prefetch-on="interaction" v-else :to="groupTo(i.target_id)" :aria-label="t('adm.dash.work.openGroupLabel', { name: i.name })">{{ t('adm.dash.work.openGroup') }}</NuxtLinkLocale>
+                <NuxtLink prefetch-on="interaction" v-if="i.kind === 'url'" :to="urlTo(i.target_id)" :aria-label="t('adm.dash.work.openUrlLabel', { name: i.name })">{{ t('adm.dash.work.openUrl') }}</NuxtLink>
+                <NuxtLink prefetch-on="interaction" v-else :to="groupTo(i.target_id)" :aria-label="t('adm.dash.work.openGroupLabel', { name: i.name })">{{ t('adm.dash.work.openGroup') }}</NuxtLink>
               </td>
             </tr>
           </tbody>
         </table>
         <p v-if="hidden" class="more"><button type="button" class="linkish" :aria-expanded="expanded" @click="expanded = !expanded">{{ expanded ? t('adm.dash.work.less') : t('adm.dash.work.more', { n: hidden }) }}</button></p>
-        <p v-if="truncated && totals" class="note">{{ t('adm.dash.work.truncated', { n: board.items.length }) }} <NuxtLinkLocale prefetch-on="interaction" :to="{ path: '/incidents', query: { status: 'open' } }">{{ t('adm.dash.inc.see') }}</NuxtLinkLocale></p>
+        <p v-if="truncated && totals" class="note">{{ t('adm.dash.work.truncated', { n: board.items.length }) }} <NuxtLinkLocale prefetch-on="interaction" :to="{ path: '/incidents', query: { status: 'open' } }">{{ t('adm.dash.inc.see') }}<SiteMark /></NuxtLinkLocale></p>
       </template>
       <template v-else>
         <p v-if="coll?.state === 'waiting'" class="empty">{{ t('adm.dash.coll.waiting') }}</p>
@@ -105,7 +104,7 @@ const pendingText = (w: DashWatch) => (w.reason === 'alerts_off' ? t('adm.dash.w
             <span class="muted small">{{ w.domain }}</span>
             <span class="f">{{ httpOrError(w.status_code, w.error) }} · {{ pendingText(w) }}</span>
             <span v-if="w.since" class="muted small num" :title="fmtDateTime(w.since)">{{ dur(w.since) }} {{ t('adm.dash.watch.since') }}</span>
-            <NuxtLinkLocale prefetch-on="interaction" :to="urlTo(w.monitor_id)" :aria-label="t('adm.dash.watch.actionLabel', { name: w.name })" class="a">{{ t('adm.dash.watch.action') }}</NuxtLinkLocale>
+            <NuxtLink prefetch-on="interaction" :to="urlTo(w.monitor_id)" :aria-label="t('adm.dash.watch.actionLabel', { name: w.name })" class="a">{{ t('adm.dash.watch.action') }}</NuxtLink>
           </li>
         </ul>
         <p v-if="board.watch_total > board.watch.length" class="note">{{ t('adm.dash.watch.more', { n: board.watch_total - board.watch.length }) }}</p>
@@ -115,7 +114,7 @@ const pendingText = (w: DashWatch) => (w.reason === 'alerts_off' ? t('adm.dash.w
 </template>
 
 <style scoped>
-.board { min-width: 0; }
+.board { min-width: 0; scroll-margin-top: calc(var(--admin-bar) + 8px); }
 .top { display: flex; align-items: baseline; gap: 10px; margin-bottom: 4px; }
 .h { margin: 0; font: 600 var(--step-1) var(--font-mono); letter-spacing: -0.01em; }
 .count { font: 600 var(--step-1) var(--font-mono); color: var(--ink-3); }
@@ -128,7 +127,8 @@ const pendingText = (w: DashWatch) => (w.reason === 'alerts_off' ? t('adm.dash.w
 .tbl th { text-align: left; font: 500 var(--step--1) var(--font); color: var(--ink-3); padding: 6px 12px 6px 0; border-bottom: 1px solid var(--line); }
 .tbl td { padding: 9px 12px 9px 0; border-bottom: 1px solid var(--line-soft); vertical-align: top; }
 .tbl .r { text-align: right; white-space: nowrap; }
-.tbl .obj { display: grid; gap: 1px; width: 30%; min-width: 150px; overflow-wrap: break-word; }
+.tbl .obj > * { display: block; } /* la cellule reste une cellule : ses filets suivent ceux de la ligne */
+.tbl .obj { width: 30%; min-width: 150px; overflow-wrap: break-word; }
 .tbl .obj strong { font-weight: 600; }
 .fnd { display: grid; gap: 1px; }
 .kind { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-3); }

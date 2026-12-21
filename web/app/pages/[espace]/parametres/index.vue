@@ -44,9 +44,9 @@ useHead({ title: `${S.title} · Administration · ntwrkperf` })
 .group ul { list-style: none; margin: 0; padding: 0; }
 .group li + li { border-top: 1px solid var(--line-soft); }
 .group a { display: grid; gap: 1px; padding: 11px 24px 11px 0; text-decoration: none; position: relative; }
-.group a::after { content: '›'; position: absolute; right: 4px; top: 50%; transform: translateY(-50%); color: var(--ink-3); transition: transform 150ms, color 150ms; }
+.group a::after { content: ''; position: absolute; right: 6px; top: 50%; width: 6px; height: 6px; border-top: 1.5px solid var(--ink-3); border-right: 1.5px solid var(--ink-3); transform: translateY(-50%) rotate(45deg); transition: transform 150ms, border-color 150ms; }
 .group a:hover .lbl { text-decoration: underline; text-underline-offset: 3px; }
-.group a:hover::after { color: var(--ink); transform: translate(3px, -50%); }
+.group a:hover::after { border-color: var(--ink); transform: translate(3px, -50%) rotate(45deg); }
 .lbl { color: var(--ink); font-weight: 500; }
 .sum { color: var(--ink-3); font-size: var(--step--1); }
 </style>

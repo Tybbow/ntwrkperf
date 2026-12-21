@@ -397,7 +397,7 @@
         "text": "Reiner Text"
       },
       "browserHeaders": "Die Header eines Browsers senden",
-      "browserHeadersHelp": "Manche Websites lehnen Anfragen ohne die üblichen Browser-Header ab (User-Agent, Accept, Sec-Fetch-…). Jeder unten eingegebene Wert ersetzt den des gleichnamigen Headers. Eine Änderung von Host ändert nicht die Adresse, zu der verbunden wird.",
+      "browserHeadersHelp": "Manche Websites lehnen Anfragen ohne die üblichen Browser-Header ab (User-Agent, Accept, Sec-Fetch-…). Jeder oben eingegebene Wert ersetzt den des gleichnamigen Headers. Eine Änderung von Host ändert nicht die Adresse, zu der verbunden wird.",
       "cancel": "Abbrechen",
       "code": "Code",
       "connection": "Verbindung",
@@ -571,7 +571,10 @@
       "take": "Aus der Gruppe entfernen",
       "title": "Gruppen",
       "unsaved": "Nicht gespeicherte Änderungen",
-      "unsavedShort": "nicht gespeichert"
+      "unsavedShort": "nicht gespeichert",
+      "addShort": "Hinzufügen",
+      "takeShort": "Entfernen",
+      "discard": "Änderungen verwerfen"
     },
     "login": {
       "busy": "Anmeldung läuft …",
@@ -795,7 +798,8 @@
       "remove": "Löschen",
       "added": "Abhängigkeit hinzugefügt: {from} → {to}.",
       "removed": "Abhängigkeit gelöscht: {from} → {to}.",
-      "saved": "Abhängigkeit gespeichert."
+      "saved": "Abhängigkeit gespeichert.",
+      "removeAsk": "Abhängigkeit von „{from}“ zu „{to}“ löschen?"
     },
     "dash": {
       "title": "Dashboard",
@@ -985,11 +989,14 @@
         "label": "Bezeichnung: „{label}“.",
         "optional": "Optionale Abhängigkeit: Sie reicht nicht aus, um die Gruppe unverfügbar zu machen."
       }
-    }
+    },
+    "leaves": "öffentliche Website",
+    "more": "Weitere Aktionen: {name}"
   },
   "adx": {
     "abonnes": {
-      "subscribeAddress": "Eine Adresse abonnieren"
+      "subscribeAddress": "Eine Adresse abonnieren",
+      "removeAsk": "Adresse {email} entfernen?"
     },
     "acces": {
       "cookie": "Sitzungs-Cookie",
@@ -1116,7 +1123,9 @@
       "tiersTitle": "Was jede Stufe belegt",
       "title": "Datenbank",
       "unreadable": "Die Aufbewahrungsdauern können nicht gelesen werden. Aggregation und Löschung sind ausgesetzt. Speichern Sie neue Dauern oder stellen Sie die Standardwerte wieder her.",
-      "urlsDetail": "({active} aktiv, {paused} pausiert)"
+      "urlsDetail": "({active} aktiv, {paused} pausiert)",
+      "shrinkAsk": "Aufbewahrung verkürzen? Ältere Messungen werden bei der nächsten Bereinigung unwiderruflich gelöscht.",
+      "originalAsk": "Standardzeiträume wiederherstellen? Sind sie kürzer als Ihre, werden ältere Messungen bei der nächsten Bereinigung gelöscht."
     },
     "cles": {
       "apiKey": "API-Schlüssel",
@@ -1171,7 +1180,8 @@
       "origin": "Herkunft",
       "spare": "Ersatz {n}",
       "spareOnly": "· nur wenn der Hauptserver nicht antwortet",
-      "spareServers": "Ersatzserver"
+      "spareServers": "Ersatzserver",
+      "backEnvAsk": "Zum DNS-Server aus der .env-Datei zurückkehren? Ihre Einstellung wird gelöscht."
     },
     "form": {
       "alertsOff": "Alarme deaktiviert",
@@ -1236,7 +1246,8 @@
     "proxy": {
       "phNo": "intranet.firma.de, 10.0.0.0/8",
       "phUrl": "http://proxy.firma.de:3128",
-      "times": " (Verbindung {c}, Tunnel zu example.com:443 {r})"
+      "times": " (Verbindung {c}, Tunnel zu example.com:443 {r})",
+      "resetAsk": "Proxy-Einstellungen samt Passwort löschen? Danach gelten wieder die Umgebungsvariablen."
     },
     "signup": {
       "active": "Aktiviert",
@@ -3168,7 +3179,9 @@
     "save": "Speichern",
     "saved": "Gespeichert.",
     "saving": "Wird gespeichert …",
-    "title": "Einstellungen"
+    "title": "Einstellungen",
+    "resetAsk": "Standardwerte wiederherstellen? Ihre Einstellungen auf dieser Seite werden gelöscht.",
+    "resetConfirm": "Wiederherstellen"
   },
   "spark": {
     "label": "Latenzverlauf",

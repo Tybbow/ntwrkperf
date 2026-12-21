@@ -36,8 +36,9 @@ watch(() => route.path, () => nextTick(revealActive))
 
 <template>
   <div class="set" :class="{ full: onIndex }">
+    <BackLink v-if="!onIndex && small" :to="`${root}/parametres`" :label="S.all" />
     <details v-if="!onIndex" class="menu" :open="menuOpen" @toggle="menuOpen = ($event.target as HTMLDetailsElement).open">
-    <summary>{{ S.menu }} <span class="muted">· {{ current }}</span></summary>
+    <summary><span>{{ S.menu }} <span class="muted">· {{ current }}</span></span></summary>
     <nav ref="side" class="side" :aria-label="S.menu">
       <NuxtLink :to="`${root}/parametres`" class="all" exact-active-class="">{{ S.all }}</NuxtLink>
       <section v-for="g in settingsMenu" :key="g.id" class="grp">
@@ -59,7 +60,7 @@ watch(() => route.path, () => nextTick(revealActive))
 .set.full { grid-template-columns: minmax(0, 1fr); }
 .content { min-width: 0; }
 .menu > summary { display: none; }
-.side { position: sticky; /* repère des offsetTop de revealActive */ top: 76px; display: grid; gap: 22px; max-height: calc(100vh - 96px); overflow-y: auto; padding-right: 4px; }
+.side { position: sticky; /* repère des offsetTop de revealActive */ top: calc(var(--admin-bar) + 19px); display: grid; gap: 22px; max-height: calc(100vh - var(--admin-bar) - 39px); overflow-y: auto; padding-right: 4px; }
 .all { font-size: var(--step--1); color: var(--ink-2); text-decoration: none; }
 .all:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 .grp h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font-size: var(--step--1); font-weight: 600; color: var(--ink-2); letter-spacing: 0.02em; }
@@ -74,7 +75,11 @@ watch(() => route.path, () => nextTick(revealActive))
 @media (max-width: 900px) {
   .set { grid-template-columns: minmax(0, 1fr); gap: 24px; }
   .menu { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
-  .menu > summary { display: block; padding: 12px 16px; cursor: pointer; font-weight: 600; }
+  .set > :deep(.back) { margin: 0 0 -16px; }
+  .menu > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; cursor: pointer; font-weight: 600; list-style: none; }
+  .menu > summary::-webkit-details-marker { display: none; }
+  .menu > summary::after { content: ''; flex: none; width: 7px; height: 7px; border-right: 1.5px solid var(--ink-2); border-bottom: 1.5px solid var(--ink-2); transform: translateY(-2px) rotate(45deg); }
+  .menu[open] > summary::after { transform: translateY(2px) rotate(-135deg); }
   .menu[open] > summary { border-bottom: 1px solid var(--line); }
   .side { position: static; max-height: none; padding: 16px; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
   .all { grid-column: 1 / -1; }

@@ -62,4 +62,6 @@ const screen = computed(() => (props.loadedAt ? fmtAgo(new Date(props.loadedAt).
 .loading .dot { background: none; border: 2px dashed var(--ink-3); }
 .actions { grid-column: 2; grid-row: 1 / span 2; display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
 @media (max-width: 900px) { .head { grid-template-columns: minmax(0, 1fr); } .actions { grid-column: 1; grid-row: auto; justify-content: flex-start; } }
+/* Téléphone : « Ajouter » sur toute la largeur, les deux autres à parts égales dessous. */
+@media (max-width: 640px) { .actions { display: grid; grid-template-columns: 1fr 1fr; } .actions .btn { text-align: center; } .actions .primary { grid-column: 1 / -1; } }
 </style>

@@ -133,7 +133,7 @@ const LEVELS: { value: string, label: string, note?: string }[] = [
         </div>
         <div class="sp-actions">
           <button type="submit" class="btn primary" :disabled="saving || !dirty">{{ saving ? S.saving : S.save }}</button>
-          <button v-if="data.stored" type="button" class="btn" :disabled="saving" @click="send('DELETE')">{{ S.reset }}</button>
+          <ConfirmAction v-if="data.stored" :ask="tr('set.resetAsk')" :confirm="tr('set.resetConfirm')" :disabled="saving" @confirm="send('DELETE')">{{ S.reset }}</ConfirmAction>
         </div>
       </form>
 

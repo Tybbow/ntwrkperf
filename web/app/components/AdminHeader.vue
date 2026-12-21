@@ -58,8 +58,20 @@ const isOn = (i: { to: string; exact?: boolean }) => (i.exact ? route.path === i
   padding: 6px 12px; border-radius: var(--radius); text-decoration: none; transition: background-color 150ms, color 150ms;
 }
 .tool:hover { color: var(--ink); background: var(--surface); }
-@media (max-width: 760px) {
-  .inner { gap: 10px 18px; padding: 10px var(--gutter); }
-  .tools { margin-left: 0; width: 100%; }
+/* Sous 1100 px : marque et outils sur la première rangée, menu sur la seconde (il défile plutôt que de passer à la ligne). */
+@media (max-width: 1100px) {
+  .inner { gap: 6px 12px; padding: 8px var(--gutter); }
+  .nav { order: 3; width: 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .nav a { white-space: nowrap; padding: 6px 10px; }
+  .tool { padding: 6px 8px; white-space: nowrap; }
+}
+/* Téléphone : l'en-tête défile avec la page (il ne mange plus l'écran) et le menu passe à la ligne, rien n'est coupé. */
+@media (max-width: 560px) {
+  .bar { position: static; }
+  .inner { column-gap: 4px; }
+  .brand > span { display: none; }
+  .nav { flex-wrap: wrap; gap: 2px; overflow: visible; }
+  .nav a { padding: 6px 8px; font-size: var(--step--1); }
+  .tool { padding: 6px 4px; }
 }
 </style>

@@ -63,39 +63,41 @@ const remove = (d: GroupDependency) => run(() => api(`groups/dependencies/${d.id
     <p v-if="error" class="err" role="alert">{{ adminLabels.common.error }}</p>
     <template v-else-if="data">
       <p v-if="groups.length < 2" class="muted">{{ t('adm.deps.needTwo') }}</p>
-      <form v-else class="add" @submit.prevent="add">
-        <label class="field">{{ t('adm.deps.from') }}
-          <select v-model="from" class="input" required>
-            <option value="" disabled>{{ t('adm.deps.pick') }}</option>
-            <option v-for="o in options" :key="o.id" :value="o.id">{{ o.label }}</option>
-          </select>
-        </label>
-        <span class="arrow" aria-hidden="true">→</span>
-        <label class="field">{{ t('adm.deps.to') }}
-          <select v-model="to" class="input" required>
-            <option value="" disabled>{{ t('adm.deps.pick') }}</option>
-            <option v-for="o in options" :key="o.id" :value="o.id" :disabled="o.id === from">{{ o.label }}</option>
-          </select>
-        </label>
+      <p class="muted help">{{ t('adm.deps.convention') }}</p>
+      <p v-if="!edges.length" class="muted">{{ t('adm.deps.empty') }}</p>
+      <ul v-else class="list">
+        <li v-for="d in edges" :key="d.id" class="item">
+          <span class="rel"><strong>{{ pathOf(d.group_id) }}</strong> <ArrowIcon /><span class="sr-only">{{ t('adm.deps.dependsOn') }}</span> <strong>{{ pathOf(d.depends_on) }}</strong></span>
+          <input
+            :value="labelOf(d)" type="text" class="input small" maxlength="120" :aria-label="t('adm.deps.labelOf', { from: pathOf(d.group_id), to: pathOf(d.depends_on) })"
+            @input="labels[d.id] = ($event.target as HTMLInputElement).value" @change="saveLabel(d)" @keydown.enter.prevent="saveLabel(d)"
+          >
+          <label class="check"><input type="checkbox" :checked="d.required" :disabled="busy" @change="setRequired(d, ($event.target as HTMLInputElement).checked)">{{ t('adm.deps.required') }}</label>
+          <ConfirmAction :ask="t('adm.deps.removeAsk', { from: pathOf(d.group_id), to: pathOf(d.depends_on) })" :confirm="t('adm.deps.remove')" :disabled="busy" @confirm="remove(d)">{{ t('adm.deps.remove') }}</ConfirmAction>
+        </li>
+      </ul>
+      <form v-if="groups.length >= 2" class="add" @submit.prevent="add">
+        <div class="pair">
+          <label class="field">{{ t('adm.deps.from') }}
+            <select v-model="from" class="input" required>
+              <option value="" disabled>{{ t('adm.deps.pick') }}</option>
+              <option v-for="o in options" :key="o.id" :value="o.id">{{ o.label }}</option>
+            </select>
+          </label>
+          <span class="arrow"><ArrowIcon /></span>
+          <label class="field">{{ t('adm.deps.to') }}
+            <select v-model="to" class="input" required>
+              <option value="" disabled>{{ t('adm.deps.pick') }}</option>
+              <option v-for="o in options" :key="o.id" :value="o.id" :disabled="o.id === from">{{ o.label }}</option>
+            </select>
+          </label>
+        </div>
         <label class="field">{{ t('adm.deps.label') }}
           <input v-model="label" type="text" class="input" maxlength="120" autocomplete="off" :placeholder="t('adm.deps.labelHint')">
         </label>
         <label class="check"><input v-model="required" type="checkbox">{{ t('adm.deps.required') }}</label>
         <button type="submit" class="btn primary" :disabled="busy || !from || !to">{{ t('adm.deps.add') }}</button>
       </form>
-      <p class="muted help">{{ t('adm.deps.convention') }}</p>
-      <p v-if="!edges.length" class="muted">{{ t('adm.deps.empty') }}</p>
-      <ul v-else class="list">
-        <li v-for="d in edges" :key="d.id" class="item">
-          <span class="rel"><strong>{{ pathOf(d.group_id) }}</strong> <span aria-hidden="true">→</span><span class="sr-only">{{ t('adm.deps.dependsOn') }}</span> <strong>{{ pathOf(d.depends_on) }}</strong></span>
-          <input
-            :value="labelOf(d)" type="text" class="input small" maxlength="120" :aria-label="t('adm.deps.labelOf', { from: pathOf(d.group_id), to: pathOf(d.depends_on) })"
-            @input="labels[d.id] = ($event.target as HTMLInputElement).value" @change="saveLabel(d)" @keydown.enter.prevent="saveLabel(d)"
-          >
-          <label class="check"><input type="checkbox" :checked="d.required" :disabled="busy" @change="setRequired(d, ($event.target as HTMLInputElement).checked)">{{ t('adm.deps.required') }}</label>
-          <button type="button" class="btn danger small" :disabled="busy" @click="remove(d)">{{ t('adm.deps.remove') }}</button>
-        </li>
-      </ul>
     </template>
     <LoadingSpinner v-else />
   </section>
@@ -106,15 +108,22 @@ const remove = (d: GroupDependency) => run(() => api(`groups/dependencies/${d.id
 .card-title { margin: 0; font-size: var(--step-1); }
 .help { margin: 0; max-width: 85ch; }
 .add { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
+.pair { flex: 2 1 440px; max-width: 640px; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 12px; align-items: end; }
+.pair .field { max-width: none; }
 .field { display: grid; gap: 4px; font-size: var(--step--1); color: var(--ink-2); flex: 1 1 200px; max-width: 300px; min-width: 0; }
-.arrow { align-self: center; padding-top: 18px; color: var(--ink-2); }
-.check { display: inline-flex; align-items: center; gap: 6px; font-size: var(--step--1); white-space: nowrap; }
+.arrow { display: grid; place-items: center; height: 40px; color: var(--ink-2); }
+.check { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; font-size: var(--step--1); white-space: nowrap; }
 .list { list-style: none; margin: 0; padding: 0; display: grid; border: 1px solid var(--line-soft); border-radius: var(--radius); }
 .item { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 8px 10px; }
 .item + .item { border-top: 1px solid var(--line-soft); }
 .rel { flex: 1 1 260px; min-width: 0; overflow-wrap: anywhere; }
 .rel strong { font-weight: 500; }
 .input.small { padding: 5px 8px; font-size: var(--step--1); flex: 1 1 160px; max-width: 260px; }
-.btn.small { padding: 4px 10px; font-size: var(--step--1); }
+.item > .btn { margin-left: auto; }
+@media (max-width: 640px) {
+  .pair { flex-basis: 100%; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .arrow { height: auto; transform: rotate(90deg); justify-self: center; }
+  .add > .field { max-width: none; }
+}
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 </style>

@@ -793,7 +793,7 @@ const PARAMS = [
               shared by all the URLs of the domain.
             </dd>
             <dt>Pause</dt>
-            <dd>From the URL list. Requests stop within 10 seconds, the history is kept. “Resume” restarts monitoring.</dd>
+            <dd>From the “⋯” menu of the URL list, or from the URL’s edit page. Requests stop within 10 seconds, the history is kept. “Resume” restarts monitoring.</dd>
             <dt>Delete</dt>
             <dd>
               From the URL list. Final, after confirmation: the URL, all its requests and its incidents. The domain is deleted

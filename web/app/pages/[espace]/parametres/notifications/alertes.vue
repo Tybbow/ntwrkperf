@@ -164,7 +164,7 @@ const reset = () => run(() => api<AlertSettings>('settings/alerts', { method: 'D
 
       <div class="sp-actions bar">
         <button type="submit" class="btn primary" :disabled="saving || !dirty || badDays">{{ saving ? S.saving : S.save }}</button>
-        <button v-if="data.stored" type="button" class="btn" :disabled="saving" @click="reset">{{ S.reset }}</button>
+        <ConfirmAction v-if="data.stored" :ask="t('set.resetAsk')" :confirm="t('set.resetConfirm')" :disabled="saving" @confirm="reset">{{ S.reset }}</ConfirmAction>
         <p v-if="badDays" class="sp-msg sp-bad" role="alert">{{ t('adx.alertes.badDays') }}</p>
       </div>
     </form>
@@ -176,5 +176,5 @@ const reset = () => run(() => api<AlertSettings>('settings/alerts', { method: 'D
 .link { font-weight: 400; font-size: var(--step--1); }
 .check { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
 .sp-note.first { margin-top: 0; }
-.bar { border-top: 0; padding: 0; }
+.bar { position: sticky; bottom: 0; z-index: 2; padding: 12px 0; border-top: 1px solid var(--line); background: var(--paper); }
 </style>

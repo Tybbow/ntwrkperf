@@ -37,7 +37,7 @@ const S = settingsLabels
 .sp-intro { margin: 0; max-width: 70ch; color: var(--ink-2); text-wrap: pretty; }
 
 /* Aide : une colonne qui reste visible pendant qu'on règle. */
-.sp-help { position: sticky; top: 76px; padding: 16px 18px 6px; background: var(--surface); border: 1px solid var(--line); border-top: 2px solid var(--ink-3); border-radius: var(--radius); max-height: calc(100vh - 96px); overflow-y: auto; }
+.sp-help { position: sticky; top: calc(var(--admin-bar) + 19px); padding: 16px 18px 6px; background: var(--surface); border: 1px solid var(--line); border-top: 2px solid var(--ink-3); border-radius: var(--radius); max-height: calc(100vh - var(--admin-bar) - 39px); overflow-y: auto; }
 .sp-help-title { margin: 0 0 12px; font-size: var(--step--1); font-weight: 600; color: var(--ink-2); letter-spacing: 0.02em; }
 .sp-help-list { margin: 0; display: grid; gap: 14px; font-size: var(--step--1); }
 .sp-help-list > div { padding-bottom: 14px; border-bottom: 1px solid var(--line-soft); }
@@ -50,7 +50,7 @@ const S = settingsLabels
 .sp-card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 18px; border-bottom: 1px solid var(--line); background: var(--surface-2); border-radius: var(--radius) var(--radius) 0 0; font-weight: 600; }
 .sp-card-body { padding: 6px 18px; }
 .sp-card-body.pad { padding: 18px; }
-.sp-row { display: grid; grid-template-columns: minmax(150px, 260px) minmax(0, 1fr); gap: 6px 24px; align-items: center; padding: 11px 0; border-bottom: 1px solid var(--line-soft); }
+.sp-row { display: grid; grid-template-columns: minmax(150px, 260px) minmax(0, 1fr); gap: 6px 24px; align-items: baseline; padding: 11px 0; border-bottom: 1px solid var(--line-soft); }
 .sp-row:last-child { border-bottom: 0; }
 .sp-row > .sp-label { color: var(--ink-2); font-size: var(--step--1); }
 .sp-row > .sp-value { min-width: 0; overflow-wrap: anywhere; }
