@@ -2430,7 +2430,7 @@
     },
     "i10": {
       "term": "Agrandir une période",
-      "text": "Faites glisser horizontalement sur le graphique, à la souris ou au doigt. Vous pouvez recommencer dans la plage obtenue. « Retour » revient à la plage précédente et « Réinitialiser » à toute la période. Au clavier, placez le focus sur « Choisir une plage au clavier », juste avant le graphique. En mode moyenné, la plage s’aligne sur des tranches entières. Le zoom ne change ni la période choisie ni les autres graphiques."
+      "text": "Faites glisser horizontalement sur le graphique, à la souris ou au doigt. Vous pouvez recommencer dans la plage obtenue. « Zoom précédent » (↶) revient à la plage précédente et « Réinitialiser le zoom » à toute la période. Au clavier, placez le focus sur « Choisir une plage au clavier », juste avant le graphique. En mode moyenné, la plage s’aligne sur des tranches entières. Le zoom ne change ni la période choisie ni les autres graphiques."
     },
     "i11": {
       "term": "Statistiques de la sélection",
@@ -3182,7 +3182,7 @@
   },
   "range": {
     "day": "j",
-    "main": "Périodes principales",
+    "main": "Périodes usuelles",
     "others": "Autres périodes",
     "lastMinutes": "{n} dernières minutes",
     "lastHours": "Dernière heure | {n} dernières heures",
@@ -3471,8 +3471,8 @@
     "moved": "La plage affichée a été raccourcie : ses mesures les plus anciennes sont sorties de la période.",
     "lost": "Toute la période est de nouveau affichée : les mesures de votre sélection en sont sorties.",
     "group": "Zoom du graphique",
-    "back": "Retour",
-    "reset": "Réinitialiser",
+    "back": "Zoom précédent",
+    "reset": "Réinitialiser le zoom",
     "strip": "Vue d’ensemble sur {range}, une barre par tranche de {step}"
   },
   "sel": {

@@ -650,8 +650,8 @@ const PARAMS = [
             <dt>Agrandir une période</dt>
             <dd>
               Faites glisser horizontalement sur le graphique de latence d’une URL, à la souris ou au doigt, pour n’afficher que
-              cette plage. Vous pouvez recommencer dans la plage obtenue. « Retour » revient à la plage précédente,
-              « Réinitialiser » à toute la période. Au clavier, « Choisir une plage au clavier » apparaît quand il reçoit
+              cette plage. Vous pouvez recommencer dans la plage obtenue. Au-dessus du graphique, « Zoom précédent » (flèche) revient à la plage précédente,
+              « Réinitialiser le zoom » (cadre) à toute la période. Au clavier, « Choisir une plage au clavier » apparaît quand il reçoit
               le focus, juste avant le graphique. En mode moyenné, la plage s’aligne sur des tranches entières. Le zoom
               ne relit pas la base et ne change ni la période choisie, ni l’adresse, ni les autres graphiques. La barre
               d’historique garde toute la période et encadre la plage affichée. Changer de période ou d’URL efface le zoom.

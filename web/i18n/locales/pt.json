@@ -2430,7 +2430,7 @@
     },
     "i10": {
       "term": "Ampliar um período",
-      "text": "Arraste na horizontal sobre o gráfico, com o rato ou o dedo. Pode repetir dentro do intervalo obtido. «Voltar» regressa ao intervalo anterior e «Repor» a todo o período. Com o teclado, coloque o foco em «Escolher um intervalo com o teclado», mesmo antes do gráfico. No modo de médias, o intervalo ajusta-se a intervalos inteiros. O zoom não altera o período escolhido nem os outros gráficos."
+      "text": "Arraste na horizontal sobre o gráfico, com o rato ou o dedo. Pode repetir dentro do intervalo obtido. «Zoom anterior» (↶) regressa ao intervalo anterior e «Repor o zoom» a todo o período. Com o teclado, coloque o foco em «Escolher um intervalo com o teclado», mesmo antes do gráfico. No modo de médias, o intervalo ajusta-se a intervalos inteiros. O zoom não altera o período escolhido nem os outros gráficos."
     },
     "i11": {
       "term": "Estatísticas da seleção",
@@ -3182,7 +3182,7 @@
   },
   "range": {
     "day": "d",
-    "main": "Períodos principais",
+    "main": "Períodos habituais",
     "others": "Outros períodos",
     "lastMinutes": "Últimos {n} minutos",
     "lastHours": "Última hora | Últimas {n} horas",
@@ -3471,8 +3471,8 @@
     "moved": "O intervalo mostrado foi encurtado: as suas medições mais antigas saíram do período.",
     "lost": "Todo o período é mostrado de novo: as medições da sua seleção saíram dele.",
     "group": "Zoom do gráfico",
-    "back": "Voltar",
-    "reset": "Repor",
+    "back": "Zoom anterior",
+    "reset": "Repor o zoom",
     "strip": "Vista geral de {range}, uma barra por intervalo de {step}"
   },
   "sel": {

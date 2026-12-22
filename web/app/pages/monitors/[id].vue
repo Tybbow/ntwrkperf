@@ -357,6 +357,14 @@ function setZooms(list: readonly Span[]) {
   zoomNote.value = ''
 }
 const zoomTo = (s: Span) => { if (domain.value) setZooms(pushZoom(zooms.value, s, domain.value)) }
+// « Zoom précédent » et « Réinitialiser » disparaissent avec le dernier zoom : le focus reste sur le graphique au lieu de revenir
+// en haut de la page.
+const chartEl = ref<{ focus: () => void }>()
+async function unzoom(list: readonly Span[]) {
+  setZooms(list)
+  await nextTick()
+  if (!view.value) chartEl.value?.focus()
+}
 watch([id, range, rawOn], () => setZooms([]), { flush: 'sync' })
 watch(domain, (d) => { // la période avance à chaque actualisation
   if (!d) return
@@ -547,12 +555,12 @@ const nextPoll = computed(() => {
             <ChartHelp />
           </div>
         </div>
-        <ZoomBar :domain="domain" :view="view" :step="rawOn ? 0 : step" :note="zoomNote" @select="zoomTo" />
-        <LatencyChart :buckets="chartBuckets" :threshold="m.max_total_ms" :highlight="hl" :only="only"
+        <ZoomBar :domain="domain" :view="view" :step="rawOn ? 0 : step" :note="zoomNote" @select="zoomTo" @back="unzoom(zooms.slice(0, -1))" @reset="unzoom([])" />
+        <LatencyChart ref="chartEl" :buckets="chartBuckets" :threshold="m.max_total_ms" :highlight="hl" :only="only"
                       :times="rawOn ? rawPoints.times : undefined" :domain="domain" :view="view" :step="rawOn ? 0 : step" :state="chartState"
                       :avg="rawOn || show.avg" :min="!rawOn && show.min" :max="!rawOn && show.max" :p95="showExtras" :trim="showExtras"
                       :zero-empty="!!statusParam"
-                      @select="zoomTo" @back="setZooms(zooms.slice(0, -1))" @reset="setZooms([])">
+                      @select="zoomTo">
           <div class="strip-wrap">
             <HistoryStrip :buckets="series?.buckets ?? []" :height="16" fit :active="stripWindow" />
             <div class="strip-axis faint" v-if="series?.buckets.length">

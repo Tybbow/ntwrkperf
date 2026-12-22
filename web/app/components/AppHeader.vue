@@ -31,26 +31,29 @@ const section = computed(() =>
 <template>
   <header class="bar">
     <div class="inner">
-      <NuxtLinkLocale to="/" class="brand" :aria-label="t('nav.homeLabel')">
-        <PhaseMark />
-        <span>ntwrkperf</span>
-      </NuxtLinkLocale>
-      <nav class="nav" :aria-label="t('nav.sections')">
-        <NuxtLinkLocale :to="{ path: home, query: carry }" :class="{ on: section === 'domaines' }">{{ t('nav.domains') }}</NuxtLinkLocale>
-        <NuxtLinkLocale :to="{ path: '/incidents', query: carry }" :class="{ on: section === 'incidents' }">
-          {{ t('nav.incidents') }}
-          <span v-if="o?.open_incidents" class="badge">{{ o.open_incidents }}<span class="visually-hidden">{{ t('nav.openBadge') }}</span></span>
+      <div class="lead">
+        <NuxtLinkLocale to="/" class="brand" :aria-label="t('nav.homeLabel')">
+          <PhaseMark />
+          <span>ntwrkperf</span>
         </NuxtLinkLocale>
-        <NuxtLinkLocale to="/rapport" :class="{ on: section === 'rapport' }">{{ t('nav.report') }}</NuxtLinkLocale>
-        <NuxtLinkLocale to="/documentation" :class="{ on: section === 'doc' }">{{ t('nav.documentation') }}</NuxtLinkLocale>
-      </nav>
+        <nav class="nav" :aria-label="t('nav.sections')">
+          <NuxtLinkLocale :to="{ path: home, query: carry }" :class="{ on: section === 'domaines' }">{{ t('nav.domains') }}</NuxtLinkLocale>
+          <NuxtLinkLocale :to="{ path: '/incidents', query: carry }" :class="{ on: section === 'incidents' }">
+            {{ t('nav.incidents') }}
+            <span v-if="o?.open_incidents" class="badge">{{ o.open_incidents }}<span class="visually-hidden">{{ t('nav.openBadge') }}</span></span>
+          </NuxtLinkLocale>
+          <NuxtLinkLocale to="/rapport" :class="{ on: section === 'rapport' }">{{ t('nav.report') }}</NuxtLinkLocale>
+          <NuxtLinkLocale to="/documentation" :class="{ on: section === 'doc' }">{{ t('nav.documentation') }}</NuxtLinkLocale>
+        </nav>
+      </div>
+      <!-- La période au milieu du bandeau : entre les onglets et les outils, qui se partagent également le reste. -->
+      <RangeSelect v-if="section !== 'doc' && section !== 'rapport' && section !== 'abonnement' && section !== 'compte'" />
       <div class="tools">
         <div v-if="showDisplay" class="range" role="group" :aria-label="t('header.displayBy')">
           <button type="button" :aria-pressed="mode === 'domaines'" @click="setMode('domaines')">{{ t('nav.domains') }}</button>
           <button v-if="groups?.length || mode === 'groupes'" type="button" :aria-pressed="mode === 'groupes'" @click="setMode('groupes')">{{ t('header.groups') }}</button>
           <button v-if="user || mode === 'perso'" type="button" :aria-pressed="mode === 'perso'" @click="setMode('perso')">{{ t('header.mine') }}</button>
         </div>
-        <RangeSelect v-if="section !== 'doc' && section !== 'rapport' && section !== 'abonnement' && section !== 'compte'" />
         <LiveStatus class="live-small" />
         <LangSwitcher />
         <NotificationBell />
@@ -66,7 +69,9 @@ const section = computed(() =>
 
 <style scoped>
 .bar { position: sticky; top: 0; z-index: 10; background: var(--paper); border-bottom: 1px solid var(--line); }
-.inner { display: flex; align-items: center; gap: 28px; min-height: 56px; flex-wrap: wrap; padding: 8px 18px; }
+.inner { display: flex; align-items: center; gap: 16px; min-height: 56px; flex-wrap: wrap; padding: 8px 18px; }
+/* Les deux côtés ont la même largeur tant que leur contenu y tient : la période est alors exactement au milieu. */
+.lead { display: flex; align-items: center; gap: 28px; flex: 1 1 0; min-width: max-content; }
 .brand {
   display: flex; align-items: center; gap: 10px; text-decoration: none; width: 184px;
   font-family: var(--font-mono); font-weight: 600; font-size: var(--step-0); letter-spacing: -0.02em;
@@ -79,7 +84,7 @@ const section = computed(() =>
 .nav a:hover { color: var(--ink); background: var(--surface); }
 .nav a.on { color: var(--ink); background: var(--surface-2); box-shadow: inset 0 -2px 0 var(--ink); }
 .badge { font-family: var(--font-mono); font-size: var(--step--1); font-weight: 600; color: var(--down); text-shadow: var(--glow-down); }
-.tools { margin-left: auto; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.tools { flex: 1 1 0; min-width: max-content; display: flex; align-items: center; justify-content: flex-end; gap: 16px; flex-wrap: wrap; }
 .range { display: flex; border: 1px solid var(--line); border-radius: var(--radius); padding: 2px; background: var(--surface); }
 .range button {
   border: 0; background: none; color: var(--ink-2); font: inherit; font-family: var(--font-mono);
@@ -90,10 +95,22 @@ const section = computed(() =>
 .range button:hover:not([aria-pressed='true']) { color: var(--ink); }
 .live-small { display: none; }
 @media (max-width: 960px) {
-  .inner { gap: 10px 18px; padding: 10px var(--gutter); }
+  /* Sur un téléphone, rien n'est centré : la marque et les onglets, puis la période et les outils à la suite. */
+  .inner { gap: 10px 16px; padding: 10px var(--gutter); justify-content: space-between; }
+  .lead { flex: 0 0 100%; min-width: 0; flex-wrap: wrap; gap: 10px 18px; }
   .brand { width: auto; }
-  .tools { margin-left: 0; width: 100%; justify-content: space-between; }
+  .tools { display: contents; }
   .live-small { display: flex; } /* la barre de gauche est masquée : la mise à jour passe ici */
+}
+/* Écran moyen : la marque se resserre pour que tout tienne sur une ligne. */
+@media (min-width: 961px) and (max-width: 1365px) {
+  .lead { gap: 16px; }
+  .brand { width: auto; }
+}
+/* Quand une ligne ne suffit plus : les onglets, puis la période au milieu de la seconde, à gauche des outils. */
+@media (min-width: 961px) and (max-width: 1259px) {
+  .inner:has(> .range-pick) .lead { order: -1; flex-basis: 100%; }
+  .inner:has(> .range-pick)::before { content: ''; flex: 1 1 0; }
 }
 /* Quatre onglets sur un téléphone : on serre un peu les marges pour qu'ils tiennent sur une ligne. */
 @media (max-width: 520px) {

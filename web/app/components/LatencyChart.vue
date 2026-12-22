@@ -23,7 +23,7 @@ const props = defineProps<{
   state?: '' | 'loading' | 'failed' // pourquoi le graphique est encore vide
   zeroEmpty?: boolean // filtre par code HTTP : un intervalle sans requête retenue tombe à 0 au lieu de relier ses voisins
 }>()
-const emit = defineEmits<{ select: [span: Span]; back: []; reset: [] }>()
+const emit = defineEmits<{ select: [span: Span] }>()
 const c = useChartColors()
 const times = computed<ArrayLike<number>>(() => props.times ?? props.buckets.map(b => Date.parse(b.t)))
 // Les intervalles affichés : [lo, hi[ dans `buckets`.
@@ -111,8 +111,8 @@ const axis = computed(() => {
 
 // ---- choisir une plage : glissement horizontal dans la zone de tracé ----
 // Marges fixes (et non « containLabel ») : la zone de tracé a une position connue, ce qui permet d'aligner dessous la barre
-// d'historique (slot), et de convertir les pixels en instants. Zoomé, le haut laisse la place aux deux boutons.
-const TOP = computed(() => (props.view ? 52 : 16))
+// d'historique (slot), et de convertir les pixels en instants.
+const TOP = 16
 const BOTTOM = 28
 const MIN_PX = 8 // en dessous, c'est un clic qui a bougé
 const frame = ref<HTMLElement>()
@@ -183,13 +183,8 @@ function onUp(e: PointerEvent) {
 }
 watch(canSelect, (ok) => { if (!ok) endDrag() }) // période ou URL changée pendant le geste
 
-// Les boutons disparaissent avec le zoom : le focus reste sur le graphique au lieu de revenir en haut de la page.
-async function command(name: 'back' | 'reset') {
-  if (name === 'back') emit('back')
-  else emit('reset')
-  await nextTick()
-  if (!props.view) frame.value?.focus({ preventScroll: true })
-}
+// Pour la page : quand les boutons du zoom disparaissent, le focus revient sur le graphique.
+defineExpose({ focus: () => frame.value?.focus({ preventScroll: true }) })
 
 // Les intervalles dessinés : ceux de la plage affichée et leurs deux voisins, pour que la courbe aille jusqu'aux bords. Des
 // dizaines de milliers de mesures brutes se réduisent à leur enveloppe (voir drawnIndices).
@@ -272,7 +267,7 @@ const option = computed(() => {
   }
   return {
     ...base,
-    grid: { left: GRID_LEFT, right: GRID_RIGHT, top: TOP.value, bottom: BOTTOM },
+    grid: { left: GRID_LEFT, right: GRID_RIGHT, top: TOP, bottom: BOTTOM },
     tooltip: {
       ...base.tooltip, className: 'chart-tip',
       formatter: (items: any[]) => {
@@ -304,10 +299,6 @@ const option = computed(() => {
           <ClientOnly>
             <VChart v-if="option" ref="chart" :option="option" autoresize />
           </ClientOnly>
-        </div>
-        <div v-if="view" class="cmds" role="group" :aria-label="tr('zoom.group')" :style="{ left: `${GRID_LEFT}px` }">
-          <button type="button" class="btn" @click="command('back')">{{ tr('zoom.back') }}</button>
-          <button type="button" class="btn" @click="command('reset')">{{ tr('zoom.reset') }}</button>
         </div>
         <div ref="area" class="area" :style="{ left: `${GRID_LEFT}px`, right: `${GRID_RIGHT}px`, top: `${TOP}px`, bottom: `${BOTTOM}px` }">
           <p v-if="state" class="state" :class="{ 'down-t': state === 'failed' }" :role="state === 'failed' ? 'alert' : 'status'">{{ tr(state === 'failed' ? 'load.failed' : 'load.loading') }}</p>
@@ -346,8 +337,6 @@ const option = computed(() => {
 .frame.can :deep(canvas) { cursor: crosshair; }
 .frame.selecting { user-select: none; }
 .frame.selecting :deep(.chart-tip) { visibility: hidden !important; }
-.cmds { position: absolute; top: 4px; display: flex; gap: 8px; }
-@media (pointer: coarse) { .cmds .btn { min-height: 44px; } }
 .area { position: absolute; pointer-events: none; }
 .state { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; color: var(--ink-2); font-size: var(--step--1); }
 .state.down-t { color: var(--down); }

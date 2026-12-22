@@ -106,9 +106,11 @@ async function click(text) {
   const ok = await evaluate(`(() => { const t = ${JSON.stringify(text)}; const el = [...document.querySelectorAll('button, a')].find(e => e.textContent.trim() === t); if (!el) return false; el.click(); return true })()`)
   if (!ok) throw new Error(`bouton introuvable : ${text}`)
 }
-// Le menu des périodes de l'en-tête.
+// Le menu des périodes de l'en-tête : le bouton, puis l'option.
 async function pickRange(value) {
-  const ok = await evaluate(`(() => { const s = [...document.querySelectorAll('header select')].find(e => [...e.options].some(o => o.value === '${value}')); if (!s) return false; s.value = '${value}'; s.dispatchEvent(new Event('change', { bubbles: true })); return true })()`)
+  const opened = await evaluate(`(() => { const b = document.querySelector('header .range-pick button[aria-haspopup=listbox]'); b?.click(); return !!b })()`)
+  if (opened) await sleep(150)
+  const ok = opened && await evaluate(`(() => { const o = document.querySelector('header .range-pick [data-value="${value}"]'); o?.click(); return !!o })()`)
   if (!ok) throw new Error(`période introuvable : ${value}`)
 }
 // Un tour de l'horloge commune (useLiveClock) : attendu (30 s) ou simulé (--rapide, même effet : la même valeur avance).

@@ -2430,7 +2430,7 @@
     },
     "i10": {
       "term": "Zoom in on a period",
-      "text": "Drag horizontally across the chart, with the mouse or a finger. You can do it again within the range obtained. “Back” returns to the previous range and “Reset” to the whole period. With the keyboard, move the focus to “Choose a range with the keyboard”, just before the chart. In averaged mode, the range snaps to whole slices. Zooming changes neither the chosen period nor the other charts."
+      "text": "Drag horizontally across the chart, with the mouse or a finger. You can do it again within the range obtained. “Previous zoom” (↶) returns to the previous range and “Reset zoom” to the whole period. With the keyboard, move the focus to “Choose a range with the keyboard”, just before the chart. In averaged mode, the range snaps to whole slices. Zooming changes neither the chosen period nor the other charts."
     },
     "i11": {
       "term": "Selection statistics",
@@ -3182,7 +3182,7 @@
   },
   "range": {
     "day": "d",
-    "main": "Main periods",
+    "main": "Common periods",
     "others": "Other periods",
     "lastMinutes": "Last {n} minutes",
     "lastHours": "Last hour | Last {n} hours",
@@ -3471,8 +3471,8 @@
     "moved": "The range shown has been shortened: its oldest measurements have left the period.",
     "lost": "The whole period is shown again: the measurements in your selection have left it.",
     "group": "Chart zoom",
-    "back": "Back",
-    "reset": "Reset",
+    "back": "Previous zoom",
+    "reset": "Reset zoom",
     "strip": "Overview of {range}, one bar per {step} slice"
   },
   "sel": {

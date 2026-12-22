@@ -640,7 +640,7 @@ const PARAMS = [
             <dt>Zooming into a period</dt>
             <dd>
               Drag horizontally on the latency chart of a URL, with the mouse or a finger, to show only that range. You can
-              do it again inside the range you get. “Back” returns to the previous range, “Reset” to the whole period. With the
+              do it again inside the range you get. Above the chart, “Previous zoom” (arrow) returns to the previous range, “Reset zoom” (frame) to the whole period. With the
               keyboard, “Choose a range with the keyboard” appears when it receives focus, just before the chart. In averaged
               mode, the range snaps to whole slices. Zooming does not read the database again and changes neither the chosen
               period, nor the address, nor the other charts. The history bar keeps the whole period and frames the range

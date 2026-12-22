@@ -2430,7 +2430,7 @@
     },
     "i10": {
       "term": "Einen Zeitraum vergrößern",
-      "text": "Ziehen Sie mit der Maus oder dem Finger waagerecht über das Diagramm. Innerhalb des neuen Bereichs können Sie das wiederholen. „Zurück“ führt zum vorherigen Bereich, „Zurücksetzen“ zum gesamten Zeitraum. Setzen Sie mit der Tastatur den Fokus auf „Bereich mit der Tastatur wählen“ direkt vor dem Diagramm. Im gemittelten Modus richtet sich der Bereich nach ganzen Abschnitten. Der Zoom ändert weder den gewählten Zeitraum noch die anderen Diagramme."
+      "text": "Ziehen Sie mit der Maus oder dem Finger waagerecht über das Diagramm. Innerhalb des neuen Bereichs können Sie das wiederholen. „Vorheriger Zoom“ (↶) führt zum vorherigen Bereich, „Zoom zurücksetzen“ zum gesamten Zeitraum. Setzen Sie mit der Tastatur den Fokus auf „Bereich mit der Tastatur wählen“ direkt vor dem Diagramm. Im gemittelten Modus richtet sich der Bereich nach ganzen Abschnitten. Der Zoom ändert weder den gewählten Zeitraum noch die anderen Diagramme."
     },
     "i11": {
       "term": "Statistik der Auswahl",
@@ -3182,7 +3182,7 @@
   },
   "range": {
     "day": "T",
-    "main": "Wichtigste Zeiträume",
+    "main": "Gängige Zeiträume",
     "others": "Weitere Zeiträume",
     "lastMinutes": "Letzte {n} Minuten",
     "lastHours": "Letzte Stunde | Letzte {n} Stunden",
@@ -3471,8 +3471,8 @@
     "moved": "Der angezeigte Bereich wurde verkürzt: Seine ältesten Messungen liegen nicht mehr im Zeitraum.",
     "lost": "Der gesamte Zeitraum wird wieder angezeigt: Die Messungen Ihrer Auswahl liegen nicht mehr darin.",
     "group": "Diagramm-Zoom",
-    "back": "Zurück",
-    "reset": "Zurücksetzen",
+    "back": "Vorheriger Zoom",
+    "reset": "Zoom zurücksetzen",
     "strip": "Übersicht über {range}, ein Balken pro Abschnitt von {step}"
   },
   "sel": {

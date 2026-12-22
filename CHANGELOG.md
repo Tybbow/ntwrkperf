@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.6.3 (22 décembre 2026)
+
+**Mise à jour** : interface seulement, rien à faire côté base.
+
+- **Sélecteur de période** : un menu aux couleurs du site remplace la liste du navigateur, avec une horloge, une coche sur la période active et le clavier complet. Il se place au milieu du bandeau, ou au milieu d’une seconde ligne entre 961 et 1 259 px de large. « Périodes principales » devient « Périodes usuelles ».
+- **Zoom du graphique** : « Retour » et « Réinitialiser » deviennent deux petites icônes à gauche de la période affichée, avec leur infobulle. Ils ne prennent plus de place en haut du graphique.
+
 ## 2.6.2 (22 décembre 2026)
 
 **Mise à jour** : interface et API, rien à faire côté base. Deux routes de lecture sont ajoutées, aucune ne change.
