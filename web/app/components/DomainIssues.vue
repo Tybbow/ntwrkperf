@@ -1,15 +1,17 @@
 <script setup lang="ts">
 // Nombre d'URL en panne ou lentes d'un domaine. Au survol (ou au focus clavier), une fenêtre
 // liste ces URL avec ce qui compte pour comprendre : depuis quand, code ou erreur, temps hors seuil.
-import type { Monitor } from '~/utils/types'
+import type { DomainPeriodStats, Monitor, PeriodURL } from '~/utils/types'
 
 const props = defineProps<{ domainId: string; kind: 'down' | 'degraded'; count: number }>()
 const { t } = useI18n()
 const { now } = useLiveState()
+const { range, label: rangeLabel } = useRange()
 const MAX = 4
 
 const open = ref(false)
 const items = ref<Monitor[] | null>(null)
+const period = ref<{ range: string; urls: Map<string, PeriodURL> } | null>(null) // les chiffres de la période choisie
 const failed = ref(false)
 const pos = reactive({ left: 0, top: 0, above: false })
 const anchor = ref<HTMLElement | null>(null)
@@ -24,7 +26,12 @@ async function show() {
   pos.top = pos.above ? r.top - 8 : r.bottom + 8
   open.value = true
   try {
-    const all = await $fetch<Monitor[]>('/api/monitors', { query: { domain_id: props.domainId } })
+    const asked = range.value
+    const [all, st] = await Promise.all([
+      $fetch<Monitor[]>('/api/monitors', { query: { domain_id: props.domainId } }),
+      $fetch<DomainPeriodStats>(`/api/domains/${props.domainId}/stats`, { query: { range: asked } }).catch(() => null), // la cause compte plus que ce chiffre
+    ])
+    period.value = st && { range: asked, urls: new Map(st.urls.map(u => [u.id, u])) }
     const hit = all.filter(m => m.status === props.kind)
     // La liste n'indique pas depuis quand l'état dure : le détail de chaque URL affichée le donne.
     const shown = await Promise.all(hit.slice(0, MAX).map(m => $fetch<Monitor>(`/api/monitors/${m.id}`).catch(() => m)))
@@ -35,6 +42,7 @@ async function show() {
   }
 }
 const hide = () => { open.value = false }
+const figures = (m: Monitor) => (period.value?.range === range.value ? period.value.urls.get(m.id) : undefined)
 
 const title = computed(() => t(props.kind === 'down' ? 'iss.titleDown' : 'iss.titleSlow'))
 
@@ -68,14 +76,14 @@ function slowPhases(m: Monitor) {
               <span class="url">{{ readableUrl(m.url) }}</span>
               <template v-if="kind === 'down'">
                 <span class="t-down">{{ failureCause(m.last_check) }}</span>
-                <span class="muted">{{ t('iss.downSince', { duration: fmtDuration(m.status_since ?? m.last_check?.checked_at, now), pct: fmtPct(m.uptime_24h) }) }}</span>
+                <span class="muted">{{ t('iss.downSince', { duration: fmtDuration(m.status_since ?? m.last_check?.checked_at, now), range: rangeLabel, pct: fmtPct(figures(m)?.uptime_pct) }) }}</span>
                 <span v-if="outageStage(m)" class="muted">{{ outageStage(m) }}</span>
               </template>
               <template v-else>
                 <span v-for="s in slowPhases(m)" :key="s.label" class="t-degraded">
                   {{ s.label }} {{ fmtMs(s.value) }} <span class="muted">{{ t('iss.threshold', { limit: fmtMs(s.limit) }) }}</span>
                 </span>
-                <span class="muted">{{ t('iss.total', { total: fmtMs(m.last_check?.total_ms), p95: fmtMs(m.p95_total_24h) }) }}</span>
+                <span class="muted">{{ t('iss.total', { total: fmtMs(m.last_check?.total_ms), range: rangeLabel, p95: fmtMs(figures(m)?.p95_total_ms) }) }}</span>
               </template>
               <span class="muted">{{ t('iss.lastRequest', { ago: fmtAgo(m.last_check?.checked_at, now) }) }}</span>
             </li>

@@ -1,9 +1,13 @@
 <script setup lang="ts">
 // Latence par intervalle : moyenne empilée par phase, et/ou lignes du temps total
 // (minimum, maximum, p95, moyenne tronquée), plus le seuil total.
+//
+// Un glissement horizontal choisit une plage (« select ») : la page garde la pile des zooms et rend la plage affichée dans `view`.
+// Rien n'est relu ni recopié, seules les bornes des axes changent.
 import VChart from 'vue-echarts'
 import '~/utils/echarts-setup'
 import type { Bucket } from '~/utils/types'
+import type { Span } from '~/utils/zoom'
 
 const props = defineProps<{
   buckets: Bucket[]
@@ -12,13 +16,23 @@ const props = defineProps<{
   avg?: boolean; min?: boolean; max?: boolean; p95?: boolean; trim?: boolean
   highlight?: string | null // nom de la série à mettre en surbrillance
   only?: string[] // si non vide : n'afficher que ces séries
-  xMin?: number; xMax?: number // bornes de l'axe du temps (ms) : la période demandée, données ou pas
+  times?: ArrayLike<number> // les instants des intervalles (ms), s'ils sont déjà calculés
+  domain?: Span // toute la période chargée, données ou pas
+  view?: Span | null // la plage affichée, si le graphique est zoomé
+  step?: number // durée d'une tranche (ms) en mode moyenné, 0 en données brutes
+  state?: '' | 'loading' | 'failed' // pourquoi le graphique est encore vide
   zeroEmpty?: boolean // filtre par code HTTP : un intervalle sans requête retenue tombe à 0 au lieu de relier ses voisins
 }>()
+const emit = defineEmits<{ select: [span: Span]; back: []; reset: [] }>()
 const c = useChartColors()
+const times = computed<ArrayLike<number>>(() => props.times ?? props.buckets.map(b => Date.parse(b.t)))
+// Les intervalles affichés : [lo, hi[ dans `buckets`.
+const shown = computed(() => (props.view
+  ? { lo: firstFrom(times.value, props.view.start), hi: firstFrom(times.value, props.view.end) }
+  : { lo: 0, hi: props.buckets.length }))
 // Ce que montre le graphique, en une phrase : le canvas n'est pas lisible par un lecteur d'écran.
 const summary = computed(() => {
-  const b = props.buckets.filter(x => x.checks > 0 && x.avg_total_ms != null)
+  const b = props.buckets.slice(shown.value.lo, shown.value.hi).filter(x => x.checks > 0 && x.avg_total_ms != null)
   if (!b.length) return tr('chart.summaryEmpty')
   const n = b.reduce((s, x) => s + x.checks, 0)
   const avg = b.reduce((s, x) => s + (x.avg_total_ms ?? 0) * x.checks, 0) / n
@@ -53,7 +67,8 @@ const extent = computed(() => {
       if (v > max) max = v
     }
   }
-  for (const b of props.buckets) {
+  for (let i = shown.value.lo; i < shown.value.hi; i++) {
+    const b = props.buckets[i]!
     if (!b.checks) continue
     let total = 0
     for (const p of active) total += p.bucket(b) ?? 0
@@ -86,25 +101,118 @@ const onMove = (e: PointerEvent) => { if (dragging.value) setFromY(e.clientY) }
 const stopDrag = () => { dragging.value = false }
 const nudge = (d: number) => { zoom.value = Math.min(1, Math.max(0, zoom.value + d)) }
 
-// Bornes de l'axe du temps : une demi-tranche avant la première et après la dernière, pour que chaque point soit
-// au centre de sa tranche, donc au-dessus de la bulle correspondante de la barre d'historique.
-const times = computed(() => props.buckets.map(b => Date.parse(b.t)))
-const span = computed(() => {
-  const t = times.value
-  if (t.length < 2) return undefined
-  const step = (t.at(-1)! - t[0]!) / (t.length - 1)
-  return { min: t[0]! - step / 2, max: t.at(-1)! + step / 2 }
+// Bornes de l'axe du temps. Une moyenne est dessinée au début de sa tranche : l'axe est décalé d'une demi-tranche, pour que chaque
+// point soit au centre de la sienne, donc au-dessus de la bulle correspondante de la barre d'historique.
+const half = computed(() => (props.step ?? 0) / 2)
+const axis = computed(() => {
+  const s = props.view ?? props.domain
+  return s && { min: s.start - half.value, max: s.end - half.value }
 })
 
-// Un point par contrôle, dans le même ordre que les données des infobulles.
+// ---- choisir une plage : glissement horizontal dans la zone de tracé ----
+// Marges fixes (et non « containLabel ») : la zone de tracé a une position connue, ce qui permet d'aligner dessous la barre
+// d'historique (slot), et de convertir les pixels en instants. Zoomé, le haut laisse la place aux deux boutons.
+const TOP = computed(() => (props.view ? 52 : 16))
+const BOTTOM = 28
+const MIN_PX = 8 // en dessous, c'est un clic qui a bougé
+const frame = ref<HTMLElement>()
+const area = ref<HTMLElement>() // la zone de tracé
+const chart = ref<InstanceType<typeof VChart>>()
+const drag = ref<{ from: number; to: number } | null>(null) // en instants de l'axe : la fenêtre peut changer de taille pendant le geste
+let press: { id: number; x: number; y: number; at: number } | null = null
+const canSelect = computed(() => !!axis.value && props.buckets.length > 0)
+const timeAt = (clientX: number) => {
+  const r = area.value!.getBoundingClientRect()
+  const { min, max } = axis.value!
+  return min + Math.min(1, Math.max(0, (clientX - r.left) / r.width)) * (max - min)
+}
+const picked = computed(() => (drag.value && props.domain
+  ? spanBetween(drag.value.from + half.value, drag.value.to + half.value, props.view ?? props.domain, props.step) : null))
+const veil = computed(() => {
+  if (!picked.value || !axis.value) return null
+  const { min, max } = axis.value
+  const at = (t: number) => (100 * (t - half.value - min)) / (max - min)
+  const left = at(picked.value.start), right = at(picked.value.end)
+  return { left, width: right - left, middle: (left + right) / 2, bounds: fmtBounds(picked.value.start, picked.value.end), span: fmtSpan(picked.value.end - picked.value.start) }
+})
+// L'infobulle et son trait, restés là où le geste a commencé.
+function hideTip() {
+  chart.value?.dispatchAction({ type: 'hideTip' })
+  chart.value?.dispatchAction({ type: 'updateAxisPointer', currTrigger: 'leave' })
+}
+function endDrag() {
+  if (press && frame.value?.hasPointerCapture(press.id)) frame.value.releasePointerCapture(press.id)
+  press = null
+  drag.value = null
+}
+function onDown(e: PointerEvent) {
+  if (press) return endDrag() // un deuxième doigt : ce n'est plus une sélection
+  if (!canSelect.value || e.button !== 0) return
+  const r = area.value!.getBoundingClientRect()
+  if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) return
+  press = { id: e.pointerId, x: e.clientX, y: e.clientY, at: timeAt(e.clientX) }
+  // À la souris, le geste est suivi tout de suite, même s'il sort du graphique. Au doigt, on attend de connaître sa direction :
+  // vertical, il fait défiler la page (touch-action) et le navigateur envoie pointercancel.
+  if (e.pointerType === 'mouse') {
+    e.preventDefault()
+    frame.value!.setPointerCapture(e.pointerId)
+  }
+}
+function onDrag(e: PointerEvent) {
+  if (!press || e.pointerId !== press.id || !axis.value) return
+  if (!drag.value) {
+    const dx = Math.abs(e.clientX - press.x), dy = Math.abs(e.clientY - press.y)
+    if (Math.max(dx, dy) < MIN_PX / 2) return
+    if (e.pointerType !== 'mouse') {
+      if (dy >= dx) return endDrag()
+      frame.value!.setPointerCapture(e.pointerId)
+    }
+    hideTip()
+  }
+  drag.value = { from: press.at, to: timeAt(e.clientX) }
+}
+function onUp(e: PointerEvent) {
+  if (!press || e.pointerId !== press.id) return
+  const span = picked.value
+  const wide = drag.value && axis.value
+    && (Math.abs(drag.value.to - drag.value.from) / (axis.value.max - axis.value.min)) * area.value!.clientWidth >= MIN_PX
+  endDrag()
+  if (!span || !wide) return
+  hideTip() // au doigt, ECharts a suivi le geste
+  emit('select', span)
+}
+watch(canSelect, (ok) => { if (!ok) endDrag() }) // période ou URL changée pendant le geste
+
+// Les boutons disparaissent avec le zoom : le focus reste sur le graphique au lieu de revenir en haut de la page.
+async function command(name: 'back' | 'reset') {
+  if (name === 'back') emit('back')
+  else emit('reset')
+  await nextTick()
+  if (!props.view) frame.value?.focus({ preventScroll: true })
+}
+
+// Les intervalles dessinés : ceux de la plage affichée et leurs deux voisins, pour que la courbe aille jusqu'aux bords. Des
+// dizaines de milliers de mesures brutes se réduisent à leur enveloppe (voir drawnIndices).
+const stackAt = (i: number) => {
+  const b = props.buckets[i]!
+  if (!b.checks) return props.zeroEmpty && !b.gap ? 0 : null
+  return visiblePhases.value.reduce<number | null>((sum, p) => { const v = p.bucket(b); return v == null ? sum : (sum ?? 0) + v }, null)
+}
+const drawn = computed(() => drawnIndices(Math.max(0, shown.value.lo - 1), Math.min(props.buckets.length, shown.value.hi + 1), stackAt))
+
+// Un point par intervalle dessiné, dans le même ordre que les données des infobulles.
 type Point = [number, number | null]
 function points(value: (b: Bucket) => number | null) {
-  const t = times.value
-  const data = props.buckets.map((b, i): Point =>
-    [t[i]!, props.zeroEmpty && !b.checks ? 0 : value(b)])
+  const t = times.value, { lo, hi } = shown.value
+  const data = drawn.value.map((i): Point => {
+    const b = props.buckets[i]!
+    return [t[i]!, props.zeroEmpty && !b.checks && !b.gap ? 0 : value(b)]
+  })
   // Au-delà du seuil existant, hoverDot désactive déjà les symboles au repos.
   if (data.length > DOT_LIMIT) return markRaw(data)
-  return markRaw(withDots(data))
+  // Une seule mesure dans la plage affichée : un rond la montre, même reliée à ses voisines hors du cadre.
+  const alone = props.view && hi - lo === 1 ? drawn.value.indexOf(lo) : -1
+  return markRaw(withDots(data).map((p, k) => (k === alone ? { ...p, itemStyle: { opacity: 1 } } : p)))
 }
 
 // Le survol ne change que les styles. Vue réutilise les tableaux numériques.
@@ -134,7 +242,7 @@ const option = computed(() => {
   }
   const line = (name: string, color: string, width: number, type: any, data: ReturnType<typeof points>, z: number) =>
     series.push({
-      name, type: 'line', connectNulls: false, ...hoverDot(color, props.buckets.length),
+      name, type: 'line', connectNulls: false, ...hoverDot(color, drawn.value.length),
       lineStyle: { color, width: hl === name ? width + 2 : width, type, opacity: dim(name) ? 0.2 : 1 },
       data, z,
     })
@@ -151,7 +259,7 @@ const option = computed(() => {
 
   // Un seul point par mesure sur la pile des phases : en haut de la dernière phase affichée, donc au temps total.
   const top = series.findLast(s => s.stack === 'phases')
-  if (top) Object.assign(top, hoverDot(top.itemStyle.color, props.buckets.length, col['--ink-2']))
+  if (top) Object.assign(top, hoverDot(top.itemStyle.color, drawn.value.length, col['--ink-2']))
 
   // Le seuil est attaché à la première série existante.
   if (props.threshold && series.length) {
@@ -164,24 +272,24 @@ const option = computed(() => {
   }
   return {
     ...base,
-    // Marges fixes (et non « containLabel ») : la zone de tracé a une position connue, ce qui permet d'aligner
-    // dessous la barre d'historique (slot) sur la même largeur.
-    grid: { left: GRID_LEFT, right: GRID_RIGHT, top: 16, bottom: 28 },
+    grid: { left: GRID_LEFT, right: GRID_RIGHT, top: TOP.value, bottom: BOTTOM },
     tooltip: {
-      ...base.tooltip,
+      ...base.tooltip, className: 'chart-tip',
       formatter: (items: any[]) => {
-        const b = props.buckets[items[0]?.dataIndex]
-        if (!b) return ''
+        const i = drawn.value[items[0]?.dataIndex] ?? -1
+        const b = props.buckets[i]
+        if (!b || i < shown.value.lo || i >= shown.value.hi) return '' // la mesure la plus proche est hors de la plage affichée
         const head = `<strong>${fmtDateTime(b.t)}</strong>`
-        if (!b.checks) return `${head}<br>${props.zeroEmpty ? tr('chart.noRequestCode') : tr('hist.noCheck')}`
+        if (!b.checks) return `${head}<br>${props.zeroEmpty && !b.gap ? tr('chart.noRequestCode') : tr('hist.noCheck')}`
         const rows = items.filter(i => i.value[1] != null).map(i =>
           `${i.marker} ${i.seriesName} <span style="float:right;margin-left:16px">${fmtMs(i.value[1])}</span>`)
         const fails = b.checks - b.successes
         return [head, ...rows, `<span style="color:${col['--ink-2']}">${tr('hist.checks', { n: b.checks }, b.checks)}${fails ? `, ${tr('hist.fails', { n: fails }, fails)}` : ''}</span>`].join('<br>')
       },
     },
-    xAxis: { ...base.xAxis, min: props.xMin ?? span.value?.min, max: props.xMax ?? span.value?.max },
-    yAxis: { ...base.yAxis, max: yMax.value, axisLabel: { color: col['--ink-2'], formatter: (v: number) => fmtMs(v) } },
+    xAxis: { ...base.xAxis, min: axis.value?.min, max: axis.value?.max },
+    // Zoomé, l'axe suit les valeurs affichées : ECharts, lui, compterait celles de toute la période.
+    yAxis: { ...base.yAxis, max: yMax.value, ...(props.view && !zoomed.value ? niceAxis(dataMax.value) : {}), axisLabel: { color: col['--ink-2'], formatter: (v: number) => fmtMs(v) } },
     series,
   }
 })
@@ -190,10 +298,26 @@ const option = computed(() => {
 <template>
   <div>
     <div class="plot">
-      <div class="chart" role="img" :aria-label="summary" :style="{ height: `${height ?? 280}px` }">
-        <ClientOnly>
-          <VChart v-if="option" :option="option" autoresize />
-        </ClientOnly>
+      <div ref="frame" class="frame" :class="{ can: canSelect, selecting: drag }" tabindex="-1"
+           @pointerdown="onDown" @pointermove="onDrag" @pointerup="onUp" @pointercancel="endDrag" @lostpointercapture.self="endDrag">
+        <div class="chart" role="img" :aria-label="summary" :style="{ height: `${height ?? 280}px` }">
+          <ClientOnly>
+            <VChart v-if="option" ref="chart" :option="option" autoresize />
+          </ClientOnly>
+        </div>
+        <div v-if="view" class="cmds" role="group" :aria-label="tr('zoom.group')" :style="{ left: `${GRID_LEFT}px` }">
+          <button type="button" class="btn" @click="command('back')">{{ tr('zoom.back') }}</button>
+          <button type="button" class="btn" @click="command('reset')">{{ tr('zoom.reset') }}</button>
+        </div>
+        <div ref="area" class="area" :style="{ left: `${GRID_LEFT}px`, right: `${GRID_RIGHT}px`, top: `${TOP}px`, bottom: `${BOTTOM}px` }">
+          <p v-if="state" class="state" :class="{ 'down-t': state === 'failed' }" :role="state === 'failed' ? 'alert' : 'status'">{{ tr(state === 'failed' ? 'load.failed' : 'load.loading') }}</p>
+          <template v-if="veil">
+            <span class="veil" :style="{ left: `${veil.left}%`, width: `${veil.width}%` }" />
+            <p class="preview num" :style="{ left: `${veil.middle}%`, transform: `translateX(-${veil.middle}%)` }">
+              <span>{{ veil.bounds[0] }} → {{ veil.bounds[1] }}</span> <strong>{{ veil.span }}</strong>
+            </p>
+          </template>
+        </div>
       </div>
       <div
         v-if="canZoom" ref="track" class="zoom" :class="{ active: dragging }" role="slider" tabindex="0" aria-orientation="vertical"
@@ -216,6 +340,24 @@ const option = computed(() => {
 .plot { display: grid; grid-template-columns: minmax(0, 1fr) 22px; }
 .under { grid-column: 1; min-width: 0; }
 .chart { width: 100%; }
+/* Un doigt qui glisse à l'horizontale choisit une plage ; à la verticale, il fait défiler la page. */
+.frame { position: relative; min-width: 0; touch-action: pan-y pinch-zoom; }
+.frame:focus { outline: none; }
+.frame.can :deep(canvas) { cursor: crosshair; }
+.frame.selecting { user-select: none; }
+.frame.selecting :deep(.chart-tip) { visibility: hidden !important; }
+.cmds { position: absolute; top: 4px; display: flex; gap: 8px; }
+@media (pointer: coarse) { .cmds .btn { min-height: 44px; } }
+.area { position: absolute; pointer-events: none; }
+.state { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; color: var(--ink-2); font-size: var(--step--1); }
+.state.down-t { color: var(--down); }
+.veil { position: absolute; top: 0; bottom: 0; border: solid var(--focus); border-width: 0 1px; background: color-mix(in srgb, var(--focus) 18%, transparent); }
+.preview {
+  position: absolute; top: 6px; width: max-content; max-width: 100%; margin: 0; padding: 4px 10px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--surface); font-size: var(--step--1); line-height: 1.4; text-align: center;
+}
+.preview span { color: var(--ink-2); }
+.preview strong { white-space: nowrap; }
 /* Glissière : sa hauteur suit la zone de tracé du graphique (haut : marge de la grille ; bas : étiquettes de l'axe). */
 .zoom { position: relative; margin: 16px 0 30px; cursor: ns-resize; touch-action: none; }
 .zoom::before { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 4px; margin-left: -2px; border-radius: 2px; background: var(--line); }

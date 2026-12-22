@@ -79,6 +79,27 @@ export function fmtDuration(iso: string | null | undefined, now = Date.now()): s
   return `${Math.floor(s / 86400)}${NB}${tr('unit.d')}`
 }
 
+/** Une durée exacte, unités nulles omises : « 1 h 30 min », « 6 j 4 h », « 17 min 12 s ». */
+export function fmtSpan(ms: number): string {
+  const s = Math.round(ms / 1000)
+  const parts = [[Math.floor(s / 86400), tr('unit.d')], [Math.floor((s % 86400) / 3600), tr('unit.h')],
+    [Math.floor((s % 3600) / 60), tr('unit.min')], [s % 60, 's']] as const
+  return parts.filter(([n]) => n).map(([n, unit]) => `${n}${NB}${unit}`).join(' ') || `0${NB}s`
+}
+
+/** Début et fin d'une plage, à l'heure du navigateur. Quand l'heure change entre les deux, chacune dit son décalage : « 02:30 »
+ *  existe deux fois cette nuit-là. */
+export function fmtBounds(start: number, end: number): [string, string] {
+  const offset = (t: number) => -new Date(t).getTimezoneOffset()
+  const shown = (t: number) => {
+    const text = fmtDateTime(new Date(t).toISOString())
+    if (offset(start) === offset(end)) return text
+    const m = Math.abs(offset(t))
+    return `${text}${NB}(UTC${offset(t) < 0 ? '−' : '+'}${Math.floor(m / 60)}${m % 60 ? `:${String(m % 60).padStart(2, '0')}` : ''})`
+  }
+  return [shown(start), shown(end)]
+}
+
 export function daysUntil(iso: string | null | undefined, now = Date.now()): number | null {
   if (!iso) return null
   return Math.floor((new Date(iso).getTime() - now) / 86400000)

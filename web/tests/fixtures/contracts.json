@@ -198,6 +198,58 @@
       "icon_v": 1734515000
     }
   },
+  "period_domain": {
+    "type": "PeriodDomain",
+    "value": {
+      "id": "IiSMrobipP",
+      "checks": 218,
+      "successes": 157,
+      "uptime_pct": 78.57,
+      "uptime_source": "home",
+      "uptime_urls_pct": 64.3,
+      "p95_total_ms": 260
+    }
+  },
+  "period_domain_empty": {
+    "type": "PeriodDomain",
+    "value": {
+      "id": "1yEcaHRJaD",
+      "checks": 0,
+      "successes": 0,
+      "uptime_pct": null,
+      "uptime_source": "urls",
+      "uptime_urls_pct": null,
+      "p95_total_ms": null
+    }
+  },
+  "period_stats": {
+    "type": "PeriodStats",
+    "value": {
+      "since": "2026-12-11T10:00:00Z",
+      "until": "2026-12-18T10:00:00Z",
+      "uptime_pct": 78.57,
+      "coverage": {
+        "effective_from": "2026-12-11T10:00:00Z",
+        "effective_to": "2026-12-18T10:00:00Z",
+        "resolutions": [
+          "raw"
+        ],
+        "bounds_adjusted": false,
+        "segments": []
+      },
+      "domains": []
+    }
+  },
+  "period_url": {
+    "type": "PeriodURL",
+    "value": {
+      "id": "ET9ZJbRhq4",
+      "checks": 10,
+      "successes": 0,
+      "uptime_pct": 0,
+      "p95_total_ms": null
+    }
+  },
   "stats_empty": {
     "type": "Stats",
     "value": {

@@ -106,6 +106,11 @@ async function click(text) {
   const ok = await evaluate(`(() => { const t = ${JSON.stringify(text)}; const el = [...document.querySelectorAll('button, a')].find(e => e.textContent.trim() === t); if (!el) return false; el.click(); return true })()`)
   if (!ok) throw new Error(`bouton introuvable : ${text}`)
 }
+// Le menu des périodes de l'en-tête.
+async function pickRange(value) {
+  const ok = await evaluate(`(() => { const s = [...document.querySelectorAll('header select')].find(e => [...e.options].some(o => o.value === '${value}')); if (!s) return false; s.value = '${value}'; s.dispatchEvent(new Event('change', { bubbles: true })); return true })()`)
+  if (!ok) throw new Error(`période introuvable : ${value}`)
+}
 // Un tour de l'horloge commune (useLiveClock) : attendu (30 s) ou simulé (--rapide, même effet : la même valeur avance).
 async function cycles(n) {
   if (!fast) { // fenêtre fixe : n tours de 30 s et le temps que les réponses du dernier arrivent, jamais un tour de plus
@@ -202,10 +207,11 @@ const scenarios = {
   async groupes7a30() {
     const s = 'groupes, 7 j puis 30 j'
     await phase(s, 'ouverture de /?affichage=groupes&vue=liste&range=7d', () => goto('/?affichage=groupes&vue=liste&range=7d', LIST_SHOWN))
-    const c = await phase(s, 'clic sur 30 j', async () => { await click('30 j'); await idle(1500) })
+    const c = await phase(s, 'choix de 30 j', async () => { await pickRange('30d'); await idle(1500) })
     expect(count(c, '/api/groups/series', 'api') === 1, `${s} : une seule lecture de la série des groupes`)
     expect(count(c, '/api/groups/overview', 'api') === 0, `${s} : l'état des groupes (indépendant de la période) n'est pas relu`)
     expect(count(c, '/api/domains/series', 'api') === 0, `${s} : aucune série des domaines (rien ne l'affiche)`)
+    expect(count(c, '/api/domains/stats', 'api') === 1, `${s} : une seule lecture des disponibilités de la période, pour tous les groupes`)
   },
   async entete() {
     const s = 'en-tête et liste'
@@ -230,7 +236,7 @@ const scenarios = {
     delays({ 'range=7d': 2500 })
     try {
       await phase(s, '7 j puis 30 j aussitôt (réponse de 7 j retardée de 2,5 s)', async () => {
-        await click('7 j'); await sleep(150); await click('30 j'); await sleep(3500); await idle(1500)
+        await pickRange('7d'); await sleep(150); await pickRange('30d'); await sleep(3500); await idle(1500)
       })
     } finally {
       delays({})
@@ -297,6 +303,22 @@ const scenarios = {
     expect(exp === 200, `${s} : session refusée, l'export (réponse en flux) se lit en visiteur (${exp})`)
     expect(!!shownMs && !cookies.some(k => k.name === 'ntwrkperf_session') && count(gone, '/api/domains', 'api') >= 1,
       `${s} : session refusée, la page s'affiche en visiteur et le cookie est effacé`)
+  },
+  // Ce que lisent les moteurs de recherche : le code HTTP, l'adresse canonique et robots, dans le HTML du serveur puis dans la page.
+  async referencement() {
+    const s = 'référencement'
+    const head = `({ canonical: document.querySelectorAll('link[rel=canonical]').length, robots: document.querySelector('meta[name=robots]')?.content ?? '' })`
+    for (const [name, path, status, canonical, robots] of [
+      ['un domaine', `/fr/domains/${domainId}`, 200, true, ''], ['un domaine inconnu', '/fr/domains/AAAAAAAAAA', 404, false, ''],
+      ['une URL', `/fr/monitors/${monitorId}`, 200, true, 'noindex'], ['une URL inconnue', '/fr/monitors/AAAAAAAAAA', 404, false, 'noindex'],
+    ]) {
+      const res = await fetch(new URL(path, site)), html = await res.text()
+      expect(res.status === status, `${s} : ${name} répond ${status} (${res.status})`)
+      expect(html.includes('rel="canonical"') === canonical, `${s} : ${name}, HTML du serveur ${canonical ? 'avec' : 'sans'} adresse canonique`)
+      await goto(path)
+      const seen = await evaluate(head)
+      expect((seen.canonical > 0) === canonical && seen.robots === robots, `${s} : ${name}, dans le navigateur (${JSON.stringify(seen)})`)
+    }
   },
   async liste() {
     const s = 'liste des domaines'

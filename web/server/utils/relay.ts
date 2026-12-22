@@ -21,7 +21,7 @@ const STREAMED = /(\/(export|icon)|^logs\/download)$/
 // directement ne doit exécuter aucun script).
 const FORWARDED = ['content-type', 'content-disposition', 'cache-control', 'content-security-policy', 'x-content-type-options']
 
-const PUBLIC_READS = /^(overview|site|domains|domains\/series|domains\/[0-9A-Za-z]{10}|domains\/[0-9A-Za-z]{10}\/(series|icon|tls)|monitors|monitors\/[0-9A-Za-z]{10}|monitors\/[0-9A-Za-z]{10}\/(checks|export|stats|series|errors|codes|alert|tls)|monitors\/[0-9A-Za-z]{10}\/checks\/[0-9A-Za-z]{10}\/trace|incidents|subscription|groups|groups\/(overview|series|incidents|dependencies))$/
+const PUBLIC_READS = /^(overview|site|domains|domains\/(series|stats)|domains\/[0-9A-Za-z]{10}|domains\/[0-9A-Za-z]{10}\/(series|stats|icon|tls)|monitors|monitors\/[0-9A-Za-z]{10}|monitors\/[0-9A-Za-z]{10}\/(checks|export|stats|series|errors|codes|alert|tls)|monitors\/[0-9A-Za-z]{10}\/checks\/[0-9A-Za-z]{10}\/trace|incidents|subscription|groups|groups\/(overview|series|incidents|dependencies))$/
 // Données privées : adresses des abonnés, configuration du mail, statistiques de l'administration.
 // Les pages gardées (la réponse du serveur surveillé) se lisent comme le reste : tout visiteur, en mode public aussi (démonstration).
 const ADMIN_READS = /^(subscribers|users|user-groups|settings\/(accounts|mail|dns|defaults|traces|alerts|retention|proxy|logs|platform)|groups\/alerts|logs\/preview|logs\/download|admin\/(stats|dashboard|system|tables|platform)|credentials|channels)$/

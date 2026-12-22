@@ -13,5 +13,6 @@ export function listReads(s: ListShown) {
     domainSeries: history && !s.groupMode, // barres, tri par historique, infobulles de la ruche et des favicons
     groupSeries: history && s.groupMode,
     monitors: s.view === 'carte', // la carte dessine aussi les URL
+    p95: history && !s.groupMode, // colonne et infobulles des domaines : un groupe n'a pas de p95
   }
 }

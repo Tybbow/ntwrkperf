@@ -14,6 +14,25 @@ const allMaint = ref(false)
 const allGroups = ref(false)
 const maintRows = computed(() => (m.value ? (allMaint.value ? m.value.items : m.value.items.slice(0, FIRST)) : []))
 const groupRows = computed(() => (g.value ? (allGroups.value ? g.value.items : g.value.items.slice(0, FIRST)) : []))
+const maintSummary = computed(() => {
+  if (!m.value) return dash.failed.value.includes('maintenance') ? t('adm.dash.err.title') : '…'
+  if (m.value.detected) return t('adm.dash.fold.maint', { n: fmtInt(m.value.detected) })
+  return old.value ? t('adm.dash.oldTag') : t('adm.dash.fold.maintNone')
+})
+const groupSummary = computed(() => {
+  if (!g.value) return dash.failed.value.includes('groups') ? t('adm.dash.err.title') : '…'
+  const n = g.value.items.length
+  const main = n ? t('adm.dash.fold.groups', { n: fmtInt(n) }, n)
+    : !g.value.evaluated ? t('adm.dash.fold.noGroups') : old.value ? t('adm.dash.oldTag') : t('adm.dash.fold.groupsNone')
+  return [main, g.value.linked_total ? t('adm.dash.fold.linked', { n: fmtInt(g.value.linked_total) }, g.value.linked_total) : ''].filter(Boolean).join(' · ')
+})
+const maintTone = computed(() => (!m.value || old.value ? undefined : m.value.detected ? 'info' : 'ok'))
+const groupTone = computed(() => {
+  if (!g.value || old.value) return undefined
+  if (g.value.items.some(x => x.status === 'down')) return 'down'
+  if (g.value.items.length || g.value.linked_total) return 'degraded'
+  return g.value.evaluated ? 'ok' : undefined
+})
 const home = computed(() => useSite().home.value)
 const sheet = (id: string) => ({ path: `${dash.root.value}/groupes`, query: { groupe: id } })
 // La carte cherche par nom (groupes et domaines) : le groupe et ses ancêtres s'y situent, sans changer les choix de la personne.
@@ -29,9 +48,8 @@ const linkText = (x: { via: string[]; label?: string; required: boolean }) =>
 
 <template>
   <div class="side">
-    <section id="maintenances" class="blk" aria-labelledby="m-h">
-      <h2 id="m-h" class="h">{{ t('adm.dash.maintList.title') }} <span v-if="m" class="num c">{{ m.detected }}</span></h2>
-      <DashRetry section="maintenance" :kept="!!m" />
+    <DashFold id="maintenances" :title="t('adm.dash.maintList.title')" :status="maintSummary" :tone="maintTone" :old="old && !!m?.detected">
+      <template #error><DashRetry section="maintenance" :kept="!!m" /></template>
       <template v-if="m">
         <p v-if="!m.items.length" class="muted small">{{ t(old ? 'adm.dash.oldNone' : 'adm.dash.maint.none') }}</p>
         <ul v-else :class="{ dim: old }">
@@ -43,11 +61,10 @@ const linkText = (x: { via: string[]; label?: string; required: boolean }) =>
         </ul>
         <p v-if="m.items.length > FIRST" class="more"><button type="button" class="linkish" :aria-expanded="allMaint" @click="allMaint = !allMaint">{{ allMaint ? t('adm.dash.maintList.less') : t('adm.dash.maintList.more', { n: m.items.length - FIRST }) }}</button></p>
       </template>
-    </section>
+    </DashFold>
 
-    <section id="groupes-a-examiner" class="blk" aria-labelledby="g-h">
-      <h2 id="g-h" class="h">{{ t('adm.dash.groupList.title') }} <span v-if="g" class="num c">{{ g.items.length }}</span></h2>
-      <DashRetry section="groups" :kept="!!g" />
+    <DashFold id="groupes-a-examiner" :title="t('adm.dash.groupList.title')" :status="groupSummary" :tone="groupTone" :old="old && !!g?.items.length">
+      <template #error><DashRetry section="groups" :kept="!!g" /></template>
       <template v-if="g">
         <p v-if="!g.items.length" class="muted small">{{ !g.evaluated ? t('adm.dash.groups.empty') : t(old ? 'adm.dash.oldNone' : 'adm.dash.groupList.none') }}</p>
         <ul v-else :class="{ dim: old }">
@@ -78,15 +95,13 @@ const linkText = (x: { via: string[]; label?: string; required: boolean }) =>
           </ul>
         </section>
       </template>
-    </section>
+    </DashFold>
   </div>
 </template>
 
 <style scoped>
-.side { display: grid; gap: 28px; min-width: 0; }
-.blk { min-width: 0; scroll-margin-top: calc(var(--admin-bar) + 8px); }
-.h { margin: 0 0 8px; font: 600 var(--step-1) var(--font-mono); letter-spacing: -0.01em; display: flex; gap: 10px; align-items: baseline; }
-.c { font-size: var(--step-1); color: var(--ink-3); }
+.side { display: grid; gap: 10px; min-width: 0; }
+.c { color: var(--ink-3); }
 .small { font-size: var(--step--1); }
 ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
 ul.dim { opacity: .7; }

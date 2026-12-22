@@ -9,6 +9,12 @@ if (import.meta.server && status.value) {
   const event = useRequestEvent()
   if (event) setResponseStatus(event, status.value)
 }
+// Dans le navigateur : pas d'adresse canonique tant que l'erreur est affichée (voir usePageFailed).
+if (import.meta.client) {
+  const failed = useState('page-failed', () => false)
+  failed.value = true
+  onScopeDispose(() => { failed.value = false })
+}
 </script>
 
 <template>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import type { DomainDetail, Monitor, Series } from '~/utils/types'
+import type { DomainDetail, DomainPeriodStats, Monitor, Series } from '~/utils/types'
 import type { Phase } from '~/utils/phases'
+import type { Rate } from '~/utils/periodRates'
 import type { Bars } from '~/components/MultiLineChart.vue'
 
 const { t } = useI18n()
@@ -9,15 +10,31 @@ const localePath = useLocalePath()
 const { home } = useSite()
 // Identifiant : 10 chiffres ou lettres ; tout autre texte donne une page introuvable.
 const id = computed(() => String(route.params.id ?? '').match(/^[0-9A-Za-z]{10}$/)?.[0] ?? '0000000000')
-const { range, label: rangeLabel } = useRange()
+const { range, label: rangeLabel, carry } = useRange()
 const { now } = useLiveState()
 
 // Rendu sur le serveur : le titre, le titre principal et le texte de la page sont dans le HTML que lisent les moteurs de recherche.
 const { data: domain, error, refresh: r1 } = useApi<DomainDetail>(() => `/api/domains/${id.value}`, { server: true })
 const { data: series, refresh: r2 } = useApi<Series[]>(() => `/api/domains/${id.value}/series`, {
-  query: computed(() => ({ range: range.value, points: 48 })),
+  query: computed(() => ({ range: range.value, points: 48 })), exact: true,
 })
-useLive(r1, r2)
+// Les indicateurs de la période, pour le domaine et chacune de ses URL. Sur 24 h, la fiche du domaine les porte déjà.
+const onDay = computed(() => range.value === DEFAULT_RANGE)
+const { data: stats, error: statsErr, refresh: r3 } = useApi<DomainPeriodStats>(() => `/api/domains/${id.value}/stats`, {
+  query: computed(() => ({ range: range.value })), enabled: computed(() => !onDay.value), exact: true,
+})
+watch(onDay, (day) => { if (!day && !stats.value) r3() })
+useLive(r1, r2, r3)
+const rate = computed<Rate>(() => {
+  const d = domain.value, s = stats.value
+  if (onDay.value) return { uptime: d?.uptime_24h ?? null, source: d?.uptime_source ?? 'urls', urls: d?.uptime_urls_24h ?? null, p95: d?.p95_total_24h ?? null }
+  if (s) return { uptime: s.uptime_pct, source: s.uptime_source, urls: s.uptime_urls_pct, p95: s.p95_total_ms }
+  const none = statsErr.value ? null : undefined
+  return { uptime: none, source: d?.uptime_source ?? 'urls', urls: none, p95: none }
+})
+const urlStats = computed(() => new Map(stats.value?.urls.map(u => [u.id, u])))
+const urlUptime = (u: Monitor) => (onDay.value ? u.uptime_24h : stats.value ? urlStats.value.get(u.id)?.uptime_pct ?? null : statsErr.value ? null : undefined)
+const urlP95 = (u: Monitor) => (onDay.value ? u.p95_total_24h : stats.value ? urlStats.value.get(u.id)?.p95_total_ms ?? null : statsErr.value ? null : undefined)
 useSeoPage({
   title: () => (domain.value ? t('dp.seoTitle', { name: domain.value.name }) : 'ntwrkperf'),
   description: () => {
@@ -67,12 +84,9 @@ const summary = computed(() => {
   out.push(state)
 
   const facts: string[] = []
-  if (d.uptime_24h != null) {
-    facts.push(d.uptime_source === 'home'
-      ? t('dp.sum.homeUp', { pct: fmtPct(d.uptime_24h) })
-      : t('dp.sum.urlsUp', { pct: fmtPct(d.uptime_24h) }))
-  }
-  if (d.p95_total_24h != null) facts.push(t('dp.sum.p95', { ms: fmtMs(d.p95_total_24h) }))
+  const { uptime, source, p95 } = rate.value
+  if (uptime != null) facts.push(t(source === 'home' ? 'dp.sum.homeUp' : 'dp.sum.urlsUp', { range: rangeLabel.value, pct: fmtPct(uptime) }))
+  if (p95 != null) facts.push(t('dp.sum.p95', { ms: fmtMs(p95) }))
   let perf = facts.length ? `${facts.join(t('dp.sum.factsJoin'))}.` : ''
   if (certDays.value != null) perf += `${perf ? ' ' : ''}${t('dp.sum.cert', { n: certDays.value }, certDays.value)}`
   if (nameDays.value != null && nameDays.value >= 0) perf += `${perf ? ' ' : ''}${t('dp.sum.nameExp', { n: nameDays.value }, nameDays.value)}`
@@ -86,12 +100,10 @@ const sublines = computed(() => {
   const d = domain.value
   if (!d) return []
   const lines = [t('dp.sub.urlsUp', { urls: t('dom.nUrls', { n: d.monitors }, d.monitors), up: d.counts.up })]
-  if (d.uptime_24h != null) {
-    lines.push(d.uptime_source === 'home'
-      ? t('dp.sub.uptimeHome', { pct: fmtPct(d.uptime_24h) })
-      : t('dp.sub.uptimeAvg', { pct: fmtPct(d.uptime_24h) }))
-    if (d.uptime_source === 'home' && d.uptime_urls_24h != null) lines.push(t('dp.sub.urlsAvg', { pct: fmtPct(d.uptime_urls_24h) }))
-  }
+  // Les lignes gardent leur place pendant la lecture (« … ») : la page ne saute pas quand la période change.
+  const { uptime, source, urls } = rate.value, range = rangeLabel.value
+  if (uptime !== null) lines.push(t(source === 'home' ? 'dp.sub.uptimeHome' : 'dp.sub.uptimeAvg', { range, pct: orWait(uptime, fmtPct) }))
+  if (source === 'home' && urls !== null) lines.push(t('dp.sub.urlsAvg', { range, pct: orWait(urls, fmtPct) }))
   if (certDays.value != null) lines.push(t('dp.sub.cert', { n: certDays.value }, certDays.value))
   if (nameDays.value != null) lines.push(nameDays.value >= 0 ? t('dp.sub.name', { n: nameDays.value }, nameDays.value) : t('dp.sub.nameExpired'))
   if (d.open_incidents) lines.push(t('dom.sub.incidents', { n: d.open_incidents }, d.open_incidents))
@@ -154,6 +166,9 @@ const bars = computed<Bars>(() => {
         <div class="block-head">
           <h2 class="section-title">{{ t('dp.urls') }}</h2>
         </div>
+        <p v-if="statsErr && !stats && !onDay" class="down-t" role="alert">{{ t('load.periodFailed', { range: rangeLabel }) }}</p>
+        <PeriodNote v-if="stats && !onDay" :coverage="stats.coverage" :since="stats.since" :until="stats.until" />
+        <p v-if="!onDay && stats?.coverage.resolutions.some(r => r !== 'raw')" class="muted">{{ t('dom.p95Purged') }}</p>
         <div class="table-scroll">
           <table class="grid-table urls">
             <thead>
@@ -162,16 +177,16 @@ const bars = computed<Bars>(() => {
                 <th class="r">{{ t('dp.colCode') }}</th>
                 <th v-for="p in tablePhases" :key="p.key" class="r hide-sm" :class="`c-${p.key}`" :title="p.hint">{{ p.label }}</th>
                 <th class="r hide-sm c-total">{{ t('dp.colTotal') }}</th>
-                <th class="r">{{ t('dom.colP95') }}</th>
+                <th class="r">{{ t('dom.colP95', { range: rangeLabel }) }}</th>
                 <th class="r hide-md">{{ t('dp.colSize') }}</th>
                 <th class="hide-md">{{ t('dp.colChecked') }}</th>
-                <th class="r">{{ t('dp.colUptime') }}</th>
+                <th class="r">{{ t('dom.colUptimeRange', { range: rangeLabel }) }}</th>
                 <th class="hist hide-sm">{{ t('dom.colHistory', { range: rangeLabel }) }}</th>
               </tr>
             </thead>
             <tbody>
               <tr v-for="u in domain.urls" :key="u.id" class="clickable" :class="[`st-${u.status}`, { paused: u.status === 'paused' }]"
-                  @click="navigateTo(localePath({ path: `/monitors/${u.id}`, query: { range } }))">
+                  @click="navigateTo(localePath({ path: `/monitors/${u.id}`, query: carry }))">
                 <td>
                   <div class="uname">
                     <StatusDot :status="u.status" />
@@ -184,11 +199,11 @@ const bars = computed<Bars>(() => {
                 <td v-for="p in tablePhases" :key="p.key" class="r num hide-sm" :class="{ 'deg-t': slow(u, p), 'down-t': stalled(u, p) }"
                     :title="stalled(u, p) ? t('dp.stuck', { error: errorText(u.last_check?.error) }) : undefined">{{ phaseMs(u, p) }}</td>
                 <td class="r num hide-sm" :class="{ 'down-t': u.last_check && !u.last_check.status_code }">{{ u.last_check?.total_ms ? fmtMs(u.last_check.total_ms) : '—' }}</td>
-                <td class="r num">{{ fmtMs(u.p95_total_24h) }}</td>
+                <td class="r num">{{ orWait(urlP95(u), fmtMs) }}</td>
                 <td class="r num hide-md">{{ fmtBytes(u.last_check?.size_bytes) }}</td>
                 <td class="muted hide-md nowrap"><ClientOnly>{{ fmtAgo(u.last_check?.checked_at, now) }}</ClientOnly></td>
-                <td class="r num">{{ fmtPct(u.uptime_24h) }}</td>
-                <td class="hist hide-sm"><HistoryStrip v-if="seriesById.get(u.id)" :buckets="seriesById.get(u.id)!.buckets" :height="18" fit /></td>
+                <td class="r num">{{ orWait(urlUptime(u), fmtPct) }}</td>
+                <td class="hist hide-sm"><HistoryStrip :buckets="seriesById.get(u.id)?.buckets ?? []" :height="18" fit /></td>
               </tr>
             </tbody>
           </table>

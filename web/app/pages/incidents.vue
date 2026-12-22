@@ -5,7 +5,7 @@ const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const { now } = useLiveState()
-const { range, label: rangeLabel } = useRange()
+const { range, label: rangeLabel, carry } = useRange()
 const FILTERS = [
   { value: 'open', label: 'inc.fOpen' },
   { value: 'resolved', label: 'inc.fResolved' },
@@ -20,11 +20,11 @@ const status = computed(() => {
 const { data: domains } = useApi<DomainSummary[]>('/api/domains')
 const domainId = computed(() => String(route.query.domain ?? ''))
 const { data, error, refresh } = useApi<Incident[]>('/api/incidents', {
-  query: computed(() => ({ status: status.value || undefined, domain_id: domainId.value || undefined, range: range.value })),
+  query: computed(() => ({ status: status.value || undefined, domain_id: domainId.value || undefined, range: range.value })), exact: true,
 })
 // Pannes et lenteurs de groupes entiers (voir Administration > Groupes). Elles ne dépendent pas du filtre de domaine.
 const { data: groupData, refresh: refreshGroups } = useApi<GroupIncident[]>('/api/groups/incidents', {
-  query: computed(() => ({ status: status.value || undefined, range: range.value })),
+  query: computed(() => ({ status: status.value || undefined, range: range.value })), exact: true,
 })
 // URL en échec dont l'incident n'est pas encore ouvert (ou dont les alertes sont coupées) : rouges partout ailleurs,
 // elles doivent apparaître ici aussi, sinon la page dit « rien » au moment où l'on vient vérifier.
@@ -72,7 +72,7 @@ function duration(i: Incident) {
       <h2 id="pending-title" class="pending-title">{{ t('inc.pendingTitle', { n: pending.length }, pending.length) }}</h2>
       <ul>
         <li v-for="m in pending" :key="m.id">
-          <NuxtLinkLocale :to="`/monitors/${m.id}`" class="iname">{{ m.name }}</NuxtLinkLocale>
+          <NuxtLinkLocale :to="{ path: `/monitors/${m.id}`, query: carry }" class="iname">{{ m.name }}</NuxtLinkLocale>
           <span class="muted small">{{ m.domain }}</span>
           <span class="down-t small">{{ failureCause(m.last_check) }}</span>
           <span class="muted small">{{ outageStage(m) }}</span>
@@ -86,7 +86,7 @@ function duration(i: Incident) {
         <thead><tr><th>{{ t('inc.colGroup') }}</th><th>{{ t('inc.colType') }}</th><th>{{ t('inc.colAffected') }}</th><th :title="t('inc.colStartHint')">{{ t('inc.colStart') }}</th><th class="r" :title="t('inc.colDurationHint')">{{ t('inc.colDuration') }}</th><th>{{ t('inc.colState') }}</th></tr></thead>
         <tbody>
           <tr v-for="g in groupData" :key="g.id">
-            <td><NuxtLinkLocale :to="{ path: '/domaines', query: { groupe: g.group_id, affichage: 'domaines' } }" class="iname">{{ g.group_name }}</NuxtLinkLocale></td>
+            <td><NuxtLinkLocale :to="{ path: '/domaines', query: { ...carry, groupe: g.group_id, affichage: 'domaines' } }" class="iname">{{ g.group_name }}</NuxtLinkLocale></td>
             <td class="nowrap"><span :class="g.kind === 'slow' ? 'deg-t' : 'down-t'">{{ g.kind === 'slow' ? t('dom.incidentSlow') : t('dom.incidentDown') }}</span></td>
             <td>{{ g.detail }}</td>
             <td class="muted nowrap"><LocalTime :iso="g.started_at" /></td>
@@ -104,7 +104,7 @@ function duration(i: Incident) {
       <tbody>
         <tr v-for="i in data" :key="i.id">
           <td>
-            <NuxtLinkLocale :to="`/monitors/${i.monitor_id}`" class="iname">{{ i.monitor_name }}</NuxtLinkLocale>
+            <NuxtLinkLocale :to="{ path: `/monitors/${i.monitor_id}`, query: carry }" class="iname">{{ i.monitor_name }}</NuxtLinkLocale>
             <div class="muted small">{{ i.domain }}</div>
           </td>
           <td class="nowrap"><span :class="i.kind === 'slow' ? 'deg-t' : 'down-t'">{{ i.kind === 'slow' ? t('dom.incidentSlow') : t('dom.incidentDown') }}</span></td>

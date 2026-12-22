@@ -56,7 +56,9 @@ const READS = [
   { path: '/api/domains/{id}', params: '', role: 'Un domaine et la liste de ses URL (champ urls).' },
   { path: '/api/domains/{id}/icon', params: '', role: 'L’image de l’icône du domaine (favicon). Renvoie 404 s’il n’en a pas. Le champ icon_v du domaine vaut 0 sans icône, sinon un numéro qui change avec l’image : l’ajouter à l’adresse (?v=) renouvelle le cache du navigateur.' },
   { path: '/api/domains/series', params: 'range, tz, points, fields', role: 'Historique (tranches de temps) de tous les domaines. fields=counts ne renvoie que les comptes de chaque tranche (t, checks, successes, violations) : c’est ce qui trace les barres d’historique de la liste, en bien plus léger et plus rapide.' },
+  { path: '/api/domains/stats', params: 'range, tz, fields', role: 'Disponibilité et p95 de tous les domaines sur la période : pour chacun checks, successes, uptime_pct, uptime_source (home ou urls), uptime_urls_pct et p95_total_ms, avec coverage (ce qui a été lu). fields=counts laisse le p95 de côté, en bien plus rapide. p95_total_ms vaut null quand une partie des mesures brutes de la période a été purgée. Les champs en _24h de /api/domains gardent leur sens.' },
   { path: '/api/domains/{id}/series', params: 'range, tz, points', role: 'Historique de chaque URL d’un domaine.' },
+  { path: '/api/domains/{id}/stats', params: 'range, tz', role: 'Le même calcul pour un domaine, avec le détail de ses URL (urls : checks, successes, uptime_pct, p95_total_ms).' },
   { path: '/api/groups', params: '', role: 'Les groupes de domaines : id, name, created_at, parent_id (le groupe qui le contient, null au premier niveau), domain_ids (ses domaines à lui, liste vide s’il n’en a pas), all_domain_ids (avec ceux de ses sous-groupes) et alerts (les règles d’alerte du groupe). Libre : la liste des domaines filtre par groupe.' },
   { path: '/api/groups/overview', params: '', role: 'L’état de chaque groupe, tel que la liste le montre : status (selon les règles ET / OU du groupe), counts (URL par état), domains_down, domains_degraded et open_incident. L’entrée « Sans groupe » (ungrouped: true) réunit les domaines qui ne sont dans aucun groupe. why explique l’état : members (ses domaines et sous-groupes), counted (ceux dont l’état est connu), down et slow (ceux que la règle de domaine juge en échec ou lents).' },
   { path: '/api/groups/dependencies', params: '', role: 'Les dépendances entre groupes dont les deux groupes vous sont visibles (edges) et l’impact potentiel qu’elles signalent (impacts : pour chaque groupe, les groupes touchés atteints, avec le chemin le plus court). enabled faux : la couche est coupée.' },
@@ -155,7 +157,7 @@ const FIELDS = [
 ]
 
 const PARAMS = [
-  { name: 'range', where: 'Toutes les pages', values: '1h, 6h, 24h (défaut), 7d, 30d', role: 'Période affichée' },
+  { name: 'range', where: 'Toutes les pages', values: '15m, 30m, 1h, 2h, 4h, 6h, 12h, 24h (défaut), 48h, 72h, 7d, 14d, 30d', role: 'Période affichée' },
   { name: 'vue', where: 'Domaines', values: 'liste (défaut), grille, ruche, favicons, carte', role: 'Affichage des domaines (parmi ceux que le site propose)' },
   { name: 'tri', where: 'Domaines (liste)', values: 'domaine, en-ligne, historique, p95, dispo, panne, lente, ou absent : par état', role: 'Colonne qui trie la liste' },
   { name: 'ordre', where: 'Domaines (liste)', values: 'asc (défaut), desc', role: 'Sens du tri' },
@@ -165,7 +167,7 @@ const PARAMS = [
   { name: 'groupe', where: 'Domaines', values: 'identifiant d\'un groupe', role: 'Ne garde que les domaines de ce groupe (un groupe qui n’existe plus est ignoré)' },
   { name: 'status', where: 'Incidents', values: 'resolved, all', role: 'Incidents résolus, ou tous (défaut : en cours)' },
   { name: 'domain', where: 'Incidents', values: 'identifiant', role: 'Incidents d’un seul domaine' },
-  { name: 'data', where: 'URL', values: 'raw', role: 'Graphique de latence en données brutes (toutes les périodes, de 1 h à 30 j)' },
+  { name: 'data', where: 'URL', values: 'raw', role: 'Graphique de latence en données brutes (toutes les périodes, de 15 min à 30 j)' },
 ]
 </script>
 
@@ -223,7 +225,7 @@ const PARAMS = [
             <dd>
               <p>
                 Tous les domaines, en liste (affichage par défaut), en grille, en ruche, en favicons ou en carte : état, historique,
-                p95 et disponibilité sur 24 h, nombre d’URL en échec ou lentes. Survoler ces deux nombres affiche les URL
+                p95 et disponibilité sur la période choisie, nombre d’URL en échec ou lentes. Survoler ces deux nombres affiche les URL
                 concernées. L’icône du site est affichée entre la pastille d’état et le nom du domaine en liste, en haut à
                 droite de la carte en grille.
               </p>
@@ -286,7 +288,7 @@ const PARAMS = [
                 alvéole par domaine, avec ses deux premières lettres. Elle se remplit de haut en bas, ligne par ligne : les
                 domaines en difficulté sont en haut à gauche. L’intérieur est vert tant que le site répond, le contour est
                 rouge si une URL au moins est en échec, jaune si une URL au moins est lente (un échec l’emporte sur une
-                lenteur), gris sans données ou en pause. La disponibilité sur 24 h est écrite sous les lettres. Survoler une
+                lenteur), gris sans données ou en pause. La disponibilité sur la période choisie est écrite sous les lettres. Survoler une
                 alvéole affiche l’état de l’instant : disponibilité, URL en ligne, en échec, lentes, p95, certificat, et
                 l’historique de la période, comme en liste.
               </p>
@@ -329,9 +331,12 @@ const PARAMS = [
 
           <h3>Période et actualisation</h3>
           <p>
-            Le sélecteur en haut de page (1 h à 30 j) s’applique aux graphiques, aux historiques, aux indicateurs
-            de la page URL et à la liste des incidents. Les colonnes marquées « 24 h » restent calculées sur
-            les dernières 24 heures, quelle que soit la période choisie.
+            Le sélecteur en haut de page propose 13 périodes, de 15 minutes à 30 jours. La période choisie s’applique à
+            toutes les vues des domaines (liste, grille, ruche, favicons, groupes), à la page d’un domaine et à celle d’une
+            URL, aux graphiques, aux historiques et à la liste des incidents. Disponibilité et p95 portent partout sur
+            cette même période. L’état (en ligne, en échec, lente) reste celui de la dernière mesure. Quand une partie des
+            mesures brutes de la période a été purgée, le p95 d’un domaine affiche « — » : il ne se déduit pas des résumés
+            par heure.
           </p>
           <p>
             Les données se rafraîchissent toutes les 30 secondes. Cliquer sur « Mis à jour il y a… » suspend
@@ -632,14 +637,31 @@ const PARAMS = [
             </dd>
             <dt>Données brutes</dt>
             <dd>
-              Sur toutes les périodes, de 1 h à 30 j : une requête, un point, sans regroupement ni moyenne. C’est l’un ou
+              Sur toutes les périodes, de 15 min à 30 j : une requête, un point, sans regroupement ni moyenne. C’est l’un ou
               l’autre : choisir Minimum, Moyenne ou Maximum quitte les données brutes, et choisir les données brutes décoche ces
               trois boutons. Une requête sans réponse (délai dépassé…) montre les phases atteintes, pour
               voir où elle a bloqué, comme en mode moyenné. Le graphique couvre toute la période choisie, et le choix est
-              gardé dans l’adresse (<code>?data=raw</code>). Les longues périodes chargent plus de points : à une requête par
-              minute, 30 j en comptent environ 43 000 et s’affichent en une quinzaine de secondes. À une requête toutes les
-              10 secondes, 30 j en comptent 259 000 : le chargement prend une vingtaine de secondes et le graphique réagit
-              avec plusieurs secondes de retard. Le mode moyenné, lui, reste fluide.
+              gardé dans l’adresse (<code>?data=raw</code>). Les longues périodes chargent plus de points : à une requête par
+              minute, 30 j en comptent environ 43 000 (14 Mo). À une requête toutes les 10 secondes, 30 j en comptent
+              259 000 (72 Mo) : prévoyez une bonne connexion. Au-delà de 4 000 points à l’écran, seuls le minimum et le
+              maximum réels de chaque colonne de pixels sont tracés, la courbe garde donc tous ses pics. Quand il manque des mesures,
+              la courbe s’interrompt.
+            </dd>
+            <dt>Agrandir une période</dt>
+            <dd>
+              Faites glisser horizontalement sur le graphique de latence d’une URL, à la souris ou au doigt, pour n’afficher que
+              cette plage. Vous pouvez recommencer dans la plage obtenue. « Retour » revient à la plage précédente,
+              « Réinitialiser » à toute la période. Au clavier, « Choisir une plage au clavier » apparaît quand il reçoit
+              le focus, juste avant le graphique. En mode moyenné, la plage s’aligne sur des tranches entières. Le zoom
+              ne relit pas la base et ne change ni la période choisie, ni l’adresse, ni les autres graphiques. La barre
+              d’historique garde toute la période et encadre la plage affichée. Changer de période ou d’URL efface le zoom.
+            </dd>
+            <dt>Statistiques de la sélection</dt>
+            <dd>
+              Sous un graphique agrandi : nombre de contrôles, échecs, puis en données brutes minimum, moyenne, maximum,
+              médiane et p95 de la plage affichée. La plage comprend son début et exclut sa fin. Les durées portent sur les
+              contrôles réussis, hors maintenance, et suivent le filtre par code (2xx, 5xx…). Sans contrôle retenu, une
+              durée affiche « — ». En mode moyenné, seuls les nombres sont exacts : les durées demandent les données brutes.
             </dd>
             <dt>Zoom vertical</dt>
             <dd>

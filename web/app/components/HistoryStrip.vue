@@ -1,7 +1,10 @@
 <script setup lang="ts">
 // Historique façon page de statut : une barre par tranche de temps, colorée par état.
 import type { CountBucket } from '~/utils/types'
-const props = withDefaults(defineProps<{ buckets: CountBucket[]; height?: number; fit?: boolean }>(), { height: 22 })
+const props = withDefaults(defineProps<{
+  buckets: CountBucket[]; height?: number; fit?: boolean
+  active?: { from: number; to: number } | null // la partie affichée au-dessus, en fractions de la barre (0 à 1)
+}>(), { height: 22 })
 const { t } = useI18n()
 const mounted = useMounted() // infobulles en heure locale : calculées dans le navigateur
 
@@ -24,17 +27,25 @@ const summary = computed(() => {
 </script>
 
 <template>
-  <div class="strip" :class="{ fit }" role="img" :aria-label="summary" :style="{ height: `${height}px` }">
+  <div class="strip" :class="{ fit }" :role="segments.length ? 'img' : undefined" :aria-label="segments.length ? summary : undefined" :style="{ height: `${height}px` }">
     <span v-for="(s, i) in segments" :key="i" class="seg" :class="s.st" :title="s.title" />
+    <template v-if="active">
+      <span class="veil" :style="{ left: 0, width: `${active.from * 100}%` }" />
+      <span class="veil" :style="{ left: `${active.to * 100}%`, right: 0 }" />
+      <span class="win" :style="{ left: `${active.from * 100}%`, width: `${(active.to - active.from) * 100}%` }" />
+    </template>
   </div>
 </template>
 
 <style scoped>
-.strip { display: flex; gap: 2px; align-items: stretch; min-width: 120px; }
+.strip { position: relative; display: flex; gap: 2px; align-items: stretch; min-width: 120px; }
 .strip.fit { gap: 1px; min-width: 0; }
 .strip.fit .seg { min-width: 0; border-radius: 1px; }
 .seg { flex: 1 1 0; min-width: 2px; border-radius: 1px; background: var(--up-bar); }
 .seg.degraded { background: var(--degraded); }
 .seg.down { background: var(--down); box-shadow: 0 0 6px rgb(255 93 93 / 0.45); }
 .seg.nodata { background: var(--nodata-soft); }
+.veil, .win { position: absolute; pointer-events: none; }
+.veil { top: 0; bottom: 0; background: color-mix(in srgb, var(--paper) 72%, transparent); }
+.win { top: -4px; bottom: -4px; min-width: 6px; border: 2px solid var(--focus); border-radius: 3px; }
 </style>

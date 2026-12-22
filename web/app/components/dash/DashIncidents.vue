@@ -16,6 +16,21 @@ const hidden = computed(() => Math.max(0, (board.value?.items.length ?? 0) - FIR
 const truncated = computed(() => !!board.value && !!totals.value && totals.value.total > board.value.items.length)
 const old = computed(() => !dash.fresh.value)
 
+const summary = computed(() => {
+  const n = totals.value?.total ?? 0
+  const watch = board.value?.watch_total ?? 0
+  const main = !board.value ? (dash.failed.value.includes('incidents') ? t('adm.dash.err.title') : '…')
+    : n ? t('adm.dash.fold.incidents', { n: fmtInt(n) }, n)
+      : coll.value?.state === 'waiting' ? t('adm.dash.coll.waiting')
+        : old.value ? t('adm.dash.oldTag') : t('adm.dash.work.none')
+  return [main, watch ? t('adm.dash.fold.watch', { n: fmtInt(watch) }) : ''].filter(Boolean).join(' · ')
+})
+const tone = computed(() => {
+  if (!board.value || old.value) return undefined
+  if (board.value.items.some(i => i.state === 'down')) return 'down'
+  if (totals.value?.total || board.value.watch_total) return 'degraded'
+  return coll.value?.state === 'waiting' ? undefined : 'ok'
+})
 const stateLabel = (s: 'down' | 'slow') => statusLabel[s === 'slow' ? 'degraded' : 'down']
 const dur = (iso: string) => fmtDuration(iso, dash.now.value)
 const phaseLabel = (v: string) => (['dns', 'connect', 'tls', 'ttfb', 'download'].includes(v) ? tr(`phase.${v}.label`) : t('adm.dash.work.total'))
@@ -38,13 +53,8 @@ const pendingText = (w: DashWatch) => (w.reason === 'alerts_off' ? t('adm.dash.w
 </script>
 
 <template>
-  <section id="incidents-a-traiter" class="board" aria-labelledby="inc-h">
-    <header class="top">
-      <h2 id="inc-h" class="h">{{ t('adm.dash.work.title') }}</h2>
-      <span v-if="totals" class="count num" :class="{ lit: totals.total && !old }">{{ fmtInt(totals.total) }}</span>
-      <span v-if="old && board" class="old">{{ t('adm.dash.oldTag') }}</span>
-    </header>
-    <DashRetry section="incidents" :kept="!!board" />
+  <DashFold id="incidents-a-traiter" :title="t('adm.dash.work.title')" :status="summary" :tone="tone" :old="old && !!totals?.total">
+    <template #error><DashRetry section="incidents" :kept="!!board" /></template>
     <p v-if="!board && !dash.failed.value.includes('incidents')" class="muted">…</p>
 
     <template v-if="board">
@@ -87,10 +97,7 @@ const pendingText = (w: DashWatch) => (w.reason === 'alerts_off' ? t('adm.dash.w
       </template>
       <template v-else>
         <p v-if="coll?.state === 'waiting'" class="empty">{{ t('adm.dash.coll.waiting') }}</p>
-        <template v-else-if="dash.fresh.value">
-          <p class="empty ok"><span class="tick" aria-hidden="true">✓</span> {{ t('adm.dash.work.none') }}</p>
-          <DashRecent />
-        </template>
+        <p v-else-if="dash.fresh.value" class="empty ok"><span class="tick" aria-hidden="true">✓</span> {{ t('adm.dash.work.none') }}</p>
         <p v-else class="empty">{{ t('adm.dash.work.noneOld') }}</p>
       </template>
 
@@ -110,16 +117,10 @@ const pendingText = (w: DashWatch) => (w.reason === 'alerts_off' ? t('adm.dash.w
         <p v-if="board.watch_total > board.watch.length" class="note">{{ t('adm.dash.watch.more', { n: board.watch_total - board.watch.length }) }}</p>
       </section>
     </template>
-  </section>
+  </DashFold>
 </template>
 
 <style scoped>
-.board { min-width: 0; scroll-margin-top: calc(var(--admin-bar) + 8px); }
-.top { display: flex; align-items: baseline; gap: 10px; margin-bottom: 4px; }
-.h { margin: 0; font: 600 var(--step-1) var(--font-mono); letter-spacing: -0.01em; }
-.count { font: 600 var(--step-1) var(--font-mono); color: var(--ink-3); }
-.count.lit { color: var(--down); text-shadow: var(--glow-down); }
-.old { font-size: 0.72rem; font-weight: 600; color: var(--degraded); border: 1px solid var(--degraded); border-radius: 999px; padding: 0 7px; }
 .note { margin: 2px 0 10px; font-size: var(--step--1); color: var(--ink-3); text-wrap: pretty; }
 .small { font-size: var(--step--1); }
 .tbl { width: 100%; border-collapse: collapse; }
@@ -141,7 +142,7 @@ const pendingText = (w: DashWatch) => (w.reason === 'alerts_off' ? t('adm.dash.w
 .more { margin: 8px 0 0; }
 .linkish { padding: 0; border: 0; background: none; color: var(--ink-2); font: inherit; font-size: var(--step--1); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .linkish:hover { color: var(--ink); }
-.empty { margin: 8px 0 0; font-size: var(--step-0); color: var(--ink-2); }
+.empty { margin: 8px 0 0; padding: 0; text-align: left; font-size: var(--step-0); color: var(--ink-2); }
 .empty.ok { color: var(--ink); font-weight: 500; }
 .tick { color: var(--up); font-weight: 700; margin-right: 4px; }
 .watch { margin-top: 22px; padding: 12px 14px; border: 1px dashed var(--line); border-radius: var(--radius); }

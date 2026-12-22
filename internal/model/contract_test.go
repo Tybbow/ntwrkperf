@@ -70,6 +70,13 @@ func TestJSONContracts(t *testing.T) {
 			AvgTLSMs: f(20), AvgTTFBMs: f(80), AvgDownload: f(3), AvgTotalMs: f(119), P95TotalMs: f(160), TrimMeanMs: f(117), MinTotalMs: f(90),
 			MaxTotalMs: f(400), AvgSize: f(5120)}},
 		"bucket_empty": {"Bucket", Bucket{T: at}},
+		// Période choisie : un domaine avec page d'accueil, un autre sans aucune mesure.
+		"period_stats": {"PeriodStats", PeriodStats{Since: at.AddDate(0, 0, -7), Until: at, UptimePct: f(78.57), Coverage: Coverage{
+			EffectiveFrom: at.AddDate(0, 0, -7), EffectiveTo: at, Resolutions: []string{ResolutionRaw}, Segments: []CoverageSegment{}}, Domains: []PeriodDomain{}}},
+		"period_domain": {"PeriodDomain", PeriodDomain{ID: 3, Checks: 218, Successes: 157, UptimePct: f(78.57), UptimeSource: "home",
+			UptimeURLsPct: f(64.3), P95TotalMs: f(260)}},
+		"period_domain_empty": {"PeriodDomain", PeriodDomain{ID: 4, UptimeSource: "urls"}},
+		"period_url":          {"PeriodURL", PeriodURL{ID: 7, Checks: 10, UptimePct: f(0)}},
 	}
 	got, err := json.MarshalIndent(fixtures, "", "  ")
 	if err != nil {

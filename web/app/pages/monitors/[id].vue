@@ -1,25 +1,34 @@
 <script setup lang="ts">
 import type { Bucket, Check, CodeCount, ErrorGroup, Monitor, Series, Stats } from '~/utils/types'
+import type { Span } from '~/utils/zoom'
 
 const { t } = useI18n()
 const route = useRoute()
 const { home, certWarnDays, certCritDays } = useSite()
 // Identifiant : 10 chiffres ou lettres ; tout autre texte donne une page introuvable.
 const id = computed(() => String(route.params.id ?? '').match(/^[0-9A-Za-z]{10}$/)?.[0] ?? '0000000000')
-const { range, label: rangeLabel } = useRange()
+const { current, range, label: rangeLabel } = useRange()
 const { now } = useLiveState()
 const q = computed(() => ({ range: range.value }))
 
 const { data: m, error, refresh: r1 } = useApi<Monitor>(() => `/api/monitors/${id.value}`)
-const { data: stats, refresh: r2 } = useApi<Stats>(() => `/api/monitors/${id.value}/stats`, { query: q })
-const { data: series, refresh: r3 } = useApi<Series>(() => `/api/monitors/${id.value}/series`, {
-  query: computed(() => ({ range: range.value, points: 120 })),
+const { data: stats, error: statsErr, refresh: r2 } = useApi<Stats>(() => `/api/monitors/${id.value}/stats`, { query: q, exact: true })
+const { data: series, error: seriesErr, refresh: r3 } = useApi<Series>(() => `/api/monitors/${id.value}/series`, {
+  query: computed(() => ({ range: range.value, points: 120 })), exact: true,
 })
-const { data: errors, refresh: r4 } = useApi<ErrorGroup[]>(() => `/api/monitors/${id.value}/errors`, { query: q })
-const { data: codes, refresh: r6 } = useApi<CodeCount[]>(() => `/api/monitors/${id.value}/codes`, { query: q })
+const { data: errors, error: errorsErr, refresh: r4 } = useApi<ErrorGroup[]>(() => `/api/monitors/${id.value}/errors`, { query: q, exact: true })
+const { data: codes, refresh: r6 } = useApi<CodeCount[]>(() => `/api/monitors/${id.value}/codes`, { query: q, exact: true })
 const { data: checks, refresh: r5 } = useApi<Check[]>(() => `/api/monitors/${id.value}/checks`, { query: { limit: 25 } })
 useLive(r1, r2, r3, r4, r6, refreshChecks, refreshRaw, loadFiltered)
-useHead({ title: computed(() => m.value ? `${m.value.name} · ntwrkperf` : 'ntwrkperf') })
+// Hors des moteurs de recherche, comme dans le plan du site : la page à trouver est celle du domaine.
+useHead({ title: computed(() => m.value ? `${m.value.name} · ntwrkperf` : 'ntwrkperf'), meta: [{ name: 'robots', content: 'noindex' }] })
+// La fiche se lit dans le navigateur. Le serveur vérifie seulement que l'URL existe, pour répondre 404 (ou 503) et non 200.
+if (import.meta.server) {
+  const event = useRequestEvent(), read = useRequestFetch()
+  onServerPrefetch(() => read(`/api/monitors/${id.value}`).then(() => {}, (e: { statusCode?: number }) => {
+    if (event) setResponseStatus(event, e.statusCode ?? 503)
+  }))
+}
 
 // ---- historique brut paginé ----
 const older = ref<Check[]>([])
@@ -98,6 +107,8 @@ const uptimeTone = computed(() => {
 })
 // Une valeur tirée des résumés (p95, moyenne tronquée) est précédée de « ≈ ».
 const estimate = (v: number | null | undefined) => (stats.value?.estimated && v != null ? `≈ ${fmtMs(v)}` : fmtMs(v))
+// « … » tant que les statistiques de la période choisie ne sont pas là, « — » si elles n'arriveront pas.
+const metric = (text: (s: Stats) => string) => (stats.value ? text(stats.value) : statsErr.value ? '—' : '…')
 const downTone = computed(() => ((stats.value?.down_pct ?? 0) > 0 ? 'down' : null))
 const sizeLine = computed(() => [{
   name: t('mon.m.avgSize'),
@@ -129,10 +140,10 @@ function toggle(k: 'min' | 'avg' | 'max') {
   show[k] = !show[k]
 }
 // p95 et moyenne tronquée n'ont de sens qu'avec assez de requêtes par intervalle :
-// pas à 1 h / 6 h, et seulement si la fréquence est d'une minute ou moins.
+// à partir de 24 h (12 par intervalle), et seulement si la fréquence est d'une minute ou moins.
 // Ils s'effacent aussi quand Minimum et Maximum sont tous deux affichés.
 const showExtras = computed(() =>
-  !rawOn.value && range.value !== '1h' && range.value !== '6h' && (m.value?.interval_seconds ?? Infinity) <= 60 && !(show.min && show.max))
+  !rawOn.value && current.value.ms >= 24 * 3600_000 && (m.value?.interval_seconds ?? Infinity) <= 60 && !(show.min && show.max))
 const hl = ref<string | null>(null) // série survolée dans la légende
 const only = ref<string[]>([]) // séries choisies par clic dans la légende (vide = toutes)
 function pick(name: string) {
@@ -167,49 +178,55 @@ const statusParam = computed(() => pickedClasses.value.flatMap((cl) => {
   const own = pickedCodes.value.filter(c => classOf(c) === cl)
   return own.length ? own.map(String) : [`${cl}xx`]
 }).join(','))
-const matchesStatus = (code: number) => !statusParam.value || statusParam.value.split(',').some(t => t.endsWith('xx') ? classOf(code) === Number(t[0]) : Number(t) === code)
+// Le filtre actif, préparé une fois : il s'applique à chaque mesure brute.
+const matchesStatus = computed(() => {
+  const parts = statusParam.value ? statusParam.value.split(',') : []
+  const classes = new Set(parts.filter(p => p.endsWith('xx')).map(p => Number(p[0])))
+  const exact = new Set(parts.filter(p => !p.endsWith('xx')).map(Number))
+  return (code: number) => !parts.length || classes.has(classOf(code)) || exact.has(code)
+})
 // Un code qui n'a plus été reçu sur la nouvelle période ne reste pas coché.
 watch(codes, (list) => {
-  const have = new Set((list ?? []).map(c => c.code))
+  if (!list) return // la lecture de la nouvelle période est en cours
+  const have = new Set(list.map(c => c.code))
   const cls = new Set([...have].map(classOf))
   pickedCodes.value = pickedCodes.value.filter(c => have.has(c))
   pickedClasses.value = pickedClasses.value.filter(cl => cls.has(cl))
 })
 // Le graphique moyenné se relit côté serveur avec le filtre ; les bandes d'historique restent sur toutes les requêtes.
-const filtered = ref<Series | null>(null)
-const filtering = ref(false)
+// La réponse garde la demande à laquelle elle répond : ni l'ancienne période, ni le graphique sans filtre ne s'affichent à sa place.
+const filterKey = computed(() => `${id.value} ${range.value} ${statusParam.value}`)
+const filterRead = shallowRef<{ key: string; series: Series } | null>(null)
+const filtered = computed(() => (filterRead.value?.key === filterKey.value ? filterRead.value.series : null))
+const filterFailed = ref(false)
 let filterRun = 0
 async function loadFiltered() {
-  const status = statusParam.value
-  if (!status || rawOn.value) { filtered.value = null; return }
   const run = ++filterRun
-  filtering.value = true
+  const status = statusParam.value, key = filterKey.value
+  filterFailed.value = false
+  if (!status || rawOn.value) { filterRead.value = null; return }
   try {
     const s = await $fetch<Series>(`/api/monitors/${id.value}/series`, { query: { range: range.value, points: 120, status } })
-    if (run === filterRun) filtered.value = s
+    if (run === filterRun) filterRead.value = { key, series: s }
   } catch {
-    if (run === filterRun) filtered.value = null
-  } finally {
-    if (run === filterRun) filtering.value = false
+    if (run === filterRun) filterFailed.value = !filtered.value // une actualisation manquée garde le graphique déjà là
   }
 }
 
-// ---- données brutes : une requête = un point, sans moyenne (1 h à 30 j) ----
-const RAW_MS: Record<string, number> = {
-  '1h': 3600_000, '6h': 6 * 3600_000, '24h': 24 * 3600_000, '7d': 7 * 86400_000, '30d': 30 * 86400_000,
-}
+// ---- données brutes : une requête = un point, sans moyenne (toutes les périodes) ----
 // Choix conservé dans l'URL (?data=raw) pour pouvoir partager le lien.
 const router = useRouter()
 const raw = computed({
   get: () => route.query.data === 'raw',
-  set: (on: boolean) => router.replace({ query: { ...route.query, data: on ? 'raw' : undefined } }),
+  set: (on: boolean) => router.replace({ query: { ...route.query, data: on ? 'raw' : undefined }, hash: route.hash }),
 })
-const canRaw = computed(() => range.value in RAW_MS)
-const rawOn = computed(() => raw.value && canRaw.value)
+const rawOn = computed(() => raw.value)
 const rawChecks = shallowRef<Check[]>([]) // du plus ancien au plus récent
+const rawTimes = computed(() => Float64Array.from(rawChecks.value, c => Date.parse(c.checked_at)))
 const rawLoading = ref(false)
+const rawFailed = ref(false)
 // Fenêtre affichée : toute la période demandée, même là où il n'y a pas encore de requête (comme en mode moyenné).
-const rawWindow = ref<{ min: number; max: number } | null>(null)
+const rawWindow = shallowRef<Span>()
 // Toutes les pages d'une fenêtre de temps, de la plus récente à la plus ancienne (1000 requêtes au plus par appel). Une page
 // reprend après la date et l'identifiant de la dernière reçue : deux requêtes de même date ne se perdent pas entre deux pages.
 async function fetchWindow(mid: string, from: string, before?: string): Promise<Check[]> {
@@ -249,29 +266,35 @@ async function fetchRaw(full: boolean) {
   const run = ++rawRun
   const mid = id.value // l'URL de cette lecture, même si la page passe à une autre pendant le chargement
   const end = Date.now()
-  const start = end - RAW_MS[range.value]!
-  const last = full ? undefined : rawChecks.value.at(-1)
-  let rows: Check[]
-  if (full) rows = await fetchWindows(mid, start, end)
-  else rows = (await fetchWindow(mid, last?.checked_at ?? new Date(start).toISOString())).reverse() // reprise : ce qui est arrivé depuis
-  if (run !== rawRun) return
-  const have = new Set(full ? [] : rawChecks.value.map(c => c.id)) // la dernière requête déjà connue revient dans la page
-  const merged = [...(full ? [] : rawChecks.value), ...rows.filter(c => !have.has(c.id))]
-  rawChecks.value = merged.filter(c => Date.parse(c.checked_at) >= start)
-  rawWindow.value = { min: start, max: end }
+  const start = end - current.value.ms
+  rawLoading.value = full
+  try {
+    const last = full ? undefined : rawChecks.value.at(-1)
+    const rows = full ? await fetchWindows(mid, start, end)
+      : (await fetchWindow(mid, last?.checked_at ?? new Date(start).toISOString())).reverse() // reprise : ce qui est arrivé depuis
+    if (run !== rawRun) return
+    rawChecks.value = mergeChecks(full ? [] : rawChecks.value, rows, start) // la dernière requête déjà connue revient dans la page
+    rawWindow.value = { start, end }
+    rawFailed.value = false
+  } catch {
+    // Une lecture incomplète n'affiche rien plutôt qu'une période trouée. Une actualisation manquée, elle, garde ce qui est là.
+    if (run === rawRun && full) rawFailed.value = true
+  } finally {
+    if (run === rawRun) rawLoading.value = false
+  }
 }
 async function refreshRaw() {
   if (!rawOn.value || rawLoading.value) return
-  await fetchRaw(false)
+  await fetchRaw(rawFailed.value)
 }
-watch([rawOn, range, id], async ([on]) => {
+watch([rawOn, range, id], ([on]) => {
+  rawRun++ // la lecture en cours ne vaut plus rien
   rawChecks.value = []
-  rawWindow.value = null
-  if (!on) return
-  rawLoading.value = true
+  rawWindow.value = undefined
+  rawFailed.value = false
+  rawLoading.value = on
   // Le rendu serveur montre l'attente sans rien lire : ses lectures n'arriveraient jamais au navigateur, qui les referait.
-  if (import.meta.server) return
-  try { await fetchRaw(true) } finally { rawLoading.value = false }
+  if (on && import.meta.client) fetchRaw(true)
 }, { immediate: true }) // immédiat : une adresse ouverte avec ?data=raw charge tout de suite les données brutes
 // Point sans requête : l'intervalle reste dans la courbe (le graphique le trace à 0 quand un filtre est actif).
 const emptyBucket = (t: string): Bucket => ({
@@ -279,23 +302,92 @@ const emptyBucket = (t: string): Bucket => ({
   avg_download_ms: null, avg_total_ms: null, p95_total_ms: null, trim_mean_total_ms: null, min_total_ms: null, max_total_ms: null,
   avg_size_bytes: null,
 })
-const chartBuckets = computed<Bucket[]>(() => rawOn.value
-  ? rawChecks.value.map(c => {
-    // Un code écarté par le filtre garde sa place dans le temps : le graphique ne relie pas ses voisins.
-    if (!matchesStatus(c.status_code)) return emptyBucket(c.checked_at)
-    // Une requête sans réponse (délai dépassé…) garde les phases atteintes : on voit où elle a bloqué.
-    const ok = c.success || c.total_ms > 0
-    return {
-      t: c.checked_at, checks: 1, successes: c.success ? 1 : 0, violations: 0,
-      avg_dns_ms: ok ? c.dns_ms : null, avg_connect_ms: ok ? c.connect_ms : null, avg_proxy_ms: ok ? (c.proxy_ms ?? 0) : null, avg_tls_ms: ok ? c.tls_ms : null,
-      avg_ttfb_ms: ok ? c.ttfb_ms : null, avg_download_ms: ok ? c.download_ms : null, avg_total_ms: ok ? c.total_ms : null,
-      p95_total_ms: null, trim_mean_total_ms: null, min_total_ms: null, max_total_ms: null, avg_size_bytes: c.size_bytes,
+const rawBucket = (c: Check): Bucket => {
+  // Un code écarté par le filtre garde sa place dans le temps : le graphique ne relie pas ses voisins.
+  if (!matchesStatus.value(c.status_code)) return emptyBucket(c.checked_at)
+  // Une requête sans réponse (délai dépassé…) garde les phases atteintes : on voit où elle a bloqué.
+  const ok = c.success || c.total_ms > 0
+  return {
+    t: c.checked_at, checks: 1, successes: c.success ? 1 : 0, violations: 0,
+    avg_dns_ms: ok ? c.dns_ms : null, avg_connect_ms: ok ? c.connect_ms : null, avg_proxy_ms: ok ? (c.proxy_ms ?? 0) : null, avg_tls_ms: ok ? c.tls_ms : null,
+    avg_ttfb_ms: ok ? c.ttfb_ms : null, avg_download_ms: ok ? c.download_ms : null, avg_total_ms: ok ? c.total_ms : null,
+    p95_total_ms: null, trim_mean_total_ms: null, min_total_ms: null, max_total_ms: null, avg_size_bytes: c.size_bytes,
+  }
+}
+// Les mesures brutes et leurs instants, avec un intervalle vide au milieu de chaque trou.
+const rawPoints = computed(() => {
+  const at = rawTimes.value, buckets: Bucket[] = [], times: number[] = []
+  const gaps = gapsAfter(at, (m.value?.interval_seconds ?? 60) * 1000, (m.value?.timeout_seconds ?? 0) * 1000)
+  rawChecks.value.forEach((c, i) => {
+    if (gaps.has(i)) {
+      const middle = Math.round((at[i - 1]! + at[i]!) / 2)
+      buckets.push({ ...emptyBucket(new Date(middle).toISOString()), gap: true })
+      times.push(middle)
     }
+    buckets.push(rawBucket(c))
+    times.push(at[i]!)
   })
-  : (statusParam.value ? filtered.value : series.value)?.buckets ?? series.value?.buckets ?? [])
+  return { buckets, times }
+})
+const chartBuckets = computed<Bucket[]>(() => rawOn.value ? rawPoints.value.buckets
+  : (statusParam.value ? filtered.value : series.value)?.buckets ?? [])
 
 // Un clic sur un code relit le graphique tout de suite (sans attendre l'actualisation de 30 s).
 watch([statusParam, range, id, () => rawOn.value], loadFiltered, { immediate: true })
+// Ce que le graphique attend, ou pourquoi il est vide.
+const chartState = computed(() => {
+  if (rawOn.value) return rawFailed.value ? 'failed' : rawLoading.value ? 'loading' : ''
+  if (statusParam.value) return filtered.value ? '' : filterFailed.value ? 'failed' : 'loading'
+  return series.value ? '' : seriesErr.value ? 'failed' : 'loading'
+})
+
+// ---- zoom horizontal (voir utils/zoom.ts) ----
+// Il ne touche ni à la période, ni à l'adresse, ni aux lectures : seules les bornes affichées changent.
+const zooms = shallowRef<readonly Span[]>([])
+const zoomNote = ref<'' | 'moved' | 'lost'>('')
+const view = computed(() => zooms.value.at(-1) ?? null)
+const step = computed(() => (series.value?.step_seconds ?? 0) * 1000)
+const overview = computed<Span | undefined>(() => { // ce que couvre la barre d'historique, toujours en tranches
+  const b = series.value?.buckets
+  return b?.length ? { start: Date.parse(b[0]!.t), end: Date.parse(b.at(-1)!.t) + step.value } : undefined
+})
+const domain = computed(() => (rawOn.value ? rawWindow.value : overview.value))
+function setZooms(list: readonly Span[]) {
+  zooms.value = list
+  zoomNote.value = ''
+}
+const zoomTo = (s: Span) => { if (domain.value) setZooms(pushZoom(zooms.value, s, domain.value)) }
+watch([id, range, rawOn], () => setZooms([]), { flush: 'sync' })
+watch(domain, (d) => { // la période avance à chaque actualisation
+  if (!d) return
+  const next = followZooms(zooms.value, d)
+  zooms.value = next.zooms
+  if (next.lost) zoomNote.value = 'lost'
+  else if (next.moved) zoomNote.value = 'moved'
+})
+const stripWindow = computed(() => {
+  const v = view.value, o = overview.value
+  if (!v || !o) return null
+  const at = (ms: number) => Math.min(1, Math.max(0, (ms - o.start) / (o.end - o.start)))
+  return { from: at(v.start), to: at(v.end) }
+})
+const selection = computed(() => (view.value && rawOn.value
+  ? selectionStats(rawChecks.value, rawTimes.value, view.value.start, view.value.end, matchesStatus.value) : null))
+const selectionCounts = computed(() => {
+  const v = view.value
+  if (!v || rawOn.value || !series.value) return null
+  const within = (s: Series | null) => s?.buckets.filter(b => Date.parse(b.t) >= v.start && Date.parse(b.t) < v.end)
+  const sum = (list: Bucket[] | undefined, of: (b: Bucket) => number) => (list ? list.reduce((n, b) => n + of(b), 0) : null)
+  const kept = within(statusParam.value ? filtered.value : series.value)
+  return { checks: sum(within(series.value), b => b.checks)!, matching: sum(kept, b => b.checks), failures: sum(kept, b => b.checks - b.successes) }
+})
+// Les mesures brutes les plus anciennes sont purgées : une sélection qui commence avant elles n'est couverte qu'en partie.
+const rawFrom = computed(() => {
+  const c = stats.value?.coverage
+  if (!view.value || !rawOn.value || !c || c.resolutions.every(r => r === 'raw')) return null
+  const from = Date.parse(c.segments.find(s => s.resolution === 'raw')?.from ?? c.effective_to)
+  return from > view.value.start ? from : null
+})
 
 // ---- export CSV ----
 // 1 h à 24 h : chaque requête, assemblée ici. Au-delà : les résumés par heure ou par jour, que l'API envoie déjà prêts
@@ -410,17 +502,19 @@ const nextPoll = computed(() => {
       <!-- Seulement quand la période lue n'est pas celle demandée (mesures brutes purgées) ; ne concerne que ces statistiques,
            pas les graphiques, qui sont découpés en tranches entières. -->
       <PeriodNote v-if="stats?.coverage" :coverage="stats.coverage" :since="stats.since" :until="stats.until" />
-      <dl class="metrics" :aria-label="t('mon.metricsLabel', { range: rangeLabel })">
-        <Metric :label="t('mon.m.uptime')" :value="fmtPct(stats?.up_pct)" :tone="uptimeTone" :hint="t('mon.m.uptimeHint', { range: rangeLabel })" />
-        <Metric :label="t('mon.m.downtime')" :value="fmtPct(stats?.down_pct)" :tone="downTone" :hint="t('mon.m.downtimeHint', { range: rangeLabel })" />
+      <p v-if="statsErr && !stats" class="down-t" role="alert">{{ t('load.periodFailed', { range: rangeLabel }) }}</p>
+      <p id="metrics-scope" class="muted scope">{{ t('mon.metricsLabel', { range: rangeLabel }) }}</p>
+      <dl class="metrics" aria-labelledby="metrics-scope">
+        <Metric :label="t('mon.m.uptime')" :value="metric(s => fmtPct(s.up_pct))" :tone="uptimeTone" :hint="t('mon.m.uptimeHint', { range: rangeLabel })" />
+        <Metric :label="t('mon.m.downtime')" :value="metric(s => fmtPct(s.down_pct))" :tone="downTone" :hint="t('mon.m.downtimeHint', { range: rangeLabel })" />
         <Metric v-if="stats?.maintenance_unknown" :label="t('mon.m.maintenance')" :value="t('mon.m.maintenanceUnknown')" :hint="t('mon.m.maintenanceUnknownHint')" />
-        <Metric v-else :label="t('mon.m.maintenance')" :value="fmtPct(stats?.maintenance_pct)" :hint="t('mon.m.maintenanceHint', { range: rangeLabel })" />
-        <Metric :label="t('mon.m.median')" :value="fmtMs(stats?.p50_total_ms)" :hint="t('mon.m.medianHint')" />
-        <Metric :label="t('mon.m.trim')" :value="estimate(stats?.trim_mean_total_ms)" :hint="stats?.estimated ? t('mon.m.estimatedHint') : t('mon.m.trimHint')" />
-        <Metric label="p95" :value="estimate(stats?.p95_total_ms)" :hint="stats?.estimated ? t('mon.m.estimatedHint') : t('mon.m.p95Hint')" />
-        <Metric label="p99" :value="fmtMs(stats?.p99_total_ms)" :hint="t('mon.m.p99Hint')" />
-        <Metric :label="t('mon.m.failures')" :value="stats ? `${failures} / ${stats.checks}` : '—'" :tone="failures ? 'down' : null" />
-        <Metric :label="t('mon.m.avgSize')" :value="fmtBytes(stats?.avg_size_bytes)" />
+        <Metric v-else :label="t('mon.m.maintenance')" :value="metric(s => fmtPct(s.maintenance_pct))" :hint="t('mon.m.maintenanceHint', { range: rangeLabel })" />
+        <Metric :label="t('mon.m.median')" :value="metric(s => fmtMs(s.p50_total_ms))" :hint="t('mon.m.medianHint')" />
+        <Metric :label="t('mon.m.trim')" :value="metric(s => estimate(s.trim_mean_total_ms))" :hint="stats?.estimated ? t('mon.m.estimatedHint') : t('mon.m.trimHint')" />
+        <Metric label="p95" :value="metric(s => estimate(s.p95_total_ms))" :hint="stats?.estimated ? t('mon.m.estimatedHint') : t('mon.m.p95Hint')" />
+        <Metric label="p99" :value="metric(s => fmtMs(s.p99_total_ms))" :hint="t('mon.m.p99Hint')" />
+        <Metric :label="t('mon.m.failures')" :value="metric(s => `${failures} / ${s.checks}`)" :tone="failures ? 'down' : null" />
+        <Metric :label="t('mon.m.avgSize')" :value="metric(s => fmtBytes(s.avg_size_bytes))" />
       </dl>
 
       <section class="block">
@@ -432,7 +526,7 @@ const nextPoll = computed(() => {
           <div class="picker" role="group" :aria-label="t('mon.dataShown')">
             <button v-for="c in choices" :key="c.key" type="button" :aria-pressed="!rawOn && show[c.key]" @click="toggle(c.key)">{{ t(c.label) }}</button>
           </div>
-          <div v-if="canRaw" class="picker" role="group" :aria-label="t('mon.precision')">
+          <div class="picker" role="group" :aria-label="t('mon.precision')">
             <button type="button" :aria-pressed="raw" :title="t('mon.rawHint')" @click="raw = !raw">{{ rawLoading ? t('mon.rawLoading') : t('mon.raw') }}</button>
           </div>
           </div>
@@ -453,17 +547,20 @@ const nextPoll = computed(() => {
             <ChartHelp />
           </div>
         </div>
-        <LatencyChart v-if="series" :buckets="chartBuckets" :threshold="m.max_total_ms" :highlight="hl" :only="only"
-                      :x-min="rawOn ? rawWindow?.min : undefined" :x-max="rawOn ? rawWindow?.max : undefined"
+        <ZoomBar :domain="domain" :view="view" :step="rawOn ? 0 : step" :note="zoomNote" @select="zoomTo" />
+        <LatencyChart :buckets="chartBuckets" :threshold="m.max_total_ms" :highlight="hl" :only="only"
+                      :times="rawOn ? rawPoints.times : undefined" :domain="domain" :view="view" :step="rawOn ? 0 : step" :state="chartState"
                       :avg="rawOn || show.avg" :min="!rawOn && show.min" :max="!rawOn && show.max" :p95="showExtras" :trim="showExtras"
-                      :zero-empty="!!statusParam">
+                      :zero-empty="!!statusParam"
+                      @select="zoomTo" @back="setZooms(zooms.slice(0, -1))" @reset="setZooms([])">
           <div class="strip-wrap">
-            <HistoryStrip v-if="series" :buckets="series.buckets" :height="16" fit />
+            <HistoryStrip :buckets="series?.buckets ?? []" :height="16" fit :active="stripWindow" />
             <div class="strip-axis faint" v-if="series?.buckets.length">
-              <LocalTime :iso="series.buckets[0]!.t" /><span>{{ t('mon.now') }}</span>
+              <LocalTime :iso="series.buckets[0]!.t" /><span v-if="view" class="scale">{{ t('zoom.strip', { range: rangeLabel, step: fmtSpan(step) }) }}</span><span>{{ t('mon.now') }}</span>
             </div>
           </div>
         </LatencyChart>
+        <SelectionStats :stats="selection" :counts="selectionCounts" :filtered="!!statusParam" :raw-from="rawFrom" />
       </section>
 
       <div class="two">
@@ -530,7 +627,9 @@ const nextPoll = computed(() => {
             </tr>
           </tbody>
         </table>
-        <p v-else class="muted">{{ t('mon.noErrors') }}</p>
+        <p v-else-if="errors" class="muted">{{ t('mon.noErrors') }}</p>
+        <p v-else-if="errorsErr" class="down-t" role="alert">{{ t('load.periodFailed', { range: rangeLabel }) }}</p>
+        <p v-else class="muted">{{ t('mon.rawLoading') }}</p>
       </section>
 
       <section class="block">
@@ -612,6 +711,8 @@ const nextPoll = computed(() => {
 .sentence { margin: 0; font-family: var(--font-mono); font-size: var(--step-2); font-weight: 600; letter-spacing: -0.02em; line-height: 1.2; }
 .detail { margin: 6px 0 0; color: var(--down); font-weight: 600; overflow-wrap: anywhere; }
 .stage { margin: 6px 0 0; color: var(--ink-2); font-size: var(--step--1); }
+@media (max-width: 720px) { .strip-axis .scale { order: 1; flex-basis: 100%; } } /* sous les deux dates */
+.scope { margin: 0 0 10px; font-size: var(--step--1); }
 .metrics { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 16px 14px; margin: 0 0 8px; }
 .block { margin-top: 48px; }
 .block-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px 24px; flex-wrap: wrap; margin-bottom: 4px; }
@@ -637,7 +738,7 @@ const nextPoll = computed(() => {
 .export button:disabled { opacity: 0.6; cursor: wait; }
 .picker button:disabled { opacity: 0.4; cursor: not-allowed; }
 .strip-wrap { margin-top: 4px; }
-.strip-axis { display: flex; justify-content: space-between; font-size: var(--step--1); margin-top: 4px; }
+.strip-axis { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 16px; font-size: var(--step--1); margin-top: 6px; }
 .two { display: grid; grid-template-columns: 1.2fr 1fr; gap: 0 64px; }
 .conf { display: grid; grid-template-columns: max-content 1fr; gap: 8px 20px; margin: 16px 0 0; }
 .conf dt { color: var(--ink-2); }

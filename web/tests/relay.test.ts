@@ -196,3 +196,11 @@ test('la santé de la plateforme et son réglage sont réservés à l\'administr
   assert.equal(allowed('DELETE', 'settings/platform', 'admin'), false)
   assert.equal(allowed('POST', 'admin/platform', 'admin'), false)
 })
+
+test('les indicateurs d\'une période se lisent par tout visiteur, en une adresse pour tous les domaines', () => {
+  for (const path of ['domains/stats', `domains/${MON}/stats`]) {
+    assert.equal(allowed('GET', path, 'public'), true, path)
+    assert.equal(allowed('POST', path, 'admin'), false, path)
+  }
+  assert.equal(allowed('GET', 'domains/stats/x', 'public'), false)
+})

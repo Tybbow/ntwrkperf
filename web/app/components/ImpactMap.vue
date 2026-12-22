@@ -39,7 +39,8 @@ const uid = useId()
 const showUngrouped = ref(false)
 const textView = ref(false)
 const legendOpen = ref(false)
-const helpOpen = ref(false)
+const help = ref<HTMLDialogElement>()
+const outsideHelp = (e: MouseEvent) => { if (e.target === help.value) help.value?.close() }
 const narrow = ref(false)
 onMounted(() => {
   showUngrouped.value = localStorage.getItem('monitoring-carte-sans-groupe') === '1'
@@ -364,14 +365,18 @@ const emptySearch = computed(() => searching.value && layout.value.placed.length
       <button type="button" class="btn small" @click="expandAll">{{ t('map.expand') }}</button>
       <button type="button" class="btn small" :title="t('map.collapseHint')" :aria-describedby="`${uid}-collapse`" @click="collapseQuiet">{{ t('map.collapse') }}</button>
       <button type="button" class="btn small" :aria-pressed="textView" @click="textView = !textView">{{ t('map.textView') }}</button>
-      <button type="button" class="btn small" :aria-expanded="helpOpen" :aria-controls="`${uid}-help`" @click="helpOpen = !helpOpen">{{ t('map.helpButton') }}</button>
+      <button type="button" class="btn small" aria-haspopup="dialog" @click="help?.showModal()">{{ t('map.helpButton') }}</button>
       <label v-if="depsAllowed" class="opt deps-opt"><input v-model="showDeps" type="checkbox">{{ t('map.dep.show') }}</label>
       <label v-if="depsOn" class="opt" :title="t('map.dep.focusHint')"><input v-model="depsFocus" type="checkbox">{{ t('map.dep.focus') }}</label>
       <span :id="`${uid}-issues`" class="sr-only">{{ t('map.issuesHint') }}</span>
       <span :id="`${uid}-ungrouped`" class="sr-only">{{ t('map.ungroupedHint') }}</span>
       <span :id="`${uid}-collapse`" class="sr-only">{{ t('map.collapseHint') }}</span>
     </div>
-    <div v-show="helpOpen" :id="`${uid}-help`" class="map-help">
+    <dialog ref="help" class="map-help" :aria-labelledby="`${uid}-help`" @click="outsideHelp">
+      <header>
+        <h2 :id="`${uid}-help`">{{ t('map.helpButton') }}</h2>
+        <button type="button" class="btn small" @click="help?.close()">{{ t('help.close') }}</button>
+      </header>
       <ul>
         <li>{{ t('map.helpDot') }}</li>
         <li>{{ t('map.helpName') }}</li>
@@ -383,7 +388,7 @@ const emptySearch = computed(() => searching.value && layout.value.placed.length
         <li>{{ t('map.collapseHint') }}</li>
         <li>{{ t('map.helpText') }}</li>
       </ul>
-    </div>
+    </dialog>
     <details class="legend" :open="legendOpen" @toggle="onLegend">
       <summary>{{ t('map.legend.title') }}</summary>
       <ul>
@@ -508,8 +513,11 @@ const emptySearch = computed(() => searching.value && layout.value.placed.length
 <style scoped>
 .map { display: grid; gap: 12px; }
 .map-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
-.map-help { padding: 10px 14px; border: 1px solid var(--line-soft); border-radius: var(--radius); background: var(--surface); }
-.map-help ul { display: grid; gap: 4px; margin: 0; padding: 0 0 0 18px; color: var(--ink-2); font-size: var(--step--1); max-width: 90ch; }
+.map-help { width: min(560px, 94vw); max-height: 82vh; padding: 18px 22px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--ink); overflow: auto; }
+.map-help::backdrop { background: rgb(0 0 0 / 0.65); }
+.map-help header { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 10px; }
+.map-help h2 { margin: 0; font-size: var(--step-1); font-weight: 600; }
+.map-help ul { display: grid; gap: 8px; margin: 0; padding: 0 0 0 18px; color: var(--ink-2); font-size: var(--step--1); max-width: 90ch; }
 .legend { font-size: var(--step--1); color: var(--ink-2); }
 .legend summary { cursor: pointer; width: fit-content; }
 .legend summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 2px; }

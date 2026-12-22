@@ -5,11 +5,13 @@
 // Le nom et les chiffres du domaine n'apparaissent qu'au survol (infobulle de la ruche). Sans icône (rien trouvé sur le site), la tuile affiche les deux premières lettres.
 import type { LocationQueryRaw, RouteLocationRaw } from 'vue-router'
 import type { CountSeries, DomainSummary } from '~/utils/types'
+import type { Rate } from '~/utils/periodRates'
 
 // group : l'affichage par groupe. Chaque tuile est alors un groupe, avec les icônes de ses premiers domaines ; `to` donne son lien
 // et `icons` les identifiants des domaines dont on montre l'icône (quatre au plus).
-const props = defineProps<{ domains: DomainSummary[]; query: LocationQueryRaw; series?: Map<string, CountSeries>; group?: boolean; to?: (d: DomainSummary) => RouteLocationRaw; icons?: Map<string, { id: string; v: number }[]> }>()
+const props = defineProps<{ domains: DomainSummary[]; query: LocationQueryRaw; rates: Map<string, Rate>; series?: Map<string, CountSeries>; group?: boolean; to?: (d: DomainSummary) => RouteLocationRaw; icons?: Map<string, { id: string; v: number }[]> }>()
 const { t } = useI18n()
+const { label: rangeLabel } = useRange()
 const localePath = useLocalePath()
 const linkOf = (d: DomainSummary): RouteLocationRaw => props.to?.(d) ?? { path: `/domains/${d.id}`, query: props.query }
 const mosaic = (d: DomainSummary) => (props.group ? (props.icons?.get(d.id) ?? []) : [])
@@ -21,7 +23,7 @@ const broken = reactive(new Set<string>())
 const hasIcon = (d: DomainSummary) => d.icon_v > 0 && !broken.has(d.id)
 const iconSrc = (d: DomainSummary) => `/api/domains/${d.id}/icon?v=${d.icon_v}` // la version renouvelle le cache du navigateur
 const label = (d: DomainSummary) =>
-  t('tile.label', { name: d.name, status: statusLabel[d.status], uptime: fmtPct(d.uptime_24h), down: d.counts.down, slow: d.counts.degraded })
+  t(props.group ? 'tile.labelGroup' : 'tile.label', { name: d.name, status: statusLabel[d.status], range: rangeLabel.value, uptime: orWait(props.rates.get(d.id)?.uptime, fmtPct), down: d.counts.down, slow: d.counts.degraded })
 
 // Infobulle : la même que dans la ruche, une seule, au-dessus de la tuile (en dessous près du haut du rectangle),
 // décalée si elle sortait sur un côté.
@@ -58,7 +60,7 @@ function show(d: DomainSummary, e: Event) {
         <span v-else class="abbr">{{ domainAbbr(d.name) }}</span>
       </NuxtLink>
 
-      <DomainTip v-if="active" :d="active.d" :group="group" :series="series?.get(active.d.id)" :class="{ below: active.below }" :style="{ left: `${active.x}px`, top: `${active.y}px` }" />
+      <DomainTip v-if="active" :d="active.d" :group="group" :rate="rates.get(active.d.id)" :series="series?.get(active.d.id)" :class="{ below: active.below }" :style="{ left: `${active.x}px`, top: `${active.y}px` }" />
     </div>
   </div>
 </template>

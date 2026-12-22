@@ -186,6 +186,30 @@ export interface DomainSummary {
 
 export interface DomainDetail extends DomainSummary { urls: Monitor[] }
 
+/** Un domaine sur la période choisie (GET /api/domains/stats?range=). Voir model.PeriodDomain côté API. */
+export interface PeriodDomain {
+  id: string
+  checks: number // somme de ses URL : les parts à additionner pour un groupe
+  successes: number
+  uptime_pct: number | null // la page d'accueil, sinon la moyenne des URL
+  uptime_source: 'home' | 'urls'
+  uptime_urls_pct: number | null // moyenne des URL, chacune pour autant
+  p95_total_ms: number | null // null aussi avec fields=counts, ou si des mesures brutes de la période sont purgées
+}
+
+export interface PeriodURL { id: string; checks: number; successes: number; uptime_pct: number | null; p95_total_ms: number | null }
+
+export interface PeriodStats {
+  since: string
+  until: string
+  uptime_pct: number | null // moyenne des domaines
+  coverage: Coverage
+  domains: PeriodDomain[]
+}
+
+/** Un domaine et le détail de ses URL sur la période (GET /api/domains/{id}/stats?range=). */
+export interface DomainPeriodStats extends PeriodDomain { since: string; until: string; coverage: Coverage; urls: PeriodURL[] }
+
 export interface Overview {
   domains: number
   monitors: number
@@ -213,6 +237,7 @@ export interface Bucket {
   min_total_ms: number | null
   max_total_ms: number | null
   avg_size_bytes: number | null
+  gap?: true // trou entre deux mesures brutes : ajouté par la page d'une URL pour couper la courbe, jamais par l'API
 }
 
 export interface CodeCount { code: number; count: number } // code HTTP (0 : aucune réponse) et nombre de requêtes

@@ -73,7 +73,9 @@ func (s *Server) Handler() http.Handler {
 
 	mux.HandleFunc("GET /api/domains", s.listDomains)
 	mux.HandleFunc("GET /api/domains/series", s.allDomainsSeries)
+	mux.HandleFunc("GET /api/domains/stats", s.domainsStats)
 	mux.HandleFunc("GET /api/domains/{id}", s.getDomain)
+	mux.HandleFunc("GET /api/domains/{id}/stats", s.domainStats)
 	mux.HandleFunc("GET /api/domains/{id}/series", s.domainSeries)
 	mux.HandleFunc("GET /api/domains/{id}/icon", s.domainIcon)
 	mux.HandleFunc("GET /api/domains/{id}/tls", s.domainTLS)

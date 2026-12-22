@@ -988,6 +988,18 @@
         "link": "Declared link: {path}.",
         "label": "Label: “{label}”.",
         "optional": "Optional dependency: it is not enough to make the group unavailable."
+      },
+      "fold": {
+        "incidents": "{n} open incident | {n} open incidents",
+        "watch": "{n} to watch",
+        "maint": "{n} URL in maintenance",
+        "maintNone": "No URL in maintenance",
+        "groups": "{n} group to review | {n} groups to review",
+        "groupsNone": "No group affected",
+        "noGroups": "No group",
+        "linked": "{n} affected dependency | {n} affected dependencies",
+        "recent": "Latest {ago}",
+        "recentNone": "No recovery"
       }
     },
     "leaves": "public site",
@@ -1641,9 +1653,8 @@
     "colGroup": "Group",
     "colHistory": "History ({range})",
     "colOnline": "Online",
-    "colP95": "p95 (24 h)",
+    "colP95": "p95 ({range})",
     "colSlow": "Slow",
-    "colUptime": "Avail. (24 h)",
     "colUptimeRange": "Avail. ({range})",
     "display": "Display",
     "emptyText": "Monitored URLs are added from the administration area: their domain will appear here as soon as the first check has run.",
@@ -1672,11 +1683,11 @@
       },
       "group": {
         "p1": "Each entry represents a group of domains. The OR rule flags an anomaly as soon as one URL is affected. The AND rule requires all the domain’s URLs to be affected. The same logic applies to the group’s domains. With the AND rule, a group can stay online even though a domain is down. The counters show the domains concerned.",
-        "p2": "The group’s availability and history are based on the checks of all its domains over the chosen period. “No group” gathers domains not assigned to any group. Click a group to see its domains.",
+        "p2": "The group’s share of successful checks and its history are based on the checks of all its domains over the chosen period. “No group” gathers domains not assigned to any group. Click a group to see its domains.",
         "title": "Understanding the group display"
       },
       "honeycomb": {
-        "p1": "Each cell shows the first two letters of the domain and its 24 h availability. A green fill means the site responds. The outline shows failures in red, slowness in yellow, and paused domains or domains without data in grey. Failures take precedence. Domains in difficulty appear at the top left.",
+        "p1": "Each cell shows the first two letters of the domain and its availability over the chosen period. A green fill means the site responds. The outline shows failures in red, slowness in yellow, and paused domains or domains without data in grey. Failures take precedence. Domains in difficulty appear at the top left.",
         "p2": "Hover over a cell to see the domain’s indicators and history. Click it to examine each URL phase by phase.",
         "title": "Understanding the honeycomb"
       },
@@ -1685,7 +1696,7 @@
         "p2": "{scale} Clicking a domain opens the detail of its URLs, phase by phase: DNS, connection, TLS, server wait and download.",
         "title": "Understanding the domain list"
       },
-      "scale": "24 h availability is based on the checks of the home page. An interruption between two checks can go unnoticed. P95 is the 95th percentile of response times of successful checks, excluding maintenance.",
+      "scale": "Availability over the chosen period is based on the checks of the home page or, if none is defined, on the average of the URLs. An interruption between two checks can go unnoticed. P95 is the 95th percentile of response times of successful checks, excluding maintenance.",
       "map": {
         "title": "The map",
         "p1": "The map shows the hierarchy of the site, its groups, subgroups, domains and URLs. Each dot carries the colour and symbol of its state. A group’s state follows its AND and OR rules. The root takes the most severe state among the domains. The “i” button explains the state of the root and of each group.",
@@ -1716,13 +1727,16 @@
       "incidents": "{n} open incident. | {n} open incidents.",
       "nodata": "{n} without recent data.",
       "paused": "{n} paused.",
-      "uptime": "24-hour availability: {pct}.",
+      "uptime": "Availability over {range}: {pct}.",
       "urlsOnDomains": "{urls} across {domains}."
     },
     "tallyOnline": "{tally} online",
     "titleDomain": "Monitoring by domain",
     "titleGroup": "Monitoring by group",
-    "withSubs": "Including my subscriptions"
+    "withSubs": "Including my subscriptions",
+    "colSuccessRange": "Successful checks ({range})",
+    "hintGroup": "Share of successful checks across all domains of the group. This rate does not follow the group’s AND / OR rule.",
+    "p95Purged": "The p95 is not available for this period: some of the raw measurements are no longer kept."
   },
   "dp": {
     "chartTitle": "p95 latency by URL ({range})",
@@ -1730,7 +1744,6 @@
     "colCode": "Code",
     "colSize": "Size",
     "colTotal": "Total",
-    "colUptime": "Avail.",
     "crumbs": "Breadcrumb",
     "everyHour": "every hour",
     "everyHours": "every {n} h",
@@ -1745,16 +1758,16 @@
       "cert": "Certificate valid for {n} day. | Certificate valid for {n} days.",
       "name": "Domain name valid for {n} day. | Domain name valid for {n} days.",
       "nameExpired": "Domain name expired.",
-      "uptimeAvg": "Site availability over 24 h: {pct} (no home page defined, average of the URLs)",
-      "uptimeHome": "Site availability over 24 h: {pct} (home page)",
-      "urlsAvg": "Average URL availability over 24 h: {pct}",
+      "uptimeAvg": "Site availability over {range}: {pct} (no home page defined, average of the URLs)",
+      "uptimeHome": "Site availability over {range}: {pct} (home page)",
+      "urlsAvg": "Average URL availability over {range}: {pct}",
       "urlsUp": "{urls}, {up} online."
     },
     "subscribeLabel": "Receive outage alerts for this domain by email",
     "sum": {
       "cert": "Its TLS certificate expires in {n} day. | Its TLS certificate expires in {n} days.",
       "factsJoin": ", and ",
-      "homeUp": "Over the last 24 hours, the observed availability of its home page is {pct}",
+      "homeUp": "Over {range}, the observed availability of its home page is {pct}",
       "incidentsNone": " No incident is open.",
       "incidentsOpen": " {n} incident is open. | {n} incidents are open.",
       "nameExp": "Its domain name expires in {n} day. | Its domain name expires in {n} days.",
@@ -1765,7 +1778,7 @@
       "p95": "The 95th percentile of response time is {ms}",
       "paused": " {n} URL is paused. | {n} URLs are paused.",
       "phases": "The table breaks down each request into phases (DNS, TCP connection, TLS, waiting for the first byte and download). It helps locate a slowdown or, after a failure, identify the last step reached.",
-      "urlsUp": "Over the last 24 hours, the average observed availability of its URLs is {pct}",
+      "urlsUp": "Over {range}, the average observed availability of its URLs is {pct}",
       "watched": "{name} is monitored through {urls} ({shown}). The most frequently checked one is checked {every}."
     },
     "summaryFoot": "Measurements and thresholds are explained in the {link}. To be warned by email of an outage, subscribe at the top of this page.",
@@ -2414,6 +2427,14 @@
         "term": "Internal alerts",
         "text": "By default, episodes are recorded in the timeline. You can turn tracking off or select “Notify the system alerts” to receive a message at the start of each episode and another on recovery. To detect a complete stop of the platform, set up external monitoring of /health."
       }
+    },
+    "i10": {
+      "term": "Zoom in on a period",
+      "text": "Drag horizontally across the chart, with the mouse or a finger. You can do it again within the range obtained. “Back” returns to the previous range and “Reset” to the whole period. With the keyboard, move the focus to “Choose a range with the keyboard”, just before the chart. In averaged mode, the range snaps to whole slices. Zooming changes neither the chosen period nor the other charts."
+    },
+    "i11": {
+      "term": "Selection statistics",
+      "text": "They appear below the zoomed chart and cover only the range shown and the chosen filter. Durations are based on successful checks, excluding maintenance, like the indicators of the period. In averaged mode, only the numbers of checks are exact: show the raw data to get the durations, the median and the P95."
     }
   },
   "hist": {
@@ -2453,7 +2474,7 @@
     "title": "Incidents"
   },
   "iss": {
-    "downSince": "Failing for {duration}. Availability over 24 h: {pct}",
+    "downSince": "Failing for {duration}. Availability over {range}: {pct}",
     "lastRequest": "Last request {ago}",
     "loadFail": "The URLs could not be loaded.",
     "loading": "Loading…",
@@ -2462,7 +2483,7 @@
     "threshold": "(threshold {limit})",
     "titleDown": "URLs failing",
     "titleSlow": "Slow URLs",
-    "total": "Total duration: {total}. P95 over 24 h: {p95}",
+    "total": "Total duration: {total}. P95 over {range}: {p95}",
     "totalTime": "Total time"
   },
   "landing": {
@@ -2511,7 +2532,8 @@
     "loading": "Loading data…",
     "notFound": "Page not found.",
     "notFoundText": "The item does not exist or has been deleted.",
-    "unavailable": "The service is temporarily unavailable. Try again in a moment."
+    "unavailable": "The service is temporarily unavailable. Try again in a moment.",
+    "periodFailed": "The indicators over {range} could not be loaded."
   },
   "map": {
     "label": "Map of groups, domains and URLs",
@@ -2876,7 +2898,7 @@
     "maintenanceIf": "if the response contains “{word}”",
     "maintenanceRow": "Maintenance",
     "max": "Maximum",
-    "metricsLabel": "Indicators over {range}",
+    "metricsLabel": "Indicators over the whole period: {range}",
     "min": "Minimum",
     "next": {
       "imminent": "next: imminent (first request)",
@@ -3145,7 +3167,7 @@
       },
       "liste": {
         "alt": "List of the monitored domains: status, 24-hour availability, p95 response time and history of each",
-        "text": "Domains that are down or slow appear at the top of the list. View their 24 h availability and P95, their history per interval and the details of each outage."
+        "text": "Domains that are down or slow appear at the top of the list. View their availability and P95 over the chosen period, their history per interval and the details of each outage."
       },
       "ruche": {
         "alt": "Honeycomb view: one cell per domain, with a red outline when one of its URLs is down",
@@ -3159,7 +3181,12 @@
     "whenLong": "Possible causes of slowness:"
   },
   "range": {
-    "day": "d"
+    "day": "d",
+    "main": "Main periods",
+    "others": "Other periods",
+    "lastMinutes": "Last {n} minutes",
+    "lastHours": "Last hour | Last {n} hours",
+    "lastDays": "Last {n} days"
   },
   "ring": {
     "allGood": "operating normally",
@@ -3258,7 +3285,8 @@
     "mailLanguage": "Language of the emails"
   },
   "tile": {
-    "label": "{name}: {status}, availability {uptime}. Failing URLs: {down}. Slow URLs: {slow}."
+    "label": "{name}: {status}, availability over {range}: {uptime}. Failing URLs: {down}. Slow URLs: {slow}.",
+    "labelGroup": "{name}: {status}, successful checks over {range}: {uptime}. Failing URLs: {down}. Slow URLs: {slow}."
   },
   "time": {
     "agoD": "{n} d ago",
@@ -3429,5 +3457,33 @@
     "over": "over",
     "stuck": "stuck here",
     "threshold": "threshold"
+  },
+  "zoom": {
+    "hint": "Drag horizontally across the chart to zoom in on a period.",
+    "shown": "Period shown",
+    "slices": "whole slices of {step}",
+    "pick": "Choose a range with the keyboard",
+    "from": "Start",
+    "to": "End",
+    "apply": "Apply",
+    "cancel": "Cancel",
+    "invalid": "The end must come after the start, and the range must fall within the period shown.",
+    "moved": "The range shown has been shortened: its oldest measurements have left the period.",
+    "lost": "The whole period is shown again: the measurements in your selection have left it.",
+    "group": "Chart zoom",
+    "back": "Back",
+    "reset": "Reset",
+    "strip": "Overview of {range}, one bar per {step} slice"
+  },
+  "sel": {
+    "title": "Selection statistics",
+    "checks": "Checks",
+    "matching": "Matching the filter",
+    "latencies": "Latencies counted",
+    "population": "Durations cover successful checks, excluding maintenance.",
+    "durations": "Latency details",
+    "rawOnly": "Available in raw data",
+    "firstLast": "First check: {first}. Last: {last}.",
+    "partial": "The raw measurements still kept start on {from}. Before that date, the selection is incomplete."
   }
 }

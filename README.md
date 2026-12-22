@@ -39,7 +39,7 @@ Chaque requête est découpée phase par phase (**DNS, connexion TCP, TLS, atten
 - Cinq langues (français, anglais, allemand, espagnol, portugais) : la langue est dans l'adresse (`/fr/`, `/en/`…), avec un sélecteur dans l'en-tête et une langue par défaut réglée dans l'administration. Les mails partent dans la langue de l'abonné.
 
 - Disponibilité par site (page d'accueil) et par URL, médiane, moyenne tronquée, p95 et p99.
-- Graphiques de latence par phase, sur 1 h, 6 h, 24 h, 7 jours ou 30 jours, en moyennes ou en données brutes (une requête, un point). Au survol, un point marque la mesure et l'infobulle donne la date et toutes les valeurs. Un bouton « ? » explique le graphique.
+- Graphiques de latence par phase, sur 13 périodes de 15 minutes à 30 jours, en moyennes ou en données brutes (une requête, un point). Un glissement sur le graphique agrandit une plage et en donne les statistiques (minimum, moyenne, maximum, médiane, p95). Au survol, un point marque la mesure et l'infobulle donne la date et toutes les valeurs. Un bouton « ? » explique le graphique.
 - Carte : le site, ses groupes, ses domaines et ses URL en arbre. Un bouton explique l'état de la racine et de chaque groupe (règle appliquée, membres en cause, éléments masqués), et une couche facultative montre les dépendances déclarées entre groupes et leur impact potentiel.
 - Vue « Favicons » : l'icône de chaque site, cherchée automatiquement à l'ajout d'une URL (la plus nette est gardée) ou saisie à la main.
 - Journaux réglables (niveau, un fichier ou un par service, rotation, espace libre minimum) et archive anonymisée à joindre à une demande de support.

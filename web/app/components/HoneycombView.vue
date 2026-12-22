@@ -6,10 +6,12 @@
 // Une panne l'emporte sur une lenteur (l'état du domaine est le pire de ses URL). Aucun historique : l'état de l'instant.
 import type { LocationQueryRaw, RouteLocationRaw } from 'vue-router'
 import type { CountSeries, DomainSummary } from '~/utils/types'
+import type { Rate } from '~/utils/periodRates'
 
 // group : l'affichage par groupe. Chaque entrée est alors un groupe (rangé dans un DomainSummary) et `to` donne son lien.
-const props = defineProps<{ domains: DomainSummary[]; query: LocationQueryRaw; series?: Map<string, CountSeries>; group?: boolean; to?: (d: DomainSummary) => RouteLocationRaw }>()
+const props = defineProps<{ domains: DomainSummary[]; query: LocationQueryRaw; rates: Map<string, Rate>; series?: Map<string, CountSeries>; group?: boolean; to?: (d: DomainSummary) => RouteLocationRaw }>()
 const { t } = useI18n()
+const { label: rangeLabel } = useRange()
 const localePath = useLocalePath()
 const linkOf = (d: DomainSummary): RouteLocationRaw => props.to?.(d) ?? { path: `/domains/${d.id}`, query: props.query }
 
@@ -53,9 +55,10 @@ const W = computed(() => Math.max(MIN_W, Math.min(MAX_W, Math.floor(width.value 
 // Largeur dessinée : celle de l'écran, ou plus quand les alvéoles ont atteint leur taille minimale.
 const inner = computed(() => Math.max(width.value, Math.ceil((2.16 * rings.value + 1.8) * W.value)))
 const H = computed(() => (W.value * 2) / SQ3)
-// Disponibilité sur 24 h sous les lettres : lisible à partir de 48 px de large (en dessous, elle reste dans l'infobulle).
+// Disponibilité sur la période choisie, sous les lettres : lisible à partir de 48 px de large (en dessous, elle reste dans l'infobulle).
 const showPct = computed(() => W.value >= 48)
-const pct = (d: DomainSummary) => fmtPct(d.uptime_24h).replace(/\s/g, '')
+const uptime = (d: DomainSummary) => props.rates.get(d.id)?.uptime // absente : pas encore lue
+const pct = (d: DomainSummary) => orWait(uptime(d), fmtPct).replace(/\s/g, '')
 const GAP = computed(() => W.value * 0.08)
 const sx = computed(() => W.value + GAP.value)
 const sy = computed(() => H.value * 0.75 + GAP.value * (SQ3 / 2))
@@ -79,11 +82,11 @@ const outline = computed(() => {
 
 function fillClass(d: DomainSummary) {
   if (d.status === 'paused') return 'f-paused'
-  if (d.uptime_24h == null) return 'f-none'
-  return 'f-good' // l'intérieur reflète l'état actuel ; la disponibilité sur 24 h est dans l'infobulle
+  if (d.status === 'nodata') return 'f-none'
+  return 'f-good' // l'intérieur dit l'état actuel, pas la période : une période sans mesure ne grise pas un site qui répond
 }
 const label = (d: DomainSummary) =>
-  t('tile.label', { name: d.name, status: statusLabel[d.status], uptime: fmtPct(d.uptime_24h), down: d.counts.down, slow: d.counts.degraded })
+  t(props.group ? 'tile.labelGroup' : 'tile.label', { name: d.name, status: statusLabel[d.status], range: rangeLabel.value, uptime: orWait(uptime(d), fmtPct), down: d.counts.down, slow: d.counts.degraded })
 
 // Infobulle : une seule, placée au-dessus de l'alvéole (en dessous si elle sortirait en haut de la ruche).
 const active = ref<(typeof cells.value)[number] | null>(null)
@@ -121,10 +124,10 @@ const tip = computed(() => {
           :style="{ left: `${c.x - W / 2}px`, top: `${c.y - H / 2}px`, width: `${W}px`, height: `${H}px` }" :aria-label="label(c.d)"
           @mouseenter="active = c" @mouseleave="active = null" @focus="active = c" @blur="active = null"
         >
-          <span class="ring"><span class="fill"><span class="abbr">{{ domainAbbr(c.d.name) }}</span><span v-if="showPct && c.d.uptime_24h != null" class="pct">{{ pct(c.d) }}</span></span></span>
+          <span class="ring"><span class="fill"><span class="abbr">{{ domainAbbr(c.d.name) }}</span><span v-if="showPct && uptime(c.d) !== null" class="pct">{{ pct(c.d) }}</span></span></span>
         </NuxtLink>
 
-        <DomainTip v-if="tip && active" :d="active.d" :group="group" :series="series?.get(active.d.id)" :class="{ below: tip.below }" :style="{ left: `${tip.left}px`, top: `${tip.top}px` }" />
+        <DomainTip v-if="tip && active" :d="active.d" :group="group" :rate="rates.get(active.d.id)" :series="series?.get(active.d.id)" :class="{ below: tip.below }" :style="{ left: `${tip.left}px`, top: `${tip.top}px` }" />
       </template>
     </div>
     </div>

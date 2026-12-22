@@ -1,24 +1,25 @@
-// Période d'affichage, conservée dans l'URL (?range=24h) pour pouvoir partager un lien.
-// L'unité des jours dépend de la langue (7 j, 7 d, 7 T) : `label` est donc lu à l'affichage, pas figé ici.
-const DAY = () => tr('range.day')
-export const RANGES = [
-  { value: '1h', get label() { return '1 h' } },
-  { value: '6h', get label() { return '6 h' } },
-  { value: '24h', get label() { return '24 h' } },
-  { value: '7d', get label() { return `7 ${DAY()}` } },
-  { value: '30d', get label() { return `30 ${DAY()}` } },
-] as const
+// Période globale, conservée dans l'URL (?range=7d) pour pouvoir partager un lien. Elle pilote les lectures et les statistiques
+// des pages. Sans paramètre (ou avec une valeur inconnue) : 24 h. Les définitions sont dans utils/ranges.ts.
+//
+// Les libellés dépendent de la langue de la page : lus à l'affichage, jamais figés.
+const LONG: Record<RangeUnit, string> = { min: 'range.lastMinutes', h: 'range.lastHours', d: 'range.lastDays' }
+
+/** « 24 h », « 7 j », « 15 min » : dans les titres de colonnes et le sélecteur fermé d'un téléphone. */
+export const rangeShort = (r: RangeDef): string => `${r.n}\u00a0${r.unit === 'd' ? tr('range.day') : r.unit}`
+/** « 24 dernières heures », « 7 derniers jours » : dans le menu. */
+export const rangeLong = (r: RangeDef): string => tr(LONG[r.unit], { n: r.n }, r.n)
 
 export function useRange() {
   const route = useRoute()
   const router = useRouter()
-  const range = computed<string>(() => {
-    const q = route.query.range
-    return typeof q === 'string' && RANGES.some(r => r.value === q) ? q : '24h'
-  })
-  const label = computed(() => RANGES.find(r => r.value === range.value)?.label ?? range.value)
+  const current = computed(() => rangeOf(route.query.range))
+  const range = computed(() => current.value.value)
+  const label = computed(() => rangeShort(current.value))
+  // Ce que les liens internes emportent : ouvrir un domaine, une URL ou les incidents ne ramène pas à 24 h.
+  const carry = computed<{ range?: string }>(() => (range.value === DEFAULT_RANGE ? {} : { range: range.value }))
   function setRange(value: string) {
-    router.replace({ query: { ...route.query, range: value === '24h' ? undefined : value } })
+    if (value === range.value) return // la période déjà active : ni navigation, ni lecture
+    router.replace({ query: { ...route.query, range: value === DEFAULT_RANGE ? undefined : value }, hash: route.hash })
   }
-  return { range, label, setRange }
+  return { current, range, label, carry, setRange }
 }

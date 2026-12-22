@@ -4,9 +4,10 @@
 const head = useLocaleHead({ dir: false, seo: true })
 const base = String(useRuntimeConfig().public.siteUrl ?? '').trim().replace(/\/+$/, '')
 const absolute = (href?: string) => (href && base && href.startsWith('/') ? `${base}${href}` : href)
+const failed = usePageFailed()
 useHead(() => ({
   htmlAttrs: { lang: head.value.htmlAttrs?.lang },
-  link: (head.value.link ?? []).map(l => (l.rel === 'canonical' || l.rel === 'alternate' ? { ...l, href: absolute(l.href) } : l)),
+  link: (failed() ? [] : head.value.link ?? []).map(l => (l.rel === 'canonical' || l.rel === 'alternate' ? { ...l, href: absolute(l.href) } : l)),
   meta: (head.value.meta ?? []).map(m => (m.property === 'og:url' ? { ...m, content: absolute(m.content) } : m)),
 }))
 </script>

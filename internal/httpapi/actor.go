@@ -53,7 +53,7 @@ func actorOf(r *http.Request) *actor {
 const idRe = `[0-9A-Za-z]{10}`
 
 // Ce qu'un compte ordinaire peut lire : le reste (réglages, abonnés, connecteurs, journaux, comptes…) est réservé aux administrateurs.
-var userReads = regexp.MustCompile(`^/api/(overview|site|domains|domains/series|domains/` + idRe + `|domains/` + idRe + `/(series|icon|tls)` +
+var userReads = regexp.MustCompile(`^/api/(overview|site|domains|domains/(series|stats)|domains/` + idRe + `|domains/` + idRe + `/(series|stats|icon|tls)` +
 	`|monitors|monitors/` + idRe + `|monitors/` + idRe + `/(checks|checks/` + idRe + `/trace|export|stats|series|errors|codes|alert|tls)` +
 	`|groups|groups/(overview|series|incidents|dependencies)|incidents|subscription|auth/me|auth/account|auth/subscriptions|spaces|spaces/` + idRe + `/members)$`)
 

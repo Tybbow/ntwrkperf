@@ -1,14 +1,22 @@
 <script setup lang="ts">
 // Barre de gauche : état global toujours visible, dernière mise à jour en bas.
-import type { Overview } from '~/utils/types'
+import type { Overview, PeriodStats } from '~/utils/types'
 
 const { t } = useI18n()
 const { data: o, refresh } = useApi<Overview>('/api/overview')
-useLive(refresh) // relue à chaque tour de l'horloge, sur toutes les pages
+// La disponibilité suit la période choisie, les états et les compteurs restent ceux de l'instant. Sur 24 h, la vue d'ensemble la
+// porte déjà ; sinon, la même lecture que la liste des domaines (une seule requête pour les deux).
+const { range, label: rangeLabel, carry } = useRange()
+const other = computed(() => range.value !== DEFAULT_RANGE)
+const { data: stats, error: statsErr, refresh: refreshStats } = useApi<PeriodStats>('/api/domains/stats', {
+  query: computed(() => ({ range: range.value, fields: 'counts' })), enabled: other, exact: true,
+})
+watch(other, (on) => { if (on && !stats.value) refreshStats() })
+const uptime = computed(() => (!other.value ? o.value?.uptime_24h : stats.value ? stats.value.uptime_pct : statsErr.value ? null : undefined))
+useLive(refresh, refreshStats) // relues à chaque tour de l'horloge, sur toutes les pages
 // Les compteurs de problèmes mènent à la liste, triée par état : les domaines concernés sont en tête.
-const route = useRoute()
 const { home } = useSite()
-const toList = computed(() => ({ path: home.value, query: { vue: 'liste', ...(route.query.range ? { range: route.query.range } : {}) } }))
+const toList = computed(() => ({ path: home.value, query: { vue: 'liste', ...carry.value } }))
 </script>
 
 <template>
@@ -30,12 +38,12 @@ const toList = computed(() => ({ path: home.value, query: { vue: 'liste', ...(ro
       </ul>
       <div class="block">
         <p class="health-title">{{ t('health.availability') }}</p>
-        <p class="uptime">24 h <strong class="num">{{ fmtPct(o.uptime_24h) }}</strong></p>
+        <p class="uptime">{{ rangeLabel }} <strong class="num">{{ orWait(uptime, fmtPct) }}</strong></p>
         <StatusRing :counts="o.counts" class="ring" />
       </div>
       <div class="block">
         <p class="health-title">{{ t('health.incidents') }}</p>
-        <NuxtLinkLocale v-if="o.open_incidents" to="/incidents" class="incidents">
+        <NuxtLinkLocale v-if="o.open_incidents" :to="{ path: '/incidents', query: carry }" class="incidents">
           {{ t('health.open', { n: o.open_incidents }, o.open_incidents) }}
         </NuxtLinkLocale>
         <p v-else class="none">{{ t('health.none') }}</p>

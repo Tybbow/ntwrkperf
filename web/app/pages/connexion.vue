@@ -69,12 +69,15 @@ async function submit() {
       <p id="login-error" class="err" role="alert">{{ error }}</p>
       <button type="submit" class="btn primary" :disabled="busy || !email || !password">{{ busy ? t('acc.login.busy') : t('acc.login.submit') }}</button>
       <p class="muted small">{{ t('acc.login.forgot') }}</p>
-      <p v-if="site?.signup" class="muted small">{{ t('acc.login.noAccount') }} <NuxtLinkLocale to="/inscription">{{ t('acc.header.signup') }}</NuxtLinkLocale></p>
     </form>
     <section v-if="!user && (site?.google || site?.microsoft)" class="panel sso">
       <p v-if="oidcError" class="err" role="alert">{{ oidcError }}</p>
       <a v-if="site?.google" class="btn" :href="oidcUrl('google')">{{ t('acc.login.with', { name: 'Google' }) }}</a>
       <a v-if="site?.microsoft" class="btn" :href="oidcUrl('microsoft')">{{ t('acc.login.with', { name: 'Microsoft' }) }}</a>
+    </section>
+    <section v-if="!user && site?.signup" class="panel signup">
+      <p class="muted small">{{ t('acc.login.noAccount') }}</p>
+      <NuxtLinkLocale to="/inscription" class="btn create">{{ t('acc.header.signup') }}</NuxtLinkLocale>
     </section>
   </div>
 </template>
@@ -91,5 +94,8 @@ async function submit() {
 .btn:disabled { opacity: 0.5; cursor: default; }
 .small { margin: 0; font-size: var(--step--1); }
 .sso { gap: 10px; }
+.signup { gap: 10px; border-top: 1px solid var(--line); padding-top: 20px; }
+.btn.create { justify-self: stretch; text-align: center; font-weight: 600; padding: 11px 16px; border-color: var(--ink); }
+.btn.create:hover { background: var(--surface-2); }
 .login { gap: 28px; }
 </style>

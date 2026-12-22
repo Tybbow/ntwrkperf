@@ -1,5 +1,25 @@
 # Changelog
 
+## 2.6.2 (22 décembre 2026)
+
+**Mise à jour** : interface et API, rien à faire côté base. Deux routes de lecture sont ajoutées, aucune ne change.
+
+- **13 périodes** : un seul menu en haut de page, de 15 minutes à 30 jours (15 min, 30 min, 1, 2, 4, 6, 12, 24, 48 et 72 h, 7, 14 et 30 jours). Les anciens liens restent valables.
+- **Disponibilité et p95 sur la période choisie** : la liste, la grille, la ruche, les favicons, les groupes, la page d’un domaine et la barre de gauche affichaient les dernières 24 heures, quelle que soit la période. Ils suivent maintenant le sélecteur, tris et infobulles compris, et donnent tous le même chiffre. Pendant un changement de période, les anciennes valeurs ne restent plus sous le nouveau libellé.
+- **Zoom horizontal** sur le graphique de latence d’une URL : un glissement à la souris ou au doigt agrandit la plage, « Retour » et « Réinitialiser » reviennent en arrière. Une saisie au clavier existe. Aucune requête n’est envoyée.
+- **Statistiques de la sélection** : contrôles, échecs et, en données brutes, minimum, moyenne, maximum, médiane et p95 de la plage affichée.
+- **Données brutes sur toutes les périodes**, dès 15 minutes, et bien plus rapides sur les longues : au-delà de 4 000 points à l’écran, seuls le minimum et le maximum réels de chaque colonne sont tracés. Un trou de mesures interrompt la courbe au lieu d’être comblé.
+- **Moteurs de recherche** : la page d’une URL inexistante répond 404 au lieu de 200, une page d’erreur n’annonce plus d’adresse canonique, et les pages d’URL (`/monitors/…`) ne sont plus indexées. Les pages de domaines le restent.
+- **Inscription** : le bouton « S’inscrire » quitte l’en-tête. La page de connexion le propose sous le formulaire, en grand bouton, quand l’inscription est ouverte.
+- **API** : `GET /api/domains/stats?range=` et `GET /api/domains/{id}/stats?range=`. Les champs `_24h` gardent leur sens.
+
+## 2.6.1 (22 décembre 2026)
+
+**Mise à jour** : interface seulement, rien à faire côté base.
+
+- **Tableau de bord en volets** : « Incidents à traiter », « Maintenances détectées », « Groupes à examiner » et « Derniers rétablissements » sont quatre volets fermés. La ligne de chaque volet dit s’il y a quelque chose à voir ; un clic l’ouvre, comme les liens de la synthèse. Les derniers rétablissements ont toujours leur volet, même sans incident.
+- **Carte** : « Comment utiliser la carte ? » ouvre une fenêtre au lieu de pousser la carte vers le bas.
+
 ## 2.6.0 (21 décembre 2026)
 
 **Mise à jour** : interface de l’administration seulement, rien à faire côté base. Aucune adresse ne change.

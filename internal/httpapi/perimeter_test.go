@@ -189,7 +189,7 @@ func TestAPIPerimeter(t *testing.T) {
 
 	// Adresses directes : une URL ou un domaine d'une autre équipe est introuvable, sur toutes les routes.
 	for _, path := range []string{
-		"/api/domains/" + mB.DomainID.String(), "/api/domains/" + mB.DomainID.String() + "/series", "/api/domains/" + mB.DomainID.String() + "/icon",
+		"/api/domains/" + mB.DomainID.String(), "/api/domains/" + mB.DomainID.String() + "/series", "/api/domains/" + mB.DomainID.String() + "/stats", "/api/domains/" + mB.DomainID.String() + "/icon",
 		"/api/monitors/" + mB.ID.String(), "/api/monitors/" + mB.ID.String() + "/checks", "/api/monitors/" + mB.ID.String() + "/stats",
 		"/api/monitors/" + mB.ID.String() + "/series", "/api/monitors/" + mB.ID.String() + "/export", "/api/monitors/" + mB.ID.String() + "/errors",
 		"/api/monitors/" + mB.ID.String() + "/codes", "/api/monitors/" + mB.ID.String() + "/alert",
@@ -215,6 +215,12 @@ func TestAPIPerimeter(t *testing.T) {
 	_, raw = call(alice, "GET", "/api/monitors", nil)
 	if strings.Contains(string(raw), "test-peri-b") || strings.Contains(string(raw), "test-peri-u") || !strings.Contains(string(raw), "test-peri-a") {
 		t.Errorf("liste des URL d'Alice : %s", raw)
+	}
+	for _, path := range []string{"/api/domains/stats?range=7d", "/api/domains/stats?range=7d&fields=counts"} { // identifiants seulement
+		_, raw = call(alice, "GET", path, nil)
+		if strings.Contains(string(raw), mB.DomainID.String()) || strings.Contains(string(raw), mU.DomainID.String()) || !strings.Contains(string(raw), mA.DomainID.String()) {
+			t.Errorf("%s d'Alice : %s", path, raw)
+		}
 	}
 	_, raw = call(alice, "GET", "/api/incidents", nil)
 	if strings.Contains(string(raw), "test-peri-b") || strings.Contains(string(raw), "test-peri-u") || !strings.Contains(string(raw), "test-peri-a") {

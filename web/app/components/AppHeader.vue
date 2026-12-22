@@ -4,7 +4,7 @@
 import type { Group, Overview } from '~/utils/types'
 
 const { t } = useI18n()
-const { range, setRange } = useRange()
+const { carry } = useRange()
 const { home, isPrivate, site } = useSite()
 const { user, unavailable, loadUser } = useUser()
 onMounted(() => { if (site.value?.accounts) loadUser() }) // sans compte activé, personne n'a de session : rien à demander
@@ -36,8 +36,8 @@ const section = computed(() =>
         <span>ntwrkperf</span>
       </NuxtLinkLocale>
       <nav class="nav" :aria-label="t('nav.sections')">
-        <NuxtLinkLocale :to="home" :class="{ on: section === 'domaines' }">{{ t('nav.domains') }}</NuxtLinkLocale>
-        <NuxtLinkLocale to="/incidents" :class="{ on: section === 'incidents' }">
+        <NuxtLinkLocale :to="{ path: home, query: carry }" :class="{ on: section === 'domaines' }">{{ t('nav.domains') }}</NuxtLinkLocale>
+        <NuxtLinkLocale :to="{ path: '/incidents', query: carry }" :class="{ on: section === 'incidents' }">
           {{ t('nav.incidents') }}
           <span v-if="o?.open_incidents" class="badge">{{ o.open_incidents }}<span class="visually-hidden">{{ t('nav.openBadge') }}</span></span>
         </NuxtLinkLocale>
@@ -50,21 +50,14 @@ const section = computed(() =>
           <button v-if="groups?.length || mode === 'groupes'" type="button" :aria-pressed="mode === 'groupes'" @click="setMode('groupes')">{{ t('header.groups') }}</button>
           <button v-if="user || mode === 'perso'" type="button" :aria-pressed="mode === 'perso'" @click="setMode('perso')">{{ t('header.mine') }}</button>
         </div>
-        <div v-if="section !== 'doc' && section !== 'rapport' && section !== 'abonnement' && section !== 'compte'" class="range" role="group" :aria-label="t('header.period')">
-          <button
-            v-for="r in RANGES" :key="r.value" type="button"
-            :aria-pressed="range === r.value" @click="setRange(r.value)"
-          >{{ r.label }}</button>
-        </div>
+        <RangeSelect v-if="section !== 'doc' && section !== 'rapport' && section !== 'abonnement' && section !== 'compte'" />
         <LiveStatus class="live-small" />
         <LangSwitcher />
         <NotificationBell />
         <template v-if="site?.accounts">
           <UserMenu v-if="user" />
-          <template v-else-if="!unavailable"><!-- API muette : on ne sait pas si quelqu'un est connecté -->
-            <NuxtLinkLocale v-if="!isPrivate" to="/connexion" class="account">{{ t('acc.header.login') }}</NuxtLinkLocale>
-            <NuxtLinkLocale v-if="!isPrivate && site?.signup" to="/inscription" class="account">{{ t('acc.header.signup') }}</NuxtLinkLocale>
-          </template>
+          <!-- API muette (unavailable) : on ne sait pas si quelqu'un est connecté. L'inscription se propose sur la page de connexion. -->
+          <NuxtLinkLocale v-else-if="!unavailable && !isPrivate" to="/connexion" class="account">{{ t('acc.header.login') }}</NuxtLinkLocale>
         </template>
       </div>
     </div>

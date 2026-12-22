@@ -988,6 +988,18 @@
         "link": "Lien déclaré : {path}.",
         "label": "Libellé : « {label} ».",
         "optional": "Dépendance facultative : elle ne suffit pas à rendre le groupe indisponible."
+      },
+      "fold": {
+        "incidents": "{n} incident ouvert | {n} incidents ouverts",
+        "watch": "{n} à surveiller",
+        "maint": "{n} URL en maintenance",
+        "maintNone": "Aucune URL en maintenance",
+        "groups": "{n} groupe à examiner | {n} groupes à examiner",
+        "groupsNone": "Aucun groupe affecté",
+        "noGroups": "Aucun groupe",
+        "linked": "{n} dépendance affectée | {n} dépendances affectées",
+        "recent": "Dernier {ago}",
+        "recentNone": "Aucun rétablissement"
       }
     },
     "leaves": "site public",
@@ -1641,9 +1653,8 @@
     "colGroup": "Groupe",
     "colHistory": "Historique ({range})",
     "colOnline": "En ligne",
-    "colP95": "p95 (24 h)",
+    "colP95": "p95 ({range})",
     "colSlow": "Lente",
-    "colUptime": "Dispo. (24 h)",
     "colUptimeRange": "Dispo. ({range})",
     "display": "Affichage",
     "emptyText": "Les URL surveillées s’ajoutent depuis l’espace d’administration : leur domaine apparaîtra ici dès le premier contrôle.",
@@ -1672,11 +1683,11 @@
       },
       "group": {
         "p1": "Chaque entrée représente un groupe de domaines. La règle OU signale une anomalie dès qu’une URL est touchée. La règle ET exige que toutes les URL du domaine soient touchées. La même logique s’applique aux domaines du groupe. Avec la règle ET, un groupe peut rester en ligne malgré la panne d’un domaine. Les compteurs indiquent les domaines concernés.",
-        "p2": "La disponibilité et l’historique du groupe reposent sur les contrôles de tous ses domaines pendant la période choisie. « Sans groupe » rassemble les domaines sans affectation. Cliquez sur un groupe pour consulter ses domaines.",
+        "p2": "La part des contrôles réussis et l’historique du groupe reposent sur les contrôles de tous ses domaines pendant la période choisie. « Sans groupe » rassemble les domaines sans affectation. Cliquez sur un groupe pour consulter ses domaines.",
         "title": "Comprendre l’affichage par groupe"
       },
       "honeycomb": {
-        "p1": "Chaque alvéole affiche les deux premières lettres du domaine et sa disponibilité sur 24 h. Le fond vert indique que le site répond. Le contour signale les échecs en rouge, les lenteurs en jaune et les domaines en pause ou sans données en gris. Les échecs sont prioritaires. Les domaines en difficulté apparaissent en haut à gauche.",
+        "p1": "Chaque alvéole affiche les deux premières lettres du domaine et sa disponibilité sur la période choisie. Le fond vert indique que le site répond. Le contour signale les échecs en rouge, les lenteurs en jaune et les domaines en pause ou sans données en gris. Les échecs sont prioritaires. Les domaines en difficulté apparaissent en haut à gauche.",
         "p2": "Survolez une alvéole pour consulter les indicateurs et l’historique du domaine. Cliquez dessus pour examiner chaque URL par phase.",
         "title": "Comprendre la ruche"
       },
@@ -1685,7 +1696,7 @@
         "p2": "{scale} Un clic sur un domaine ouvre le détail de ses URL, phase par phase : DNS, connexion, TLS, attente du serveur et téléchargement.",
         "title": "Comprendre la liste des domaines"
       },
-      "scale": "La disponibilité sur 24 h repose sur les contrôles de la page d’accueil. Une interruption entre deux contrôles peut passer inaperçue. Le P95 correspond au 95ᵉ percentile des temps de réponse des contrôles réussis hors maintenance.",
+      "scale": "La disponibilité sur la période choisie repose sur les contrôles de la page d’accueil ou, si aucune n’est définie, sur la moyenne des URL. Une interruption entre deux contrôles peut passer inaperçue. Le P95 correspond au 95ᵉ percentile des temps de réponse des contrôles réussis hors maintenance.",
       "map": {
         "title": "La carte",
         "p1": "La carte présente la hiérarchie du site, des groupes, des sous-groupes, des domaines et des URL. Chaque point porte la couleur et le symbole de son état. L’état d’un groupe suit ses règles ET et OU. La racine prend l’état le plus grave des domaines. Le bouton « i » explique l’état de la racine et de chaque groupe.",
@@ -1716,13 +1727,16 @@
       "incidents": "{n} incident ouvert. | {n} incidents ouverts.",
       "nodata": "{n} sans données récentes.",
       "paused": "{n} en pause.",
-      "uptime": "Disponibilité sur 24 h : {pct}.",
+      "uptime": "Disponibilité sur {range} : {pct}.",
       "urlsOnDomains": "{urls} sur {domains}."
     },
     "tallyOnline": "{tally} en ligne",
     "titleDomain": "Monitoring par domaine",
     "titleGroup": "Monitoring par groupe",
-    "withSubs": "Y compris mes abonnements"
+    "withSubs": "Y compris mes abonnements",
+    "colSuccessRange": "Contrôles réussis ({range})",
+    "hintGroup": "Part des contrôles réussis, tous domaines du groupe confondus. Ce taux ne suit pas la règle ET / OU du groupe.",
+    "p95Purged": "Le p95 n’est pas disponible sur cette période : une partie des mesures brutes n’est plus conservée."
   },
   "dp": {
     "chartTitle": "Latence p95 par URL ({range})",
@@ -1730,7 +1744,6 @@
     "colCode": "Code",
     "colSize": "Taille",
     "colTotal": "Total",
-    "colUptime": "Dispo.",
     "crumbs": "Fil d’Ariane",
     "everyHour": "chaque heure",
     "everyHours": "toutes les {n} h",
@@ -1745,16 +1758,16 @@
       "cert": "Certificat valable {n} jour. | Certificat valable {n} jours.",
       "name": "Nom de domaine valable {n} jour. | Nom de domaine valable {n} jours.",
       "nameExpired": "Nom de domaine expiré.",
-      "uptimeAvg": "Disponibilité du site sur 24 h : {pct} (aucune page d’accueil définie, moyenne des URL)",
-      "uptimeHome": "Disponibilité du site sur 24 h : {pct} (page d’accueil)",
-      "urlsAvg": "Disponibilité moyenne des URL sur 24 h : {pct}",
+      "uptimeAvg": "Disponibilité du site sur {range} : {pct} (aucune page d’accueil définie, moyenne des URL)",
+      "uptimeHome": "Disponibilité du site sur {range} : {pct} (page d’accueil)",
+      "urlsAvg": "Disponibilité moyenne des URL sur {range} : {pct}",
       "urlsUp": "{urls}, {up} en ligne."
     },
     "subscribeLabel": "Recevoir les alertes de panne de ce domaine par e-mail",
     "sum": {
       "cert": "Son certificat TLS expire dans {n} jour. | Son certificat TLS expire dans {n} jours.",
       "factsJoin": ", et ",
-      "homeUp": "Sur les dernières 24 heures, la disponibilité observée de sa page d’accueil est de {pct}",
+      "homeUp": "Sur {range}, la disponibilité observée de sa page d’accueil est de {pct}",
       "incidentsNone": " Aucun incident n’est ouvert.",
       "incidentsOpen": " {n} incident est ouvert. | {n} incidents sont ouverts.",
       "nameExp": "Son nom de domaine expire dans {n} jour. | Son nom de domaine expire dans {n} jours.",
@@ -1765,7 +1778,7 @@
       "p95": "Le 95ᵉ percentile du temps de réponse est de {ms}",
       "paused": " {n} URL est en pause. | {n} URL sont en pause.",
       "phases": "Le tableau détaille les phases de chaque requête (DNS, connexion TCP, TLS, attente du premier octet et téléchargement). Il permet de localiser un ralentissement ou d’identifier la dernière étape atteinte en cas d’échec.",
-      "urlsUp": "Sur les dernières 24 heures, la disponibilité moyenne observée pour ses URL est de {pct}",
+      "urlsUp": "Sur {range}, la disponibilité moyenne observée pour ses URL est de {pct}",
       "watched": "{name} est surveillé par {urls} ({shown}). La plus fréquemment contrôlée l’est {every}."
     },
     "summaryFoot": "Les mesures et les seuils sont expliqués dans la {link}. Pour être prévenu par e-mail d’une panne, abonnez-vous en haut de cette page.",
@@ -2414,6 +2427,14 @@
         "term": "Alertes internes",
         "text": "Par défaut, les épisodes sont consignés dans la chronologie. Vous pouvez désactiver le suivi ou sélectionner « Prévenir les alertes du système » pour recevoir un message au début de chaque épisode et un autre au rétablissement. Pour détecter un arrêt complet de la plateforme, prévoyez une surveillance externe de /health."
       }
+    },
+    "i10": {
+      "term": "Agrandir une période",
+      "text": "Faites glisser horizontalement sur le graphique, à la souris ou au doigt. Vous pouvez recommencer dans la plage obtenue. « Retour » revient à la plage précédente et « Réinitialiser » à toute la période. Au clavier, placez le focus sur « Choisir une plage au clavier », juste avant le graphique. En mode moyenné, la plage s’aligne sur des tranches entières. Le zoom ne change ni la période choisie ni les autres graphiques."
+    },
+    "i11": {
+      "term": "Statistiques de la sélection",
+      "text": "Elles apparaissent sous le graphique agrandi et portent uniquement sur la plage affichée et le filtre choisi. Les durées reposent sur les contrôles réussis, hors maintenance, comme les indicateurs de la période. En mode moyenné, seuls les nombres de contrôles sont exacts : affichez les données brutes pour obtenir les durées, la médiane et le P95."
     }
   },
   "hist": {
@@ -2453,7 +2474,7 @@
     "title": "Incidents"
   },
   "iss": {
-    "downSince": "En échec depuis {duration}. Disponibilité sur 24 h : {pct}",
+    "downSince": "En échec depuis {duration}. Disponibilité sur {range} : {pct}",
     "lastRequest": "Dernière requête {ago}",
     "loadFail": "Impossible de charger les URL.",
     "loading": "Chargement…",
@@ -2462,7 +2483,7 @@
     "threshold": "(seuil {limit})",
     "titleDown": "URL en échec",
     "titleSlow": "URL lentes",
-    "total": "Durée totale : {total}. P95 sur 24 h : {p95}",
+    "total": "Durée totale : {total}. P95 sur {range} : {p95}",
     "totalTime": "Temps total"
   },
   "landing": {
@@ -2511,7 +2532,8 @@
     "loading": "Chargement des données…",
     "notFound": "Page introuvable.",
     "notFoundText": "L’élément n’existe pas ou a été supprimé.",
-    "unavailable": "Le service est momentanément indisponible. Réessayez dans un instant."
+    "unavailable": "Le service est momentanément indisponible. Réessayez dans un instant.",
+    "periodFailed": "Les indicateurs sur {range} n’ont pas pu être chargés."
   },
   "map": {
     "label": "Carte des groupes, domaines et URL",
@@ -2876,7 +2898,7 @@
     "maintenanceIf": "si la réponse contient « {word} »",
     "maintenanceRow": "Maintenance",
     "max": "Maximum",
-    "metricsLabel": "Indicateurs sur {range}",
+    "metricsLabel": "Indicateurs sur toute la période : {range}",
     "min": "Minimum",
     "next": {
       "imminent": "prochain : imminent (première requête)",
@@ -3145,7 +3167,7 @@
       },
       "liste": {
         "alt": "Liste des domaines surveillés : état, disponibilité sur 24 h, temps de réponse p95 et historique de chacun",
-        "text": "Les domaines en panne ou présentant des lenteurs figurent en tête de liste. Consultez leur disponibilité et leur P95 sur 24 h, leur historique par intervalle et le détail des pannes."
+        "text": "Les domaines en panne ou présentant des lenteurs figurent en tête de liste. Consultez leur disponibilité et leur P95 sur la période choisie, leur historique par intervalle et le détail des pannes."
       },
       "ruche": {
         "alt": "Vue en ruche : une alvéole par domaine, au contour rouge quand une de ses URL est en panne",
@@ -3159,7 +3181,12 @@
     "whenLong": "Causes possibles d’une lenteur :"
   },
   "range": {
-    "day": "j"
+    "day": "j",
+    "main": "Périodes principales",
+    "others": "Autres périodes",
+    "lastMinutes": "{n} dernières minutes",
+    "lastHours": "Dernière heure | {n} dernières heures",
+    "lastDays": "{n} derniers jours"
   },
   "ring": {
     "allGood": "fonctionnement normal",
@@ -3258,7 +3285,8 @@
     "mailLanguage": "Langue des e-mails"
   },
   "tile": {
-    "label": "{name} : {status}, disponibilité {uptime}. URL en échec : {down}. URL lentes : {slow}."
+    "label": "{name} : {status}, disponibilité sur {range} : {uptime}. URL en échec : {down}. URL lentes : {slow}.",
+    "labelGroup": "{name} : {status}, contrôles réussis sur {range} : {uptime}. URL en échec : {down}. URL lentes : {slow}."
   },
   "time": {
     "agoD": "il y a {n} j",
@@ -3429,5 +3457,33 @@
     "over": "au-delà de",
     "stuck": "bloqué ici",
     "threshold": "seuil"
+  },
+  "zoom": {
+    "hint": "Faites glisser horizontalement sur le graphique pour agrandir une période.",
+    "shown": "Période affichée",
+    "slices": "tranches entières de {step}",
+    "pick": "Choisir une plage au clavier",
+    "from": "Début",
+    "to": "Fin",
+    "apply": "Appliquer",
+    "cancel": "Annuler",
+    "invalid": "La fin doit suivre le début, et la plage doit se trouver dans la période affichée.",
+    "moved": "La plage affichée a été raccourcie : ses mesures les plus anciennes sont sorties de la période.",
+    "lost": "Toute la période est de nouveau affichée : les mesures de votre sélection en sont sorties.",
+    "group": "Zoom du graphique",
+    "back": "Retour",
+    "reset": "Réinitialiser",
+    "strip": "Vue d’ensemble sur {range}, une barre par tranche de {step}"
+  },
+  "sel": {
+    "title": "Statistiques de la sélection",
+    "checks": "Contrôles",
+    "matching": "Retenus par le filtre",
+    "latencies": "Latences retenues",
+    "population": "Les durées portent sur les contrôles réussis, hors maintenance.",
+    "durations": "Détail des latences",
+    "rawOnly": "Disponible en données brutes",
+    "firstLast": "Premier contrôle : {first}. Dernier : {last}.",
+    "partial": "Les mesures brutes encore conservées commencent le {from}. Avant cette date, la sélection est incomplète."
   }
 }

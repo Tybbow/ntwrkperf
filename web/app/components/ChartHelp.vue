@@ -6,7 +6,7 @@ const open = () => dialog.value?.showModal()
 const outside = (e: MouseEvent) => { if (e.target === dialog.value) dialog.value?.close() }
 
 const { t } = useI18n()
-const items = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => ({ term: `help.i${n}.term`, text: `help.i${n}.text` }))
+const items = [1, 2, 3, 4, 5, 6, 7, 10, 11, 8, 9].map(n => ({ term: `help.i${n}.term`, text: `help.i${n}.text` }))
 </script>
 
 <template>

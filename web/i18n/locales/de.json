@@ -988,6 +988,18 @@
         "link": "Festgelegte Verbindung: {path}.",
         "label": "Bezeichnung: „{label}“.",
         "optional": "Optionale Abhängigkeit: Sie reicht nicht aus, um die Gruppe unverfügbar zu machen."
+      },
+      "fold": {
+        "incidents": "{n} offener Vorfall | {n} offene Vorfälle",
+        "watch": "{n} zu beobachten",
+        "maint": "{n} URL in Wartung",
+        "maintNone": "Keine URL in Wartung",
+        "groups": "{n} Gruppe zu prüfen | {n} Gruppen zu prüfen",
+        "groupsNone": "Keine Gruppe betroffen",
+        "noGroups": "Keine Gruppe",
+        "linked": "{n} betroffene Abhängigkeit | {n} betroffene Abhängigkeiten",
+        "recent": "Zuletzt {ago}",
+        "recentNone": "Keine Wiederherstellung"
       }
     },
     "leaves": "öffentliche Website",
@@ -1641,9 +1653,8 @@
     "colGroup": "Gruppe",
     "colHistory": "Verlauf ({range})",
     "colOnline": "Online",
-    "colP95": "p95 (24 h)",
+    "colP95": "p95 ({range})",
     "colSlow": "Langsam",
-    "colUptime": "Verf. (24 h)",
     "colUptimeRange": "Verf. ({range})",
     "display": "Ansicht",
     "emptyText": "Überwachte URLs werden im Verwaltungsbereich hinzugefügt: Ihre Domäne erscheint hier, sobald die erste Prüfung gelaufen ist.",
@@ -1672,11 +1683,11 @@
       },
       "group": {
         "p1": "Jeder Eintrag steht für eine Domänengruppe. Die ODER-Regel meldet eine Auffälligkeit, sobald eine URL betroffen ist. Die UND-Regel verlangt, dass alle URLs der Domäne betroffen sind. Dieselbe Logik gilt für die Domänen der Gruppe. Mit der UND-Regel kann eine Gruppe online bleiben, obwohl eine Domäne ausgefallen ist. Die Zähler zeigen die betroffenen Domänen.",
-        "p2": "Verfügbarkeit und Verlauf der Gruppe beruhen auf den Prüfungen all ihrer Domänen im gewählten Zeitraum. „Ohne Gruppe“ fasst die nicht zugeordneten Domänen zusammen. Klicken Sie auf eine Gruppe, um ihre Domänen anzuzeigen.",
+        "p2": "Der Anteil erfolgreicher Prüfungen und der Verlauf der Gruppe beruhen auf den Prüfungen all ihrer Domänen im gewählten Zeitraum. „Ohne Gruppe“ fasst die nicht zugeordneten Domänen zusammen. Klicken Sie auf eine Gruppe, um ihre Domänen anzuzeigen.",
         "title": "Die Gruppenansicht verstehen"
       },
       "honeycomb": {
-        "p1": "Jede Wabe zeigt die ersten beiden Buchstaben der Domäne und ihre Verfügbarkeit über 24 Std. Eine grüne Füllung bedeutet, dass die Website antwortet. Der Rahmen zeigt Fehlschläge rot, Verlangsamungen gelb und pausierte Domänen oder Domänen ohne Daten grau. Fehlschläge haben Vorrang. Domänen mit Problemen erscheinen oben links.",
+        "p1": "Jede Wabe zeigt die ersten beiden Buchstaben der Domäne und ihre Verfügbarkeit im gewählten Zeitraum. Eine grüne Füllung bedeutet, dass die Website antwortet. Der Rahmen zeigt Fehlschläge rot, Verlangsamungen gelb und pausierte Domänen oder Domänen ohne Daten grau. Fehlschläge haben Vorrang. Domänen mit Problemen erscheinen oben links.",
         "p2": "Fahren Sie mit der Maus über eine Wabe, um Kennzahlen und Verlauf der Domäne zu sehen. Ein Klick zeigt jede URL Phase für Phase.",
         "title": "Die Wabe verstehen"
       },
@@ -1685,7 +1696,7 @@
         "p2": "{scale} Ein Klick auf eine Domäne öffnet die Details ihrer URLs, Phase für Phase: DNS, Verbindung, TLS, Serverwartezeit und Download.",
         "title": "Die Domänenliste verstehen"
       },
-      "scale": "Die Verfügbarkeit über 24 Std. beruht auf den Prüfungen der Startseite. Eine Unterbrechung zwischen zwei Prüfungen kann unbemerkt bleiben. P95 ist das 95. Perzentil der Antwortzeiten erfolgreicher Prüfungen ohne Wartung.",
+      "scale": "Die Verfügbarkeit im gewählten Zeitraum beruht auf den Prüfungen der Startseite oder, wenn keine festgelegt ist, auf dem Durchschnitt der URLs. Eine Unterbrechung zwischen zwei Prüfungen kann unbemerkt bleiben. P95 ist das 95. Perzentil der Antwortzeiten erfolgreicher Prüfungen ohne Wartung.",
       "map": {
         "title": "Die Karte",
         "p1": "Die Karte zeigt die Hierarchie der Website, ihrer Gruppen, Untergruppen, Domänen und URLs. Jeder Punkt trägt die Farbe und das Symbol seines Zustands. Der Zustand einer Gruppe folgt ihren UND- und ODER-Regeln. Die Wurzel übernimmt den schwerwiegendsten Zustand der Domänen. Die Schaltfläche „i“ erklärt den Zustand der Wurzel und jeder Gruppe.",
@@ -1716,13 +1727,16 @@
       "incidents": "{n} offener Vorfall. | {n} offene Vorfälle.",
       "nodata": "{n} ohne aktuelle Daten.",
       "paused": "{n} pausiert.",
-      "uptime": "Verfügbarkeit in 24 Std.: {pct}.",
+      "uptime": "Verfügbarkeit über {range}: {pct}.",
       "urlsOnDomains": "{urls} auf {domains}."
     },
     "tallyOnline": "{tally} online",
     "titleDomain": "Monitoring pro Domäne",
     "titleGroup": "Monitoring pro Gruppe",
-    "withSubs": "Einschließlich meiner Abonnements"
+    "withSubs": "Einschließlich meiner Abonnements",
+    "colSuccessRange": "Erfolgreiche Prüfungen ({range})",
+    "hintGroup": "Anteil erfolgreicher Prüfungen über alle Domänen der Gruppe. Dieser Wert folgt nicht der UND-/ODER-Regel der Gruppe.",
+    "p95Purged": "Das p95 ist für diesen Zeitraum nicht verfügbar: Ein Teil der Rohmessungen wird nicht mehr aufbewahrt."
   },
   "dp": {
     "chartTitle": "p95-Latenz pro URL ({range})",
@@ -1730,7 +1744,6 @@
     "colCode": "Code",
     "colSize": "Größe",
     "colTotal": "Gesamt",
-    "colUptime": "Verf.",
     "crumbs": "Brotkrumennavigation",
     "everyHour": "jede Stunde",
     "everyHours": "alle {n} Std.",
@@ -1745,16 +1758,16 @@
       "cert": "Zertifikat noch {n} Tag gültig. | Zertifikat noch {n} Tage gültig.",
       "name": "Domainname noch {n} Tag gültig. | Domainname noch {n} Tage gültig.",
       "nameExpired": "Domainname abgelaufen.",
-      "uptimeAvg": "Verfügbarkeit der Website in 24 Std.: {pct} (keine Startseite festgelegt, Durchschnitt der URLs)",
-      "uptimeHome": "Verfügbarkeit der Website in 24 Std.: {pct} (Startseite)",
-      "urlsAvg": "Durchschnittliche Verfügbarkeit der URLs in 24 Std.: {pct}",
+      "uptimeAvg": "Verfügbarkeit der Website über {range}: {pct} (keine Startseite festgelegt, Durchschnitt der URLs)",
+      "uptimeHome": "Verfügbarkeit der Website über {range}: {pct} (Startseite)",
+      "urlsAvg": "Durchschnittliche Verfügbarkeit der URLs über {range}: {pct}",
       "urlsUp": "{urls}, {up} online."
     },
     "subscribeLabel": "Ausfallalarme dieser Domäne per E-Mail erhalten",
     "sum": {
       "cert": "Das TLS-Zertifikat läuft in {n} Tag ab. | Das TLS-Zertifikat läuft in {n} Tagen ab.",
       "factsJoin": " und ",
-      "homeUp": "In den letzten 24 Stunden beträgt die beobachtete Verfügbarkeit ihrer Startseite {pct}",
+      "homeUp": "Über {range} beträgt die beobachtete Verfügbarkeit der Startseite {pct}",
       "incidentsNone": " Es ist kein Vorfall offen.",
       "incidentsOpen": " {n} Vorfall ist offen. | {n} Vorfälle sind offen.",
       "nameExp": "Ihr Domainname läuft in {n} Tag ab. | Ihr Domainname läuft in {n} Tagen ab.",
@@ -1765,7 +1778,7 @@
       "p95": "Das 95. Perzentil der Antwortzeit beträgt {ms}",
       "paused": " {n} URL ist pausiert. | {n} URLs sind pausiert.",
       "phases": "Die Tabelle schlüsselt jede Anfrage in Phasen auf (DNS, TCP-Verbindung, TLS, Warten auf das erste Byte und Download). So lässt sich eine Verlangsamung lokalisieren oder nach einem Fehlschlag der zuletzt erreichte Schritt bestimmen.",
-      "urlsUp": "In den letzten 24 Stunden beträgt die durchschnittliche beobachtete Verfügbarkeit ihrer URLs {pct}",
+      "urlsUp": "Über {range} beträgt die durchschnittliche beobachtete Verfügbarkeit der URLs {pct}",
       "watched": "{name} wird über {urls} ({shown}) überwacht. Die am häufigsten geprüfte URL wird {every} geprüft."
     },
     "summaryFoot": "Messungen und Schwellenwerte werden in der {link} erklärt. Um per E-Mail über einen Ausfall informiert zu werden, abonnieren Sie oben auf dieser Seite.",
@@ -2414,6 +2427,14 @@
         "term": "Interne Alarme",
         "text": "Standardmäßig werden Episoden in der Chronik festgehalten. Sie können die Verfolgung abschalten oder „Die Systemalarme benachrichtigen“ wählen, um zu Beginn jeder Episode und bei der Wiederherstellung eine Nachricht zu erhalten. Um einen vollständigen Stopp der Plattform zu erkennen, richten Sie eine externe Überwachung von /health ein."
       }
+    },
+    "i10": {
+      "term": "Einen Zeitraum vergrößern",
+      "text": "Ziehen Sie mit der Maus oder dem Finger waagerecht über das Diagramm. Innerhalb des neuen Bereichs können Sie das wiederholen. „Zurück“ führt zum vorherigen Bereich, „Zurücksetzen“ zum gesamten Zeitraum. Setzen Sie mit der Tastatur den Fokus auf „Bereich mit der Tastatur wählen“ direkt vor dem Diagramm. Im gemittelten Modus richtet sich der Bereich nach ganzen Abschnitten. Der Zoom ändert weder den gewählten Zeitraum noch die anderen Diagramme."
+    },
+    "i11": {
+      "term": "Statistik der Auswahl",
+      "text": "Sie erscheint unter dem vergrößerten Diagramm und bezieht sich nur auf den angezeigten Bereich und den gewählten Filter. Die Zeiten beruhen wie die Kennzahlen des Zeitraums auf erfolgreichen Prüfungen ohne Wartung. Im gemittelten Modus sind nur die Prüfungszahlen exakt: Zeigen Sie die Rohdaten an, um Zeiten, Median und P95 zu erhalten."
     }
   },
   "hist": {
@@ -2453,7 +2474,7 @@
     "title": "Vorfälle"
   },
   "iss": {
-    "downSince": "Fehlgeschlagen seit {duration}. Verfügbarkeit über 24 Std.: {pct}",
+    "downSince": "Fehlgeschlagen seit {duration}. Verfügbarkeit über {range}: {pct}",
     "lastRequest": "Letzte Anfrage {ago}",
     "loadFail": "Die URLs konnten nicht geladen werden.",
     "loading": "Wird geladen …",
@@ -2462,7 +2483,7 @@
     "threshold": "(Schwellenwert {limit})",
     "titleDown": "Fehlgeschlagene URLs",
     "titleSlow": "Langsame URLs",
-    "total": "Gesamtdauer: {total}. P95 über 24 Std.: {p95}",
+    "total": "Gesamtdauer: {total}. P95 über {range}: {p95}",
     "totalTime": "Gesamtzeit"
   },
   "landing": {
@@ -2511,7 +2532,8 @@
     "loading": "Daten werden geladen …",
     "notFound": "Seite nicht gefunden.",
     "notFoundText": "Das Element existiert nicht oder wurde gelöscht.",
-    "unavailable": "Der Dienst ist vorübergehend nicht erreichbar. Versuchen Sie es gleich noch einmal."
+    "unavailable": "Der Dienst ist vorübergehend nicht erreichbar. Versuchen Sie es gleich noch einmal.",
+    "periodFailed": "Die Kennzahlen für {range} konnten nicht geladen werden."
   },
   "map": {
     "label": "Karte der Gruppen, Domains und URLs",
@@ -2876,7 +2898,7 @@
     "maintenanceIf": "wenn die Antwort „{word}“ enthält",
     "maintenanceRow": "Wartung",
     "max": "Maximum",
-    "metricsLabel": "Kennzahlen für {range}",
+    "metricsLabel": "Kennzahlen für den gesamten Zeitraum: {range}",
     "min": "Minimum",
     "next": {
       "imminent": "nächste: unmittelbar (erste Anfrage)",
@@ -3145,7 +3167,7 @@
       },
       "liste": {
         "alt": "Liste der überwachten Domänen: Status, 24-Stunden-Verfügbarkeit, p95-Antwortzeit und Verlauf jeder Domäne",
-        "text": "Ausgefallene oder langsame Domänen stehen oben in der Liste. Sehen Sie ihre Verfügbarkeit und ihr P95 über 24 Std., ihren Verlauf pro Intervall und die Details jedes Ausfalls ein."
+        "text": "Ausgefallene oder langsame Domänen stehen oben in der Liste. Sehen Sie ihre Verfügbarkeit und ihr P95 im gewählten Zeitraum, ihren Verlauf pro Intervall und die Details jedes Ausfalls ein."
       },
       "ruche": {
         "alt": "Wabenansicht: eine Zelle pro Domäne, mit rotem Rand, wenn eine ihrer URLs ausgefallen ist",
@@ -3159,7 +3181,12 @@
     "whenLong": "Mögliche Ursachen einer Verlangsamung:"
   },
   "range": {
-    "day": "T"
+    "day": "T",
+    "main": "Wichtigste Zeiträume",
+    "others": "Weitere Zeiträume",
+    "lastMinutes": "Letzte {n} Minuten",
+    "lastHours": "Letzte Stunde | Letzte {n} Stunden",
+    "lastDays": "Letzte {n} Tage"
   },
   "ring": {
     "allGood": "normaler Betrieb",
@@ -3258,7 +3285,8 @@
     "mailLanguage": "Sprache der E-Mails"
   },
   "tile": {
-    "label": "{name}: {status}, Verfügbarkeit {uptime}. Fehlgeschlagene URLs: {down}. Langsame URLs: {slow}."
+    "label": "{name}: {status}, Verfügbarkeit über {range}: {uptime}. Fehlgeschlagene URLs: {down}. Langsame URLs: {slow}.",
+    "labelGroup": "{name}: {status}, erfolgreiche Prüfungen über {range}: {uptime}. Fehlgeschlagene URLs: {down}. Langsame URLs: {slow}."
   },
   "time": {
     "agoD": "vor {n} T",
@@ -3429,5 +3457,33 @@
     "over": "über",
     "stuck": "hier hängen geblieben",
     "threshold": "Schwellenwert"
+  },
+  "zoom": {
+    "hint": "Ziehen Sie waagerecht über das Diagramm, um einen Zeitraum zu vergrößern.",
+    "shown": "Angezeigter Zeitraum",
+    "slices": "ganze Abschnitte von {step}",
+    "pick": "Bereich mit der Tastatur wählen",
+    "from": "Beginn",
+    "to": "Ende",
+    "apply": "Anwenden",
+    "cancel": "Abbrechen",
+    "invalid": "Das Ende muss nach dem Beginn liegen, und der Bereich muss im angezeigten Zeitraum liegen.",
+    "moved": "Der angezeigte Bereich wurde verkürzt: Seine ältesten Messungen liegen nicht mehr im Zeitraum.",
+    "lost": "Der gesamte Zeitraum wird wieder angezeigt: Die Messungen Ihrer Auswahl liegen nicht mehr darin.",
+    "group": "Diagramm-Zoom",
+    "back": "Zurück",
+    "reset": "Zurücksetzen",
+    "strip": "Übersicht über {range}, ein Balken pro Abschnitt von {step}"
+  },
+  "sel": {
+    "title": "Statistik der Auswahl",
+    "checks": "Prüfungen",
+    "matching": "Vom Filter erfasst",
+    "latencies": "Gewertete Latenzen",
+    "population": "Die Zeiten beruhen auf erfolgreichen Prüfungen ohne Wartung.",
+    "durations": "Latenzen im Detail",
+    "rawOnly": "In den Rohdaten verfügbar",
+    "firstLast": "Erste Prüfung: {first}. Letzte: {last}.",
+    "partial": "Die noch aufbewahrten Rohmessungen beginnen am {from}. Davor ist die Auswahl unvollständig."
   }
 }

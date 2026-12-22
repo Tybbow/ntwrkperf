@@ -55,7 +55,9 @@ const READS = [
   { path: '/api/domains/{id}', params: '', role: 'One domain and the list of its URLs (urls field).' },
   { path: '/api/domains/{id}/icon', params: '', role: 'The domain icon image (favicon). Returns 404 if it has none. The domain icon_v field is 0 without an icon, otherwise a number that changes with the image: adding it to the address (?v=) renews the browser cache.' },
   { path: '/api/domains/series', params: 'range, tz, points, fields', role: 'History (time slices) of all domains. fields=counts returns only the counts of each slice (t, checks, successes, violations): this is what draws the history bars of the list, much lighter and faster.' },
+  { path: '/api/domains/stats', params: 'range, tz, fields', role: 'Availability and p95 of all domains over the period: for each one checks, successes, uptime_pct, uptime_source (home or urls), uptime_urls_pct and p95_total_ms, with coverage (what was read). fields=counts leaves the p95 out, much faster. p95_total_ms is null when part of the raw measurements of the period has been purged. The _24h fields of /api/domains keep their meaning.' },
   { path: '/api/domains/{id}/series', params: 'range, tz, points', role: 'History of each URL of a domain.' },
+  { path: '/api/domains/{id}/stats', params: 'range, tz', role: 'The same calculation for one domain, with the detail of its URLs (urls: checks, successes, uptime_pct, p95_total_ms).' },
   { path: '/api/groups', params: '', role: 'The domain groups: id, name, created_at, parent_id (the group containing it, null at the top level), domain_ids (its own domains, empty list if it has none), all_domain_ids (with those of its subgroups) and alerts (the group alert rules). Open: the domain list filters by group.' },
   { path: '/api/groups/overview', params: '', role: 'The state of each group, as the list shows it: status (following the group AND / OR rules), counts (URLs by state), domains_down, domains_degraded and open_incident. The “No group” entry (ungrouped: true) gathers the domains that are in no group. why explains the state: members (its domains and subgroups), counted (those with a known state), down and slow (those the domain rule judges failing or slow).' },
   { path: '/api/groups/dependencies', params: '', role: 'The dependencies between groups whose two groups you can see (edges) and the potential impact they report (impacts: for each group, the affected groups it reaches, with the shortest path). enabled false: the layer is turned off.' },
@@ -155,7 +157,7 @@ const FIELDS = [
 
 // The values of the URL parameters stay in French (they are what the application reads).
 const PARAMS = [
-  { name: 'range', where: 'All pages', values: '1h, 6h, 24h (default), 7d, 30d', role: 'Period shown' },
+  { name: 'range', where: 'All pages', values: '15m, 30m, 1h, 2h, 4h, 6h, 12h, 24h (default), 48h, 72h, 7d, 14d, 30d', role: 'Period shown' },
   { name: 'vue', where: 'Domains', values: 'liste (default), grille, ruche, favicons, carte', role: 'How the domains are shown (list, grid, honeycomb, favicons, map), among those the site offers' },
   { name: 'tri', where: 'Domains (list)', values: 'domaine, en-ligne, historique, p95, dispo, panne, lente - absent: by state', role: 'Column that sorts the list' },
   { name: 'ordre', where: 'Domains (list)', values: 'asc (default), desc', role: 'Sort direction' },
@@ -165,7 +167,7 @@ const PARAMS = [
   { name: 'groupe', where: 'Domains', values: 'identifier of a group', role: 'Keeps only the domains of this group (a group that no longer exists is ignored)' },
   { name: 'status', where: 'Incidents', values: 'resolved, all', role: 'Resolved incidents, or all (default: ongoing)' },
   { name: 'domain', where: 'Incidents', values: 'identifier', role: 'Incidents of a single domain' },
-  { name: 'data', where: 'URL', values: 'raw', role: 'Latency chart in raw data (all periods, from 1 h to 30 d)' },
+  { name: 'data', where: 'URL', values: 'raw', role: 'Latency chart in raw data (all periods, from 15 min to 30 d)' },
 ]
 </script>
 
@@ -223,7 +225,7 @@ const PARAMS = [
             <dd>
               <p>
                 All domains, as a list (default view), a grid, a honeycomb, favicons or a map: state, history,
-                p95 and 24 h availability, number of URLs failing or slow. Hovering over these two numbers shows the URLs
+                p95 and availability over the chosen period, number of URLs failing or slow. Hovering over these two numbers shows the URLs
                 concerned. The site icon is shown between the state dot and the domain name in the list, at the top
                 right of the card in the grid.
               </p>
@@ -284,7 +286,7 @@ const PARAMS = [
                 cell per domain, with its first two letters. It fills from top to bottom, line by line: the
                 domains in trouble are at the top left. The inside is green as long as the site answers, the outline is
                 red if at least one URL is failing, yellow if at least one URL is slow (a failure wins over
-                slowness), grey without data or paused. The 24 h availability is written under the letters. Hovering over a
+                slowness), grey without data or paused. The availability over the chosen period is written under the letters. Hovering over a
                 cell shows the state of the moment: availability, URLs up, failing, slow, p95, certificate, and
                 the history of the period, as in the list.
               </p>
@@ -327,9 +329,11 @@ const PARAMS = [
 
           <h3>Period and refresh</h3>
           <p>
-            The selector at the top of the page (1 h to 30 d) applies to the charts, the histories, the indicators
-            of the URL page and the incident list. The columns marked “24 h” stay computed over
-            the last 24 hours, whatever the chosen period.
+            The selector at the top of the page offers 13 periods, from 15 minutes to 30 days. The chosen period applies to
+            every view of the domains (list, grid, honeycomb, favicons, groups), to the page of a domain and of a URL, to the
+            charts, the histories and the incident list. Availability and p95 cover that same period everywhere. The state
+            (up, failing, slow) stays that of the last measurement. When part of the raw measurements of the period has been
+            purged, the p95 of a domain shows “—”: it cannot be derived from the hourly summaries.
           </p>
           <p>
             Data refreshes every 30 seconds. Clicking “Updated … ago” pauses
@@ -624,14 +628,30 @@ const PARAMS = [
             </dd>
             <dt>Raw data</dt>
             <dd>
-              On all periods, from 1 h to 30 d: one request, one point, with no grouping or averaging. It is one or
+              On all periods, from 15 min to 30 d: one request, one point, with no grouping or averaging. It is one or
               the other: choosing Minimum, Average or Maximum leaves the raw data, and choosing the raw data unticks these
               three buttons. A request with no response (timeout…) shows the phases reached, to
               see where it got stuck, as in averaged mode. The chart covers the whole chosen period, and the choice is
               kept in the address (<code>?data=raw</code>). Long periods load more points: at one request per
-              minute, 30 d hold about 43,000 and display in around fifteen seconds. At one request every
-              10 seconds, 30 d hold 259,000: loading takes about twenty seconds and the chart reacts
-              with several seconds of delay. The averaged mode stays smooth.
+              minute, 30 d hold about 43,000 (14 MB). At one request every 10 seconds, 30 d hold 259,000 (72 MB): a good
+              connection is needed. Beyond 4,000 points on screen, only the real minimum and maximum of each pixel column
+              are drawn, so the curve keeps all its peaks. Where measurements are missing, the curve stops.
+            </dd>
+            <dt>Zooming into a period</dt>
+            <dd>
+              Drag horizontally on the latency chart of a URL, with the mouse or a finger, to show only that range. You can
+              do it again inside the range you get. “Back” returns to the previous range, “Reset” to the whole period. With the
+              keyboard, “Choose a range with the keyboard” appears when it receives focus, just before the chart. In averaged
+              mode, the range snaps to whole slices. Zooming does not read the database again and changes neither the chosen
+              period, nor the address, nor the other charts. The history bar keeps the whole period and frames the range
+              shown. Changing the period or the URL clears the zoom.
+            </dd>
+            <dt>Selection statistics</dt>
+            <dd>
+              Under a zoomed chart: number of checks, failures, then in raw data minimum, average, maximum, median and p95 of
+              the range shown. The range includes its start and excludes its end. Durations cover successful checks, outside
+              maintenance, and follow the code filter (2xx, 5xx…). With no check kept, a duration shows “—”. In averaged
+              mode, only the counts are exact: durations require the raw data.
             </dd>
             <dt>Vertical zoom</dt>
             <dd>
