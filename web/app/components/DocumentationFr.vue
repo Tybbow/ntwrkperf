@@ -650,7 +650,7 @@ const PARAMS = [
             <dt>Agrandir une période</dt>
             <dd>
               Faites glisser horizontalement sur le graphique de latence d’une URL, à la souris ou au doigt, pour n’afficher que
-              cette plage. Vous pouvez recommencer dans la plage obtenue. Au-dessus du graphique, « Zoom précédent » (flèche) revient à la plage précédente,
+              cette plage. Vous pouvez recommencer dans la plage obtenue. En haut à gauche du graphique, « Zoom précédent » (flèche) revient à la plage précédente,
               « Réinitialiser le zoom » (cadre) à toute la période. Au clavier, « Choisir une plage au clavier » apparaît quand il reçoit
               le focus, juste avant le graphique. En mode moyenné, la plage s’aligne sur des tranches entières. Le zoom
               ne relit pas la base et ne change ni la période choisie, ni l’adresse, ni les autres graphiques. La barre
@@ -661,7 +661,9 @@ const PARAMS = [
               Sous un graphique agrandi : nombre de contrôles, échecs, puis en données brutes minimum, moyenne, maximum,
               médiane et p95 de la plage affichée. La plage comprend son début et exclut sa fin. Les durées portent sur les
               contrôles réussis, hors maintenance, et suivent le filtre par code (2xx, 5xx…). Sans contrôle retenu, une
-              durée affiche « — ». En mode moyenné, seuls les nombres sont exacts : les durées demandent les données brutes.
+              durée affiche « — ». En mode moyenné, seuls les nombres sont exacts : les durées demandent les données brutes. Le titre donne la durée
+              sélectionnée et la dernière ligne, le premier et le dernier contrôle réellement exploités. Le « i » à côté du titre détaille les bornes,
+              les comptes et les règles de calcul.
             </dd>
             <dt>Zoom vertical</dt>
             <dd>

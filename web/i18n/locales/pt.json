@@ -3459,9 +3459,7 @@
     "threshold": "limiar"
   },
   "zoom": {
-    "hint": "Arraste na horizontal sobre o gráfico para ampliar um período.",
     "shown": "Período mostrado",
-    "slices": "intervalos inteiros de {step}",
     "pick": "Escolher um intervalo com o teclado",
     "from": "Início",
     "to": "Fim",
@@ -3472,8 +3470,7 @@
     "lost": "Todo o período é mostrado de novo: as medições da sua seleção saíram dele.",
     "group": "Zoom do gráfico",
     "back": "Zoom anterior",
-    "reset": "Repor o zoom",
-    "strip": "Vista geral de {range}, uma barra por intervalo de {step}"
+    "reset": "Repor o zoom"
   },
   "sel": {
     "title": "Estatísticas da seleção",
@@ -3483,7 +3480,20 @@
     "population": "As durações referem-se às verificações bem-sucedidas, excluindo a manutenção.",
     "durations": "Detalhe das latências",
     "rawOnly": "Disponível em dados brutos",
-    "firstLast": "Primeira verificação: {first}. Última: {last}.",
-    "partial": "As medições brutas ainda guardadas começam em {from}. Antes dessa data, a seleção está incompleta."
+    "partial": "As medições brutas ainda guardadas começam em {from}. Antes dessa data, a seleção está incompleta.",
+    "info": "Detalhes da seleção",
+    "start": "Início da seleção",
+    "end": "Fim da seleção",
+    "duration": "Duração selecionada",
+    "first": "Primeira verificação",
+    "last": "Última verificação",
+    "performed": "Verificações efetuadas",
+    "excluded": "Medições excluídas das latências",
+    "usedSameDay": "Primeira verificação em {date} às {from} · Última verificação às {to}",
+    "usedDays": "Primeira verificação em {date} às {from} · Última verificação em {date2} às {to}",
+    "bounds": "A seleção inclui o início e exclui o fim.",
+    "failuresRule": "As falhas incluem as ocorridas durante uma manutenção.",
+    "filterRule": "O filtro por código HTTP aplica-se às falhas, às latências e à primeira e última verificação.",
+    "slices": "No modo de médias, a seleção abrange intervalos inteiros de {step} e apenas as contagens de verificações são exatas."
   }
 }

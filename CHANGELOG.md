@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.6.4 (22 décembre 2026)
+
+Mise à jour : interface seulement, rien à faire côté base.
+
+- **Graphique de latence allégé** : « Zoom précédent » et « Réinitialiser » se posent dans l’angle supérieur gauche du graphique, seulement quand il est agrandi. La ligne « Période affichée » au-dessus et la phrase sous la barre d’historique disparaissent.
+- **Statistiques de la sélection** : le titre donne la durée sélectionnée, la dernière ligne le premier et le dernier contrôle exploités. Un « i » détaille les bornes, les comptes (dont les mesures exclues des latences) et les règles de calcul.
+- **Sélecteur de période** : le bouton reprend sa place à droite du bandeau, et sa liste s’ouvre centrée sous lui.
+
 ## 2.6.3 (22 décembre 2026)
 
 **Mise à jour** : interface seulement, rien à faire côté base.

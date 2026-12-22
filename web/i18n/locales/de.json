@@ -3459,9 +3459,7 @@
     "threshold": "Schwellenwert"
   },
   "zoom": {
-    "hint": "Ziehen Sie waagerecht über das Diagramm, um einen Zeitraum zu vergrößern.",
     "shown": "Angezeigter Zeitraum",
-    "slices": "ganze Abschnitte von {step}",
     "pick": "Bereich mit der Tastatur wählen",
     "from": "Beginn",
     "to": "Ende",
@@ -3472,8 +3470,7 @@
     "lost": "Der gesamte Zeitraum wird wieder angezeigt: Die Messungen Ihrer Auswahl liegen nicht mehr darin.",
     "group": "Diagramm-Zoom",
     "back": "Vorheriger Zoom",
-    "reset": "Zoom zurücksetzen",
-    "strip": "Übersicht über {range}, ein Balken pro Abschnitt von {step}"
+    "reset": "Zoom zurücksetzen"
   },
   "sel": {
     "title": "Statistik der Auswahl",
@@ -3483,7 +3480,20 @@
     "population": "Die Zeiten beruhen auf erfolgreichen Prüfungen ohne Wartung.",
     "durations": "Latenzen im Detail",
     "rawOnly": "In den Rohdaten verfügbar",
-    "firstLast": "Erste Prüfung: {first}. Letzte: {last}.",
-    "partial": "Die noch aufbewahrten Rohmessungen beginnen am {from}. Davor ist die Auswahl unvollständig."
+    "partial": "Die noch aufbewahrten Rohmessungen beginnen am {from}. Davor ist die Auswahl unvollständig.",
+    "info": "Details zur Auswahl",
+    "start": "Beginn der Auswahl",
+    "end": "Ende der Auswahl",
+    "duration": "Ausgewählte Dauer",
+    "first": "Erste Prüfung",
+    "last": "Letzte Prüfung",
+    "performed": "Durchgeführte Prüfungen",
+    "excluded": "Von den Latenzen ausgeschlossene Messungen",
+    "usedSameDay": "Erste Prüfung am {date} um {from} · Letzte Prüfung um {to}",
+    "usedDays": "Erste Prüfung am {date} um {from} · Letzte Prüfung am {date2} um {to}",
+    "bounds": "Die Auswahl schließt ihren Beginn ein und ihr Ende aus.",
+    "failuresRule": "Zu den Fehlschlägen zählen auch die während einer Wartung.",
+    "filterRule": "Der HTTP-Code-Filter gilt für Fehlschläge, Latenzen sowie die erste und letzte Prüfung.",
+    "slices": "Im gemittelten Modus umfasst die Auswahl ganze Intervalle von {step}, und nur die Anzahl der Prüfungen ist exakt."
   }
 }

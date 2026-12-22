@@ -3459,9 +3459,7 @@
     "threshold": "umbral"
   },
   "zoom": {
-    "hint": "Arrastre horizontalmente sobre el gráfico para ampliar un período.",
     "shown": "Período mostrado",
-    "slices": "tramos enteros de {step}",
     "pick": "Elegir un intervalo con el teclado",
     "from": "Inicio",
     "to": "Fin",
@@ -3472,8 +3470,7 @@
     "lost": "Se muestra de nuevo todo el período: las mediciones de su selección han salido de él.",
     "group": "Zoom del gráfico",
     "back": "Zoom anterior",
-    "reset": "Restablecer el zoom",
-    "strip": "Vista general de {range}, una barra por tramo de {step}"
+    "reset": "Restablecer el zoom"
   },
   "sel": {
     "title": "Estadísticas de la selección",
@@ -3483,7 +3480,20 @@
     "population": "Las duraciones corresponden a las comprobaciones correctas, sin contar el mantenimiento.",
     "durations": "Detalle de las latencias",
     "rawOnly": "Disponible en datos sin procesar",
-    "firstLast": "Primera comprobación: {first}. Última: {last}.",
-    "partial": "Las mediciones sin procesar aún conservadas empiezan el {from}. Antes de esa fecha, la selección está incompleta."
+    "partial": "Las mediciones sin procesar aún conservadas empiezan el {from}. Antes de esa fecha, la selección está incompleta.",
+    "info": "Detalles de la selección",
+    "start": "Inicio de la selección",
+    "end": "Fin de la selección",
+    "duration": "Duración seleccionada",
+    "first": "Primera comprobación",
+    "last": "Última comprobación",
+    "performed": "Comprobaciones realizadas",
+    "excluded": "Mediciones excluidas de las latencias",
+    "usedSameDay": "Primera comprobación el {date} a las {from} · Última comprobación a las {to}",
+    "usedDays": "Primera comprobación el {date} a las {from} · Última comprobación el {date2} a las {to}",
+    "bounds": "La selección incluye su inicio y excluye su final.",
+    "failuresRule": "Los fallos incluyen los ocurridos durante un mantenimiento.",
+    "filterRule": "El filtro por código HTTP se aplica a los fallos, las latencias y la primera y la última comprobación.",
+    "slices": "En modo promediado, la selección abarca tramos completos de {step} y solo los números de comprobaciones son exactos."
   }
 }

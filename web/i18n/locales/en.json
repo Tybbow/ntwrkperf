@@ -3459,9 +3459,7 @@
     "threshold": "threshold"
   },
   "zoom": {
-    "hint": "Drag horizontally across the chart to zoom in on a period.",
     "shown": "Period shown",
-    "slices": "whole slices of {step}",
     "pick": "Choose a range with the keyboard",
     "from": "Start",
     "to": "End",
@@ -3472,8 +3470,7 @@
     "lost": "The whole period is shown again: the measurements in your selection have left it.",
     "group": "Chart zoom",
     "back": "Previous zoom",
-    "reset": "Reset zoom",
-    "strip": "Overview of {range}, one bar per {step} slice"
+    "reset": "Reset zoom"
   },
   "sel": {
     "title": "Selection statistics",
@@ -3483,7 +3480,20 @@
     "population": "Durations cover successful checks, excluding maintenance.",
     "durations": "Latency details",
     "rawOnly": "Available in raw data",
-    "firstLast": "First check: {first}. Last: {last}.",
-    "partial": "The raw measurements still kept start on {from}. Before that date, the selection is incomplete."
+    "partial": "The raw measurements still kept start on {from}. Before that date, the selection is incomplete.",
+    "info": "Selection details",
+    "start": "Selection start",
+    "end": "Selection end",
+    "duration": "Selected duration",
+    "first": "First check",
+    "last": "Last check",
+    "performed": "Checks performed",
+    "excluded": "Measurements excluded from latencies",
+    "usedSameDay": "First check on {date} at {from} · Last check at {to}",
+    "usedDays": "First check on {date} at {from} · Last check on {date2} at {to}",
+    "bounds": "The selection includes its start and excludes its end.",
+    "failuresRule": "Failures include those that occurred during maintenance.",
+    "filterRule": "The HTTP code filter applies to failures, latencies, and the first and last check.",
+    "slices": "In averaged mode, the selection covers whole slices of {step} and only the check counts are exact."
   }
 }

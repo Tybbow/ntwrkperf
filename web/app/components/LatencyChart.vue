@@ -3,7 +3,8 @@
 // (minimum, maximum, p95, moyenne tronquée), plus le seuil total.
 //
 // Un glissement horizontal choisit une plage (« select ») : la page garde la pile des zooms et rend la plage affichée dans `view`.
-// Rien n'est relu ni recopié, seules les bornes des axes changent.
+// Rien n'est relu ni recopié, seules les bornes des axes changent. Zoomé, deux boutons sont posés dans l'angle de la zone de tracé :
+// dessins Undo2 et Maximize de Lucide (lucide.dev, licence ISC), repris en ligne plutôt que d'ajouter la bibliothèque.
 import VChart from 'vue-echarts'
 import '~/utils/echarts-setup'
 import type { Bucket } from '~/utils/types'
@@ -23,7 +24,7 @@ const props = defineProps<{
   state?: '' | 'loading' | 'failed' // pourquoi le graphique est encore vide
   zeroEmpty?: boolean // filtre par code HTTP : un intervalle sans requête retenue tombe à 0 au lieu de relier ses voisins
 }>()
-const emit = defineEmits<{ select: [span: Span] }>()
+const emit = defineEmits<{ select: [span: Span]; back: []; reset: [] }>()
 const c = useChartColors()
 const times = computed<ArrayLike<number>>(() => props.times ?? props.buckets.map(b => Date.parse(b.t)))
 // Les intervalles affichés : [lo, hi[ dans `buckets`.
@@ -308,6 +309,15 @@ const option = computed(() => {
               <span>{{ veil.bounds[0] }} → {{ veil.bounds[1] }}</span> <strong>{{ veil.span }}</strong>
             </p>
           </template>
+          <!-- Un appui sur ces boutons ne commence pas une sélection, et l'infobulle de la courbe s'efface devant eux. -->
+          <div v-if="view" class="cmds" role="group" :aria-label="tr('zoom.group')" @pointerdown.stop @pointerenter="hideTip" @pointermove.stop>
+            <button type="button" class="cmd" :title="tr('zoom.back')" :aria-label="tr('zoom.back')" @click="emit('back')">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" /></svg>
+            </button>
+            <button type="button" class="cmd" :title="tr('zoom.reset')" :aria-label="tr('zoom.reset')" @click="emit('reset')">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3" /><path d="M21 8V5a2 2 0 0 0-2-2h-3" /><path d="M3 16v3a2 2 0 0 0 2 2h3" /><path d="M16 21h3a2 2 0 0 0 2-2v-3" /></svg>
+            </button>
+          </div>
         </div>
       </div>
       <div
@@ -340,6 +350,22 @@ const option = computed(() => {
 .area { position: absolute; pointer-events: none; }
 .state { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; color: var(--ink-2); font-size: var(--step--1); }
 .state.down-t { color: var(--down); }
+/* Posés sur la courbe, à droite de l'axe : ils ne prennent aucune place et ne cachent pas les graduations. */
+.cmds { position: absolute; top: 8px; left: 8px; display: flex; gap: 4px; pointer-events: auto; }
+.frame.selecting .cmds { visibility: hidden; }
+.cmd {
+  position: relative; display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 1px solid var(--line); border-radius: 6px;
+  background: color-mix(in srgb, var(--surface) 80%, transparent); color: var(--ink); cursor: pointer; opacity: 0.65;
+}
+.cmd:hover, .cmd:focus-visible { opacity: 1; border-color: var(--ink-3); }
+.cmd:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.cmd svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+/* Au doigt : un dessin de 32 px et une surface de 44 px, les deux surfaces ne se touchant pas. */
+@media (pointer: coarse) {
+  .cmds { gap: 12px; }
+  .cmd { width: 32px; height: 32px; opacity: 0.85; }
+  .cmd::after { content: ''; position: absolute; inset: -7px -6px; }
+}
 .veil { position: absolute; top: 0; bottom: 0; border: solid var(--focus); border-width: 0 1px; background: color-mix(in srgb, var(--focus) 18%, transparent); }
 .preview {
   position: absolute; top: 6px; width: max-content; max-width: 100%; margin: 0; padding: 4px 10px; border: 1px solid var(--line); border-radius: 8px;

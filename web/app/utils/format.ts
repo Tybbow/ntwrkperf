@@ -87,16 +87,17 @@ export function fmtSpan(ms: number): string {
   return parts.filter(([n]) => n).map(([n, unit]) => `${n}${NB}${unit}`).join(' ') || `0${NB}s`
 }
 
+/** « (UTC+2) » : le décalage de l'heure locale à cet instant, avec l'espace insécable qui le précède. */
+export function fmtOffset(t: number): string {
+  const minutes = -new Date(t).getTimezoneOffset(), m = Math.abs(minutes)
+  return `${NB}(UTC${minutes < 0 ? '−' : '+'}${Math.floor(m / 60)}${m % 60 ? `:${String(m % 60).padStart(2, '0')}` : ''})`
+}
+
 /** Début et fin d'une plage, à l'heure du navigateur. Quand l'heure change entre les deux, chacune dit son décalage : « 02:30 »
  *  existe deux fois cette nuit-là. */
 export function fmtBounds(start: number, end: number): [string, string] {
-  const offset = (t: number) => -new Date(t).getTimezoneOffset()
-  const shown = (t: number) => {
-    const text = fmtDateTime(new Date(t).toISOString())
-    if (offset(start) === offset(end)) return text
-    const m = Math.abs(offset(t))
-    return `${text}${NB}(UTC${offset(t) < 0 ? '−' : '+'}${Math.floor(m / 60)}${m % 60 ? `:${String(m % 60).padStart(2, '0')}` : ''})`
-  }
+  const offset = (t: number) => new Date(t).getTimezoneOffset()
+  const shown = (t: number) => `${fmtDateTime(new Date(t).toISOString())}${offset(start) === offset(end) ? '' : fmtOffset(t)}`
   return [shown(start), shown(end)]
 }
 

@@ -3459,9 +3459,7 @@
     "threshold": "seuil"
   },
   "zoom": {
-    "hint": "Faites glisser horizontalement sur le graphique pour agrandir une période.",
     "shown": "Période affichée",
-    "slices": "tranches entières de {step}",
     "pick": "Choisir une plage au clavier",
     "from": "Début",
     "to": "Fin",
@@ -3472,8 +3470,7 @@
     "lost": "Toute la période est de nouveau affichée : les mesures de votre sélection en sont sorties.",
     "group": "Zoom du graphique",
     "back": "Zoom précédent",
-    "reset": "Réinitialiser le zoom",
-    "strip": "Vue d’ensemble sur {range}, une barre par tranche de {step}"
+    "reset": "Réinitialiser le zoom"
   },
   "sel": {
     "title": "Statistiques de la sélection",
@@ -3483,7 +3480,20 @@
     "population": "Les durées portent sur les contrôles réussis, hors maintenance.",
     "durations": "Détail des latences",
     "rawOnly": "Disponible en données brutes",
-    "firstLast": "Premier contrôle : {first}. Dernier : {last}.",
-    "partial": "Les mesures brutes encore conservées commencent le {from}. Avant cette date, la sélection est incomplète."
+    "partial": "Les mesures brutes encore conservées commencent le {from}. Avant cette date, la sélection est incomplète.",
+    "info": "Détail de la sélection",
+    "start": "Début de la sélection",
+    "end": "Fin de la sélection",
+    "duration": "Durée sélectionnée",
+    "first": "Premier contrôle",
+    "last": "Dernier contrôle",
+    "performed": "Contrôles effectués",
+    "excluded": "Mesures exclues du calcul des latences",
+    "usedSameDay": "Premier contrôle le {date} à {from} · Dernier contrôle à {to}",
+    "usedDays": "Premier contrôle le {date} à {from} · Dernier contrôle le {date2} à {to}",
+    "bounds": "La sélection comprend son début et exclut sa fin.",
+    "failuresRule": "Les échecs comprennent ceux survenus pendant une maintenance.",
+    "filterRule": "Le filtre par code HTTP s’applique aux échecs, aux latences, au premier et au dernier contrôle.",
+    "slices": "En mode moyenné, la sélection couvre des tranches entières de {step} et seuls les nombres de contrôles sont exacts."
   }
 }

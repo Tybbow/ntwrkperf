@@ -555,20 +555,20 @@ const nextPoll = computed(() => {
             <ChartHelp />
           </div>
         </div>
-        <ZoomBar :domain="domain" :view="view" :step="rawOn ? 0 : step" :note="zoomNote" @select="zoomTo" @back="unzoom(zooms.slice(0, -1))" @reset="unzoom([])" />
+        <ZoomBar :domain="domain" :view="view" :step="rawOn ? 0 : step" :note="zoomNote" @select="zoomTo" />
         <LatencyChart ref="chartEl" :buckets="chartBuckets" :threshold="m.max_total_ms" :highlight="hl" :only="only"
                       :times="rawOn ? rawPoints.times : undefined" :domain="domain" :view="view" :step="rawOn ? 0 : step" :state="chartState"
                       :avg="rawOn || show.avg" :min="!rawOn && show.min" :max="!rawOn && show.max" :p95="showExtras" :trim="showExtras"
                       :zero-empty="!!statusParam"
-                      @select="zoomTo">
+                      @select="zoomTo" @back="unzoom(zooms.slice(0, -1))" @reset="unzoom([])">
           <div class="strip-wrap">
             <HistoryStrip :buckets="series?.buckets ?? []" :height="16" fit :active="stripWindow" />
             <div class="strip-axis faint" v-if="series?.buckets.length">
-              <LocalTime :iso="series.buckets[0]!.t" /><span v-if="view" class="scale">{{ t('zoom.strip', { range: rangeLabel, step: fmtSpan(step) }) }}</span><span>{{ t('mon.now') }}</span>
+              <LocalTime :iso="series.buckets[0]!.t" /><span>{{ t('mon.now') }}</span>
             </div>
           </div>
         </LatencyChart>
-        <SelectionStats :stats="selection" :counts="selectionCounts" :filtered="!!statusParam" :raw-from="rawFrom" />
+        <SelectionStats :view="view" :step="rawOn ? 0 : step" :stats="selection" :counts="selectionCounts" :filtered="!!statusParam" :raw-from="rawFrom" />
       </section>
 
       <div class="two">
@@ -719,7 +719,6 @@ const nextPoll = computed(() => {
 .sentence { margin: 0; font-family: var(--font-mono); font-size: var(--step-2); font-weight: 600; letter-spacing: -0.02em; line-height: 1.2; }
 .detail { margin: 6px 0 0; color: var(--down); font-weight: 600; overflow-wrap: anywhere; }
 .stage { margin: 6px 0 0; color: var(--ink-2); font-size: var(--step--1); }
-@media (max-width: 720px) { .strip-axis .scale { order: 1; flex-basis: 100%; } } /* sous les deux dates */
 .scope { margin: 0 0 10px; font-size: var(--step--1); }
 .metrics { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 16px 14px; margin: 0 0 8px; }
 .block { margin-top: 48px; }
