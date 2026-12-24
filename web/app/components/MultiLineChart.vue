@@ -5,7 +5,7 @@ import '~/utils/echarts-setup'
 
 export interface Line { name: string; points: Array<[string, number | null]> }
 /** Histogramme superposé, au bas du graphique : requêtes en échec et requêtes lentes par tranche de temps. */
-export interface Bars { errors: Array<[string, number]>; slow: Array<[string, number]> }
+export interface Bars { errors: Array<[string, number]>; slow: Array<[string, number]>; maintenance: Array<[string, number]> }
 const props = withDefaults(defineProps<{ lines: Line[]; bars?: Bars; height?: number; format?: (v: number) => string }>(), {
   height: 260, format: (v: number) => fmtMs(v), bars: undefined,
 })
@@ -13,6 +13,8 @@ const total = (a: Array<[string, number]>) => a.reduce((n, [, v]) => n + v, 0)
 const { t } = useI18n()
 const errorCount = computed(() => (props.bars ? total(props.bars.errors) : 0))
 const slowCount = computed(() => (props.bars ? total(props.bars.slow) : 0))
+const maintCount = computed(() => (props.bars ? total(props.bars.maintenance) : 0))
+const barCount = computed(() => errorCount.value + slowCount.value + maintCount.value)
 const c = useChartColors()
 const hl = ref<number | null>(null) // courbe survolée dans la légende
 const picked = ref<number[]>([]) // courbes choisies par clic (vide = toutes)
@@ -43,9 +45,10 @@ const option = computed(() => {
       // Axe des barres : masqué, et étendu pour que les barres restent dans le quart du bas, sous les courbes.
       { type: 'value', show: false, minInterval: 1, splitLine: { show: false }, max: (v: { max: number }) => Math.max(4, v.max * 4) },
     ],
-    series: [...(props.bars && errorCount.value + slowCount.value > 0 ? [
+    series: [...(props.bars && barCount.value > 0 ? [
       { name: tr('chart.failed'), data: props.bars.errors, color: col['--down'] },
       { name: tr('chart.slow'), data: props.bars.slow, color: col['--degraded'] },
+      { name: tr('chart.maintenance'), data: props.bars.maintenance, color: col['--maint'] },
     ].map(b => ({
       name: b.name, type: 'bar', stack: 'problemes', yAxisIndex: 1, z: 1, barMaxWidth: 14, data: b.data,
       itemStyle: { color: b.color, opacity: 0.85 }, emphasis: { disabled: true },
@@ -68,10 +71,11 @@ const option = computed(() => {
       </li>
     </ul>
     <p v-if="bars" class="bars-key muted">
-      <template v-if="errorCount + slowCount">
+      <template v-if="barCount">
         {{ t('chart.barsKey') }}
         <span class="k"><span class="bar-sw" style="background: var(--down)" aria-hidden="true" />{{ t('chart.nFailed', { n: errorCount }, errorCount) }}</span>
         <span class="k"><span class="bar-sw" style="background: var(--degraded)" aria-hidden="true" />{{ t('chart.nSlow', { n: slowCount }, slowCount) }}</span>
+        <span v-if="maintCount" class="k"><span class="bar-sw" style="background: var(--maint)" aria-hidden="true" />{{ t('chart.nMaintenance', { n: maintCount }) }}</span>
       </template>
       <template v-else>{{ t('chart.noProblems') }}</template>
     </p>

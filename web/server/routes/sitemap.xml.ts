@@ -11,7 +11,7 @@ export default defineEventHandler(async (event) => {
   // Lu comme un visiteur sans compte (X-Visitor) : seulement les domaines publics, jamais ceux des espaces privés. Sans réponse
   // de l'API, une erreur passagère plutôt qu'un sitemap appauvri que les moteurs prendraient pour complet.
   const { apiBase, apiKey } = useRuntimeConfig(event)
-  const domains = await $fetch<Array<{ id: string }>>('/api/domains', { baseURL: apiBase, headers: { 'X-API-Key': apiKey, 'X-Visitor': '1' }, timeout: 10000 })
+  const domains = await $fetch<Array<{ id: string }>>('/api/domains', { baseURL: apiBase, headers: { 'X-API-Key': apiKey, 'X-Visitor': '1', ...requestIdHeader(event) }, timeout: 10000 })
     .catch(() => { throw createError({ statusCode: 503, statusMessage: 'Service momentanément indisponible' }) })
   setResponseHeader(event, 'Content-Type', 'application/xml; charset=utf-8')
 

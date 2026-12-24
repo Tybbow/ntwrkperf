@@ -4,7 +4,6 @@
 package main
 
 import (
-	"cmp"
 	"context"
 	"flag"
 	"log/slog"
@@ -13,6 +12,7 @@ import (
 	"os/signal"
 	"syscall"
 	"time"
+	_ "time/tzdata" // les fuseaux des maintenances planifiées, sans dépendre du système
 
 	"monitoring/internal/auth"
 	"monitoring/internal/db"
@@ -21,6 +21,7 @@ import (
 	"monitoring/internal/mail"
 	"monitoring/internal/probe"
 	"monitoring/internal/secrets"
+	"monitoring/internal/version"
 )
 
 func main() {
@@ -41,39 +42,43 @@ func main() {
 	// que le checker mettrait ensuite en panne (DNS public).
 	dnsAddr, err := probe.DNSServerFor(*dns)
 	if err != nil {
-		slog.Error("configuration", "err", err)
+		slog.Error("configuration : DNS_SERVER invalide", "event", "service.start_failed", "err", err)
 		os.Exit(1)
 	}
 	probe.SetDNSServer(dnsAddr)
 
 	apiKey := os.Getenv("API_KEY") // uniquement par variable d'environnement (visible sinon dans `ps`)
 	if apiKey == "" {
-		slog.Error("la variable d'environnement API_KEY est obligatoire")
+		slog.Error("la variable d'environnement API_KEY est obligatoire", "event", "service.start_failed", "reason", "api_key_missing")
 		os.Exit(1)
 	}
 
 	mailCfg, err := mail.FromEnv()
 	if err != nil {
-		slog.Error("configuration", "err", err)
+		slog.Error("configuration : variables SMTP_* invalides", "event", "service.start_failed", "err", err)
 		os.Exit(1)
 	}
 
 	conn, err := db.Open(*dsn)
 	if err != nil {
-		slog.Error("base de données", "err", err)
+		slog.Error("connexion à la base impossible", "event", "service.start_failed", "err", err)
 		os.Exit(1)
 	}
 	defer conn.Close()
 
 	box, err := secrets.New(os.Getenv("SECRETS_KEY"))
 	if err != nil {
-		slog.Error("configuration", "err", err)
+		slog.Error("configuration : SECRETS_KEY invalide", "event", "service.start_failed", "err", err)
 		os.Exit(1)
 	}
 	store := db.NewStore(conn)
 	store.Secrets = box
+	// Le réglage des journaux avant toute autre ligne : un niveau « Aucun » ne laisse rien passer au démarrage.
+	if err := store.SyncLogs(context.Background(), logs); err != nil {
+		slog.Error("réglages des journaux illisibles : les valeurs d'origine s'appliquent", "event", "config.logs_failed", "err", err)
+	}
 	if err := store.UseIDKey(context.Background()); err != nil {
-		slog.Error("clé des identifiants", "err", err)
+		slog.Error("clé des identifiants", "event", "service.start_failed", "err", err)
 		os.Exit(1)
 	}
 	importLegacyMail(context.Background(), store)
@@ -85,18 +90,18 @@ func main() {
 	if pepper := os.Getenv("PASSWORD_PEPPER"); pepper != "" {
 		h, err := auth.NewHasher(pepper)
 		if err != nil {
-			slog.Error("configuration", "err", err)
+			slog.Error("configuration : PASSWORD_PEPPER invalide", "event", "service.start_failed", "err", err)
 			os.Exit(1)
 		}
 		api.SetHasher(h)
 	} else {
-		slog.Info("comptes utilisateurs désactivés : PASSWORD_PEPPER n'est pas définie")
+		slog.Info("comptes utilisateurs désactivés : PASSWORD_PEPPER n'est pas définie", "event", "config.accounts", "reason", "pepper_missing")
 	}
 	// Le serveur DNS choisi dans Paramètres l'emporte sur DNS_SERVER.
 	if stored, err := store.DNSSetting(context.Background()); err != nil {
-		slog.Error("lecture du serveur DNS enregistré", "err", err)
+		slog.Error("lecture du serveur DNS enregistré", "event", "config.dns_failed", "err", err)
 	} else if addr, err := probe.DNSServerFor(probe.EffectiveDNS(stored, *dns)); err != nil {
-		slog.Error("serveur DNS enregistré invalide", "err", err)
+		slog.Error("serveur DNS enregistré invalide", "event", "config.dns_invalid", "err", err)
 	} else {
 		probe.SetDNSServer(addr)
 	}
@@ -125,17 +130,17 @@ func main() {
 		shutdown, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
 		if err := srv.Shutdown(shutdown); err != nil {
-			slog.Warn("arrêt : des requêtes encore en cours ont été coupées", "err", err)
+			slog.Warn("arrêt : des requêtes encore en cours ont été coupées", "event", "service.stop_forced", "err", err)
 		}
 	}()
 
-	slog.Info("API démarrée", "addr", *addr, "dns", cmp.Or(probe.DNSAddr(), "système"))
+	slog.Info("API démarrée", "event", "service.started", "version", version.Version)
 	if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
-		slog.Error("serveur", "err", err)
+		slog.Error("serveur HTTP arrêté sur une erreur", "event", "service.failed", "err", err)
 		os.Exit(1)
 	}
 	<-stopped
-	slog.Info("API arrêtée")
+	slog.Info("API arrêtée", "event", "service.stopped")
 }
 
 func envOr(k, def string) string {
@@ -152,7 +157,7 @@ func proxyLoop(ctx context.Context, store *db.Store) {
 	defer t.Stop()
 	for {
 		if err := store.SyncProxy(ctx); err != nil && ctx.Err() == nil {
-			slog.Error("réglages du proxy illisibles : les derniers réglages valides restent appliqués", "err", err)
+			slog.Error("réglages du proxy illisibles : les derniers réglages valides restent appliqués", "event", "config.proxy_failed", "err", err)
 		}
 		select {
 		case <-ctx.Done():
@@ -167,17 +172,17 @@ func proxyLoop(ctx context.Context, store *db.Store) {
 func importLegacyMail(ctx context.Context, store *db.Store) {
 	legacy, ok, err := mail.Legacy()
 	if err != nil {
-		slog.Error("anciennes variables SMTP_* du .env ignorées", "err", err)
+		slog.Error("anciennes variables SMTP_* du .env ignorées", "event", "config.mail_legacy", "err", err)
 		return
 	}
 	imported, err := store.ImportLegacyMail(ctx, legacy, ok)
 	switch {
 	case err != nil:
 		slog.Error("anciennes variables SMTP_* du .env non copiées dans l'administration : saisissez le serveur dans "+
-			"Paramètres > Notifications > Envoi des mails, ou définissez SECRETS_KEY puis redémarrez", "err", err)
+			"Paramètres > Notifications > Envoi des mails, ou définissez SECRETS_KEY puis redémarrez", "event", "config.mail_legacy", "err", err)
 	case imported:
-		slog.Info("anciennes variables SMTP_* du .env copiées dans l'administration : vous pouvez retirer ces lignes du .env")
+		slog.Info("anciennes variables SMTP_* du .env copiées dans l'administration : vous pouvez retirer ces lignes du .env", "event", "config.mail_legacy")
 	case ok:
-		slog.Info("variables SMTP_* du .env ignorées (les mails se règlent dans l'administration) : vous pouvez les retirer")
+		slog.Info("variables SMTP_* du .env ignorées (les mails se règlent dans l'administration) : vous pouvez les retirer", "event", "config.mail_legacy")
 	}
 }

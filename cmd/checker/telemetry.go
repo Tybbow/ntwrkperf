@@ -36,7 +36,7 @@ const (
 type collector struct {
 	proc telemetry.Process
 
-	eligible, missed, started                                       atomic.Uint64
+	eligible, missed, started, suspended                            atomic.Uint64
 	persisted, ignored, writeFailed, cancelledReconf, cancelledStop atomic.Uint64
 	inFlight                                                        atomic.Int64
 	results                                                         map[string]*atomic.Uint64 // clés fixes : lu sans verrou
@@ -74,6 +74,17 @@ func (c *collector) begin(late time.Duration, missed int64) {
 	c.started.Add(1)
 	c.inFlight.Add(1)
 	c.lateness.Observe(late)
+}
+
+// suspend : un créneau tombé dans une maintenance planifiée qui suspend les contrôles. Il n'est pas attendu : ni éligible,
+// ni manqué. missed : les créneaux débordés par la mesure précédente, eux, restent manqués.
+func (c *collector) suspend(missed int64) {
+	if c == nil {
+		return
+	}
+	c.missed.Add(uint64(missed))
+	c.eligible.Add(uint64(missed))
+	c.suspended.Add(1)
 }
 
 // end : la mesure est finie, avec ce qu'il est advenu de son résultat.
@@ -295,7 +306,7 @@ func (c *collector) snapshot(store *db.Store, g *netGuard) telemetry.CheckerSnap
 	s := telemetry.CheckerSnapshot{
 		Process: c.proc, At: time.Now().UTC(), Monitors: int(c.monitors.Load()), Fastest: int(c.fastest.Load()),
 		Slots: telemetry.SlotCounts{
-			Eligible: c.eligible.Load(), Missed: c.missed.Load(), Started: c.started.Load(), InFlight: c.inFlight.Load(),
+			Eligible: c.eligible.Load(), Missed: c.missed.Load(), Suspended: c.suspended.Load(), Started: c.started.Load(), InFlight: c.inFlight.Load(),
 			Persisted: c.persisted.Load(), IgnoredNetwork: c.ignored.Load(), WriteFailed: c.writeFailed.Load(),
 			CancelledReconfig: c.cancelledReconf.Load(), CancelledShutdown: c.cancelledStop.Load(),
 		},
@@ -346,7 +357,7 @@ func (c *collector) publish(ctx context.Context, store *db.Store, snap telemetry
 	if err := store.SavePlatformSample(wctx, "checker", snap.Gen, snap.At, snap); err != nil {
 		c.samplesFailed.Add(1)
 		if ctx.Err() == nil {
-			slog.Warn("télémétrie : échantillon non enregistré", "err", err)
+			slog.Warn("télémétrie : échantillon non enregistré", "event", "telemetry.sample_failed", "err", err)
 		}
 		return
 	}

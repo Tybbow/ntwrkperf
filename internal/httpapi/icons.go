@@ -141,11 +141,11 @@ func (s *Server) searchSpaceIcon(domainID model.ID, pageURL string) {
 		ic, err := favicon.RefreshRestricted(ctx, s.store, domainID, pageURL)
 		switch {
 		case err != nil:
-			slog.Error("icône du domaine d'espace", "domain", domainID, "err", err)
+			slog.Error("icône du domaine d'espace", "event", "icons.failed", "domain_id", domainID, "err", err)
 		case ic != nil:
-			slog.Info("icône trouvée", "domain", domainID, "url", ic.URL, "octets", len(ic.Data))
+			slog.Info("icône trouvée", "event", "icons.found", "domain_id", domainID, "bytes", len(ic.Data))
 		default:
-			slog.Info("aucune icône trouvée", "domain", domainID, "page", pageURL)
+			slog.Info("aucune icône trouvée", "event", "icons.missing", "domain_id", domainID)
 		}
 	}()
 }
@@ -162,11 +162,11 @@ func (s *Server) searchIcon(domainID model.ID, pageURL string) {
 		ic, err := favicon.Refresh(ctx, s.store, domainID, pageURL)
 		switch {
 		case err != nil:
-			slog.Error("icône du domaine", "domain", domainID, "err", err)
+			slog.Error("icône du domaine", "event", "icons.failed", "domain_id", domainID, "err", err)
 		case ic != nil:
-			slog.Info("icône trouvée", "domain", domainID, "url", ic.URL, "octets", len(ic.Data))
+			slog.Info("icône trouvée", "event", "icons.found", "domain_id", domainID, "bytes", len(ic.Data))
 		default:
-			slog.Info("aucune icône trouvée", "domain", domainID, "page", pageURL)
+			slog.Info("aucune icône trouvée", "event", "icons.missing", "domain_id", domainID)
 		}
 	}()
 }

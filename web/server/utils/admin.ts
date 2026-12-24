@@ -28,7 +28,7 @@ export async function adminConfig(event: H3Event): Promise<AdminConfig | null> {
   if (problem) {
     if (warned !== problem) { // une seule fois par cause, sans jamais écrire le mot de passe
       warned = problem
-      console.error(`[admin] espace d'administration désactivé : ${problem}.`)
+      webLog('error', `espace d'administration désactivé : ${problem.replace(/« [^»]* »/, '<admin>')}.`, { event: 'config.admin_disabled' })
     }
     return null
   }
@@ -80,8 +80,8 @@ export async function login(event: H3Event, cfg: AdminConfig) {
   }
   loginByIp.fail(clientIp(event))
   loginAll.fail('all')
-  console.warn(`[admin] connexion refusée depuis ${clientIp(event)}`)
-  webLog('warn', 'connexion refusée à l\'administration', { ip: clientIp(event) }) // jamais le mot de passe saisi
+  // Ni le mot de passe saisi ni l'adresse du visiteur : elle reste dans le journal d'accès du serveur placé devant le site.
+  webLog('warn', 'connexion refusée à l\'administration', { event: 'auth.admin_refused', request_id: event.context.requestId as string | undefined })
   await new Promise(resolve => setTimeout(resolve, 600)) // ralentit aussi les essais en rafale
   throw createError({ statusCode: 401, statusMessage: 'Mot de passe incorrect.' })
 }

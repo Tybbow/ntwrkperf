@@ -34,7 +34,7 @@ export async function currentUser(event: H3Event): Promise<{ token: string; user
     const { apiBase, apiKey } = useRuntimeConfig(event)
     try {
       const res = await $fetch<{ user: SessionUser | null }>('/api/auth/me', {
-        baseURL: apiBase, headers: { 'X-API-Key': apiKey, 'X-User-Token': token }, timeout: 5000,
+        baseURL: apiBase, headers: { 'X-API-Key': apiKey, 'X-User-Token': token, ...requestIdHeader(event) }, timeout: 5000,
       })
       if (res?.user) out = { token, user: res.user }
     } catch (err: any) {
@@ -64,7 +64,7 @@ export function clearUserCookie(event: H3Event) {
 /** Appel direct de l'API (routes de connexion) : la clé est ajoutée ici, les erreurs de validation passent telles quelles. */
 export async function callAuth<T>(event: H3Event, path: string, init: { method?: string; body?: unknown; query?: Record<string, string>; token?: string } = {}): Promise<T> {
   const { apiBase, apiKey } = useRuntimeConfig(event)
-  const headers: Record<string, string> = { 'X-API-Key': apiKey }
+  const headers: Record<string, string> = { 'X-API-Key': apiKey, ...requestIdHeader(event) }
   if (init.token) headers['X-User-Token'] = init.token
   try {
     return await ($fetch as any)(path, { baseURL: apiBase, method: init.method ?? 'GET', body: init.body, query: init.query, headers, timeout: 15000 }) as T

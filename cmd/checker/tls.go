@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"monitoring/internal/db"
+	"monitoring/internal/logging"
 	"monitoring/internal/model"
 	"monitoring/internal/probe"
 )
@@ -37,16 +38,18 @@ func newTLSWatch() *tlsWatch {
 }
 
 // seen : appelée après chaque mesure réussie d'une URL https.
-func (w *tlsWatch) seen(m model.Monitor, sha string) {
+func (w *tlsWatch) seen(m model.Monitor, sha string) (changed bool) {
 	k, ok := model.TLSKeyOf(m)
 	if !ok || sha == "" {
-		return
+		return false
 	}
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	if old, known := w.known[k]; known && old != sha {
 		w.due[k] = true
+		return true
 	}
+	return false
 }
 
 func (w *tlsWatch) set(k model.TLSKey, sha string) {
@@ -119,17 +122,17 @@ func tlsTargets(monitors []model.Monitor) []tlsTarget {
 func tlsOnce(ctx context.Context, store *db.Store, w *tlsWatch, now time.Time) {
 	monitors, err := store.ListEnabledMonitors(ctx)
 	if err != nil {
-		slog.Error("inspections TLS : lecture des URL", "err", err)
+		slog.Error("inspections TLS : lecture des URL", "event", "tls.read_failed", "err", err)
 		return
 	}
 	states, err := store.TLSStates(ctx)
 	if err != nil {
-		slog.Error("inspections TLS : lecture des inspections", "err", err)
+		slog.Error("inspections TLS : lecture des inspections", "event", "tls.read_failed", "err", err)
 		return
 	}
 	g, err := store.AlertGlobals(ctx)
 	if err != nil {
-		slog.Error("inspections TLS : réglages d'alerte", "err", err)
+		slog.Error("inspections TLS : réglages d'alerte", "event", "tls.read_failed", "err", err)
 		return
 	}
 	var due []tlsTarget
@@ -153,10 +156,14 @@ func tlsOnce(ctx context.Context, store *db.Store, w *tlsWatch, now time.Time) {
 		if ctx.Err() != nil {
 			return
 		}
-		r := probe.InspectTLS(ctx, t.inspect)
-		change, err := store.SaveTLSReport(ctx, t.key, r)
+		jctx := logging.WithOp(ctx, logging.NewOp("job_id", "task", "tls_inspection", "monitor_id", t.inspect.ID))
+		logging.Trace(jctx, "", "tls.inspection_started", "Inspection du certificat lancée")
+		start := time.Now()
+		r := probe.InspectTLS(jctx, t.inspect)
+		logging.Trace(jctx, "", "tls.inspection_completed", "Inspection du certificat terminée", "duration_ms", time.Since(start), "err", r.Error)
+		change, err := store.SaveTLSReport(jctx, t.key, r)
 		if err != nil {
-			slog.Error("inspection TLS : enregistrement", "hôte", t.key.Host, "err", err)
+			logging.Error(jctx, "", "tls.save_failed", "inspection TLS : enregistrement", "err", err)
 			continue
 		}
 		sha := ""
@@ -165,16 +172,16 @@ func tlsOnce(ctx context.Context, store *db.Store, w *tlsWatch, now time.Time) {
 		}
 		w.set(t.key, sha)
 		if r.Error != "" {
-			slog.Info("inspection TLS impossible", "hôte", t.key.Host, "port", t.key.Port, "err", r.Error)
+			logging.Info(jctx, "", "tls.inspection_failed", "inspection TLS impossible", "err", r.Error)
 			continue
 		}
 		if change == nil {
 			continue
 		}
-		slog.Info("certificat changé", "hôte", t.key.Host, "autorité", change.NewIssuer, "avant", change.OldIssuer)
+		logging.Info(jctx, "", "tls.certificate_changed", "certificat changé")
 		if change.OldIssuer != "" && change.OldIssuer != change.NewIssuer && g.CertAlerts && t.alert != nil {
-			if err := store.AddCertChangeAlert(ctx, t.alert.ID, *change.NewNotAfter, change.OldIssuer+" → "+change.NewIssuer); err != nil {
-				slog.Error("alerte de changement de certificat", "hôte", t.key.Host, "err", err)
+			if err := store.AddCertChangeAlert(jctx, t.alert.ID, *change.NewNotAfter, change.OldIssuer+" → "+change.NewIssuer); err != nil {
+				logging.Error(jctx, "", "cert.alert_failed", "alerte de changement de certificat", "err", err)
 			}
 		}
 	}

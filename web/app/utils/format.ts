@@ -110,17 +110,48 @@ export function daysUntil(iso: string | null | undefined, now = Date.now()): num
 export const statusLabel = new Proxy({} as Record<Status, string>, { get: (_, key) => tr(`statusName.${String(key)}`) })
 
 /** Ordre d'affichage des domaines dans les vues Ruche et Favicons : ceux en difficulté d'abord. */
-export const statusRank: Record<Status, number> = { down: 0, degraded: 1, nodata: 2, up: 3, paused: 4 }
+export const statusRank: Record<Status, number> = { down: 0, degraded: 1, nodata: 2, maintenance: 3, up: 4, paused: 5 }
 
 /** Deux premiers caractères d'un domaine, sans point : « x. » donne « X ». */
 export const domainAbbr = (name: string) => name.slice(0, 2).replace(/\./g, '').replace(/^./, c => c.toUpperCase())
 
 /** État d'une tranche de temps pour les barres d'historique. */
-export function bucketStatus(b: Pick<Bucket, 'checks' | 'successes' | 'violations'>): Status {
+export function bucketStatus(b: Pick<Bucket, 'checks' | 'successes' | 'violations' | 'maintenance' | 'planned' | 'planned_fail'>): Status {
   if (b.checks === 0) return 'nodata'
-  if (b.successes < b.checks) return 'down'
-  if (b.violations > 0) return 'degraded'
-  return 'up'
+  const p = bucketParts(b)
+  if (p.failures) return 'down'
+  if (p.slow) return 'degraded'
+  return p.ok ? 'up' : 'maintenance'
+}
+
+/** Les parts d'une tranche, en nombre de contrôles. Chacun compte une seule fois : fait pendant une maintenance planifiée,
+ *  sinon échec, sinon maintenance détectée, sinon lenteur, sinon conforme. plannedFailures : les requêtes en échec pendant une
+ *  plage, comptées en maintenance et jamais en échec ; le détail d'une tranche les signale. */
+export function bucketParts(b: Pick<Bucket, 'checks' | 'successes' | 'violations' | 'maintenance' | 'planned' | 'planned_fail'>) {
+  const planned = Math.min(b.planned ?? 0, b.checks)
+  const plannedFailures = Math.min(b.planned_fail ?? 0, planned, b.checks - b.successes)
+  const failures = b.checks - b.successes - plannedFailures
+  const succeeded = b.successes - (planned - plannedFailures) // hors des plages planifiées
+  const detected = Math.max(0, Math.min(b.maintenance ?? 0, succeeded))
+  const slow = Math.max(0, Math.min(b.violations, succeeded - detected))
+  return { failures, maintenance: planned + detected, detected, planned, plannedFailures, slow, ok: Math.max(0, succeeded - detected - slow) }
+}
+
+/** L'empilement d'une case de la barre, de bas en haut : échecs, maintenance, lenteurs, conformes. Les proportions sont celles
+ *  des contrôles, sans ordre dans le temps. Une part présente garde au moins un cinquième de la case, pour rester visible.
+ *  null sans maintenance : la case garde sa couleur unique. */
+export function bucketStack(b: Pick<Bucket, 'checks' | 'successes' | 'violations' | 'maintenance' | 'planned' | 'planned_fail'>): { tone: 'down' | 'maint' | 'degraded' | 'up', from: number, to: number }[] | null {
+  const p = bucketParts(b)
+  if (!p.maintenance) return null
+  const parts = ([['down', p.failures], ['maint', p.maintenance], ['degraded', p.slow], ['up', p.ok]] as const).filter(([, n]) => n > 0)
+  const shares = parts.map(([, n]) => Math.max(n / b.checks, 0.2))
+  const total = shares.reduce((a, c) => a + c, 0)
+  let at = 0
+  return parts.map(([tone], i) => {
+    const from = at
+    at = i === parts.length - 1 ? 1 : at + shares[i]! / total
+    return { tone, from, to: at }
+  })
 }
 
 /** « 1.1.1.1 » → « 1.1.1.1 (Cloudflare) » */

@@ -152,7 +152,7 @@ const sortValue: Record<SortKey, (d: DomainSummary) => string | number | null> =
   'en-ligne': (d) => { const active = d.monitors - d.counts.paused; return active > 0 ? d.counts.up / active : null },
   'historique': (d) => {
     const s = seriesById.value.get(d.id)
-    return s ? s.buckets.filter(b => b.checks - b.successes > 0 || b.violations > 0).length : null
+    return s ? s.buckets.filter(b => bucketParts(b).failures > 0 || b.violations > 0).length : null
   },
   'p95': d => rate(d).p95 ?? null,
   'dispo': d => rate(d).uptime ?? null,
@@ -294,6 +294,7 @@ const subline = computed(() => {
   const up = onDay.value ? o.uptime_24h : stats.value?.uptime_pct
   if (up != null) bits.push(t('dom.sub.uptime', { range: rangeLabel.value, pct: fmtPct(up) }))
   if (o.counts.nodata && (o.counts.up || o.counts.down || o.counts.degraded)) bits.push(t('dom.sub.nodata', { n: o.counts.nodata }))
+  if (o.counts.maintenance) bits.push(t('dom.sub.maint', { n: o.counts.maintenance }))
   if (o.counts.paused) bits.push(t('dom.sub.paused', { n: o.counts.paused }))
   if (o.open_incidents) bits.push(t('dom.sub.incidents', { n: o.open_incidents }, o.open_incidents))
   return bits.join(' ')
@@ -551,6 +552,7 @@ function tally(d: DomainSummary) {
 }
 .card:hover { border-color: var(--ink-3); }
 /* Une carte en panne ou lente s'allume. Les autres restent sombres. */
+.card.st-maintenance { border-color: color-mix(in srgb, var(--maint) 60%, transparent); }
 .card.st-down { border-color: color-mix(in srgb, var(--down) 70%, transparent); box-shadow: 0 0 18px -6px rgb(255 93 93 / 0.55); }
 .card.st-degraded { border-color: color-mix(in srgb, var(--degraded) 60%, transparent); box-shadow: 0 0 18px -8px rgb(242 179 61 / 0.5); }
 .card-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; row-gap: 2px; }

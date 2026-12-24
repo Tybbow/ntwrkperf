@@ -83,6 +83,7 @@ const outline = computed(() => {
 function fillClass(d: DomainSummary) {
   if (d.status === 'paused') return 'f-paused'
   if (d.status === 'nodata') return 'f-none'
+  if (d.status === 'maintenance') return 'f-maint'
   return 'f-good' // l'intérieur dit l'état actuel, pas la période : une période sans mesure ne grise pas un site qui répond
 }
 const label = (d: DomainSummary) =>
@@ -105,6 +106,7 @@ const tip = computed(() => {
       <li><span class="sw good" aria-hidden="true" />{{ t('legend.available') }}</li>
       <li><span class="sw ring-down" aria-hidden="true" />{{ t(group ? 'legend.redGroup' : 'legend.redUrl') }}</li>
       <li><span class="sw ring-deg" aria-hidden="true" />{{ t(group ? 'legend.yellowGroup' : 'legend.yellowUrl') }}</li>
+      <li><span class="sw maint" aria-hidden="true" />{{ t('legend.maint') }}</li>
       <li><span class="sw none" aria-hidden="true" />{{ t('legend.grey') }}</li>
     </ul>
 
@@ -142,6 +144,7 @@ const tip = computed(() => {
 .sw.ring-down { --c: var(--down); }
 .sw.ring-deg { --c: var(--degraded); }
 .sw.none { --c: var(--nodata); }
+.sw.maint { --c: var(--maint); }
 
 .scroll { overflow-x: auto; margin: 0 0 24px; }
 .hive { position: relative; }
@@ -167,6 +170,7 @@ a.cell:focus-visible .ring { background: var(--focus); }
 .f-good { --fill: var(--up-cell); --on-fill: #04210f; }
 .f-none { --fill: var(--nodata-soft); --on-fill: var(--ink-2); }
 .f-paused { --fill: var(--surface); --on-fill: var(--ink-3); }
+.f-maint { --fill: var(--maint); --on-fill: #1c0f3d; }
 /* Contour : l'état du domaine. La panne l'emporte sur la lenteur ; sans problème il reste discret.
    L'ombre est portée par l'élément lui-même, hors de la forme : le clip-path ne la coupe pas. */
 a.cell { --ring: color-mix(in srgb, var(--fill) 55%, #000); }
@@ -174,6 +178,7 @@ a.cell.st-down { --ring: var(--down); filter: drop-shadow(0 0 7px rgb(255 93 93 
 a.cell.st-degraded { --ring: var(--degraded); filter: drop-shadow(0 0 7px rgb(242 179 61 / 0.6)); }
 a.cell.st-nodata { --ring: var(--nodata); }
 a.cell.st-paused { --ring: var(--paused); }
+a.cell.st-maintenance { --ring: var(--maint); }
 
 @media (prefers-reduced-motion: reduce) { .cell { transition: none; } }
 </style>

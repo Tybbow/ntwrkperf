@@ -68,6 +68,9 @@ type Monitor struct {
 
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"updated_at"`
+	// Maintenance planifiée (voir Store.attachPlanned) : celle qui est en cours, et la fin de la dernière passée.
+	Planned        *PlannedNow `json:"planned,omitempty"`
+	PlannedEndedAt *time.Time  `json:"-"`
 }
 
 // HidePrivate efface ce qui décrit la façon d'interroger le serveur (en-têtes, corps, IP imposée, identifiant, vérifications
@@ -105,6 +108,7 @@ type Check struct {
 	ProxyMs     float64    `json:"proxy_ms"`              // temps de réponse du proxy à la demande CONNECT (la connexion au proxy est dans ConnectMs)
 	ViaProxy    bool       `json:"via_proxy,omitempty"`   // la mesure est passée par un proxy : DNS et adresse sont alors ceux du proxy
 	Trace       bool       `json:"trace,omitempty"`       // la page reçue est gardée (voir Store.GetTrace) ; rempli à la lecture d'une liste
+	PlannedID   ID         `json:"planned_id,omitempty"`  // l'occurrence de maintenance planifiée en cours au départ de la mesure
 }
 
 // Report retourne un résumé lisible du check (utilisé par la CLI et les tests).
@@ -140,9 +144,10 @@ type MonitorView struct {
 	Monitor
 	LastCheck   *Check      `json:"last_check"`
 	Status      string      `json:"status"`
-	Violations  []string    `json:"violations"`   // phases au-delà du seuil sur le dernier check
-	StatusSince *time.Time  `json:"status_since"` // début de la série réussite/échec en cours (détail uniquement)
-	FailStreak  int         `json:"fail_streak"`  // échecs consécutifs sur les derniers checks lus (au plus 20)
+	Awaiting    bool        `json:"awaiting,omitempty"` // maintenance planifiée finie, aucune mesure depuis
+	Violations  []string    `json:"violations"`         // phases au-delà du seuil sur le dernier check
+	StatusSince *time.Time  `json:"status_since"`       // début de la série réussite/échec en cours (détail uniquement)
+	FailStreak  int         `json:"fail_streak"`        // échecs consécutifs sur les derniers checks lus (au plus 20)
 	Uptime24h   *float64    `json:"uptime_24h"`
 	P95Total24h *float64    `json:"p95_total_24h"`
 	Baseline    *Baseline   `json:"baseline,omitempty"` // temps habituel (détail d'une URL qui alerte sur les lenteurs)
@@ -188,6 +193,8 @@ type Counts struct {
 	Down     int `json:"down"`
 	NoData   int `json:"nodata"`
 	Paused   int `json:"paused"`
+	// Maintenance : en maintenance planifiée ou détectée. Chaque URL compte dans un seul état.
+	Maintenance int `json:"maintenance"`
 }
 
 func (c *Counts) Add(status string) {
@@ -202,6 +209,8 @@ func (c *Counts) Add(status string) {
 		c.NoData++
 	case StatusPaused:
 		c.Paused++
+	case StatusMaintenance:
+		c.Maintenance++
 	}
 }
 
@@ -244,9 +253,9 @@ type Stats struct {
 	Until     time.Time `json:"until"`
 	Checks    int       `json:"checks"`
 	Successes int       `json:"successes"`
-	UptimePct *float64  `json:"uptime_pct"` // réussies sur requêtes : la maintenance y compte comme réussie
+	UptimePct *float64  `json:"uptime_pct"` // réussies sur requêtes : la maintenance y compte comme réussie, même en échec si elle était planifiée
 	// Trois parts des requêtes qui font 100 % : disponibles, indisponibles, en maintenance (le site a répondu avec le mot
-	// de maintenance de l'URL). MaintenanceUnknown : une partie de la période se lit dans des cumuls faits avant qu'ils
+	// de maintenance de l'URL, ou la mesure a été faite pendant une maintenance planifiée). MaintenanceUnknown : une partie de la période se lit dans des cumuls faits avant qu'ils
 	// gardent la maintenance ; sa part est alors inconnue (maintenance_pct vide) et ces requêtes comptent comme disponibles.
 	Maintenance        int      `json:"maintenance"`
 	MaintenanceUnknown bool     `json:"maintenance_unknown"`
@@ -312,8 +321,8 @@ type Coverage struct {
 	Segments       []CoverageSegment `json:"segments"`
 }
 
-// FillShares calcule les trois parts des requêtes : disponibles, indisponibles et en maintenance. Une requête en maintenance
-// est toujours une requête réussie : elle n'est plus comptée disponible.
+// FillShares calcule les trois parts des requêtes : disponibles, indisponibles et en maintenance (détectée ou planifiée). Une
+// requête en maintenance est déjà comptée dans Successes : elle n'est plus comptée disponible.
 func (s *Stats) FillShares() {
 	if s.Checks == 0 {
 		return
@@ -329,23 +338,29 @@ func (s *Stats) FillShares() {
 // Bucket : agrégat des checks sur une tranche de temps [T, T+step[.
 // Les moyennes ne portent que sur les checks réussis.
 type Bucket struct {
-	T           time.Time `json:"t"`
-	Checks      int       `json:"checks"`
-	Successes   int       `json:"successes"`
-	Violations  int       `json:"violations"` // checks réussis mais au-delà d'un seuil
-	AvgDNSMs    *float64  `json:"avg_dns_ms"`
-	AvgConnect  *float64  `json:"avg_connect_ms"`
-	AvgProxyMs  *float64  `json:"avg_proxy_ms"`
-	AvgTLSMs    *float64  `json:"avg_tls_ms"`
-	AvgTTFBMs   *float64  `json:"avg_ttfb_ms"`
-	AvgDownload *float64  `json:"avg_download_ms"`
-	AvgTotalMs  *float64  `json:"avg_total_ms"`
-	P95TotalMs  *float64  `json:"p95_total_ms"`
-	TrimMeanMs  *float64  `json:"trim_mean_total_ms"` // moyenne sans les 5 % les plus lents
-	MinTotalMs  *float64  `json:"min_total_ms"`
-	MaxTotalMs  *float64  `json:"max_total_ms"`
-	AvgSize     *float64  `json:"avg_size_bytes"`
-	PxConnect   *float64  `json:"-"` // part de AvgConnect due aux requêtes passées par un proxy (voir Stats.PxConnect)
+	T          time.Time `json:"t"`
+	Checks     int       `json:"checks"`
+	Successes  int       `json:"successes"`
+	Violations int       `json:"violations"` // checks réussis hors maintenance mais au-delà d'un seuil
+	// Maintenance : les checks de la tranche dont la réponse était une page de maintenance détectée (comptés aussi dans
+	// Successes). MaintenanceUnknown : une partie de la tranche vient d'un cumul ancien qui ne les comptait pas.
+	Maintenance        int      `json:"maintenance,omitempty"`
+	MaintenanceUnknown bool     `json:"maintenance_unknown,omitempty"`
+	Planned            int      `json:"planned,omitempty"`      // voir CountBucket
+	PlannedFail        int      `json:"planned_fail,omitempty"` // voir CountBucket
+	AvgDNSMs           *float64 `json:"avg_dns_ms"`
+	AvgConnect         *float64 `json:"avg_connect_ms"`
+	AvgProxyMs         *float64 `json:"avg_proxy_ms"`
+	AvgTLSMs           *float64 `json:"avg_tls_ms"`
+	AvgTTFBMs          *float64 `json:"avg_ttfb_ms"`
+	AvgDownload        *float64 `json:"avg_download_ms"`
+	AvgTotalMs         *float64 `json:"avg_total_ms"`
+	P95TotalMs         *float64 `json:"p95_total_ms"`
+	TrimMeanMs         *float64 `json:"trim_mean_total_ms"` // moyenne sans les 5 % les plus lents
+	MinTotalMs         *float64 `json:"min_total_ms"`
+	MaxTotalMs         *float64 `json:"max_total_ms"`
+	AvgSize            *float64 `json:"avg_size_bytes"`
+	PxConnect          *float64 `json:"-"` // part de AvgConnect due aux requêtes passées par un proxy (voir Stats.PxConnect)
 }
 
 // Group : un groupe de domaines, avec les domaines qu'il réunit.
@@ -404,6 +419,13 @@ type CountBucket struct {
 	Checks     int       `json:"checks"`
 	Successes  int       `json:"successes"`
 	Violations int       `json:"violations"`
+	// Maintenance, MaintenanceUnknown : voir Bucket.
+	Maintenance        int  `json:"maintenance,omitempty"`
+	MaintenanceUnknown bool `json:"maintenance_unknown,omitempty"`
+	// Planned : les checks faits pendant une maintenance planifiée (comptés ici et pas dans Maintenance), PlannedFail ceux
+	// qui ont échoué.
+	Planned     int `json:"planned,omitempty"`
+	PlannedFail int `json:"planned_fail,omitempty"`
 }
 
 // CountSeries : série de tranches réduites à leurs comptes.
@@ -411,14 +433,19 @@ type CountSeries struct {
 	ID          ID            `json:"id"`
 	StepSeconds int           `json:"step_seconds"`
 	Buckets     []CountBucket `json:"buckets"`
+	// Planned : les plages de maintenance planifiée de la période (séries d'une URL seulement).
+	Planned []PlannedInterval `json:"planned,omitempty"`
 }
 
 // Counts réduit la série à ses comptes.
 func (s Series) Counts() CountSeries {
 	out := CountSeries{ID: s.ID, StepSeconds: s.StepSeconds, Buckets: make([]CountBucket, len(s.Buckets))}
 	for i, b := range s.Buckets {
-		out.Buckets[i] = CountBucket{T: b.T, Checks: b.Checks, Successes: b.Successes, Violations: b.Violations}
+		out.Buckets[i] = CountBucket{T: b.T, Checks: b.Checks, Successes: b.Successes, Violations: b.Violations,
+			Maintenance: b.Maintenance, MaintenanceUnknown: b.MaintenanceUnknown,
+			Planned: b.Planned, PlannedFail: b.PlannedFail}
 	}
+	out.Planned = s.Planned
 	return out
 }
 
@@ -427,6 +454,8 @@ type Series struct {
 	ID          ID       `json:"id"` // monitor_id ou domain_id selon l'endpoint
 	StepSeconds int      `json:"step_seconds"`
 	Buckets     []Bucket `json:"buckets"`
+	// Planned : les plages de maintenance planifiée de la période (séries d'une URL seulement).
+	Planned []PlannedInterval `json:"planned,omitempty"`
 }
 
 // CodeCount : le nombre de requêtes qui ont reçu ce code HTTP (0 : aucune réponse).

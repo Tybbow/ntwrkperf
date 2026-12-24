@@ -21,6 +21,7 @@ const certDays = computed(() => daysUntil(props.d.tls_expiry, now.value))
       <dt>{{ t('tip.urlsUp') }}</dt><dd class="num">{{ d.counts.up }} / {{ d.monitors - d.counts.paused }}</dd>
       <dt>{{ t('tip.down') }}</dt><dd class="num" :class="{ 'down-t': d.counts.down }">{{ d.counts.down }}</dd>
       <dt>{{ t('tip.slow') }}</dt><dd class="num" :class="{ 'deg-t': d.counts.degraded }">{{ d.counts.degraded }}</dd>
+      <template v-if="d.counts.maintenance"><dt>{{ t('tip.maint') }}</dt><dd class="num maint-t">{{ d.counts.maintenance }}</dd></template>
       <template v-if="!group"><dt>{{ t('dom.colP95', { range: rangeLabel }) }}</dt><dd class="num">{{ orWait(rate?.p95, fmtMs) }}</dd></template>
       <template v-if="certDays != null"><dt>{{ t('tip.cert') }}</dt><dd class="num">{{ certDays }} {{ t('unit.d') }}</dd></template>
     </dl>
@@ -33,6 +34,7 @@ const certDays = computed(() => daysUntil(props.d.tls_expiry, now.value))
 </template>
 
 <style scoped>
+.maint-t { color: var(--maint); }
 .tip {
   position: absolute; z-index: 5; pointer-events: none; transform: translate(-50%, -100%); max-width: 100%;
   padding: 12px 14px; background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius);

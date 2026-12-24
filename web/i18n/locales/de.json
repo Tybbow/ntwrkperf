@@ -599,15 +599,18 @@
       "intro": "Legen Sie Protokollierungsstufe, Dateirotation und minimalen freien Speicherplatz fest. Sie können auch ein anonymisiertes Archiv für den Support herunterladen.",
       "levelTitle": "Stufe",
       "levels": {
-        "debug": "Debug",
-        "debugNote": "Protokolliert jede Messung und jeden Aufruf der API oder des Webservers. Das Protokollvolumen kann hoch sein.",
+        "none": "Keine",
+        "noneNote": "Schaltet die Protokollierung ab.",
         "error": "Fehler",
-        "errorNote": "Meldet Ausfälle der Dienste, zum Beispiel eine Messung, die nicht gespeichert werden konnte.",
-        "info": "Informationen",
-        "infoNote": "Umfasst Starts, Konfigurationsänderungen, Vorfälle und versendete Alarme. Standardstufe.",
-        "none": "Deaktiviert",
+        "errorNote": "Zeichnet die internen Fehler der Dienste auf.",
         "warn": "Warnungen",
-        "warnNote": "Umfasst Auffälligkeiten, die den Dienst beeinträchtigen können, etwa den Rückgriff auf einen Ersatz-DNS-Server."
+        "warnNote": "Umfasst Auffälligkeiten, die den Betrieb der Dienste stören können.",
+        "info": "Informationen",
+        "infoNote": "Umfasst Starts, Konfigurationsänderungen, Vorfälle und Alarme. Standardstufe.",
+        "debug": "Debug",
+        "debugNote": "Umfasst eine Zusammenfassung jeder Prüfung und jedes Anwendungsaufrufs.",
+        "trace": "Trace",
+        "traceNote": "Beschreibt jeden Verarbeitungsschritt, seine Dauer und die getroffenen Entscheidungen. Diese Stufe kann ein großes Protokollvolumen erzeugen."
       },
       "low": "Schreiben der Protokolle ausgesetzt. Der verfügbare Speicherplatz liegt unter dem Mindestwert.",
       "maxFiles": "Aufbewahrte Dateien",
@@ -620,7 +623,7 @@
       "previewEmpty": "Noch keine Zeile.",
       "previewLabel": "Letzte Zeilen des Protokolls",
       "previewing": "Wird gelesen …",
-      "rawWarning": "Ohne Anonymisierung enthält das Archiv die Domänennamen, URLs und IP-Adressen Ihrer Installation.",
+      "rawWarning": "Ohne Anonymisierung können Dateien, die vor Version 2.6.9 geschrieben wurden, die Domainnamen, URLs und IP-Adressen Ihrer Installation enthalten.",
       "reset": "Ursprüngliche Werte wiederhergestellt.",
       "rotationTitle": "Rotation und Speicherplatz",
       "single": "Eine einzige Datei",
@@ -630,7 +633,9 @@
       "splitNote": "api.log, worker.log, web.log, bdd.log",
       "state": "Status",
       "supportHelp": "Laden Sie alle Protokolldateien als ZIP-Archiv herunter, um es Ihrer Supportanfrage beizufügen.",
-      "supportTitle": "Archiv für den Support"
+      "supportTitle": "Archiv für den Support",
+      "lost": "Nicht geschriebene Zeilen",
+      "lostNote": "seit dem Start der API"
     },
     "mail": {
       "allDomains": "alle Domänen",
@@ -747,7 +752,6 @@
       },
       "cancel": "Abbrechen",
       "cols": {
-        "actions": "Aktionen",
         "every": "Häufigkeit",
         "last": "Letzte Anfrage",
         "name": "URL",
@@ -846,7 +850,6 @@
         "title": "Überwachte URLs",
         "detail": "{active} aktiv · {paused} pausiert · {domains}",
         "domains": "{n} eigene Domäne | {n} verschiedene Domänen",
-        "maint": "davon {n} in Wartung",
         "empty": "Keine überwachte URL."
       },
       "states": "URLs nach Zustand",
@@ -869,8 +872,8 @@
       },
       "maint": {
         "title": "Wartung",
-        "none": "Keine URL mit erkannter Wartung.",
-        "note": "Bei der letzten Prüfung erkannt. Eine pausierte URL wird nicht gezählt.",
+        "none": "Keine URL in Wartung.",
+        "note": "Geplant: {planned}. Bei der letzten Prüfung erkannt: {detected}. Pausierte URLs werden nicht gezählt.",
         "see": "URLs in Wartung ansehen"
       },
       "work": {
@@ -917,7 +920,9 @@
         "none": "Keine Wiederherstellung erfasst."
       },
       "maintList": {
-        "title": "Erkannte Wartungen",
+        "planned": "Geplant bis {time}, Prüfungen laufen weiter",
+        "plannedSuspend": "Geplant bis {time}, Prüfungen ausgesetzt",
+        "title": "Wartungen",
         "last": "Letzte Prüfung um {time}",
         "since": "Beginn beobachtet um {time}",
         "long": "seit mehr als 24 Std. aktiv",
@@ -1002,8 +1007,7 @@
         "recentNone": "Keine Wiederherstellung"
       }
     },
-    "leaves": "öffentliche Website",
-    "more": "Weitere Aktionen: {name}"
+    "leaves": "öffentliche Website"
   },
   "adx": {
     "abonnes": {
@@ -1287,12 +1291,18 @@
       "who": "Registrierung"
     },
     "urls": {
+      "actionsOf": "Aktionen: {name}",
+      "activeUntil": "Wartung läuft bis {time}",
       "added": "URL hinzugefügt",
+      "alert": "Benachrichtigung",
       "filterState": "Nach Status filtern",
       "homeTitle": "Startseite der Domäne: Ihre Verfügbarkeit ist die der Website",
+      "maintenance": "Wartung",
+      "nextMaint": "Nächste Wartung: {time}",
       "pollDone": "{done}: Antwort {code} in {ms}.",
       "seePage": "Seite dieser URL ansehen",
-      "stuckAt": "Bei Schritt {phase} hängen geblieben"
+      "stuckAt": "Bei Schritt {phase} hängen geblieben",
+      "suspended": "Prüfungen ausgesetzt"
     },
     "userGroups": {
       "access": "Sichtbare Domänengruppen",
@@ -1380,6 +1390,7 @@
         "started": "Gestartet",
         "persisted": "Ergebnis gespeichert",
         "ignored": "Zurückgestellt (Netzwerk des Checkers)",
+        "suspended": "Ausgesetzt (Wartung)",
         "writeFailed": "Schreiben verloren",
         "cancelled": "Abgebrochen (Änderung, Stopp)",
         "inFlight": "Laufend"
@@ -1613,9 +1624,11 @@
     "barsKey": "Balken, pro Zeitabschnitt:",
     "failed": "Fehlgeschlagen",
     "legend": "Diagrammlegende",
+    "maintenance": "In Wartung",
     "maxHint": "Langsamste Anfrage jedes Intervalls",
     "minHint": "Schnellste Anfrage jedes Intervalls",
     "nFailed": "{n} fehlgeschlagen",
+    "nMaintenance": "{n} in Wartung",
     "nSlow": "{n} langsam",
     "noProblems": "Keine fehlgeschlagene oder langsame Anfrage im Zeitraum.",
     "noRequestCode": "Keine Anfrage mit diesem Code",
@@ -1672,12 +1685,12 @@
       "docs": "Messungen, Schwellenwerte und Vorfälle werden in der {link} erklärt.",
       "docsLink": "Dokumentation",
       "favicons": {
-        "p1": "Jedes Icon steht für eine Domäne. Sein Rahmen ist grün, wenn alle URLs antworten, gelb bei einer Verlangsamung und rot bei einem Fehlschlag. Pausierte Domänen sind ausgegraut. Domänen mit Problemen erscheinen oben links.",
+        "p1": "Jedes Icon steht für eine Domäne. Sein Rahmen ist grün, wenn alle URLs antworten, gelb bei einer Verlangsamung und rot bei einem Fehlschlag. Während einer Wartung ist er violett. Pausierte Domänen sind ausgegraut. Domänen mit Problemen erscheinen oben links.",
         "p2": "Fahren Sie mit der Maus über ein Icon, um Namen, Kennzahlen und Verlauf der Domäne zu sehen. Ein Klick zeigt jede URL Phase für Phase.",
         "title": "Die Favicon-Wand verstehen"
       },
       "grid": {
-        "p1": "Jede Karte steht für eine Domäne. Der Punkt zeigt den ungünstigsten Status ihrer URLs. Die Karte zeigt Verfügbarkeit, P95 und die Zahl fehlgeschlagener oder langsamer URLs. Die Verlaufsleiste zeigt Fehlschläge rot und Verlangsamungen gelb.",
+        "p1": "Jede Karte steht für eine Domäne. Der Punkt zeigt den ungünstigsten Status ihrer URLs. Die Karte zeigt Verfügbarkeit, P95 und die Zahl fehlgeschlagener oder langsamer URLs. Die Verlaufsleiste zeigt Fehlschläge rot, Verlangsamungen gelb und Wartungen violett.",
         "p2": "{scale} Ein Klick auf eine Karte öffnet die Details der URLs der Domäne.",
         "title": "Das Domänenraster verstehen"
       },
@@ -1687,12 +1700,12 @@
         "title": "Die Gruppenansicht verstehen"
       },
       "honeycomb": {
-        "p1": "Jede Wabe zeigt die ersten beiden Buchstaben der Domäne und ihre Verfügbarkeit im gewählten Zeitraum. Eine grüne Füllung bedeutet, dass die Website antwortet. Der Rahmen zeigt Fehlschläge rot, Verlangsamungen gelb und pausierte Domänen oder Domänen ohne Daten grau. Fehlschläge haben Vorrang. Domänen mit Problemen erscheinen oben links.",
+        "p1": "Jede Wabe zeigt die ersten beiden Buchstaben der Domäne und ihre Verfügbarkeit im gewählten Zeitraum. Eine grüne Füllung bedeutet, dass die Website antwortet, eine violette eine Wartung. Der Rahmen zeigt Fehlschläge rot, Verlangsamungen gelb und pausierte Domänen oder Domänen ohne Daten grau. Fehlschläge haben Vorrang. Domänen mit Problemen erscheinen oben links.",
         "p2": "Fahren Sie mit der Maus über eine Wabe, um Kennzahlen und Verlauf der Domäne zu sehen. Ein Klick zeigt jede URL Phase für Phase.",
         "title": "Die Wabe verstehen"
       },
       "list": {
-        "p1": "Jede Zeile zeigt eine Domäne und ihre URLs. Der Punkt zeigt den ungünstigsten Status bei der letzten Prüfung (online, langsam, fehlgeschlagen oder keine Daten). Die Spalte „Online“ zeigt, wie viele URLs antworten. Die Leiste „Verlauf“ zeigt für jedes Intervall Fehlschläge rot und Verlangsamungen gelb.",
+        "p1": "Jede Zeile zeigt eine Domäne und ihre URLs. Der Punkt zeigt den ungünstigsten Status bei der letzten Prüfung (online, langsam, fehlgeschlagen, keine Daten oder Wartung). Die Spalte „Online“ zeigt, wie viele URLs antworten. Die Leiste „Verlauf“ zeigt für jedes Intervall Fehlschläge rot, Verlangsamungen gelb und Wartungen violett.",
         "p2": "{scale} Ein Klick auf eine Domäne öffnet die Details ihrer URLs, Phase für Phase: DNS, Verbindung, TLS, Serverwartezeit und Download.",
         "title": "Die Domänenliste verstehen"
       },
@@ -1725,6 +1738,7 @@
     "seoTitle": "Monitoring pro Domäne: Live-Status · ntwrkperf",
     "sub": {
       "incidents": "{n} offener Vorfall. | {n} offene Vorfälle.",
+      "maint": "{n} in Wartung.",
       "nodata": "{n} ohne aktuelle Daten.",
       "paused": "{n} pausiert.",
       "uptime": "Verfügbarkeit über {range}: {pct}.",
@@ -1766,10 +1780,11 @@
     "subscribeLabel": "Ausfallalarme dieser Domäne per E-Mail erhalten",
     "sum": {
       "cert": "Das TLS-Zertifikat läuft in {n} Tag ab. | Das TLS-Zertifikat läuft in {n} Tagen ab.",
-      "factsJoin": " und ",
+      "factsJoin": ". ",
       "homeUp": "Über {range} beträgt die beobachtete Verfügbarkeit der Startseite {pct}",
       "incidentsNone": " Es ist kein Vorfall offen.",
       "incidentsOpen": " {n} Vorfall ist offen. | {n} Vorfälle sind offen.",
+      "maint": "{n} URL wird gewartet. | {n} URLs werden gewartet.",
       "nameExp": "Ihr Domainname läuft in {n} Tag ab. | Ihr Domainname läuft in {n} Tagen ab.",
       "nowDown": "Im Moment ist {n} URL fehlgeschlagen: {names}. | Im Moment sind {n} URLs fehlgeschlagen: {names}.",
       "nowNone": "Noch keine aktuelle Messung.",
@@ -2222,7 +2237,7 @@
     "journaux": {
       "0": {
         "term": "Stufen",
-        "text": "Die Stufen bauen aufeinander auf. „Deaktiviert“ schreibt keine Protokolle. „Fehler“ erfasst Ausfälle der Dienste. „Warnungen“ ergänzt Auffälligkeiten wie eine fehlgeschlagene Anmeldung an der Administration, knappen Speicherplatz, eine Netzunterbrechung oder den Rückgriff auf einen Ersatz-DNS-Server. „Informationen“, die Standardstufe, umfasst Starts, Stopps, Konfigurationsänderungen, Vorfälle, versendete Alarme, Aggregationen und Löschungen. „Debug“ protokolliert jede Messung und jeden Aufruf der API oder des Webservers. Diese Stufe kann ein großes Protokollvolumen erzeugen."
+        "text": "Die Stufen bauen aufeinander auf. „Informationen“ ist die Standardstufe. „Warnungen“ ergänzt zum Beispiel eine fehlgeschlagene Anmeldung an der Administration, zu wenig Speicherplatz oder den Rückgriff auf einen Ersatz-DNS-Server. „Debug“ schreibt eine Zusammenfassung je Prüfung und je Anwendungsaufruf: Ergebnis des Ziels, Dauern und Stand der Speicherung. „Trace“ ergänzt jeden Schritt (DNS, Verbindung, TLS, Antwort, Schreiben in die Datenbank, Entscheidung über den Vorfall, Versand des Alarms). Die Stufe gilt für die ganze Plattform und bleibt nach einem Neustart aktiv, bis Sie die Stufe ändern. Eine HTTP-503-Antwort einer überwachten URL ist kein Fehler der Dienste."
       },
       "1": {
         "term": "Dienste",
@@ -2238,15 +2253,19 @@
       },
       "4": {
         "term": "Nie in den Protokollen",
-        "text": "Unabhängig von der gewählten Stufe maskiert ntwrkperf Felder, deren Name ein Passwort, ein Token, einen Schlüssel oder ein Cookie bezeichnet."
+        "text": "Unabhängig von der Stufe schreibt ntwrkperf nur vorgesehene Felder: Kennungen, Dauern, Codes und Fehlerkategorien. Keine URL, keine IP-Adresse, kein Domainname, kein eingegebener Name, keine E-Mail-Adresse, kein Header und kein Seiteninhalt. Eine URL erkennen Sie an ihrer monitor_id, der Kennung in der Adresse ihrer Seite."
       },
       "5": {
         "term": "Archiv für den Support",
-        "text": "Laden Sie die Protokolle für eine Supportanfrage als ZIP-Datei herunter. Die Anonymisierung ist standardmäßig aktiv. Sie ersetzt Domänen, URLs, IP-Adressen, DNS-Server und E-Mail-Adressen durch Kennungen wie domaine-001 oder ip-002. Ein Wert behält im ganzen Archiv dieselbe Kennung. Prüfen Sie die Vorschau vor dem Versand, da einzelne sensible Daten sichtbar bleiben können."
+        "text": "Laden Sie die Protokolle für eine Supportanfrage als ZIP-Datei herunter. Die Anonymisierung ist standardmäßig aktiv. Sie ersetzt Domänen, URLs, IP-Adressen, DNS-Server und E-Mail-Adressen durch Kennungen wie domaine-001 oder ip-002. Ein Wert behält im ganzen Archiv dieselbe Kennung. Prüfen Sie die Vorschau vor dem Versand, da einzelne sensible Daten sichtbar bleiben können. Seit Version 2.6.9 enthalten neue Zeilen diese Werte nicht mehr: Die Anonymisierung schützt ältere Zeilen."
       },
       "6": {
         "term": "Ordner",
         "text": "Die Protokolle werden in das durch LOG_DIR festgelegte Verzeichnis geschrieben (Volume „logs“ in docker-compose.yml). Fehlt diese Variable, wird nur die Ausgabe der Container verwendet."
+      },
+      "7": {
+        "term": "Eine Prüfung verfolgen",
+        "text": "Suchen Sie die monitor_id der URL und dann die run_id der gewünschten Prüfung: Alle ihre Zeilen tragen sie, und seq gibt ihre Reihenfolge an. Eine Folge, die nicht bei 1 beginnt oder eine Nummer überspringt, ist unvollständig (Dateirotation, Speicherplatz). Einen Vorfall und seine Alarme verfolgen Sie dann über incident_id."
       }
     },
     "langue": {
@@ -2413,7 +2432,7 @@
       },
       "1": {
         "term": "Zeitfenster",
-        "text": "Jede aktive URL hat pro Intervall eine geplante Prüfung: das ist ein Zeitfenster. Läuft die vorherige Prüfung noch, wird das Zeitfenster als verpasst gezählt. Die Abdeckung ist der Anteil abgeschlossener Zeitfenster, deren Ergebnis gespeichert wurde. Beispiel: Von 60 geplanten Prüfungen wurden 60 Ergebnisse gespeichert, darunter drei HTTP-503-Antworten. Die Abdeckung beträgt also 100 %. Für die Verfügbarkeit zählt eine 503-Antwort als Fehlschlag, es sei denn, der Code 503 gehört zu den akzeptierten Codes der URL oder die Antwort enthält ihr Wartungswort."
+        "text": "Jede aktive URL hat pro Intervall eine geplante Prüfung: das ist ein Zeitfenster. Läuft die vorherige Prüfung noch, wird das Zeitfenster als verpasst gezählt. Die Abdeckung ist der Anteil abgeschlossener Zeitfenster, deren Ergebnis gespeichert wurde. Beispiel: Von 60 geplanten Prüfungen wurden 60 Ergebnisse gespeichert, darunter drei HTTP-503-Antworten. Die Abdeckung beträgt also 100 %. Für die Verfügbarkeit zählt eine 503-Antwort als Fehlschlag, es sei denn, der Code 503 gehört zu den akzeptierten Codes der URL, die Antwort enthält ihr Wartungswort oder die Prüfung findet während einer geplanten Wartung statt."
       },
       "2": {
         "term": "Verzögerung und Schreiben",
@@ -2440,9 +2459,17 @@
   "hist": {
     "checks": "{n} Prüfung | {n} Prüfungen",
     "fails": "{n} Fehlschlag | {n} Fehlschläge",
+    "maint": "{n} mit erkannter Wartung",
+    "maintUnknown": "Wartung in diesen Zusammenfassungen nicht gezählt",
     "noCheck": "keine Prüfung",
+    "ok": "{n} in Ordnung",
     "overLimit": "{n} über dem Schwellenwert",
-    "summary": "Verlauf über {total} Intervalle. Intervalle mit Fehlschlägen: {down}. Intervalle mit Verlangsamungen: {slow}."
+    "planned": "geplante Wartung von {from} bis {to}",
+    "plannedChecks": "{n} während geplanter Wartung",
+    "plannedFails": "davon {n} Fehler | davon {n} Fehler",
+    "plannedSuspend": "Prüfungen ausgesetzt von {from} bis {to}",
+    "summary": "Verlauf über {total} Intervalle. Intervalle mit Fehlschlägen: {down}. Intervalle mit Verlangsamungen: {slow}.",
+    "summaryMaint": "Intervalle mit Wartung: {n}."
   },
   "inc": {
     "allDomains": "Alle Domänen",
@@ -2515,6 +2542,8 @@
     "greenUrl": "Grüner Rand: alle URLs online",
     "grey": "Grau: keine Daten oder pausiert",
     "label": "Legende",
+    "maint": "Violett: in Wartung",
+    "maintRing": "Violetter Rand: in Wartung",
     "redGroup": "Roter Rand: Gruppe fehlgeschlagen, gemäß ihren Regeln",
     "redUrl": "Roter Rand: mindestens eine URL fehlgeschlagen",
     "yellowGroup": "Gelber Rand: Gruppe langsam, gemäß ihren Regeln",
@@ -2565,13 +2594,13 @@
     "legend": {
       "title": "Legende",
       "stale": "Messungen zu alt",
-      "maint": "In Wartung",
       "lock": "Zertifikat, gefärbt nach seinem eigenen Zustand, unabhängig von dem des Dienstes",
       "collapsed": "Eingeklappter Zweig",
       "fresh": "Neue Auffälligkeit in einem eingeklappten Zweig"
     },
     "sum": {
       "domains": "{n} Domäne | {n} Domänen",
+      "inMaint": "{n} in Wartung",
       "urls": "{n} URL | {n} URLs",
       "up": "{n} online",
       "degradedD": "{n} langsam",
@@ -2584,6 +2613,7 @@
     "why": {
       "button": "Warum dieser Zustand?",
       "explainOf": "Zustand von {name} erklären",
+      "rootMaint": "Alle aktiven URLs in Ihrem Bereich werden gewartet.",
       "title": "{name} · {state}",
       "close": "Schließen",
       "computed": "Zustand berechnet um {time}, anhand der letzten Messung jeder URL.",
@@ -2618,6 +2648,7 @@
       "members": "Gezählte Mitglieder: {counted} von {members}. Mitglieder sind die Domänen der Gruppe und ihre Untergruppen. Ein Mitglied ohne bekannten Zustand wird nicht gezählt.",
       "v": {
         "downReached": "Die Fehlerregel ist erfüllt: {n} fehlgeschlagenes Mitglied von {counted}. | Die Fehlerregel ist erfüllt: {n} fehlgeschlagene Mitglieder von {counted}.",
+        "maintenance": "Alle aktiven URLs dieser Gruppe werden gewartet.",
         "slowReached": "Die Langsamkeitsregel ist erfüllt: {n} langsames oder fehlgeschlagenes Mitglied von {counted}. | Die Langsamkeitsregel ist erfüllt: {n} langsame oder fehlgeschlagene Mitglieder von {counted}.",
         "downNot": "Die Fehlerregel ist nicht erfüllt: {n} fehlgeschlagenes Mitglied von {counted}. | Die Fehlerregel ist nicht erfüllt: {n} fehlgeschlagene Mitglieder von {counted}.",
         "slowNot": "Die Langsamkeitsregel ist nicht erfüllt: {n} langsames oder fehlgeschlagenes Mitglied von {counted}. | Die Langsamkeitsregel ist nicht erfüllt: {n} langsame oder fehlgeschlagene Mitglieder von {counted}.",
@@ -2905,7 +2936,8 @@
       "in": "nächste in {t}",
       "late": "nächste Prüfung {t} verspätet. Prüfen Sie, ob der Erfassungsdienst läuft",
       "paused": "nächste: keine, die URL ist pausiert",
-      "running": "nächste: läuft"
+      "running": "nächste: läuft",
+      "suspended": "Ausgesetzt bis {time}"
     },
     "noCode": "keiner",
     "noErrors": "Kein Fehler im Zeitraum.",
@@ -2914,6 +2946,10 @@
     "now": "jetzt",
     "pageBtn": "Seite",
     "pageLabel": "Am {time} empfangene Seite ansehen",
+    "plannedFailure": "Letzte Prüfung fehlgeschlagen: {cause}.",
+    "plannedObserve": "Geplante Wartung bis {time}. Die Prüfungen laufen ohne Benachrichtigungen weiter.",
+    "plannedPaused": "Außerdem läuft eine geplante Wartung.",
+    "plannedSuspend": "Geplante Wartung bis {time}. Die Prüfungen sind ausgesetzt.",
     "pollEvery": "alle {n} s",
     "precision": "Genauigkeit",
     "quoted": "„{text}“",
@@ -2923,11 +2959,15 @@
     "requests": "Anfragen",
     "resultMaintenance": "Wartung",
     "resultOk": "OK",
+    "resultPlanned": "geplante Wartung",
     "s": {
+      "awaiting": "Warten auf die nächste Prüfung.",
+      "detected": "Wartung erkannt.",
       "down": "Letzte Prüfung fehlgeschlagen.",
       "downSince": "Fehlgeschlagen seit {dur}.",
       "noResult": "Kein Ergebnis seit {dur}.",
       "paused": "Überwachung pausiert.",
+      "planned": "Geplante Wartung.",
       "slow": "Langsam: {phases} über dem Schwellenwert.",
       "up": "Online.",
       "upSince": "Online seit {dur}.",
@@ -3217,12 +3257,14 @@
   "statusName": {
     "degraded": "Langsam",
     "down": "Fehlgeschlagen",
+    "maintenance": "Wartung",
     "nodata": "Keine Daten",
     "paused": "Pausiert",
     "up": "Online"
   },
   "statusWord": {
     "down": "fehlgeschlagen",
+    "maintenance": "in Wartung",
     "nodata": "keine Daten",
     "paused": "pausiert",
     "slow": "langsam",
@@ -3299,6 +3341,7 @@
     "cert": "Zertifikat",
     "down": "Fehlgeschlagen",
     "history": "Verlauf ({range})",
+    "maint": "In Wartung",
     "noHome": "Keine Startseite festgelegt: Durchschnitt der URLs.",
     "slow": "Langsam",
     "uptime": "Verfügbarkeit ({range})",
@@ -3495,5 +3538,141 @@
     "failuresRule": "Zu den Fehlschlägen zählen auch die während einer Wartung.",
     "filterRule": "Der HTTP-Code-Filter gilt für Fehlschläge, Latenzen sowie die erste und letzte Prüfung.",
     "slices": "Im gemittelten Modus umfasst die Auswahl ganze Intervalle von {step}, und nur die Anzahl der Prüfungen ist exakt."
+  },
+  "maint": {
+    "active": "Laufend",
+    "cancel": "Wartung absagen",
+    "cancelAsk": "Diese geplante Wartung absagen?",
+    "cancelFrom": "Diesen und folgende absagen",
+    "cancelFromAsk": "Dieser und alle folgenden Termine finden nicht statt. Der Verlauf bleibt erhalten.",
+    "cancelSeries": "Serie absagen",
+    "cancelSeriesAsk": "Alle künftigen Termine dieser Serie absagen? Der Verlauf bleibt erhalten.",
+    "create": "Wartung planen",
+    "empty": "Für diese URL ist keine Wartung geplant.",
+    "endsAt": "Geplantes Ende: {time} ({zone})",
+    "failures": "{n} Fehler | {n} Fehler",
+    "history": "Verlauf",
+    "more": "Mehr anzeigen",
+    "noMeasure": "Keine Messung",
+    "pausedNote": "Diese URL ist pausiert: Sie wird nicht geprüft, mit oder ohne Wartung.",
+    "plannedEnd": "Geplant: {time}",
+    "purged": "Messwerte gelöscht",
+    "resume": "Serie fortsetzen",
+    "saved": "Wartung gespeichert",
+    "series": "Wiederkehrende Planungen",
+    "skip": "Diesen Termin überspringen",
+    "skipAsk": "Dieser Termin findet nicht statt. Die Serie läuft danach weiter.",
+    "stop": "Jetzt beenden",
+    "stopAsk": "Diese Wartung jetzt beenden? Benachrichtigungen gelten ab der nächsten Prüfung wieder.",
+    "suspend": "Serie aussetzen",
+    "suspendAsk": "Solange die Serie ausgesetzt ist, findet kein Termin statt. Eine laufende Wartung geht weiter.",
+    "suspended": "Ausgesetzt",
+    "title": "Wartungen von {name}",
+    "upcoming": "Nächste Termine",
+    "col": {
+      "checks": "Prüfungen",
+      "end": "Ende",
+      "name": "Wartung",
+      "start": "Beginn",
+      "state": "Status"
+    },
+    "state": {
+      "cancelled": "Abgesagt",
+      "done": "Abgeschlossen",
+      "running": "Läuft",
+      "skipped": "Übersprungen",
+      "stopped": "Vorzeitig beendet"
+    },
+    "mode": {
+      "observe": "Weiter prüfen, ohne zu benachrichtigen",
+      "observeHelp": "Die Messwerte bleiben zur Analyse der Wartung verfügbar. Benachrichtigungen zu dieser URL sind ausgesetzt.",
+      "suspend": "Prüfungen aussetzen",
+      "suspendHelp": "Während dieses Zeitfensters wird keine Überwachungsanfrage gesendet. Danach wird im gewohnten Takt weiter geprüft."
+    },
+    "rank": {
+      "1": "ersten",
+      "2": "zweiten",
+      "3": "dritten",
+      "4": "vierten",
+      "last": "letzten"
+    },
+    "rule": {
+      "count": "insgesamt {n} Termin | insgesamt {n} Termine",
+      "daily": "Jeden Tag um {time}",
+      "during": "für {duration}",
+      "monthDay": "Am {day}. jedes Monats um {time}",
+      "monthRank": "Am {rank} {weekday} jedes Monats um {time}",
+      "once": "Am {date} um {time}",
+      "until": "bis {date}",
+      "weekly": "Jede Woche {days} um {time}"
+    },
+    "form": {
+      "after": "Nach",
+      "byDay": "Am Tag",
+      "byDuration": "Nach einer Dauer",
+      "byEndDate": "Zu Datum und Uhrzeit",
+      "byRank": "Am",
+      "daily": "Täglich",
+      "duration": "Dauer",
+      "editTitle": "Wartung bearbeiten",
+      "end": "Ende des Zeitfensters",
+      "endDate": "Enddatum",
+      "endTime": "Endzeit",
+      "frequency": "Häufigkeit",
+      "from": "Ab dem",
+      "immediate": "Jetzt beginnen",
+      "lasting": "Dauer: {duration}. Zeitzone: {zone}.",
+      "missing_day": "{date}: Monat übersprungen, er hat diesen Tag nicht.",
+      "missing_hour": "{date}: übersprungen, diese Uhrzeit gibt es nicht (Umstellung auf Sommerzeit).",
+      "mode": "Während der Wartung",
+      "monthBy": "Tag im Monat",
+      "monthly": "Monatlich",
+      "name": "Name der Wartung",
+      "never": "Ohne Enddatum",
+      "nextOnes": "Nächste Termine",
+      "note": "Interne Notiz (optional)",
+      "noteHelp": "Name und Notiz werden nie veröffentlicht.",
+      "occurrences": "Terminen",
+      "once": "Einmalig",
+      "overlaps": "Überschneidet sich mit einem geplanten Zeitfenster: {list}. Das Aussetzen der Prüfungen hat Vorrang.",
+      "preview": "Vorschau",
+      "previewWait": "Datum und Dauer ausfüllen, um die Vorschau zu sehen.",
+      "rank": "Rang",
+      "recurring": "Wiederkehrend",
+      "repeats": "doppelte Stunde, läuft nur beim ersten Mal",
+      "save": "Speichern",
+      "saving": "Wird gespeichert…",
+      "scope": "Änderung anwenden auf",
+      "scopeFollowing": "Diesen und alle folgenden Termine",
+      "scopeOne": "Diesen Termin",
+      "seriesEnd": "Ende der Serie",
+      "shortMonths": "Monate ohne diesen Tag werden übersprungen.",
+      "startDate": "Startdatum",
+      "startTime": "Startzeit",
+      "timezone": "Zeitzone",
+      "type": "Art",
+      "unit": "Einheit",
+      "until": "Bis zum",
+      "weekday": "Wochentag",
+      "weekdays": "Wochentage",
+      "weekly": "Wöchentlich"
+    },
+    "err": {
+      "count": "Die Anzahl der Termine muss zwischen 1 und 1000 liegen.",
+      "duration": "Die Dauer muss zwischen 1 Minute und 31 Tagen liegen.",
+      "endMissing": "Enddatum oder Endzeit gibt es nicht.",
+      "gone": "Diesen Termin gibt es nicht.",
+      "hour": "Diese Uhrzeit gibt es an dem Tag nicht (Umstellung auf Sommerzeit). Erste mögliche Uhrzeit: {time}.",
+      "monthday": "Wählen Sie einen Monatstag oder den Rang eines Wochentags.",
+      "name": "Geben Sie der Wartung einen Namen.",
+      "none": "Diese Regel ergibt keinen künftigen Termin.",
+      "notRunning": "Keine laufende Wartung.",
+      "order": "Das Ende muss nach dem Beginn liegen.",
+      "past": "Eine Wartung kann nicht in der Vergangenheit beginnen.",
+      "started": "Dieser Termin hat begonnen: Der Verlauf wird nicht umgeschrieben.",
+      "timezone": "Unbekannte Zeitzone.",
+      "until": "Die Serie endet, bevor sie beginnt.",
+      "weekdays": "Wählen Sie mindestens einen Wochentag."
+    }
   }
 }

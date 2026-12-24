@@ -362,7 +362,9 @@ func (s *Store) ChannelNotices(ctx context.Context, ch model.Channel) ([]Notice,
 	rows, err := s.DB.QueryContext(ctx, `SELECT i.id, m.id, m.name, m.url, d.id, d.name, i.kind, i.started_at, i.resolved_at,
 			i.last_error, m.failure_threshold,
 			NOT EXISTS (SELECT 1 FROM channel_deliveries x WHERE x.channel_id = $1 AND x.incident_id = i.id AND x.event = 'open'),
-			i.resolved_at IS NOT NULL AND NOT EXISTS (SELECT 1 FROM channel_deliveries x WHERE x.channel_id = $1 AND x.incident_id = i.id AND x.event = 'resolve')
+			i.resolved_at IS NOT NULL AND NOT EXISTS (SELECT 1 FROM channel_deliveries x WHERE x.channel_id = $1 AND x.incident_id = i.id AND x.event = 'resolve'),
+			EXISTS (SELECT 1 FROM maintenance_occurrences o WHERE o.monitor_id = m.id AND o.status = 'planned' AND o.starts_at <= now()
+			AND COALESCE(o.ended_at, o.ends_at) > now() AND `+notSuspended+`)
 		FROM incidents i JOIN monitors m ON m.id = i.monitor_id JOIN domains d ON d.id = m.domain_id
 		WHERE ((i.kind = 'down' AND m.alert_enabled) OR (i.kind = 'slow' AND m.alert_slow)) AND i.started_at >= $2 AND i.started_at > $3 AND d.space_id IS NULL
 		  AND ($4 OR d.id IN (SELECT domain_id FROM channel_domains WHERE channel_id = $1))
@@ -377,7 +379,7 @@ func (s *Store) ChannelNotices(ctx context.Context, ch model.Channel) ([]Notice,
 	for rows.Next() {
 		var n Notice
 		if err := rows.Scan(&n.IncidentID, &n.MonitorID, &n.MonitorName, &n.URL, &n.DomainID, &n.Domain, &n.Kind,
-			&n.StartedAt, &n.ResolvedAt, &n.LastError, &n.FailureThreshold, &n.OpenPending, &n.ResolvePending); err != nil {
+			&n.StartedAt, &n.ResolvedAt, &n.LastError, &n.FailureThreshold, &n.OpenPending, &n.ResolvePending, &n.Muted); err != nil {
 			return nil, err
 		}
 		out = append(out, n)

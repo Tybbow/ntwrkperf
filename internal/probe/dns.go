@@ -5,12 +5,13 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log/slog"
 	"net"
 	"strconv"
 	"strings"
 	"sync/atomic"
 	"time"
+
+	"monitoring/internal/logging"
 )
 
 // MaxDNSServers : le serveur principal et deux serveurs de secours.
@@ -117,12 +118,12 @@ var dnsFallbacks atomic.Uint64
 // DNSFallbacks : le nombre de résolutions faites par un serveur DNS de secours depuis le démarrage du processus.
 func DNSFallbacks() uint64 { return dnsFallbacks.Load() }
 
-func warnFallback(primary, used string) {
+func warnFallback(ctx context.Context, attempt int) {
 	now := time.Now().Unix()
 	if last := lastFallbackWarn.Load(); now-last < 60 || !lastFallbackWarn.CompareAndSwap(last, now) {
 		return
 	}
-	slog.Warn("serveur DNS de secours utilisé : le principal ne répond pas", "principal", primary, "secours", used)
+	logging.Warn(ctx, "", "dns.fallback_used", "serveur DNS de secours utilisé : le principal ne répond pas", "attempt", attempt)
 }
 
 // lookupWithFallback résout un nom avec le premier serveur, puis le suivant seulement si celui-ci ne répond pas
@@ -140,7 +141,9 @@ func lookupWithFallback(ctx context.Context, servers []string, host string, onSe
 		if err == nil {
 			if i > 0 {
 				dnsFallbacks.Add(1)
-				warnFallback(servers[0], srv)
+				warnFallback(ctx, i+1)
+				emit, _ := observer(ctx)
+				emit("dns.fallback", "Réponse donnée par un serveur DNS de secours", "attempt", i+1)
 			}
 			return ips, nil
 		}

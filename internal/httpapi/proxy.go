@@ -112,7 +112,7 @@ func (s *Server) proxySettings(w http.ResponseWriter, r *http.Request) {
 	in, found, err := s.store.LoadProxy(r.Context())
 	out := map[string]any{"secrets_key": s.store.Secrets != nil, "enabled": false, "display": db.ProxyOne}
 	if err != nil {
-		slog.Error("réglages du proxy", "err", err)
+		slog.Error("réglages du proxy", "event", "config.proxy_failed", "err", err)
 		out["error"] = "Les réglages enregistrés sont illisibles (le mot de passe a été chiffré avec une autre SECRETS_KEY ?). Enregistrez-les de nouveau."
 	}
 	if found {
@@ -144,7 +144,7 @@ func (s *Server) putProxy(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := s.store.SyncProxy(r.Context()); err != nil {
-		slog.Error("application du proxy", "err", err)
+		slog.Error("application du proxy", "event", "config.proxy_failed", "err", err)
 	}
 	forgetProxyMode()
 	s.proxySettings(w, r)

@@ -48,7 +48,8 @@ func show(v *float64) string {
 // sameBucket compare deux tranches ; counts : seulement les comptes (SeriesCounts) ; exactP95 : le p95 au bit près (aucune
 // tranche faite de plusieurs cumuls).
 func sameBucket(ref, got model.Bucket, counts, exactP95 bool) error {
-	if !ref.T.Equal(got.T) || ref.Checks != got.Checks || ref.Successes != got.Successes || ref.Violations != got.Violations {
+	if !ref.T.Equal(got.T) || ref.Checks != got.Checks || ref.Successes != got.Successes || ref.Violations != got.Violations ||
+		ref.Maintenance != got.Maintenance || ref.Planned != got.Planned || ref.PlannedFail != got.PlannedFail || ref.MaintenanceUnknown != got.MaintenanceUnknown {
 		return fmt.Errorf("tranche %v : %d/%d/%d, attendu %v %d/%d/%d", got.T, got.Checks, got.Successes, got.Violations,
 			ref.T, ref.Checks, ref.Successes, ref.Violations)
 	}
@@ -172,9 +173,10 @@ func equalitySetup(t *testing.T) (*Store, context.Context, equalityData) {
 	// qu'à la 10e heure. 1 sur 25 : une 503, sans durée une fois sur deux ; 1 sur 17 : une page de maintenance ; 1 sur 7 :
 	// par un proxy.
 	_, err := s.DB.ExecContext(ctx, `INSERT INTO checks (monitor_id, checked_at, success, status_code, maintenance,
-			dns_ms, connect_ms, proxy_ms, tls_ms, ttfb_ms, download_ms, total_ms, size_bytes, via_proxy)
+			dns_ms, connect_ms, proxy_ms, tls_ms, ttfb_ms, download_ms, total_ms, size_bytes, via_proxy, planned_id)
 		SELECT id, at, NOT fail, CASE WHEN fail THEN 503 ELSE 200 END, maint,
-			tot * 0.1, tot * 0.15, CASE WHEN px THEN 3 ELSE 0 END, tot * 0.2, tot * 0.4, tot * 0.15, tot, 500 + i % 700, px
+			tot * 0.1, tot * 0.15, CASE WHEN px THEN 3 ELSE 0 END, tot * 0.2, tot * 0.4, tot * 0.15, tot, 500 + i % 700, px,
+			CASE WHEN i % 23 < 3 THEN 7 END
 		FROM (SELECT i, m.id, $1::timestamptz + i * interval '2 minutes' + (m.id % 5) * interval '7 seconds' AS at,
 				i % 25 = 0 AS fail, i % 17 = 0 AND i % 25 <> 0 AS maint, i % 7 = 0 AS px,
 				CASE WHEN i % 50 = 0 THEN 0 WHEN i % 17 = 0 AND i % 25 <> 0 THEN 3.25

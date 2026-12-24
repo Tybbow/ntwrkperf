@@ -10,6 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgtype"
 
+	"monitoring/internal/logging"
 	"monitoring/internal/model"
 )
 
@@ -20,7 +21,8 @@ func (s *Store) RecentChecks(ctx context.Context, ids []model.ID, n int) (map[mo
 		return out, nil
 	}
 	rows, err := s.DB.QueryContext(ctx, `SELECT c.id, c.monitor_id, c.checked_at, c.success, c.status_code,
-		c.error, c.dns_ms, c.connect_ms, c.tls_ms, c.ttfb_ms, c.download_ms, c.total_ms, c.size_bytes, c.tls_expiry, c.ip, c.dns_server, c.maintenance, c.proxy_ms, c.via_proxy
+		c.error, c.dns_ms, c.connect_ms, c.tls_ms, c.ttfb_ms, c.download_ms, c.total_ms, c.size_bytes, c.tls_expiry, c.ip, c.dns_server, c.maintenance, c.proxy_ms, c.via_proxy,
+			COALESCE(c.planned_id, 0)
 		FROM unnest($1::bigint[]) AS mid
 		CROSS JOIN LATERAL (SELECT * FROM checks WHERE monitor_id = mid ORDER BY checked_at DESC LIMIT $2) c
 		ORDER BY c.monitor_id, c.checked_at DESC`, ids, n)
@@ -50,7 +52,7 @@ func (s *Store) Stats24h(ctx context.Context, ids []model.ID) (map[model.ID]Agg2
 		return out, nil
 	}
 	rows, err := s.DB.QueryContext(ctx, `SELECT monitor_id,
-		100.0 * COUNT(*) FILTER (WHERE success) / COUNT(*),
+		100.0 * COUNT(*) FILTER (WHERE `+availableSQL("")+`) / COUNT(*),
 		percentile_cont(0.95) WITHIN GROUP (ORDER BY total_ms) FILTER (WHERE `+okSQL("")+`)
 		FROM checks WHERE monitor_id = ANY($1) AND checked_at > now() - interval '24 hours'
 		GROUP BY monitor_id`, ids)
@@ -69,11 +71,12 @@ func (s *Store) Stats24h(ctx context.Context, ids []model.ID) (map[model.ID]Agg2
 	return out, rows.Err()
 }
 
-// StatusSince retourne le premier check de la série en cours (réussite ou échec ininterrompu).
+// StatusSince retourne le premier check de la série en cours (réussite ou échec ininterrompu). Les mesures faites pendant une
+// maintenance planifiée ne l'interrompent pas.
 func (s *Store) StatusSince(ctx context.Context, monitorID model.ID, success bool) (*time.Time, error) {
 	var t *time.Time
-	err := s.DB.QueryRowContext(ctx, `SELECT MIN(checked_at) FROM checks WHERE monitor_id = $1
-		AND checked_at > COALESCE((SELECT checked_at FROM checks WHERE monitor_id = $1 AND success <> $2
+	err := s.DB.QueryRowContext(ctx, `SELECT MIN(checked_at) FROM checks WHERE monitor_id = $1 AND planned_id IS NULL
+		AND checked_at > COALESCE((SELECT checked_at FROM checks WHERE monitor_id = $1 AND planned_id IS NULL AND success <> $2
 			ORDER BY checked_at DESC LIMIT 1), '-infinity')`, monitorID, success).Scan(&t)
 	return t, err
 }
@@ -107,8 +110,9 @@ func (s *Store) SeriesCounts(ctx context.Context, by GroupBy, ids []model.ID, fr
 	return s.series(ctx, by, ids, from, to, step, StatusFilter{}, true)
 }
 
-// violationsSQL : la mesure d'une URL (c = checks, m = monitors) réussie mais au-delà d'un de ses seuils.
-const violationsSQL = `c.success AND (
+// violationsSQL : la mesure d'une URL (c = checks, m = monitors) réussie, hors maintenance, mais au-delà d'un de ses seuils.
+// Une page de maintenance n'est ni une panne ni une lenteur : elle se compte à part (colonne maintenance).
+const violationsSQL = `c.success AND NOT c.maintenance AND c.planned_id IS NULL AND (
 			c.dns_ms > m.max_dns_ms OR c.connect_ms + c.proxy_ms > m.max_connect_ms OR c.tls_ms > m.max_tls_ms OR
 			c.ttfb_ms > m.max_ttfb_ms OR c.download_ms > m.max_download_ms OR c.total_ms > m.max_total_ms)`
 
@@ -175,6 +179,9 @@ func (s *Store) series(ctx context.Context, by GroupBy, ids []model.ID, from, to
 			return nil, err
 		}
 	}
+	if logging.Tracing() {
+		traceSeries(ctx, step, from, to, plan.raw, cut, filtered, light, by, len(ids), len(out[0].Buckets))
+	}
 	if cut.Before(to) {
 		if err := s.rawBuckets(ctx, by, ids, from, step, cut, to, f, light, put); err != nil {
 			return nil, err
@@ -184,6 +191,28 @@ func (s *Store) series(ctx context.Context, by GroupBy, ids []model.ID, from, to
 		return nil, err
 	}
 	return out, nil
+}
+
+// traceSeries dit d'où vient une série : mesures brutes, cumuls ou les deux, et pourquoi le brut sert quand il sert seul.
+func traceSeries(ctx context.Context, step time.Duration, from, to, rawFrom, cut time.Time, filtered, light bool, by GroupBy, series, buckets int) {
+	rolled, raw := cut.After(from) || rawFrom.After(from), cut.Before(to)
+	source, reason := "raw", ""
+	switch {
+	case rolled && raw:
+		source = "mixed"
+	case rolled:
+		source = "rollup"
+	case filtered:
+		reason = "status_filter"
+	case step%time.Hour != 0:
+		reason = "step_not_whole_hours"
+	case !light && (by != ByMonitor || step != time.Hour):
+		reason = "exact_percentile"
+	default:
+		reason = "rollup_unavailable"
+	}
+	logging.Trace(ctx, "", "data.series", "Série calculée", "source", source, "reason", reason, "step_s", int(step.Seconds()),
+		"from_utc", from, "to_utc", to, "series", series, "buckets", buckets)
 }
 
 // rawBuckets lit les mesures brutes de [lo, hi[ par tranche de `step` (alignées sur origin) et passe chaque tranche à put.
@@ -200,7 +229,9 @@ func (s *Store) rawBuckets(ctx context.Context, by GroupBy, ids []model.ID, orig
 	interval := fmt.Sprintf("%d seconds", int(step.Seconds()))
 	if light {
 		rows, err := s.DB.QueryContext(ctx, `SELECT `+key+` AS gid, date_bin($2::interval, c.checked_at, $3::timestamptz) AS t,
-				COUNT(*), COUNT(*) FILTER (WHERE c.success), COUNT(*) FILTER (WHERE `+violationsSQL+`)
+				COUNT(*), COUNT(*) FILTER (WHERE c.success), COUNT(*) FILTER (WHERE `+violationsSQL+`),
+				COUNT(*) FILTER (WHERE c.maintenance AND c.planned_id IS NULL), COUNT(c.planned_id),
+				COUNT(*) FILTER (WHERE c.planned_id IS NOT NULL AND NOT c.success)
 			FROM checks c JOIN monitors m ON m.id = c.monitor_id
 			WHERE `+key+` = ANY($1) AND c.checked_at >= $4 AND c.checked_at < $5
 			GROUP BY 1, 2`, ids, interval, origin, lo, hi)
@@ -213,7 +244,7 @@ func (s *Store) rawBuckets(ctx context.Context, by GroupBy, ids []model.ID, orig
 				id model.ID
 				b  model.Bucket
 			)
-			if err := rows.Scan(&id, &b.T, &b.Checks, &b.Successes, &b.Violations); err != nil {
+			if err := rows.Scan(&id, &b.T, &b.Checks, &b.Successes, &b.Violations, &b.Maintenance, &b.Planned, &b.PlannedFail); err != nil {
 				return err
 			}
 			put(id, b)
@@ -225,9 +256,11 @@ func (s *Store) rawBuckets(ctx context.Context, by GroupBy, ids []model.ID, orig
 			AVG(tls_ms) FILTER (WHERE measured), AVG(ttfb_ms) FILTER (WHERE measured),
 			AVG(download_ms) FILTER (WHERE measured), AVG(total_ms) FILTER (WHERE measured),
 			MIN(total_ms) FILTER (WHERE measured), MAX(total_ms) FILTER (WHERE measured), AVG(size_bytes) FILTER (WHERE measured),
-			AVG(px_connect_ms) FILTER (WHERE measured), array_agg(total_ms) FILTER (WHERE measured)
+			AVG(px_connect_ms) FILTER (WHERE measured), array_agg(total_ms) FILTER (WHERE measured),
+			COUNT(*) FILTER (WHERE maintenance AND planned_id IS NULL), COUNT(planned_id),
+			COUNT(*) FILTER (WHERE planned_id IS NOT NULL AND NOT success)
 		FROM (SELECT `+key+` AS gid, date_bin($2::interval, c.checked_at, $3::timestamptz) AS t, c.success,
-				(`+measuredSQL("c.")+`) AS measured, (`+violationsSQL+`) AS slow,
+				(`+measuredSQL("c.")+`) AS measured, (`+violationsSQL+`) AS slow, c.maintenance, c.planned_id,
 				CASE WHEN c.via_proxy THEN c.connect_ms ELSE 0 END AS px_connect_ms,
 				c.dns_ms, c.connect_ms, c.proxy_ms, c.tls_ms, c.ttfb_ms, c.download_ms, c.total_ms, c.size_bytes
 			FROM checks c JOIN monitors m ON m.id = c.monitor_id
@@ -247,7 +280,7 @@ func (s *Store) rawBuckets(ctx context.Context, by GroupBy, ids []model.ID, orig
 		)
 		if err := rows.Scan(&id, &b.T, &b.Checks, &b.Successes, &b.Violations, &b.AvgDNSMs, &b.AvgConnect, &b.AvgProxyMs,
 			&b.AvgTLSMs, &b.AvgTTFBMs, &b.AvgDownload, &b.AvgTotalMs, &b.MinTotalMs, &b.MaxTotalMs, &b.AvgSize,
-			&b.PxConnect, types.SQLScanner(&times)); err != nil {
+			&b.PxConnect, types.SQLScanner(&times), &b.Maintenance, &b.Planned, &b.PlannedFail); err != nil {
 			return err
 		}
 		slices.Sort(times)
@@ -333,24 +366,29 @@ func (s *Store) hourlyCut(ctx context.Context, by GroupBy, ids []model.ID, lo, t
 	)
 	if light {
 		rows, err = s.DB.QueryContext(ctx, `SELECT `+monitorKey(by)+`, date_bin($2::interval, r.t, $3::timestamptz),
-				SUM(r.checks)::int, SUM(r.successes)::int, SUM(r.violations)::int, bool_and(`+valid+`)
+				SUM(r.checks)::int, SUM(r.successes)::int, SUM(r.violations)::int,
+				COALESCE(SUM(r.maintenance - COALESCE(r.planned_maint, 0)), 0)::int, COALESCE(SUM(r.planned), 0)::int,
+				COALESCE(SUM(r.planned_fail), 0)::int,
+				bool_and(`+valid+`)
 			FROM `+hourlyTable+` r JOIN monitors m ON m.id = r.monitor_id
 			WHERE `+monitorKey(by)+` = ANY($1) AND r.t >= $4 AND r.t < $5 GROUP BY 1, 2`,
 			ids, fmt.Sprintf("%d seconds", int(step.Seconds())), origin, lo, cut)
 		scan = func(rows *sql.Rows) (id model.ID, b model.Bucket, ok bool, err error) {
-			err = rows.Scan(&id, &b.T, &b.Checks, &b.Successes, &b.Violations, &ok)
+			err = rows.Scan(&id, &b.T, &b.Checks, &b.Successes, &b.Violations, &b.Maintenance, &b.Planned, &b.PlannedFail, &ok)
 			return
 		}
 	} else {
 		rows, err = s.DB.QueryContext(ctx, `SELECT r.monitor_id, r.t, r.checks, r.successes, r.violations, r.avg_dns_ms,
 				r.avg_connect_ms, r.avg_proxy_ms, r.avg_tls_ms, r.avg_ttfb_ms, r.avg_download_ms, r.avg_total_ms, r.p95_total_ms,
-				r.trim_mean_ms, r.min_total_ms, r.max_total_ms, r.avg_size_bytes, r.px_connect_ms, `+valid+`
+				r.trim_mean_ms, r.min_total_ms, r.max_total_ms, r.avg_size_bytes, r.px_connect_ms, COALESCE(r.maintenance - COALESCE(r.planned_maint, 0), 0),
+				COALESCE(r.planned, 0), COALESCE(r.planned_fail, 0),
+				`+valid+`
 			FROM `+hourlyTable+` r JOIN monitors m ON m.id = r.monitor_id
 			WHERE r.monitor_id = ANY($1) AND r.t >= $2 AND r.t < $3`, ids, lo, cut)
 		scan = func(rows *sql.Rows) (id model.ID, b model.Bucket, ok bool, err error) {
 			err = rows.Scan(&id, &b.T, &b.Checks, &b.Successes, &b.Violations, &b.AvgDNSMs, &b.AvgConnect, &b.AvgProxyMs,
 				&b.AvgTLSMs, &b.AvgTTFBMs, &b.AvgDownload, &b.AvgTotalMs, &b.P95TotalMs, &b.TrimMeanMs, &b.MinTotalMs,
-				&b.MaxTotalMs, &b.AvgSize, &b.PxConnect, &ok)
+				&b.MaxTotalMs, &b.AvgSize, &b.PxConnect, &b.Maintenance, &b.Planned, &b.PlannedFail, &ok)
 			return
 		}
 	}
@@ -393,7 +431,7 @@ func emptyBuckets(from, to time.Time, step time.Duration) []model.Bucket {
 // ErrorGroups regroupe les échecs identiques d'un monitor depuis `since`.
 func (s *Store) ErrorGroups(ctx context.Context, monitorID model.ID, from, to time.Time) ([]model.ErrorGroup, error) {
 	rows, err := s.DB.QueryContext(ctx, `SELECT error, status_code, COUNT(*), MIN(checked_at), MAX(checked_at)
-		FROM checks WHERE monitor_id = $1 AND NOT success AND checked_at >= $2 AND checked_at < $3
+		FROM checks WHERE monitor_id = $1 AND NOT `+availableSQL("")+` AND checked_at >= $2 AND checked_at < $3
 		GROUP BY error, status_code ORDER BY COUNT(*) DESC, MAX(checked_at) DESC LIMIT 50`, monitorID, from, to)
 	if err != nil {
 		return nil, err

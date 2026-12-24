@@ -50,7 +50,9 @@ func (s *Store) seriesAvant(ctx context.Context, by GroupBy, ids []model.ID, fro
 	key := string(by)
 	if light {
 		rows, err := s.DB.QueryContext(ctx, `SELECT `+key+` AS gid, date_bin($2::interval, c.checked_at, $3::timestamptz) AS t,
-				COUNT(*), COUNT(*) FILTER (WHERE c.success), COUNT(*) FILTER (WHERE `+violationsSQL+`)
+				COUNT(*), COUNT(*) FILTER (WHERE c.success), COUNT(*) FILTER (WHERE `+violationsSQL+`),
+				COUNT(*) FILTER (WHERE c.maintenance AND c.planned_id IS NULL), COUNT(c.planned_id),
+				COUNT(*) FILTER (WHERE c.planned_id IS NOT NULL AND NOT c.success)
 			FROM checks c JOIN monitors m ON m.id = c.monitor_id
 			WHERE `+key+` = ANY($1) AND c.checked_at >= $5 AND c.checked_at < $4
 			GROUP BY 1, 2`, ids, fmt.Sprintf("%d seconds", int(step.Seconds())), from, to, plan.raw)
@@ -63,7 +65,7 @@ func (s *Store) seriesAvant(ctx context.Context, by GroupBy, ids []model.ID, fro
 				id model.ID
 				b  model.Bucket
 			)
-			if err := rows.Scan(&id, &b.T, &b.Checks, &b.Successes, &b.Violations); err != nil {
+			if err := rows.Scan(&id, &b.T, &b.Checks, &b.Successes, &b.Violations, &b.Maintenance, &b.Planned, &b.PlannedFail); err != nil {
 				return nil, err
 			}
 			if i, ok := index[id]; ok {
@@ -80,7 +82,7 @@ func (s *Store) seriesAvant(ctx context.Context, by GroupBy, ids []model.ID, fro
 	}
 	rows, err := s.DB.QueryContext(ctx, `WITH x AS (
 			SELECT `+key+` AS gid, date_bin($2::interval, c.checked_at, $3::timestamptz) AS t, c.success,
-				(`+measuredSQL("c.")+`) AS measured, CASE WHEN c.via_proxy THEN c.connect_ms ELSE 0 END AS px_connect_ms,
+				(`+measuredSQL("c.")+`) AS measured, CASE WHEN c.via_proxy THEN c.connect_ms ELSE 0 END AS px_connect_ms, c.maintenance, c.planned_id,
 				c.dns_ms, c.connect_ms, c.proxy_ms, c.tls_ms, c.ttfb_ms, c.download_ms, c.total_ms, c.size_bytes,
 				m.max_dns_ms, m.max_connect_ms, m.max_tls_ms, m.max_ttfb_ms, m.max_download_ms, m.max_total_ms
 			FROM checks c JOIN monitors m ON m.id = c.monitor_id
@@ -93,7 +95,7 @@ func (s *Store) seriesAvant(ctx context.Context, by GroupBy, ids []model.ID, fro
 		)
 		SELECT gid, t,
 		COUNT(*), COUNT(*) FILTER (WHERE success),
-		COUNT(*) FILTER (WHERE success AND (
+		COUNT(*) FILTER (WHERE success AND NOT maintenance AND planned_id IS NULL AND (
 			dns_ms > max_dns_ms OR connect_ms + proxy_ms > max_connect_ms OR tls_ms > max_tls_ms OR
 			ttfb_ms > max_ttfb_ms OR download_ms > max_download_ms OR total_ms > max_total_ms)),
 		AVG(dns_ms) FILTER (WHERE measured), AVG(connect_ms) FILTER (WHERE measured), AVG(proxy_ms) FILTER (WHERE measured),
@@ -102,7 +104,8 @@ func (s *Store) seriesAvant(ctx context.Context, by GroupBy, ids []model.ID, fro
 		percentile_cont(0.95) WITHIN GROUP (ORDER BY total_ms) FILTER (WHERE measured),
 		AVG(total_ms) FILTER (WHERE measured AND rn <= n_ok - floor(n_ok * 0.05)),
 		MIN(total_ms) FILTER (WHERE measured), MAX(total_ms) FILTER (WHERE measured), AVG(size_bytes) FILTER (WHERE measured),
-		AVG(px_connect_ms) FILTER (WHERE measured)
+		AVG(px_connect_ms) FILTER (WHERE measured), COUNT(*) FILTER (WHERE maintenance AND planned_id IS NULL),
+		COUNT(planned_id), COUNT(*) FILTER (WHERE planned_id IS NOT NULL AND NOT success)
 		FROM y GROUP BY 1, 2`, ids, fmt.Sprintf("%d seconds", int(step.Seconds())), from, to, f.Classes, f.Codes, plan.raw)
 	if err != nil {
 		return nil, err
@@ -115,7 +118,7 @@ func (s *Store) seriesAvant(ctx context.Context, by GroupBy, ids []model.ID, fro
 		)
 		if err := rows.Scan(&id, &b.T, &b.Checks, &b.Successes, &b.Violations, &b.AvgDNSMs, &b.AvgConnect, &b.AvgProxyMs,
 			&b.AvgTLSMs, &b.AvgTTFBMs, &b.AvgDownload, &b.AvgTotalMs, &b.P95TotalMs, &b.TrimMeanMs, &b.MinTotalMs, &b.MaxTotalMs, &b.AvgSize,
-			&b.PxConnect); err != nil {
+			&b.PxConnect, &b.Maintenance, &b.Planned, &b.PlannedFail); err != nil {
 			return nil, err
 		}
 		i, ok := index[id]
@@ -144,7 +147,8 @@ func (s *Store) statsAvant(ctx context.Context, monitorID model.ID, from, to tim
 	var okRaw int
 	ok := okSQL("")
 	err = s.DB.QueryRowContext(ctx, `SELECT
-		COUNT(*), COUNT(*) FILTER (WHERE success), COUNT(*) FILTER (WHERE maintenance), COUNT(*) FILTER (WHERE `+ok+`),
+		COUNT(*), COUNT(*) FILTER (WHERE success OR planned_id IS NOT NULL),
+		COUNT(*) FILTER (WHERE maintenance OR planned_id IS NOT NULL), COUNT(*) FILTER (WHERE `+ok+`),
 		AVG(dns_ms) FILTER (WHERE `+ok+`), AVG(connect_ms) FILTER (WHERE `+ok+`), AVG(proxy_ms) FILTER (WHERE `+ok+`),
 		AVG(tls_ms) FILTER (WHERE `+ok+`), AVG(ttfb_ms) FILTER (WHERE `+ok+`),
 		AVG(download_ms) FILTER (WHERE `+ok+`), AVG(total_ms) FILTER (WHERE `+ok+`),

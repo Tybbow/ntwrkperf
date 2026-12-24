@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"time"
 
 	"monitoring/internal/model"
@@ -36,9 +37,19 @@ func (s *Store) OpenGroupIncidents(ctx context.Context) (map[model.ID]model.Grou
 
 // StartGroupIncident ouvre l'incident d'un groupe (l'index unique ignore un doublon).
 func (s *Store) StartGroupIncident(ctx context.Context, groupID model.ID, kind, detail string, at time.Time) error {
-	_, err := s.DB.ExecContext(ctx, `INSERT INTO group_incidents (group_id, kind, started_at, detail)
-		VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING`, groupID, kind, at, detail)
+	_, err := s.StartGroupIncidentID(ctx, groupID, kind, detail, at)
 	return err
+}
+
+// StartGroupIncidentID : StartGroupIncident, qui dit l'identifiant ouvert (0 : un incident était déjà ouvert).
+func (s *Store) StartGroupIncidentID(ctx context.Context, groupID model.ID, kind, detail string, at time.Time) (model.ID, error) {
+	var id model.ID
+	err := s.DB.QueryRowContext(ctx, `INSERT INTO group_incidents (group_id, kind, started_at, detail)
+		VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING RETURNING id`, groupID, kind, at, detail).Scan(&id)
+	if errors.Is(err, sql.ErrNoRows) {
+		return 0, nil
+	}
+	return id, err
 }
 
 // UpdateGroupIncident met à jour la liste des domaines touchés tant que l'incident dure.
@@ -154,17 +165,30 @@ func (s *Store) AlertGroups(ctx context.Context) ([]GroupSet, error) {
 	return out, rows.Err()
 }
 
-// RecentStateChecks : les n derniers checks de chaque URL, hors maintenance (une mesure en maintenance ne change pas l'état
-// d'une URL), du plus récent au plus ancien.
+// RecentStateChecks : les n derniers checks de chaque URL, hors maintenance détectée ou planifiée (une mesure en
+// maintenance ne change pas l'état d'une URL), du plus récent au plus ancien.
 func (s *Store) RecentStateChecks(ctx context.Context, ids []model.ID, n int) (map[model.ID][]model.Check, error) {
+	return s.stateChecks(ctx, ids, n, "")
+}
+
+// FreshStateChecks : comme RecentStateChecks, mais seulement depuis la fin de la dernière maintenance planifiée : après une
+// plage, les seuils se comptent sur des mesures nouvelles.
+func (s *Store) FreshStateChecks(ctx context.Context, ids []model.ID, n int) (map[model.ID][]model.Check, error) {
+	return s.stateChecks(ctx, ids, n, ` AND checked_at >= COALESCE((SELECT max(COALESCE(o.ended_at, o.ends_at)) FROM maintenance_occurrences o
+		WHERE o.monitor_id = mid AND o.status = 'planned' AND COALESCE(o.ended_at, o.ends_at) <= now() AND `+notSuspended+`), '-infinity')`)
+}
+
+func (s *Store) stateChecks(ctx context.Context, ids []model.ID, n int, since string) (map[model.ID][]model.Check, error) {
 	out := map[model.ID][]model.Check{}
 	if len(ids) == 0 {
 		return out, nil
 	}
 	rows, err := s.DB.QueryContext(ctx, `SELECT c.id, c.monitor_id, c.checked_at, c.success, c.status_code,
-		c.error, c.dns_ms, c.connect_ms, c.tls_ms, c.ttfb_ms, c.download_ms, c.total_ms, c.size_bytes, c.tls_expiry, c.ip, c.dns_server, c.maintenance, c.proxy_ms, c.via_proxy
+		c.error, c.dns_ms, c.connect_ms, c.tls_ms, c.ttfb_ms, c.download_ms, c.total_ms, c.size_bytes, c.tls_expiry, c.ip, c.dns_server, c.maintenance, c.proxy_ms, c.via_proxy,
+			COALESCE(c.planned_id, 0)
 		FROM unnest($1::bigint[]) AS mid
-		CROSS JOIN LATERAL (SELECT * FROM checks WHERE monitor_id = mid AND NOT maintenance ORDER BY checked_at DESC LIMIT $2) c
+		CROSS JOIN LATERAL (SELECT * FROM checks WHERE monitor_id = mid AND NOT maintenance AND planned_id IS NULL`+since+`
+			ORDER BY checked_at DESC LIMIT $2) c
 		ORDER BY c.monitor_id, c.checked_at DESC`, ids, n)
 	if err != nil {
 		return nil, err

@@ -8,7 +8,8 @@ import (
 	"fmt"
 	"time"
 
-	_ "github.com/jackc/pgx/v5/stdlib"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/stdlib"
 )
 
 //go:embed schema.sql
@@ -17,10 +18,12 @@ var schema string
 // Open se connecte à PostgreSQL (avec quelques tentatives, le temps que le
 // conteneur démarre) puis crée le schéma s'il n'existe pas.
 func Open(dsn string) (*sql.DB, error) {
-	d, err := sql.Open("pgx", dsn)
+	cfg, err := pgx.ParseConfig(dsn)
 	if err != nil {
 		return nil, err
 	}
+	cfg.Tracer = queryTracer{}
+	d := stdlib.OpenDB(*cfg)
 	d.SetMaxOpenConns(10)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)

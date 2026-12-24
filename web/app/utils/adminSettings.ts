@@ -104,7 +104,7 @@ export const settingsHelp: Record<string, HelpEntry[]> = {
   'valeurs-par-defaut': help('valeurs-par-defaut', 7),
   dns: help('dns', 6),
   alertesGroupes: help('alertesGroupes', 4),
-  journaux: help('journaux', 7),
+  journaux: help('journaux', 8),
   proxy: help('proxy', 8),
   alertes: help('alertes', 9),
   mail: help('mail', 5),

@@ -10,7 +10,7 @@ const R = 15.9155 // rayon dont la circonférence fait 100 : une part de l'annea
 const MIN = 3.5 // une panne parmi des centaines doit rester visible : tout segment non nul garde au moins cette part
 const GAP = 0.9
 
-const total = computed(() => props.counts.up + props.counts.degraded + props.counts.down + props.counts.nodata + props.counts.paused)
+const total = computed(() => props.counts.up + props.counts.degraded + props.counts.down + props.counts.nodata + props.counts.paused + props.counts.maintenance)
 const problems = computed(() => props.counts.down + props.counts.degraded)
 
 const segments = computed(() => {
@@ -18,6 +18,7 @@ const segments = computed(() => {
   const raw = [
     { key: 'down', n: c.down, color: 'var(--down)', label: t('statusWord.down', c.down) },
     { key: 'degraded', n: c.degraded, color: 'var(--degraded)', label: t('statusWord.slow', c.degraded) },
+    { key: 'maintenance', n: c.maintenance, color: 'var(--maint)', label: t('statusWord.maintenance') },
     { key: 'up', n: c.up, color: 'var(--up-bar)', label: t('statusWord.up') },
     { key: 'other', n: c.nodata + c.paused, color: 'var(--nodata)', label: t('ring.other') },
   ].filter(s => s.n > 0)
@@ -42,6 +43,7 @@ const segments = computed(() => {
 const center = computed(() => {
   if (!total.value) return { big: '—', small: t('ring.none'), tone: '' }
   if (problems.value) return { big: String(problems.value), small: t('ring.watch'), tone: props.counts.down ? 'down' : 'degraded' }
+  if (!props.counts.up && props.counts.maintenance) return { big: String(props.counts.maintenance), small: t('statusWord.maintenance'), tone: 'maint' }
   if (!props.counts.up) return { big: '—', small: t('statusWord.nodata'), tone: '' }
   return { big: 'OK', small: t('ring.allGood'), tone: 'up' }
 })
@@ -50,7 +52,7 @@ const summary = computed(() => {
   const c = props.counts
   const bits = [
     c.down ? `${c.down} ${t('statusWord.down', c.down)}` : '', c.degraded ? `${c.degraded} ${t('statusWord.slow', c.degraded)}` : '',
-    c.up ? `${c.up} ${t('statusWord.up')}` : '', c.nodata ? `${c.nodata} ${t('statusWord.nodata')}` : '', c.paused ? `${c.paused} ${t('statusWord.paused')}` : '',
+    c.up ? `${c.up} ${t('statusWord.up')}` : '', c.maintenance ? `${c.maintenance} ${t('statusWord.maintenance')}` : '', c.nodata ? `${c.nodata} ${t('statusWord.nodata')}` : '', c.paused ? `${c.paused} ${t('statusWord.paused')}` : '',
   ].filter(Boolean)
   return t('ring.summary', { list: bits.join(', ') || t('ring.none') })
 })
@@ -89,5 +91,6 @@ svg { display: block; width: 100%; height: 100%; }
 .big.down { color: var(--down); }
 .big.degraded { color: var(--degraded); }
 .big.up { color: var(--up); }
+.big.maint { color: var(--maint); }
 .small { font-size: 0.6875rem; color: var(--ink-3); }
 </style>

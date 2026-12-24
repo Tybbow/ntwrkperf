@@ -225,14 +225,34 @@ func needsBody(m model.Monitor) bool {
 	return m.MaintenanceWord != "" || m.ExpectedBody != "" || m.BodyNotContains != "" || m.BodyRegex != "" || strings.TrimSpace(m.JSONChecks) != ""
 }
 
+// assertions : les vérifications réglées sur l'URL, en plus du code attendu.
+func assertions(m model.Monitor) int {
+	hc, _ := parseHeaderChecks(m.ExpectedHeaders)
+	jc, _ := parseJSONChecks(m.JSONChecks)
+	n := len(hc) + len(jc)
+	for _, v := range []string{m.ExpectedBody, m.BodyNotContains, m.BodyRegex} {
+		if v != "" {
+			n++
+		}
+	}
+	return n
+}
+
 // checkResponse retourne le premier écart entre la réponse et ce qui est attendu ; "" si tout correspond.
 // data : le corps lu (au plus MaxBodyBytes) ; truncated : la réponse était plus longue.
 func checkResponse(m model.Monitor, status int, h http.Header, data []byte, truncated bool) string {
+	msg, _, _ := evaluate(m, status, h, data, truncated)
+	return msg
+}
+
+// evaluate : checkResponse, avec en plus la règle qui a échoué (« status », « header », « body », « body_absent », « regex »,
+// « json » ; vide si tout correspond) et le nombre de vérifications réussies avant elle (le code attendu non compté).
+func evaluate(m model.Monitor, status int, h http.Header, data []byte, truncated bool) (msg, rule string, passed int) {
 	if !m.ExpectedStatus.Match(status) {
 		if m.ExpectedStatus != "" {
-			return fmt.Sprintf("statut %d (attendu %s)", status, m.ExpectedStatus)
+			return fmt.Sprintf("statut %d (attendu %s)", status, m.ExpectedStatus), "status", 0
 		}
-		return fmt.Sprintf("statut %d", status)
+		return fmt.Sprintf("statut %d", status), "status", 0
 	}
 	// Les messages ci-dessous sont publics (dernière erreur, incidents, mails d'alerte) : ils ne recopient jamais les
 	// valeurs des vérifications, que l'API ne montre qu'à l'administration (body_not_contains, body_regex,
@@ -241,36 +261,45 @@ func checkResponse(m model.Monitor, status int, h http.Header, data []byte, trun
 	for _, c := range hc {
 		vals := h.Values(c.name)
 		if len(vals) == 0 {
-			return fmt.Sprintf("en-tête attendu absent : %s", c.name)
+			return fmt.Sprintf("en-tête attendu absent : %s", c.name), "header", passed
 		}
 		if c.value != "" && !strings.Contains(strings.ToLower(strings.Join(vals, ", ")), strings.ToLower(c.value)) {
-			return fmt.Sprintf("en-tête %s : valeur différente de celle attendue", c.name)
+			return fmt.Sprintf("en-tête %s : valeur différente de celle attendue", c.name), "header", passed
 		}
+		passed++
 	}
-	if m.ExpectedBody != "" && !bytes.Contains(data, []byte(m.ExpectedBody)) {
-		return fmt.Sprintf("texte attendu introuvable dans la réponse: %q", m.ExpectedBody)
+	if m.ExpectedBody != "" {
+		if !bytes.Contains(data, []byte(m.ExpectedBody)) {
+			return fmt.Sprintf("texte attendu introuvable dans la réponse: %q", m.ExpectedBody), "body", passed
+		}
+		passed++
 	}
-	if m.BodyNotContains != "" && bytes.Contains(data, []byte(m.BodyNotContains)) {
-		return "texte interdit présent dans la réponse"
+	if m.BodyNotContains != "" {
+		if bytes.Contains(data, []byte(m.BodyNotContains)) {
+			return "texte interdit présent dans la réponse", "body_absent", passed
+		}
+		passed++
 	}
 	if m.BodyRegex != "" {
 		if re, err := regexp.Compile(m.BodyRegex); err == nil && !re.Match(data) {
-			return "expression régulière sans correspondance dans la réponse"
+			return "expression régulière sans correspondance dans la réponse", "regex", passed
 		}
+		passed++
 	}
 	if jc, _ := parseJSONChecks(m.JSONChecks); len(jc) > 0 {
 		if truncated {
-			return "réponse JSON tronquée (max_body_bytes trop petit) : conditions JSON impossibles à vérifier"
+			return "réponse JSON tronquée (max_body_bytes trop petit) : conditions JSON impossibles à vérifier", "json", passed
 		}
 		var root any
 		if err := json.Unmarshal(data, &root); err != nil {
-			return "la réponse n'est pas du JSON valide"
+			return "la réponse n'est pas du JSON valide", "json", passed
 		}
 		for _, c := range jc {
 			if err := c.eval(root); err != nil {
-				return err.Error()
+				return err.Error(), "json", passed
 			}
+			passed++
 		}
 	}
-	return ""
+	return "", "", passed
 }

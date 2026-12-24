@@ -24,7 +24,11 @@ type Controller struct {
 	cfg     atomic.Pointer[Config]
 	level   slog.LevelVar
 	stderr  io.Writer
+	errMu   sync.Mutex // une ligne à la fois sur la sortie d'erreur
 	sink    *sink
+
+	reported atomic.Uint64 // lignes perdues déjà annoncées
+	lastLost atomic.Int64  // dernière annonce (UnixNano)
 }
 
 // New crée le contrôleur d'un service (ServiceAPI, ServiceWorker). dir : le dossier des fichiers de journaux (LOG_DIR), vide pour
@@ -38,15 +42,16 @@ func New(service, dir string) *Controller {
 		c.sink = &sink{dir: dir, cfg: c.Config, files: map[string]*openFile{}}
 		// Un avertissement sur la sortie d'erreur seulement : le fichier, lui, ne reçoit plus rien tant que l'espace manque.
 		c.sink.onLow = func(low bool, free, need uint64) {
-			level, msg := slog.LevelInfo, "espace libre des journaux revenu au-dessus du minimum : les fichiers reçoivent de nouveau les lignes"
+			level, msg, event := slog.LevelInfo, "espace libre des journaux revenu au-dessus du minimum : les fichiers reçoivent de nouveau les lignes", "log.disk_ok"
 			if low {
-				level, msg = slog.LevelWarn, "espace libre des journaux sous le minimum : les fichiers ne reçoivent plus rien"
+				level, msg, event = slog.LevelWarn, "espace libre des journaux sous le minimum : les fichiers ne reçoivent plus rien", "log.disk_low"
 			}
-			var buf bytes.Buffer
-			r := slog.NewRecord(time.Now(), level, msg, 0)
-			r.AddAttrs(slog.String("service", c.service), slog.Uint64("libre_octets", free), slog.Uint64("minimum_octets", need))
-			_ = slog.NewTextHandler(&buf, nil).Handle(context.Background(), r)
-			c.stderr.Write(buf.Bytes())
+			if level < c.level.Level() {
+				return
+			}
+			line := format(c.service, level, time.Now(), msg, []slog.Attr{slog.String("event", event),
+				slog.Uint64("free_bytes", free), slog.Uint64("min_bytes", need)})
+			c.writeStderr(line)
 		}
 	}
 	return c
@@ -60,8 +65,12 @@ func (c *Controller) Apply(cfg Config) {
 	if cfg.Validate() != nil {
 		return
 	}
-	c.cfg.Store(&cfg)
+	old := c.cfg.Swap(&cfg)
 	c.level.Set(slogLevel(cfg.Level))
+	if old != nil && (old.Level != cfg.Level || old.Files != cfg.Files) {
+		c.Write(c.service, slog.LevelInfo, time.Time{}, "réglage des journaux appliqué", slog.String("event", "log.config"),
+			slog.String("level_from", old.Level), slog.String("level_to", cfg.Level), slog.String("files", cfg.Files))
+	}
 }
 
 // Close ferme les fichiers ouverts.
@@ -117,29 +126,82 @@ func secretKey(k string) bool {
 	return false
 }
 
-func redact(_ []string, a slog.Attr) slog.Attr {
-	if secretKey(a.Key) {
-		return slog.String(a.Key, "[masqué]")
+// replace : la date en UTC à la microseconde, et le nom du niveau TRACE (slog écrirait « DEBUG-4 »).
+func replace(groups []string, a slog.Attr) slog.Attr {
+	if len(groups) > 0 {
+		return a
+	}
+	switch a.Key {
+	case slog.TimeKey:
+		if a.Value.Kind() == slog.KindTime {
+			return slog.String(a.Key, a.Value.Time().UTC().Format(timeFormat))
+		}
+	case slog.LevelKey:
+		if l, ok := a.Value.Any().(slog.Level); ok && l == SlogLevelTrace {
+			return slog.String(a.Key, "TRACE")
+		}
 	}
 	return a
 }
 
-// emit écrit une ligne : service, niveau, date, message et champs.
-func (c *Controller) emit(service string, level slog.Level, t time.Time, msg string, attrs []slog.Attr) {
+// format écrit la ligne : date, niveau, message, service puis les champs autorisés (voir clean).
+func format(service string, level slog.Level, t time.Time, msg string, attrs []slog.Attr) []byte {
 	var buf bytes.Buffer
-	th := slog.NewTextHandler(&buf, &slog.HandlerOptions{Level: slog.Level(-100), ReplaceAttr: redact})
+	th := slog.NewTextHandler(&buf, &slog.HandlerOptions{Level: slog.Level(-100), ReplaceAttr: replace})
 	if t.IsZero() {
 		t = time.Now()
 	}
-	r := slog.NewRecord(t, level, msg, 0)
+	r := slog.NewRecord(t, level, message(msg), 0)
 	r.AddAttrs(slog.String("service", service))
-	r.AddAttrs(attrs...)
+	r.AddAttrs(clean(attrs)...)
 	_ = th.Handle(context.Background(), r)
-	line := buf.Bytes()
+	return buf.Bytes()
+}
+
+func (c *Controller) writeStderr(line []byte) {
+	c.errMu.Lock()
+	defer c.errMu.Unlock()
 	c.stderr.Write(line)
-	if c.sink != nil {
-		c.sink.write(c.Config().fileName(service), line)
+}
+
+// emit écrit une ligne sur la sortie d'erreur et dans le fichier du service.
+func (c *Controller) emit(service string, level slog.Level, t time.Time, msg string, attrs []slog.Attr) {
+	switch service {
+	case ServiceAPI, ServiceWorker, ServiceWeb, ServiceDB:
+	default: // le service choisit le nom du fichier : jamais une valeur libre
+		service = c.service
 	}
+	line := format(service, level, t, msg, attrs)
+	c.writeStderr(line)
+	if c.sink == nil {
+		return
+	}
+	if c.sink.write(c.Config().fileName(service), line) {
+		c.reportLost()
+	}
+}
+
+// lostEvery : au plus une annonce de lignes perdues par période.
+const lostEvery = 30 * time.Second
+
+// reportLost annonce, quand les fichiers reçoivent de nouveau, les lignes qu'ils ont manquées. Elles sont restées sur la
+// sortie d'erreur, mais les séquences lues dans les fichiers sont incomplètes.
+func (c *Controller) reportLost() {
+	lost := c.sink.lost.Load()
+	done := c.reported.Load()
+	now := time.Now().UnixNano()
+	last := c.lastLost.Load()
+	if lost <= done || now-last < int64(lostEvery) || !c.lastLost.CompareAndSwap(last, now) {
+		return
+	}
+	c.reported.Store(lost)
+	if slog.LevelWarn < c.level.Level() {
+		return
+	}
+	line := format(c.service, slog.LevelWarn, time.Time{}, "lignes absentes des fichiers de journaux : les séquences sont incomplètes",
+		[]slog.Attr{slog.String("event", "log.lines_lost"), slog.Uint64("lost", lost-done)})
+	c.writeStderr(line)
+	c.sink.write(c.Config().fileName(c.service), line)
 }
 
 // Write écrit la ligne d'un autre service (les lignes que le serveur web envoie à l'API). Le niveau du réglage s'applique.
@@ -169,6 +231,7 @@ type sink struct {
 	low      atomic.Bool
 	lastDisk time.Time
 	onLow    func(low bool, free, need uint64) // l'espace libre passe sous le minimum, ou revient
+	lost     atomic.Uint64                     // lignes qui n'ont pas pu entrer dans un fichier
 }
 
 func (s *sink) close() {
@@ -197,20 +260,23 @@ func (s *sink) open(name string) (*openFile, error) {
 	return &openFile{f: f, path: path, size: st.Size(), statAt: time.Now()}, nil
 }
 
-// write ajoute une ligne au fichier. Une erreur d'écriture ne bloque jamais le service : la ligne est déjà sur la sortie d'erreur.
-func (s *sink) write(name string, line []byte) {
+// write ajoute une ligne au fichier. Une erreur d'écriture ne bloque jamais le service : la ligne est déjà sur la sortie
+// d'erreur, et la perte est comptée. Retourne vrai si le fichier a reçu la ligne.
+func (s *sink) write(name string, line []byte) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	cfg := s.cfg()
 	s.checkDisk(cfg)
 	if s.low.Load() {
-		return
+		s.lost.Add(1)
+		return false
 	}
 	of := s.files[name]
 	if of == nil {
 		var err error
 		if of, err = s.open(name); err != nil {
-			return
+			s.lost.Add(1)
+			return false
 		}
 		s.files[name] = of
 	}
@@ -221,9 +287,13 @@ func (s *sink) write(name string, line []byte) {
 	if of.size+int64(len(line)) > max {
 		of = s.rotate(name, of, cfg)
 	}
-	if n, err := of.f.Write(line); err == nil {
-		of.size += int64(n)
+	n, err := of.f.Write(line)
+	if err != nil {
+		s.lost.Add(1)
+		return false
 	}
+	of.size += int64(n)
+	return true
 }
 
 // refresh relit la taille du fichier, et le rouvre si un autre processus l'a fait tourner.
@@ -280,7 +350,7 @@ func (s *sink) checkDisk(cfg Config) {
 		return
 	}
 	s.lastDisk = time.Now()
-	free, total, err := diskFree(s.dir)
+	free, total, err := statDisk(s.dir)
 	if err != nil {
 		s.low.Store(false)
 		return
@@ -293,13 +363,16 @@ func (s *sink) checkDisk(cfg Config) {
 		if !s.removeOldest() {
 			break
 		}
-		free, _, _ = diskFree(s.dir)
+		free, _, _ = statDisk(s.dir)
 	}
 	low := free < need
 	if was := s.low.Swap(low); was != low && s.onLow != nil {
 		s.onLow(low, free, need)
 	}
 }
+
+// statDisk : diskFree, remplacé dans les tests pour simuler un disque presque plein.
+var statDisk = diskFree
 
 // removeOldest supprime le plus ancien fichier tourné (jamais un fichier courant). Faux s'il n'y en a plus.
 func (s *sink) removeOldest() bool {
@@ -355,7 +428,8 @@ type Status struct {
 	TotalBytes int64      `json:"total_bytes"`
 	FreeBytes  uint64     `json:"free_bytes"`
 	DiskBytes  uint64     `json:"disk_bytes"`
-	Low        bool       `json:"low"` // l'espace libre est sous le minimum : les fichiers ne reçoivent plus rien
+	Low        bool       `json:"low"`  // l'espace libre est sous le minimum : les fichiers ne reçoivent plus rien
+	Lost       uint64     `json:"lost"` // lignes absentes des fichiers depuis le démarrage de l'API
 }
 
 func (c *Controller) Status() Status {
@@ -371,7 +445,9 @@ func (c *Controller) Status() Status {
 		st.TotalBytes += f.Size
 	}
 	st.FreeBytes, st.DiskBytes, _ = diskFree(c.dir)
-	st.Low = c.sink != nil && c.sink.low.Load()
+	if c.sink != nil {
+		st.Low, st.Lost = c.sink.low.Load(), c.sink.lost.Load()
+	}
 	return st
 }
 

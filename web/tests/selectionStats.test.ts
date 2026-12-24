@@ -94,3 +94,10 @@ test('trous de mesure : la courbe s\'y coupe, pas aux changements de fréquence 
   assert.deepEqual(run(120), [1], 'deux mesures seulement, à deux heures d\'écart')
   assert.deepEqual(gapsAfter([], MIN, 0), new Set())
 })
+
+test('un échec pendant une maintenance planifiée n’est ni un échec ni une durée', () => {
+  const checks = [check(T0, 100), check(T0 + 1, 5, { success: false, status_code: 503, planned_id: 'm1' }), check(T0 + 2, 200, { planned_id: 'm1' })]
+  const s = run(checks, T0, T0 + 10)
+  assert.deepEqual([s.checks, s.matching, s.failures, s.latencies], [3, 3, 0, 2])
+  assert.deepEqual([s.min, s.max], [100, 200])
+})

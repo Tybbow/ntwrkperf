@@ -99,6 +99,11 @@ for _, url in monitors:
                     f"{dns:.2f}, {connect:.2f}, {tls:.2f}, {ttfb:.2f}, {download:.2f}, {total:.2f}, 48000, {maint})")
 with open(OUT, 'w') as f:
     f.write('BEGIN;\n')
+    # Une base neuve n'a pas de partition pour les jours passés : celles que l'historique fictif (24 h) touche.
+    f.write("DO $$ BEGIN FOR i IN 1..2 LOOP EXECUTE format('CREATE TABLE IF NOT EXISTS %I PARTITION OF checks FOR VALUES FROM (%L) TO (%L)', "
+            "'checks_' || to_char((now() AT TIME ZONE 'UTC')::date - i, 'YYYYMMDD'), "
+            "((now() AT TIME ZONE 'UTC')::date - i)::text || ' 00:00+00', ((now() AT TIME ZONE 'UTC')::date - i + 1)::text || ' 00:00+00'); "
+            "END LOOP; END $$;\n")
     for i in range(0, len(rows), 500):
         f.write('INSERT INTO checks (monitor_id, checked_at, success, status_code, error, dns_ms, connect_ms, tls_ms, ttfb_ms, '
                 'download_ms, total_ms, size_bytes, maintenance) VALUES\n' + ',\n'.join(rows[i:i + 500]) + ';\n')

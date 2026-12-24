@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"maps"
+	"mime"
 	"net"
 	"net/http"
 	"net/http/httptrace"
@@ -93,6 +94,7 @@ func run(ctx context.Context, m model.Monitor, out *Response, tr *Trace) model.C
 
 	ctx, cancel := context.WithTimeout(ctx, m.Timeout())
 	defer cancel()
+	emit, watched := observer(ctx)
 
 	var (
 		mu                  sync.Mutex
@@ -129,6 +131,8 @@ func run(ctx context.Context, m model.Monitor, out *Response, tr *Trace) model.C
 		tlsIsProxy                     bool
 		waitingConnect                 bool
 		connPending                    int
+		waitingSince                   time.Time // départ de la demande CONNECT, pour sa durée
+		dnsFailed, connectRefused      bool
 	)
 
 	trace := &httptrace.ClientTrace{
@@ -141,27 +145,63 @@ func run(ctx context.Context, m model.Monitor, out *Response, tr *Trace) model.C
 			waitingConnect = false
 			mu.Unlock()
 		},
-		DNSStart: func(httptrace.DNSStartInfo) { mu.Lock(); dnsStart = time.Now(); mu.Unlock() },
-		DNSDone: func(httptrace.DNSDoneInfo) {
+		DNSStart: func(httptrace.DNSStartInfo) {
+			mu.Lock()
+			dnsStart = time.Now()
+			mu.Unlock()
+			emit("dns.started", "Résolution DNS lancée")
+		},
+		DNSDone: func(i httptrace.DNSDoneInfo) {
 			mu.Lock()
 			dnsDone = time.Now()
-			dnsTotal += dnsDone.Sub(dnsStart)
+			took := dnsDone.Sub(dnsStart)
+			dnsTotal += took
+			dnsFailed = i.Err != nil
 			mu.Unlock()
+			if !watched {
+				return
+			}
+			if i.Err != nil {
+				emit("dns.failed", "Résolution DNS en échec", "duration_ms", took, "err", i.Err)
+				return
+			}
+			fam := ""
+			for _, a := range i.Addrs {
+				f := family(a.IP.String())
+				if fam != "" && fam != f {
+					f = "mixed"
+				}
+				fam = f
+			}
+			emit("dns.completed", "Résolution DNS terminée", "duration_ms", took, "answer_count", len(i.Addrs), "family", fam)
 		},
-		ConnectStart: func(_, _ string) {
+		ConnectStart: func(_, addr string) {
 			mu.Lock()
-			if connPending == 0 {
+			first := connPending == 0
+			if first {
 				connStart = time.Now()
 			}
 			connPending++
+			proxied := hopProxied
 			mu.Unlock()
+			if !first {
+				return
+			}
+			if proxied {
+				emit("proxy.dial_started", "Connexion au proxy lancée", "family", family(addr))
+			} else {
+				emit("tcp.started", "Connexion TCP lancée", "family", family(addr))
+			}
 		},
-		ConnectDone: func(_, _ string, err error) {
+		ConnectDone: func(_, addr string, err error) {
 			mu.Lock()
 			now := time.Now()
 			connPending = max(connPending-1, 0)
-			if !connStart.IsZero() && (err == nil || connPending == 0) {
-				connTotal += now.Sub(connStart)
+			var took time.Duration
+			ended := !connStart.IsZero() && (err == nil || connPending == 0)
+			if ended {
+				took = now.Sub(connStart)
+				connTotal += took
 				connStart = time.Time{}
 			}
 			if err == nil {
@@ -169,17 +209,65 @@ func run(ctx context.Context, m model.Monitor, out *Response, tr *Trace) model.C
 				waitingConnect = hopProxied && hopHTTPS // l'étape suivante est la réponse du proxy au CONNECT
 				proxyHandshake = hopProxied && proxyTLS
 			}
+			proxied := hopProxied
+			connect := err == nil && waitingConnect && !proxyHandshake
+			if connect {
+				waitingSince = now
+			}
 			mu.Unlock()
+			if !ended {
+				return
+			}
+			switch {
+			case err != nil && proxied:
+				emit("proxy.failed", "Connexion au proxy en échec", "duration_ms", took, "family", family(addr), "err", err)
+			case err != nil:
+				emit("tcp.failed", "Connexion TCP en échec", "duration_ms", took, "family", family(addr), "err", err)
+			case proxied:
+				emit("proxy.connected", "Connexion au proxy établie", "duration_ms", took, "family", family(addr))
+			default:
+				emit("tcp.connected", "Connexion TCP établie", "duration_ms", took, "family", family(addr))
+			}
+			if connect {
+				emit("proxy.connect_started", "Demande de tunnel envoyée au proxy")
+			}
 		},
 		TLSHandshakeStart: func() {
 			mu.Lock()
 			tlsStart, tlsIsProxy = time.Now(), proxyHandshake
 			proxyHandshake = false
+			toProxy := tlsIsProxy
 			mu.Unlock()
+			if toProxy {
+				emit("proxy.tls_started", "Négociation TLS avec le proxy lancée")
+			} else {
+				emit("tls.started", "Négociation TLS avec la cible lancée")
+			}
 		},
 		TLSHandshakeDone: func(cs tls.ConnectionState, err error) {
 			mu.Lock()
 			tlsDone = time.Now()
+			took, toProxy := tlsDone.Sub(tlsStart), tlsIsProxy
+			connect := toProxy && err == nil && waitingConnect
+			if connect {
+				waitingSince = tlsDone
+			}
+			if watched {
+				defer func() {
+					done, failed, msg, ko := "tls.completed", "tls.failed", "Négociation TLS avec la cible terminée", "Négociation TLS avec la cible en échec"
+					if toProxy {
+						done, failed, msg, ko = "proxy.tls_completed", "proxy.tls_failed", "Négociation TLS avec le proxy terminée", "Négociation TLS avec le proxy en échec"
+					}
+					if err != nil {
+						emit(failed, ko, "duration_ms", took, "err", err)
+					} else {
+						emit(done, msg, "duration_ms", took, "tls_version", strings.TrimPrefix(tls.VersionName(cs.Version), "TLS "))
+					}
+					if connect {
+						emit("proxy.connect_started", "Demande de tunnel envoyée au proxy")
+					}
+				}()
+			}
 			if tlsIsProxy {
 				if !waitingConnect {
 					proxyTotal += tlsDone.Sub(tlsStart)
@@ -202,14 +290,26 @@ func run(ctx context.Context, m model.Monitor, out *Response, tr *Trace) model.C
 				mu.Unlock()
 			}
 		},
-		WroteRequest: func(httptrace.WroteRequestInfo) { mu.Lock(); wroteReq = time.Now(); mu.Unlock() },
+		WroteRequest: func(i httptrace.WroteRequestInfo) {
+			mu.Lock()
+			wroteReq = time.Now()
+			mu.Unlock()
+			if i.Err != nil {
+				emit("http.send_failed", "Envoi de la requête en échec", "err", i.Err)
+			} else {
+				emit("http.request_sent", "Requête envoyée")
+			}
+		},
 		GotFirstResponseByte: func() {
 			mu.Lock()
 			firstByte = time.Now()
+			var wait time.Duration
 			if !wroteReq.IsZero() && firstByte.After(wroteReq) {
-				ttfbTotal += firstByte.Sub(wroteReq)
+				wait = firstByte.Sub(wroteReq)
+				ttfbTotal += wait
 			}
 			mu.Unlock()
+			emit("http.first_byte", "Premier octet de la réponse reçu", "ttfb_ms", wait)
 		},
 	}
 
@@ -240,6 +340,7 @@ func run(ctx context.Context, m model.Monitor, out *Response, tr *Trace) model.C
 	req, err := http.NewRequestWithContext(httptrace.WithClientTrace(ctx, trace), method, m.URL, body)
 	if err != nil {
 		chk.Error = err.Error()
+		emit("http.not_sent", "Requête impossible à préparer", "err", err)
 		return chk
 	}
 	if m.BrowserHeaders {
@@ -259,6 +360,7 @@ func run(ctx context.Context, m model.Monitor, out *Response, tr *Trace) model.C
 	}
 	if m.AuthErr != "" { // identifiant illisible : on n'envoie rien plutôt que d'envoyer sans authentification
 		chk.Error = m.AuthErr
+		emit("http.not_sent", "Requête non envoyée : identifiant illisible", "err", m.AuthErr)
 		return chk
 	}
 	if a := m.Auth; a != nil {
@@ -299,7 +401,14 @@ func run(ctx context.Context, m model.Monitor, out *Response, tr *Trace) model.C
 					proxyTotal += time.Since(connDone)
 				}
 				waitingConnect = false
+				took := time.Since(waitingSince)
 				mu.Unlock()
+				if res.StatusCode == http.StatusOK {
+					emit("proxy.connect_completed", "Tunnel CONNECT établi", "proxy_status", res.StatusCode, "duration_ms", took)
+				} else {
+					connectRefused = true
+					emit("proxy.connect_refused", "Tunnel CONNECT refusé par le proxy", "proxy_status", res.StatusCode, "duration_ms", took)
+				}
 				if res.StatusCode != http.StatusOK { // le message de Go (« Proxy Authentication Required ») ne dit pas que c'est le proxy
 					return fmt.Errorf("proxy : %s", proxy.Explain(res.StatusCode))
 				}
@@ -314,7 +423,12 @@ func run(ctx context.Context, m model.Monitor, out *Response, tr *Trace) model.C
 		},
 	}
 	if !m.FollowRedirects {
-		client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+		client.CheckRedirect = func(r *http.Request, _ []*http.Request) error {
+			if r.Response != nil {
+				emit("http.redirect_ignored", "Redirection non suivie, comme réglé", "http_status", r.Response.StatusCode)
+			}
+			return http.ErrUseLastResponse
+		}
 	} else {
 		client.CheckRedirect = func(req *http.Request, via []*http.Request) error {
 			if len(via) >= 10 {
@@ -326,10 +440,24 @@ func run(ctx context.Context, m model.Monitor, out *Response, tr *Trace) model.C
 			if a := m.Auth; a != nil && a.Kind == "header" && !sameSite(req.URL.Hostname(), via[0].URL.Hostname()) {
 				req.Header.Del(a.HeaderName)
 			}
+			if watched && req.Response != nil {
+				emit("http.redirect", "Redirection suivie", "redirect_index", len(via), "http_status", req.Response.StatusCode,
+					"same_site", sameSite(req.URL.Hostname(), via[0].URL.Hostname()), "scheme", req.URL.Scheme)
+			}
 			return nil
 		}
 	}
 
+	if watched {
+		proxied := false
+		if viaProxyFunc != nil {
+			u, perr := proxy.For(req)
+			proxied = perr == nil && u != nil
+		}
+		emit("http.started", "Requête HTTP lancée", "method", method, "scheme", req.URL.Scheme, "proxy", proxied,
+			"timeout_ms", m.Timeout(), "follow_redirects", m.FollowRedirects, "browser_headers", m.BrowserHeaders,
+			"forced_ip", m.TargetIP != "", "insecure_tls", m.InsecureTLS, "auth", m.Auth != nil, "assertions_total", assertions(m))
+	}
 	resp, err := client.Do(req)
 	if err != nil {
 		chk.TotalMs = ms(time.Since(start))
@@ -343,6 +471,34 @@ func run(ctx context.Context, m model.Monitor, out *Response, tr *Trace) model.C
 		// Une phase commencée mais jamais terminée (connexion qui n'aboutit pas, handshake sans réponse…) :
 		// le temps écoulé depuis son début est le temps passé à attendre dans cette phase.
 		at := time.Now()
+		// La phase où la requête s'est arrêtée : la dernière commencée et pas terminée.
+		phase := "setup"
+		switch {
+		case !firstByte.IsZero():
+			phase = "download"
+		case !wroteReq.IsZero():
+			phase = "response_wait"
+		case waitingConnect, connectRefused:
+			phase = "proxy_connect"
+		case !tlsStart.IsZero() && !tlsDone.After(tlsStart):
+			phase = "tls"
+			if tlsIsProxy {
+				phase = "proxy_tls"
+			}
+		case !connStart.IsZero():
+			phase = "tcp"
+			if hopProxied {
+				phase = "proxy"
+			}
+		case !dnsStart.IsZero() && !dnsDone.After(dnsStart):
+			phase = "dns"
+		case !connDone.IsZero():
+			phase = "tls"
+		case dnsFailed: // résolution finie, mais sans adresse : aucune connexion n'a commencé
+			phase = "dns"
+		case !dnsStart.IsZero():
+			phase = "tcp"
+		}
 		if !firstByte.IsZero() { // réponse reçue puis abandonnée (trop de redirections, coupure…)
 			dlTotal += at.Sub(firstByte)
 		}
@@ -365,9 +521,16 @@ func run(ctx context.Context, m model.Monitor, out *Response, tr *Trace) model.C
 		}
 		mu.Unlock()
 		fill()
+		emit("http.failed", "Requête HTTP en échec", "phase", phase, "err", err, "probe_ms", chk.TotalMs)
 		return chk
 	}
 	defer resp.Body.Close()
+	var contentType string
+	if watched {
+		contentType, _, _ = mime.ParseMediaType(resp.Header.Get("Content-Type"))
+		emit("http.headers_received", "En-têtes de réponse reçus", "http_status", resp.StatusCode, "protocol", resp.Proto,
+			"content_type", contentType, "reused", false)
+	}
 
 	// Téléchargement : on lit tout le body (plafonné) et on chronomètre
 	// depuis le premier octet reçu.
@@ -437,16 +600,31 @@ func run(ctx context.Context, m model.Monitor, out *Response, tr *Trace) model.C
 
 	if copyErr != nil {
 		chk.Error = "lecture du body: " + cleanErr(copyErr)
+		emit("http.interrupted", "Téléchargement interrompu", "bytes_read", n, "download_ms", chk.DownloadMs, "probe_ms", chk.TotalMs,
+			"err", copyErr)
 		return chk
 	}
+	emit("http.completed", "Téléchargement terminé", "http_status", resp.StatusCode, "bytes_read", n, "truncated", truncated,
+		"download_ms", chk.DownloadMs, "probe_ms", chk.TotalMs)
 	// Maintenance : le mot est dans la réponse, quel que soit le code. Ni échec ni lenteur : le site dit lui-même qu'il
 	// est en maintenance, et les autres vérifications (code, texte attendu…) n'ont plus de sens.
 	if inMaintenance(m.MaintenanceWord, data) {
 		chk.Maintenance, chk.Success = true, true
+		emit("check.evaluated", "Page de maintenance détectée", "http_status", resp.StatusCode, "maintenance", true,
+			"assertions_total", assertions(m))
 		return chk
 	}
-	if chk.Error = checkResponse(m, resp.StatusCode, resp.Header, data, truncated); chk.Error == "" {
+	msg, rule, passed := evaluate(m, resp.StatusCode, resp.Header, data, truncated)
+	if chk.Error = msg; chk.Error == "" {
 		chk.Success = true
+	}
+	if watched {
+		label := "Réponse conforme aux règles du contrôle"
+		if rule != "" {
+			label = "Réponse non conforme aux règles du contrôle"
+		}
+		emit("check.evaluated", label, "http_status", resp.StatusCode, "expected_status", rule != "status", "maintenance", false,
+			"assertions_passed", passed, "assertions_total", assertions(m), "failed_rule", rule)
 	}
 	return chk
 }

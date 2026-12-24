@@ -27,10 +27,10 @@ const { t } = useI18n()
           :aria-label="t(s.open ? 'map.close' : 'map.open', { name: s.node.label })" @click="emit('toggle', s.node.key)"
         >{{ s.open ? '▾' : '▸' }}</button>
         <span v-else class="tog-pad" aria-hidden="true" />
-        <svg width="16" height="16" viewBox="-8 -8 16 16" aria-hidden="true"><MapGlyph :status="s.node.tone" :maint="s.node.maint" :r="6" /></svg>
+        <svg width="16" height="16" viewBox="-8 -8 16 16" aria-hidden="true"><MapGlyph :status="s.node.tone" :r="6" /></svg>
         <NuxtLink v-if="linkOf(s.node)" :to="linkOf(s.node)!" class="name">{{ s.node.label }}</NuxtLink>
         <span v-else class="name">{{ s.node.label }}</span>
-        <span class="state">{{ statusLabel[s.node.tone] }}<template v-if="s.node.maint">, {{ t('map.legend.maint') }}</template></span>
+        <span class="state">{{ statusLabel[s.node.tone] }}</span>
         <span v-if="!s.open && s.node.children.length" class="sum">{{ summaryOf(s.node) }}</span>
         <span v-if="fresh.has(s.node.key)" class="fresh">{{ t('map.fresh') }}</span>
         <span v-if="depOf?.(s.node)" class="dep">◆ {{ depOf(s.node) }}</span>

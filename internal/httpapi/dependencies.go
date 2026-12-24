@@ -83,7 +83,7 @@ func (s *Server) createDependency(w http.ResponseWriter, r *http.Request) {
 		dbErr(w, err)
 		return
 	}
-	slog.Info("dépendance ajoutée", "id", d.ID, "groupe", d.GroupID, "dépend_de", d.DependsOn, "indispensable", d.Required)
+	slog.Info("dépendance ajoutée", "event", "config.dependency_added", "dependency_id", d.ID, "group_id", d.GroupID, "depends_on_id", d.DependsOn, "required", d.Required)
 	writeJSON(w, http.StatusCreated, d)
 }
 
@@ -124,7 +124,7 @@ func (s *Server) updateDependency(w http.ResponseWriter, r *http.Request) {
 		dbErr(w, err)
 		return
 	}
-	slog.Info("dépendance modifiée", "id", d.ID, "indispensable", d.Required)
+	slog.Info("dépendance modifiée", "event", "config.dependency_changed", "dependency_id", d.ID, "required", d.Required)
 	writeJSON(w, http.StatusOK, d)
 }
 
@@ -138,6 +138,6 @@ func (s *Server) deleteDependency(w http.ResponseWriter, r *http.Request) {
 		dbErr(w, err)
 		return
 	}
-	slog.Info("dépendance supprimée", "id", id)
+	slog.Info("dépendance supprimée", "event", "config.dependency_removed", "dependency_id", id)
 	w.WriteHeader(http.StatusNoContent)
 }

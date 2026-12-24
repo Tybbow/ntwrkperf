@@ -9,6 +9,9 @@ const (
 	StatusNoData   = "nodata"   // aucun check, ou plus de check depuis trop longtemps
 	StatusUp       = "up"
 	StatusPaused   = "paused" // monitor désactivé
+	// StatusMaintenance : plage planifiée en cours, ou page de maintenance détectée à la dernière mesure. Le résultat
+	// technique (code, erreur) reste lisible dans la mesure.
+	StatusMaintenance = "maintenance"
 )
 
 // MaxFailureThreshold : le plus grand nombre de requêtes de suite avant un incident (failure_threshold). Les listes lisent
@@ -24,10 +27,12 @@ func Severity(status string) int {
 		return 1
 	case StatusNoData:
 		return 2
-	case StatusUp:
+	case StatusMaintenance:
 		return 3
-	default:
+	case StatusUp:
 		return 4
+	default:
+		return 5
 	}
 }
 
@@ -53,13 +58,23 @@ func (m Monitor) StaleAfter() time.Duration {
 	return 2*m.Interval() + m.Timeout() + 30*time.Second
 }
 
-// ComputeStatus détermine l'état à partir des checks les plus récents (ordre décroissant).
+// Awaiting : la maintenance planifiée est finie et aucune mesure n'a encore été faite depuis : rien ne permet de conclure.
+func Awaiting(m Monitor, recent []Check) bool {
+	return m.Enabled && m.Planned == nil && m.PlannedEndedAt != nil && (len(recent) == 0 || recent[0].CheckedAt.Before(*m.PlannedEndedAt))
+}
+
+// ComputeStatus détermine l'état à partir des checks les plus récents (ordre décroissant). La pause manuelle l'emporte sur
+// tout, puis la maintenance planifiée, quel que soit le résultat des mesures.
 func ComputeStatus(m Monitor, recent []Check, now time.Time) string {
 	switch {
 	case !m.Enabled:
 		return StatusPaused
-	case len(recent) == 0 || now.Sub(recent[0].CheckedAt) > m.StaleAfter():
+	case m.Planned != nil:
+		return StatusMaintenance
+	case len(recent) == 0 || now.Sub(recent[0].CheckedAt) > m.StaleAfter() || Awaiting(m, recent):
 		return StatusNoData
+	case recent[0].Maintenance:
+		return StatusMaintenance
 	case !recent[0].Success:
 		return StatusDown
 	}
@@ -71,9 +86,20 @@ func ComputeStatus(m Monitor, recent []Check, now time.Time) string {
 		return StatusUp
 	}
 	for _, c := range recent[:n] {
-		if !c.Success || len(m.Violations(c)) == 0 {
+		if !c.Success || c.PlannedID != 0 || len(m.Violations(c)) == 0 {
 			return StatusUp
 		}
 	}
 	return StatusDegraded
+}
+
+// TallyStatus : l'état qu'une URL en maintenance (ou en attente après elle) garde pour les règles de ses groupes : celui de
+// ses dernières mesures hors maintenance (real, la plus récente d'abord). Le calendrier ne déclenche rien, ne clôt rien et
+// n'invente aucun succès. "" : aucune mesure à retenir.
+func TallyStatus(m Monitor, real []Check) string {
+	if len(real) == 0 {
+		return ""
+	}
+	m.Planned, m.PlannedEndedAt = nil, nil
+	return ComputeStatus(m, real, real[0].CheckedAt)
 }

@@ -10,7 +10,7 @@ let cache: { at: number; info: SiteInfo | null } | undefined
 export async function readSite(event: H3Event): Promise<SiteInfo | null> {
   if (cache && Date.now() - cache.at < 15_000) return cache.info
   const { apiBase, apiKey } = useRuntimeConfig(event)
-  const info = await $fetch<SiteInfo>('/api/site', { baseURL: apiBase, headers: { 'X-API-Key': apiKey }, timeout: 5000 }).catch(() => null)
+  const info = await $fetch<SiteInfo>('/api/site', { baseURL: apiBase, headers: { 'X-API-Key': apiKey, ...requestIdHeader(event) }, timeout: 5000 }).catch(() => null)
   if (!info) return cache?.info ?? null
   cache = { at: Date.now(), info }
   return info

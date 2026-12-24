@@ -52,7 +52,8 @@ Chaque requête est découpée phase par phase (**DNS, connexion TCP, TLS, atten
 - Incidents de panne et de lenteur, ouverts et fermés automatiquement. La lenteur se règle par seuils, phase par phase, ou par rapport au temps habituel de l'URL (médiane et écart des 7 derniers jours), sans seuil à régler.
 - Expiration des certificats et des noms de domaine : alerte au seuil orange puis rouge (30 et 7 jours par défaut).
 - Par mail (abonnement confirmé, un mail par domaine pour plusieurs URL tombées ensemble, étape où la requête bloque, avertissement quand une grande partie des domaines tombe d'un coup) et vers les connecteurs (webhook signé, Slack, Discord, Teams, Telegram, ntfy).
-- Maintenance : un mot à saisir dans « Réponse attendue ». Si la réponse le contient, ni incident ni alerte.
+- Maintenance planifiée par URL, ponctuelle ou récurrente : les contrôles continuent sans alerte ou sont suspendus, et les vues passent au violet.
+- Maintenance détectée : un mot à saisir dans « Réponse attendue ». Si la réponse le contient, ni incident ni alerte.
 - Fiabilité : un garde-fou ignore les échecs quand c'est le réseau du checker qui est tombé, et l'API prévient si le checker s'arrête ou perd son réseau.
 
 **Données**
@@ -131,6 +132,9 @@ cd web && npm test && npx nuxi typecheck
 
 Pour reprendre le code (chemin d'une mesure, règles sensibles et leurs tests, sauvegarde et restauration vérifiées,
 diagnostic) : [docs/reprise.md](docs/reprise.md).
+
+Pour suivre un contrôle ou une requête dans les journaux (niveau Trace, événements, volumes) :
+[docs/journalisation.md](docs/journalisation.md).
 
 ## Limites de cette version
 

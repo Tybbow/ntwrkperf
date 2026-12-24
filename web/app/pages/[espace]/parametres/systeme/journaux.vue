@@ -60,13 +60,14 @@ const free = computed(() => {
   const s = status.value
   return s && s.disk_bytes ? { bytes: s.free_bytes, pct: Math.round((100 * s.free_bytes) / s.disk_bytes) } : null
 })
-// « Désactivé » se suffit : pas de note, donc pas de ligne vide. Les autres notes sont des phrases, sous le libellé.
-const LEVELS: { value: string, label: string, note?: string }[] = [
-  { value: 'none', label: L.levels.none },
+// Les niveaux sont cumulatifs, du moins au plus bavard. Chaque description est une phrase, sous le libellé.
+const LEVELS: { value: string, label: string, note: string }[] = [
+  { value: 'none', label: L.levels.none, note: L.levels.noneNote },
   { value: 'error', label: L.levels.error, note: L.levels.errorNote },
   { value: 'warn', label: L.levels.warn, note: L.levels.warnNote },
   { value: 'info', label: L.levels.info, note: L.levels.infoNote },
   { value: 'debug', label: L.levels.debug, note: L.levels.debugNote },
+  { value: 'trace', label: L.levels.trace, note: L.levels.traceNote },
 ]
 </script>
 
@@ -83,6 +84,7 @@ const LEVELS: { value: string, label: string, note?: string }[] = [
             <div class="sp-row"><span class="sp-label">{{ L.filesCount }}</span><span class="sp-value">{{ status.files.length }} · {{ fmtBytes(status.total_bytes) }}</span></div>
             <div v-if="free" class="sp-row"><span class="sp-label">{{ L.freeSpace }}</span><span class="sp-value" :class="status.low ? 'sp-bad' : ''">{{ fmtBytes(free.bytes) }} ({{ free.pct }} %)</span></div>
             <div v-if="status.low" class="sp-row"><span class="sp-label" /><span class="sp-value sp-bad">{{ L.low }}</span></div>
+            <div v-if="status.lost" class="sp-row"><span class="sp-label">{{ L.lost }}</span><span class="sp-value sp-warn">{{ status.lost }} · {{ L.lostNote }}</span></div>
             <div v-if="status.files.length" class="files">
               <table class="grid-table">
                 <thead><tr><th>{{ L.file }}</th><th class="r">{{ L.size }}</th><th>{{ L.modified }}</th></tr></thead>
@@ -100,7 +102,7 @@ const LEVELS: { value: string, label: string, note?: string }[] = [
         <div class="sp-card-body">
           <label v-for="l in LEVELS" :key="l.value" class="sp-row pick">
             <input v-model="form.level" type="radio" name="lg-level" :value="l.value">
-            <span class="sp-value">{{ l.label }}<span v-if="l.note" class="muted lvl-note">{{ l.note }}</span></span>
+            <span class="sp-value">{{ l.label }}<span class="muted lvl-note">{{ l.note }}</span></span>
           </label>
         </div>
 

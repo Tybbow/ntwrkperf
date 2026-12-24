@@ -4,12 +4,12 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log/slog"
 	"sync"
 
 	"monitoring/internal/channel"
 	"monitoring/internal/db"
 	"monitoring/internal/i18n"
+	"monitoring/internal/logging"
 	"monitoring/internal/mail"
 	"monitoring/internal/model"
 )
@@ -66,7 +66,7 @@ func deliverTickets(ctx context.Context, store *db.Store, cfg mail.Config, job d
 	}
 	for _, n := range notices {
 		switch {
-		case n.OpenPending && n.ResolvedAt != nil: // ouvert et refermé avant d'avoir été annoncé : rien à créer
+		case n.Muted || n.OpenPending && n.ResolvedAt != nil: // maintenance planifiée, ou ouvert et refermé avant d'avoir été annoncé
 			if err := store.RecordDeliveries(ctx, job.ID, []model.ID{n.IncidentID}, []model.ID{n.IncidentID}); err != nil {
 				return err
 			}
@@ -79,6 +79,7 @@ func deliverTickets(ctx context.Context, store *db.Store, cfg mail.Config, job d
 				return err
 			}
 			created++
+			logging.Info(ctx, "", "notify.ticket_opened", "ticket ouvert", "incident_id", n.IncidentID, "monitor_id", n.MonitorID)
 			if err := store.RecordDeliveries(ctx, job.ID, []model.ID{n.IncidentID}, nil); err != nil {
 				return err
 			}
@@ -88,6 +89,7 @@ func deliverTickets(ctx context.Context, store *db.Store, cfg mail.Config, job d
 				return err
 			}
 			closed++
+			logging.Info(ctx, "", "notify.ticket_resolved", "ticket résolu", "incident_id", n.IncidentID, "monitor_id", n.MonitorID)
 			if err := store.RecordDeliveries(ctx, job.ID, nil, []model.ID{n.IncidentID}); err != nil {
 				return err
 			}
@@ -111,6 +113,7 @@ func deliverTickets(ctx context.Context, store *db.Store, cfg mail.Config, job d
 				return err
 			}
 			created++
+			logging.Info(ctx, "", "notify.ticket_opened", "ticket ouvert", "incident_id", n.IncidentID, "group_id", n.GroupID)
 			if err := store.RecordGroupDeliveries(ctx, job.ID, []model.ID{n.IncidentID}, nil); err != nil {
 				return err
 			}
@@ -120,6 +123,7 @@ func deliverTickets(ctx context.Context, store *db.Store, cfg mail.Config, job d
 				return err
 			}
 			closed++
+			logging.Info(ctx, "", "notify.ticket_resolved", "ticket résolu", "incident_id", n.IncidentID, "group_id", n.GroupID)
 			if err := store.RecordGroupDeliveries(ctx, job.ID, nil, []model.ID{n.IncidentID}); err != nil {
 				return err
 			}
@@ -127,7 +131,7 @@ func deliverTickets(ctx context.Context, store *db.Store, cfg mail.Config, job d
 	}
 	if created+closed > 0 {
 		_ = store.SetChannelResult(ctx, job.ID, partial) // nil : le dernier envoi a réussi
-		slog.Info("connecteur de tickets", "canal", job.Name, "type", job.Kind, "tickets ouverts", created, "résolus", closed)
+		logging.Info(ctx, "", "notify.tickets", "connecteur de tickets", "created", created, "closed", closed)
 	}
 	return nil
 }

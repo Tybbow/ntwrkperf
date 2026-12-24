@@ -1,6 +1,6 @@
 import type { TlsSum } from './tlsTone'
 // Types des réponses de l'API Go (voir internal/model).
-export type Status = 'up' | 'degraded' | 'down' | 'nodata' | 'paused'
+export type Status = 'up' | 'degraded' | 'down' | 'nodata' | 'paused' | 'maintenance'
 
 export interface Check {
   id: string
@@ -23,6 +23,7 @@ export interface Check {
   dns_server?: string
   maintenance?: boolean // la réponse contient le mot de maintenance de l'URL : ni incident ni alerte
   trace?: boolean // la page reçue est gardée : GET /api/monitors/<id>/checks/<id>/trace
+  planned_id?: string // mesure faite pendant une maintenance planifiée : ni incident ni alerte
 }
 
 /** Une page gardée (voir Check.trace). Le corps est en base64 : il peut ne pas être de l'UTF-8. */
@@ -92,6 +93,8 @@ export interface Monitor {
   updated_at: string
   last_check: Check | null
   status: Status
+  planned?: PlannedNow // maintenance planifiée en cours (ni nom ni commentaire : ils sont internes)
+  awaiting?: boolean // une plage vient de finir : aucune mesure depuis
   violations: string[]
   status_since: string | null
   fail_streak: number // échecs consécutifs (au plus 20) ; l'incident de panne s'ouvre au seuil failure_threshold
@@ -99,7 +102,11 @@ export interface Monitor {
   p95_total_24h: number | null
 }
 
-export interface Counts { up: number; degraded: number; down: number; nodata: number; paused: number }
+export interface Counts { up: number; degraded: number; down: number; nodata: number; paused: number; maintenance: number }
+/** Maintenance planifiée : « suspend » n'envoie aucune requête, « observe » mesure sans alerter. */
+export type MaintenanceMode = 'observe' | 'suspend'
+export interface PlannedNow { mode: MaintenanceMode; ends_at: string }
+export interface PlannedInterval { from: string; to: string; mode: MaintenanceMode }
 
 // Un groupe de domaines, avec les identifiants des domaines qu'il réunit.
 /** Règle ET / OU : « any » (un seul suffit : OU) ou « all » (tous ensemble : ET). */
@@ -225,6 +232,10 @@ export interface Bucket {
   checks: number
   successes: number
   violations: number
+  maintenance?: number // contrôles dont la réponse était une page de maintenance (comptés aussi dans successes)
+  maintenance_unknown?: true // une partie de la tranche vient d'un cumul ancien qui ne les comptait pas
+  planned?: number // contrôles faits pendant une maintenance planifiée (succès ou échec)
+  planned_fail?: number // ceux d'entre eux qui ont échoué
   avg_dns_ms: number | null
   avg_connect_ms: number | null
   avg_proxy_ms?: number | null
@@ -241,9 +252,9 @@ export interface Bucket {
 }
 
 export interface CodeCount { code: number; count: number } // code HTTP (0 : aucune réponse) et nombre de requêtes
-export interface Series { id: string; step_seconds: number; buckets: Bucket[] }
+export interface Series { id: string; step_seconds: number; buckets: Bucket[]; planned?: PlannedInterval[] }
 // Tranches réduites à leurs comptes (/api/domains/series?fields=counts) : de quoi tracer les barres d'historique.
-export type CountBucket = Pick<Bucket, 't' | 'checks' | 'successes' | 'violations'>
+export type CountBucket = Pick<Bucket, 't' | 'checks' | 'successes' | 'violations' | 'maintenance' | 'maintenance_unknown' | 'planned' | 'planned_fail'>
 export interface CountSeries { id: string; step_seconds: number; buckets: CountBucket[] }
 
 /** Ce que les statistiques ont réellement lu, par rapport à la période demandée (since, until) : voir model.Coverage côté API. */
@@ -508,6 +519,7 @@ export interface LogsSettings {
     free_bytes: number
     disk_bytes: number
     low: boolean // l'espace libre est sous le minimum : les fichiers ne reçoivent plus rien
+    lost: number // lignes absentes des fichiers depuis le démarrage de l'API
   }
 }
 
@@ -576,7 +588,7 @@ export interface PlatformComponent { id: string; state: PlatformState; reason?: 
 export interface HistSnap { count: number; sum_ms: number; max_ms: number; counts: number[] }
 export interface Quantiles { p50_ms: number | null; p95_ms: number | null; max_ms: number | null }
 export interface SlotCounts {
-  eligible: number; missed: number; started: number; in_flight: number; persisted: number
+  eligible: number; missed: number; suspended?: number; started: number; in_flight: number; persisted: number
   ignored_network: number; write_failed: number; cancelled_reconfig: number; cancelled_shutdown: number
 }
 export interface ProcResources {
@@ -665,8 +677,8 @@ export interface DashIncidents {
   items: DashIncident[]; watch: DashWatch[]; watch_total: number; recent: DashRecovery[]
 }
 
-export interface DashMaintenanceURL { monitor_id: string; name: string; domain: string; last_seen_at: string; since: string | null; since_before_window: boolean }
-export interface DashMaintenance { detected: number; items: DashMaintenanceURL[] }
+export interface DashMaintenanceURL { monitor_id: string; name: string; domain: string; last_seen_at: string; since: string | null; since_before_window: boolean; detected: boolean; planned?: PlannedNow }
+export interface DashMaintenance { total: number; planned: number; detected: number; items: DashMaintenanceURL[] }
 
 export interface DashHour { at: string; known: boolean; checks: number; url: number; group: number }
 export interface DashActivity { from: string; hours: DashHour[] }
@@ -690,4 +702,57 @@ export interface Dashboard {
   maintenance?: DashMaintenance
   activity?: DashActivity
   ops?: DashOps
+}
+
+/** Administration > Maintenance d'une URL. Une occurrence est une plage précise ; une programmation la répète. */
+export interface MaintenanceRule {
+  kind: 'once' | 'daily' | 'weekly' | 'monthly'
+  date: string
+  time: string
+  duration_minutes: number
+  weekdays?: number[]
+  day?: number
+  rank?: number
+  weekday?: number
+  until?: string
+  count?: number
+}
+export interface Occurrence {
+  series_id: string
+  original_start: string
+  starts_at: string
+  ends_at: string
+  ended_at?: string
+  mode: MaintenanceMode
+  name: string
+  note: string
+  status: 'planned' | 'skipped' | 'cancelled'
+  checks: number // -1 : les mesures de cette époque ont été purgées
+  failures: number
+}
+export interface MaintenanceSeries {
+  id: string
+  name: string
+  note: string
+  mode: MaintenanceMode
+  timezone: string
+  rule: MaintenanceRule
+  ends_before?: string
+  suspended_at?: string
+  next: Occurrence | null
+  remaining?: number
+}
+export interface MaintenancePage {
+  monitor: { id: string; name: string; url: string; method: string; domain_id: string; enabled: boolean; interval_seconds: number }
+  planned: PlannedNow | null
+  active: Occurrence[]
+  upcoming: Occurrence[]
+  series: MaintenanceSeries[]
+  history: Occurrence[]
+  history_next: { before: string; before_id: string } | null
+}
+export interface MaintenancePreview {
+  slots: { date: string; start: string; end: string; offset: string; repeats?: boolean; skipped?: 'missing_hour' | 'missing_day' }[]
+  duration_minutes: number
+  overlaps: { name: string; start: string; end: string; mode: MaintenanceMode }[]
 }

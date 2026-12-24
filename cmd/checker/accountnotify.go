@@ -3,10 +3,13 @@ package main
 import (
 	"context"
 	"log/slog"
+	"slices"
 	"strings"
+	"time"
 
 	"monitoring/internal/db"
 	"monitoring/internal/i18n"
+	"monitoring/internal/logging"
 	"monitoring/internal/mail"
 	"monitoring/internal/model"
 )
@@ -35,6 +38,9 @@ func notifyAccounts(ctx context.Context, store *db.Store, cfg mail.Config) error
 			}
 			for _, n := range notices {
 				switch {
+				case n.Muted: // maintenance planifiée : noté comme reçu, ni maintenant ni après
+					batch.silent = append(batch.silent, n.IncidentID)
+					slog.Info("alerte tue : URL en maintenance planifiée", "event", "window.notification_suppressed", "incident_id", n.IncidentID, "monitor_id", n.MonitorID, "account_id", u.ID)
 				case n.OpenPending && n.ResolvedAt != nil: // ouvert et refermé entre deux passages : rien à annoncer
 					batch.silent = append(batch.silent, n.IncidentID)
 				case n.OpenPending:
@@ -79,8 +85,15 @@ func notifyAccounts(ctx context.Context, store *db.Store, cfg mail.Config) error
 		if err != nil {
 			return err
 		}
-		if err := cfg.Send(ctx, composeAccountAlert(cfg, u, batch, last)); err != nil {
-			slog.Error("mail d'alerte d'un compte non envoyé", "compte", u.ID, "à", mail.Mask(u.Email), "err", err)
+		jctx := logging.WithOp(ctx, logging.NewOp("job_id", "task", "mail_accounts"))
+		refs := append(append(slices.Clone(batch.openIDs), batch.resolveIDs...), append(slices.Clone(batch.gopenIDs), batch.gresolveIDs...)...)
+		delivery := []any{"delivery_id", logging.NewID(), "account_id", u.ID, "channel_type", "mail", "incident_ids", idList(refs),
+			"certificates", len(batch.certs)}
+		logging.Trace(jctx, "", "notify.delivery_started", "Envoi d'un mail d'alerte à un compte", delivery...)
+		start := time.Now()
+		if err := cfg.Send(jctx, composeAccountAlert(cfg, u, batch, last)); err != nil {
+			logging.Error(jctx, "", "notify.delivery_failed", "mail d'alerte d'un compte non envoyé",
+				append(delivery, "err", err, "duration_ms", time.Since(start))...)
 			if mail.Permanent(err) { // adresse refusée : inutile de réessayer
 				_ = recordSent(ctx, store, u.ID, batch)
 			} else {
@@ -91,8 +104,9 @@ func notifyAccounts(ctx context.Context, store *db.Store, cfg mail.Config) error
 		if err := recordSent(ctx, store, u.ID, batch); err != nil {
 			return err
 		}
-		slog.Info("mail d'alerte d'un compte", "ouvertures", len(batch.opens), "rétablies", len(batch.resolves), "certificats", len(batch.certs),
-			"groupes", len(batch.gopens)+len(batch.gresolves))
+		logging.Info(jctx, "", "notify.delivery_accepted", "mail d'alerte d'un compte", append(delivery, "outcome", "accepted",
+			"opened", len(batch.opens), "resolved", len(batch.resolves), "groups", len(batch.gopens)+len(batch.gresolves),
+			"duration_ms", time.Since(start))...)
 	}
 	return lastErr
 }

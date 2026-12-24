@@ -95,10 +95,21 @@ func TestLogsAPI(t *testing.T) {
 		t.Errorf("501 lignes : %d, attendu 400", code)
 	}
 	web, err := os.ReadFile(filepath.Join(dir, "web.log"))
-	if err != nil || !strings.Contains(string(web), "service=web") || !strings.Contains(string(web), "msg=démarrage") || strings.Contains(string(web), "S3cret") {
+	if err != nil || !strings.Contains(string(web), "service=web") || !strings.Contains(string(web), "msg=démarrage") || strings.Contains(string(web), "S3cret") ||
+		strings.Contains(string(web), "test-journaux.example") {
 		t.Fatalf("web.log : %v\n%s", err, web)
 	}
-	slog.New(ctl.Handler()).Info("check", "url", "https://test-journaux.example/accueil", "ip", "203.0.113.9")
+	// Une URL et une adresse IP sont retirées avant l'écriture : ni le fichier ni l'archive brute ne les reçoivent.
+	slog.New(ctl.Handler()).Info("check https://test-journaux.example/accueil", "url", "https://test-journaux.example/accueil", "ip", "203.0.113.9")
+	written, err := os.ReadFile(filepath.Join(dir, "api.log"))
+	if err != nil || strings.Contains(string(written), "test-journaux.example") || strings.Contains(string(written), "203.0.113.9") {
+		t.Fatalf("api.log : %v\n%s", err, written)
+	}
+	// Un fichier écrit par une version antérieure peut en contenir : l'anonymisation à l'export reste nécessaire.
+	old := "time=2026-12-11T10:00:00Z level=INFO msg=check service=api url=https://test-journaux.example/accueil ip=203.0.113.9\n"
+	if err := os.WriteFile(filepath.Join(dir, "api.log.1"), []byte(old), 0o600); err != nil {
+		t.Fatal(err)
+	}
 
 	// Aperçu et archive : anonymisés par défaut, bruts seulement sur demande.
 	code, raw, _ = call("GET", "/api/logs/preview", "", true)
@@ -134,7 +145,7 @@ func TestLogsAPI(t *testing.T) {
 		t.Fatalf("archive anonymisée (%s) :\n%s", disp, all)
 	}
 	raw2, disp2 := zipOf("/api/logs/download?anonymize=0")
-	if !strings.Contains(raw2["web.log"]+raw2["api.log"], "test-journaux.example") || !strings.Contains(disp2, "journaux-bruts-") {
+	if !strings.Contains(raw2["api.log.1"], "test-journaux.example") || !strings.Contains(disp2, "journaux-bruts-") {
 		t.Fatalf("archive brute (%s) : %v", disp2, raw2)
 	}
 

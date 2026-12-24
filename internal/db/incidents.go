@@ -23,9 +23,19 @@ func (s *Store) OpenIncident(ctx context.Context, monitorID model.ID) (*model.In
 
 // StartIncident ouvre un incident (un seul à la fois par monitor : l'index unique ignore le doublon).
 func (s *Store) StartIncident(ctx context.Context, monitorID model.ID, kind, msg string, startedAt time.Time) error {
-	_, err := s.DB.ExecContext(ctx, `INSERT INTO incidents (monitor_id, started_at, last_error, kind)
-		VALUES ($1,$2,$3,$4) ON CONFLICT DO NOTHING`, monitorID, startedAt, msg, kind)
+	_, err := s.StartIncidentID(ctx, monitorID, kind, msg, startedAt)
 	return err
+}
+
+// StartIncidentID : StartIncident, qui dit l'identifiant ouvert (0 : un incident était déjà ouvert).
+func (s *Store) StartIncidentID(ctx context.Context, monitorID model.ID, kind, msg string, startedAt time.Time) (model.ID, error) {
+	var id model.ID
+	err := s.DB.QueryRowContext(ctx, `INSERT INTO incidents (monitor_id, started_at, last_error, kind)
+		VALUES ($1,$2,$3,$4) ON CONFLICT DO NOTHING RETURNING id`, monitorID, startedAt, msg, kind).Scan(&id)
+	if errors.Is(err, sql.ErrNoRows) {
+		return 0, nil
+	}
+	return id, err
 }
 
 func (s *Store) UpdateIncidentError(ctx context.Context, id model.ID, msg string) error {

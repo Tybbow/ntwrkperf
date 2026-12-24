@@ -599,15 +599,18 @@
       "intro": "Set the logging level, file rotation and minimum free space. You can also download an anonymised archive for support.",
       "levelTitle": "Level",
       "levels": {
-        "debug": "Debug",
-        "debugNote": "Details every measurement and every call to the API or web server. Log volume can be high.",
+        "none": "None",
+        "noneNote": "Turns logging off.",
         "error": "Errors",
-        "errorNote": "Reports service failures, for example a measurement that could not be saved.",
-        "info": "Information",
-        "infoNote": "Includes start-ups, configuration changes, incidents and alerts sent. Default level.",
-        "none": "Off",
+        "errorNote": "Records the internal errors of the services.",
         "warn": "Warnings",
-        "warnNote": "Includes anomalies that may affect the service, such as falling back to a backup DNS server."
+        "warnNote": "Includes anomalies that may disrupt how the services run.",
+        "info": "Information",
+        "infoNote": "Includes start-ups, configuration changes, incidents and alerts. Default level.",
+        "debug": "Debug",
+        "debugNote": "Includes a summary of every check and every application call.",
+        "trace": "Trace",
+        "traceNote": "Details every processing step, how long it took and the decisions made. This level can produce a large volume of logs."
       },
       "low": "Log writing suspended. Available disk space is below the minimum threshold.",
       "maxFiles": "Files kept",
@@ -620,7 +623,7 @@
       "previewEmpty": "No line yet.",
       "previewLabel": "Last lines of the log",
       "previewing": "Reading…",
-      "rawWarning": "Without anonymisation, the archive contains the domain names, URLs and IP addresses of your installation.",
+      "rawWarning": "Without anonymisation, files written before version 2.6.9 may contain the domain names, URLs and IP addresses of your installation.",
       "reset": "Original values restored.",
       "rotationTitle": "Rotation and space",
       "single": "A single file",
@@ -630,7 +633,9 @@
       "splitNote": "api.log, worker.log, web.log, bdd.log",
       "state": "Status",
       "supportHelp": "Download all log files as a ZIP archive to attach to your support request.",
-      "supportTitle": "Archive for support"
+      "supportTitle": "Archive for support",
+      "lost": "Lines not written",
+      "lostNote": "since the API started"
     },
     "mail": {
       "allDomains": "all domains",
@@ -747,7 +752,6 @@
       },
       "cancel": "Cancel",
       "cols": {
-        "actions": "Actions",
         "every": "Frequency",
         "last": "Last request",
         "name": "URL",
@@ -846,7 +850,6 @@
         "title": "Monitored URLs",
         "detail": "{active} active · {paused} paused · {domains}",
         "domains": "{n} distinct domain | {n} distinct domains",
-        "maint": "including {n} in maintenance",
         "empty": "No monitored URL."
       },
       "states": "URLs by state",
@@ -869,8 +872,8 @@
       },
       "maint": {
         "title": "Maintenance",
-        "none": "No URL in detected maintenance.",
-        "note": "Detected at the last check. A paused URL is not counted.",
+        "none": "No URL in maintenance.",
+        "note": "Scheduled: {planned}. Detected on the last check: {detected}. Paused URLs are not counted.",
         "see": "See the URLs in maintenance"
       },
       "work": {
@@ -917,7 +920,9 @@
         "none": "No recovery recorded."
       },
       "maintList": {
-        "title": "Detected maintenance",
+        "planned": "Scheduled until {time}, checks continue",
+        "plannedSuspend": "Scheduled until {time}, checks suspended",
+        "title": "Maintenance",
         "last": "Last check at {time}",
         "since": "start observed at {time}",
         "long": "ongoing for more than 24 h",
@@ -1002,8 +1007,7 @@
         "recentNone": "No recovery"
       }
     },
-    "leaves": "public site",
-    "more": "More actions: {name}"
+    "leaves": "public site"
   },
   "adx": {
     "abonnes": {
@@ -1287,12 +1291,18 @@
       "who": "Sign-up"
     },
     "urls": {
+      "actionsOf": "Actions: {name}",
+      "activeUntil": "Maintenance in progress until {time}",
       "added": "URL added",
+      "alert": "Alerts",
       "filterState": "Filter by status",
       "homeTitle": "Home page of the domain: its availability is the site’s",
+      "maintenance": "Maintenance",
+      "nextMaint": "Next maintenance: {time}",
       "pollDone": "{done}: response {code} in {ms}.",
       "seePage": "View this URL’s page",
-      "stuckAt": "Stuck at the {phase} step"
+      "stuckAt": "Stuck at the {phase} step",
+      "suspended": "checks suspended"
     },
     "userGroups": {
       "access": "Visible domain groups",
@@ -1380,6 +1390,7 @@
         "started": "Started",
         "persisted": "Result saved",
         "ignored": "Set aside (checker network)",
+        "suspended": "Suspended (maintenance)",
         "writeFailed": "Write lost",
         "cancelled": "Abandoned (change, shutdown)",
         "inFlight": "In progress"
@@ -1613,9 +1624,11 @@
     "barsKey": "Bars, by time slice:",
     "failed": "Failed",
     "legend": "Chart legend",
+    "maintenance": "In maintenance",
     "maxHint": "Slowest request in each interval",
     "minHint": "Fastest request in each interval",
     "nFailed": "{n} failed",
+    "nMaintenance": "{n} in maintenance",
     "nSlow": "{n} slow",
     "noProblems": "No failed or slow request over the period.",
     "noRequestCode": "No request with this code",
@@ -1672,12 +1685,12 @@
       "docs": "Measurements, thresholds and incidents are explained in the {link}.",
       "docsLink": "documentation",
       "favicons": {
-        "p1": "Each icon represents a domain. Its outline is green if all URLs respond, yellow if one is slow and red if one fails. Paused domains are greyed out. Domains in difficulty appear at the top left.",
+        "p1": "Each icon represents a domain. Its outline is green if all URLs respond, yellow if one is slow and red if one fails. It is purple during maintenance. Paused domains are greyed out. Domains in difficulty appear at the top left.",
         "p2": "Hover over an icon to see the domain name, its indicators and its history. Click it to examine each URL phase by phase.",
         "title": "Understanding the favicon wall"
       },
       "grid": {
-        "p1": "Each card represents a domain. The dot shows the worst status among its URLs. The card shows availability, P95 and the number of failing or slow URLs. The history bar shows failures in red and slowness in yellow.",
+        "p1": "Each card represents a domain. The dot shows the worst status among its URLs. The card shows availability, P95 and the number of failing or slow URLs. The history bar shows failures in red, slowness in yellow and maintenance in purple.",
         "p2": "{scale} Clicking a card opens the detail of the domain’s URLs.",
         "title": "Understanding the domain grid"
       },
@@ -1687,12 +1700,12 @@
         "title": "Understanding the group display"
       },
       "honeycomb": {
-        "p1": "Each cell shows the first two letters of the domain and its availability over the chosen period. A green fill means the site responds. The outline shows failures in red, slowness in yellow, and paused domains or domains without data in grey. Failures take precedence. Domains in difficulty appear at the top left.",
+        "p1": "Each cell shows the first two letters of the domain and its availability over the chosen period. A green fill means the site responds, a purple fill maintenance. The outline shows failures in red, slowness in yellow, and paused domains or domains without data in grey. Failures take precedence. Domains in difficulty appear at the top left.",
         "p2": "Hover over a cell to see the domain’s indicators and history. Click it to examine each URL phase by phase.",
         "title": "Understanding the honeycomb"
       },
       "list": {
-        "p1": "Each row shows a domain and its URLs. The dot shows the worst status observed at the last check (online, slow, failing or no data). The “Online” column shows how many URLs respond. The “History” bar shows failures in red and slowness in yellow for each interval.",
+        "p1": "Each row shows a domain and its URLs. The dot shows the worst status observed at the last check (online, slow, failing, no data or in maintenance). The “Online” column shows how many URLs respond. The “History” bar shows failures in red, slowness in yellow and maintenance in purple for each interval.",
         "p2": "{scale} Clicking a domain opens the detail of its URLs, phase by phase: DNS, connection, TLS, server wait and download.",
         "title": "Understanding the domain list"
       },
@@ -1725,6 +1738,7 @@
     "seoTitle": "Monitoring by domain: live status · ntwrkperf",
     "sub": {
       "incidents": "{n} open incident. | {n} open incidents.",
+      "maint": "{n} in maintenance.",
       "nodata": "{n} without recent data.",
       "paused": "{n} paused.",
       "uptime": "Availability over {range}: {pct}.",
@@ -1766,10 +1780,11 @@
     "subscribeLabel": "Receive outage alerts for this domain by email",
     "sum": {
       "cert": "Its TLS certificate expires in {n} day. | Its TLS certificate expires in {n} days.",
-      "factsJoin": ", and ",
+      "factsJoin": ". ",
       "homeUp": "Over {range}, the observed availability of its home page is {pct}",
       "incidentsNone": " No incident is open.",
       "incidentsOpen": " {n} incident is open. | {n} incidents are open.",
+      "maint": "{n} URL is in maintenance. | {n} URLs are in maintenance.",
       "nameExp": "Its domain name expires in {n} day. | Its domain name expires in {n} days.",
       "nowDown": "Right now, {n} URL is failing: {names}. | Right now, {n} URLs are failing: {names}.",
       "nowNone": "No recent measurement yet.",
@@ -2222,7 +2237,7 @@
     "journaux": {
       "0": {
         "term": "Levels",
-        "text": "Levels are cumulative. “Off” writes no logs. “Errors” records service failures. “Warnings” adds anomalies such as a failed administration sign-in, low disk space, a network interruption or falling back to a backup DNS server. “Information”, the default level, includes start-ups, shutdowns, configuration changes, incidents, alerts sent, aggregations and purges. “Debug” details every measurement and every call to the API or web server. This level can produce a large volume of logs."
+        "text": "Levels are cumulative. “Information” is the default level. “Warnings” adds, for example, a failed administration sign-in, insufficient disk space or falling back to a backup DNS server. “Debug” writes one summary per check and per application call: target result, durations and whether the measurement was saved. “Trace” adds every step (DNS, connection, TLS, response, database write, incident decision, alert sending). It applies to the whole platform and stays on after a restart, until you change the level. An HTTP 503 response from a monitored URL is not a service error."
       },
       "1": {
         "term": "Services",
@@ -2238,15 +2253,19 @@
       },
       "4": {
         "term": "Never in the logs",
-        "text": "Whatever the level chosen, ntwrkperf masks fields whose name denotes a password, a token, a key or a cookie."
+        "text": "Whatever the level, ntwrkperf only writes expected fields: identifiers, durations, codes and error categories. No URL, IP address, domain name, typed name, email address, header or page content. A URL is recognised by its monitor_id, the identifier found in the address of its page."
       },
       "5": {
         "term": "Archive for support",
-        "text": "Download the logs as a ZIP file for a support request. Anonymisation is on by default. It replaces domains, URLs, IP addresses, DNS servers and email addresses with identifiers such as domaine-001 or ip-002. The same value keeps the same identifier throughout the archive. Check the preview before sending, as some sensitive data may remain visible."
+        "text": "Download the logs as a ZIP file for a support request. Anonymisation is on by default. It replaces domains, URLs, IP addresses, DNS servers and email addresses with identifiers such as domaine-001 or ip-002. The same value keeps the same identifier throughout the archive. Check the preview before sending, as some sensitive data may remain visible. Since version 2.6.9, new lines no longer contain these values: anonymisation protects older lines."
       },
       "6": {
         "term": "Folder",
         "text": "Logs are written to the directory set by LOG_DIR (“logs” volume in docker-compose.yml). If this variable is not set, only the container output is used."
+      },
+      "7": {
+        "term": "Following a check",
+        "text": "Look for the monitor_id of the URL, then the run_id of the check you want: all its lines carry it, and seq gives their order. A sequence that does not start at 1 or skips a number is incomplete (file rotation, disk space). An incident and its alerts are then followed by incident_id."
       }
     },
     "langue": {
@@ -2413,7 +2432,7 @@
       },
       "1": {
         "term": "Slots",
-        "text": "Each active URL has one scheduled check per interval: this is a slot. If the previous check is still running, the slot is counted as missed. Coverage is the share of completed slots whose result was saved. Example: out of 60 scheduled checks, 60 results were saved, including three HTTP 503 responses. Coverage is therefore 100 %. For availability, a 503 response counts as a failure, unless code 503 is among the URL’s accepted codes or the response contains its maintenance word."
+        "text": "Each active URL has one scheduled check per interval: this is a slot. If the previous check is still running, the slot is counted as missed. Coverage is the share of completed slots whose result was saved. Example: out of 60 scheduled checks, 60 results were saved, including three HTTP 503 responses. Coverage is therefore 100 %. For availability, a 503 response counts as a failure, unless code 503 is among the URL’s accepted codes, the response contains its maintenance word, or the check takes place during scheduled maintenance."
       },
       "2": {
         "term": "Delay and writing",
@@ -2440,9 +2459,17 @@
   "hist": {
     "checks": "{n} check | {n} checks",
     "fails": "{n} failure | {n} failures",
+    "maint": "{n} in detected maintenance",
+    "maintUnknown": "maintenance not counted in these summaries",
     "noCheck": "no check",
+    "ok": "{n} passing",
     "overLimit": "{n} over the threshold",
-    "summary": "History over {total} intervals. Intervals with failures: {down}. Intervals with slowness: {slow}."
+    "planned": "scheduled maintenance from {from} to {to}",
+    "plannedChecks": "{n} during scheduled maintenance",
+    "plannedFails": "including {n} failure | including {n} failures",
+    "plannedSuspend": "checks suspended from {from} to {to}",
+    "summary": "History over {total} intervals. Intervals with failures: {down}. Intervals with slowness: {slow}.",
+    "summaryMaint": "Intervals with maintenance: {n}."
   },
   "inc": {
     "allDomains": "All domains",
@@ -2515,6 +2542,8 @@
     "greenUrl": "Green outline: all URLs online",
     "grey": "Grey: no data or paused",
     "label": "Legend",
+    "maint": "Violet: in maintenance",
+    "maintRing": "Violet outline: in maintenance",
     "redGroup": "Red outline: group failing, according to its rules",
     "redUrl": "Red outline: at least one URL failing",
     "yellowGroup": "Yellow outline: group slow, according to its rules",
@@ -2565,13 +2594,13 @@
     "legend": {
       "title": "Legend",
       "stale": "Measurements too old",
-      "maint": "In maintenance",
       "lock": "Certificate, coloured by its own state, independent of the service’s",
       "collapsed": "Collapsed branch",
       "fresh": "New anomaly in a collapsed branch"
     },
     "sum": {
       "domains": "{n} domain | {n} domains",
+      "inMaint": "{n} in maintenance",
       "urls": "{n} URL | {n} URLs",
       "up": "{n} online",
       "degradedD": "{n} slow",
@@ -2584,6 +2613,7 @@
     "why": {
       "button": "Why this state?",
       "explainOf": "Explain the state of {name}",
+      "rootMaint": "All active URLs in your scope are in maintenance.",
       "title": "{name} · {state}",
       "close": "Close",
       "computed": "State calculated at {time}, from the latest measurement of each URL.",
@@ -2618,6 +2648,7 @@
       "members": "Counted members: {counted} of {members}. The members are the group’s domains and its subgroups. A member without a known state is not counted.",
       "v": {
         "downReached": "The failure rule is met: {n} failing member out of {counted}. | The failure rule is met: {n} failing members out of {counted}.",
+        "maintenance": "All active URLs in this group are in maintenance.",
         "slowReached": "The slowness rule is met: {n} slow or failing member out of {counted}. | The slowness rule is met: {n} slow or failing members out of {counted}.",
         "downNot": "The failure rule is not met: {n} failing member out of {counted}. | The failure rule is not met: {n} failing members out of {counted}.",
         "slowNot": "The slowness rule is not met: {n} slow or failing member out of {counted}. | The slowness rule is not met: {n} slow or failing members out of {counted}.",
@@ -2905,7 +2936,8 @@
       "in": "next in {t}",
       "late": "next check {t} late. Check that the collection service is running",
       "paused": "next: none, the URL is paused",
-      "running": "next: in progress"
+      "running": "next: in progress",
+      "suspended": "Suspended until {time}"
     },
     "noCode": "none",
     "noErrors": "No error over the period.",
@@ -2914,6 +2946,10 @@
     "now": "now",
     "pageBtn": "Page",
     "pageLabel": "View the page received at {time}",
+    "plannedFailure": "Last check failed: {cause}.",
+    "plannedObserve": "Scheduled maintenance until {time}. Checks continue, without alerts.",
+    "plannedPaused": "A scheduled maintenance is also in progress.",
+    "plannedSuspend": "Scheduled maintenance until {time}. Checks are suspended.",
     "pollEvery": "every {n} s",
     "precision": "Precision",
     "quoted": "“{text}”",
@@ -2923,11 +2959,15 @@
     "requests": "Requests",
     "resultMaintenance": "Maintenance",
     "resultOk": "OK",
+    "resultPlanned": "scheduled maintenance",
     "s": {
+      "awaiting": "Waiting for the next check.",
+      "detected": "Maintenance detected.",
       "down": "Last check failed.",
       "downSince": "Failing for {dur}.",
       "noResult": "No result for {dur}.",
       "paused": "Monitoring paused.",
+      "planned": "Scheduled maintenance.",
       "slow": "Slow: {phases} over the threshold.",
       "up": "Online.",
       "upSince": "Online for {dur}.",
@@ -3217,12 +3257,14 @@
   "statusName": {
     "degraded": "Slow",
     "down": "Failing",
+    "maintenance": "Maintenance",
     "nodata": "No data",
     "paused": "Paused",
     "up": "Online"
   },
   "statusWord": {
     "down": "failing",
+    "maintenance": "in maintenance",
     "nodata": "no data",
     "paused": "paused",
     "slow": "slow",
@@ -3299,6 +3341,7 @@
     "cert": "Certificate",
     "down": "Failing",
     "history": "History ({range})",
+    "maint": "In maintenance",
     "noHome": "No home page defined: average of the URLs.",
     "slow": "Slow",
     "uptime": "Availability ({range})",
@@ -3495,5 +3538,141 @@
     "failuresRule": "Failures include those that occurred during maintenance.",
     "filterRule": "The HTTP code filter applies to failures, latencies, and the first and last check.",
     "slices": "In averaged mode, the selection covers whole slices of {step} and only the check counts are exact."
+  },
+  "maint": {
+    "active": "In progress",
+    "cancel": "Cancel maintenance",
+    "cancelAsk": "Cancel this upcoming maintenance?",
+    "cancelFrom": "Cancel this and following",
+    "cancelFromAsk": "This and all following occurrences will not happen. History is kept.",
+    "cancelSeries": "Cancel series",
+    "cancelSeriesAsk": "Cancel all upcoming occurrences of this series? History is kept.",
+    "create": "Schedule maintenance",
+    "empty": "No maintenance is scheduled for this URL.",
+    "endsAt": "Scheduled end: {time} ({zone})",
+    "failures": "{n} failure | {n} failures",
+    "history": "History",
+    "more": "Show more",
+    "noMeasure": "No measurement",
+    "pausedNote": "This URL is paused: it is not checked, with or without maintenance.",
+    "plannedEnd": "Scheduled: {time}",
+    "purged": "Measurements purged",
+    "resume": "Resume series",
+    "saved": "Maintenance saved",
+    "series": "Recurring schedules",
+    "skip": "Skip this occurrence",
+    "skipAsk": "This occurrence will not happen. The series continues afterwards.",
+    "stop": "End now",
+    "stopAsk": "End this maintenance now? Alerts resume with the next check.",
+    "suspend": "Suspend series",
+    "suspendAsk": "No occurrence will happen while the series is suspended. A maintenance already in progress continues.",
+    "suspended": "Suspended",
+    "title": "Maintenance for {name}",
+    "upcoming": "Upcoming occurrences",
+    "col": {
+      "checks": "Checks",
+      "end": "End",
+      "name": "Maintenance",
+      "start": "Start",
+      "state": "Status"
+    },
+    "state": {
+      "cancelled": "Cancelled",
+      "done": "Completed",
+      "running": "In progress",
+      "skipped": "Skipped",
+      "stopped": "Ended early"
+    },
+    "mode": {
+      "observe": "Keep checking without sending alerts",
+      "observeHelp": "Measurements stay available to analyse the maintenance. Alerts for this URL are suspended.",
+      "suspend": "Suspend checks",
+      "suspendHelp": "No monitoring request will be sent during this window. Checks resume at the usual frequency."
+    },
+    "rank": {
+      "1": "first",
+      "2": "second",
+      "3": "third",
+      "4": "fourth",
+      "last": "last"
+    },
+    "rule": {
+      "count": "{n} occurrence in total | {n} occurrences in total",
+      "daily": "Every day at {time}",
+      "during": "for {duration}",
+      "monthDay": "On day {day} of every month at {time}",
+      "monthRank": "On the {rank} {weekday} of every month at {time}",
+      "once": "On {date} at {time}",
+      "until": "until {date}",
+      "weekly": "Every week on {days} at {time}"
+    },
+    "form": {
+      "after": "After",
+      "byDay": "On day",
+      "byDuration": "After a duration",
+      "byEndDate": "At a date and time",
+      "byRank": "On the",
+      "daily": "Daily",
+      "duration": "Duration",
+      "editTitle": "Edit maintenance",
+      "end": "End of the window",
+      "endDate": "End date",
+      "endTime": "End time",
+      "frequency": "Frequency",
+      "from": "Starting on",
+      "immediate": "Start now",
+      "lasting": "Duration: {duration}. Time zone: {zone}.",
+      "missing_day": "{date}: month skipped, it does not have this day.",
+      "missing_hour": "{date}: skipped, this time does not exist (clocks go forward).",
+      "mode": "During maintenance",
+      "monthBy": "Day of the month",
+      "monthly": "Monthly",
+      "name": "Maintenance name",
+      "never": "No end date",
+      "nextOnes": "Upcoming occurrences",
+      "note": "Internal note (optional)",
+      "noteHelp": "The name and note are never published.",
+      "occurrences": "occurrences",
+      "once": "One-off",
+      "overlaps": "Overlaps an existing window: {list}. Suspending checks takes precedence.",
+      "preview": "Preview",
+      "previewWait": "Fill in the date and duration to see the preview.",
+      "rank": "Rank",
+      "recurring": "Recurring",
+      "repeats": "repeated hour, runs the first time only",
+      "save": "Save",
+      "saving": "Saving…",
+      "scope": "Apply the change to",
+      "scopeFollowing": "This and following occurrences",
+      "scopeOne": "This occurrence",
+      "seriesEnd": "End of the series",
+      "shortMonths": "Months without this day are skipped.",
+      "startDate": "Start date",
+      "startTime": "Start time",
+      "timezone": "Time zone",
+      "type": "Type",
+      "unit": "Unit",
+      "until": "Until",
+      "weekday": "Day of the week",
+      "weekdays": "Days of the week",
+      "weekly": "Weekly"
+    },
+    "err": {
+      "count": "The number of occurrences must be between 1 and 1000.",
+      "duration": "The duration must be between 1 minute and 31 days.",
+      "endMissing": "The end date or time does not exist.",
+      "gone": "This occurrence does not exist.",
+      "hour": "This time does not exist that day (clocks go forward). First possible time: {time}.",
+      "monthday": "Choose a day of the month, or the rank of a weekday.",
+      "name": "Give the maintenance a name.",
+      "none": "This rule produces no upcoming occurrence.",
+      "notRunning": "No maintenance in progress.",
+      "order": "The end must be after the start.",
+      "past": "Maintenance cannot start in the past.",
+      "started": "This occurrence has started: history is never rewritten.",
+      "timezone": "Unknown time zone.",
+      "until": "The series ends before it starts.",
+      "weekdays": "Choose at least one day of the week."
+    }
   }
 }

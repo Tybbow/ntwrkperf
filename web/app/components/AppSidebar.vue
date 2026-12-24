@@ -33,6 +33,7 @@ const toList = computed(() => ({ path: home.value, query: { vue: 'liste', ...car
           <template v-else><span class="n num">0</span> {{ t('statusWord.slow', 0) }}</template>
         </li>
         <li class="up"><span class="n num">{{ o.counts.up }}</span> {{ t('statusWord.up') }}</li>
+        <li v-if="o.counts.maintenance" class="maintenance"><span class="n num">{{ o.counts.maintenance }}</span> {{ t('statusWord.maintenance') }}</li>
         <li v-if="o.counts.nodata" class="nodata"><span class="n num">{{ o.counts.nodata }}</span> {{ t('statusWord.nodata') }}</li>
         <li v-if="o.counts.paused" class="paused"><span class="n num">{{ o.counts.paused }}</span> {{ t('statusWord.paused') }}</li>
       </ul>
@@ -68,6 +69,7 @@ const toList = computed(() => ({ path: home.value, query: { vue: 'liste', ...car
 .health .degraded.lit .n { color: var(--degraded); text-shadow: var(--glow-degraded); }
 .health .down.lit, .health .degraded.lit { color: var(--ink); }
 .health .up .n { color: var(--up); }
+.health .maintenance .n { color: var(--maint); }
 .jump { display: flex; align-items: baseline; gap: 10px; color: inherit; text-decoration: none; }
 .jump:hover { text-decoration: underline; text-underline-offset: 3px; }
 /* Chaque bloc a son titre, séparé du précédent par un filet. */

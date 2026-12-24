@@ -115,7 +115,7 @@ func (s *Server) me(w http.ResponseWriter, r *http.Request) {
 	u := *a.user
 	views, err := s.store.HiddenViews(r.Context(), u.ID)
 	if err != nil {
-		slog.Error("affichages masqués du compte", "err", err) // tous les affichages restent proposés
+		slog.Error("affichages masqués du compte", "event", "account.read_failed", "err", err) // tous les affichages restent proposés
 	}
 	u.HiddenViews = views
 	writeJSON(w, http.StatusOK, map[string]any{"user": u})
@@ -197,7 +197,7 @@ func (s *Server) acceptInvite(w http.ResponseWriter, r *http.Request) {
 	}
 	if name != "" {
 		if err := s.store.SetDisplayName(r.Context(), id, name); err != nil {
-			slog.Error("pseudo du nouveau compte", "err", err) // le compte est activé : on ne bloque pas la connexion
+			slog.Error("pseudo du nouveau compte", "event", "account.save_failed", "err", err) // le compte est activé : on ne bloque pas la connexion
 		}
 	}
 	s.openSession(w, r, id)
@@ -229,7 +229,7 @@ func (s *Server) inviteMail(ctx context.Context, email, token string) (link stri
 	}
 	msg := mail.Message{To: email, Subject: i18n.T(lang, "invite.subject"), Body: i18n.T(lang, "invite.body", link)}
 	if err := s.send(ctx, cfg, msg, false); err != nil {
-		slog.Error("mail d'invitation", "err", err)
+		slog.Error("mail d'invitation", "event", "mail.invite_failed", "err", err)
 		return link, false
 	}
 	return link, true

@@ -5,7 +5,6 @@
 package main
 
 import (
-	"cmp"
 	"context"
 	"flag"
 	"fmt"
@@ -14,6 +13,7 @@ import (
 	"os/signal"
 	"syscall"
 	"time"
+	_ "time/tzdata" // les fuseaux des maintenances planifiées, sans dépendre du système
 
 	"monitoring/internal/db"
 	"monitoring/internal/logging"
@@ -22,6 +22,7 @@ import (
 	"monitoring/internal/probe"
 	"monitoring/internal/rdap"
 	"monitoring/internal/secrets"
+	"monitoring/internal/version"
 )
 
 func main() {
@@ -40,7 +41,7 @@ func main() {
 
 	addr, err := probe.DNSServerFor(*dnsName)
 	if err != nil {
-		fatal(err)
+		fatal("configuration : DNS_SERVER invalide", err)
 	}
 	probe.SetDNSServer(addr)
 
@@ -54,31 +55,35 @@ func main() {
 
 	conn, err := db.Open(*dsn)
 	if err != nil {
-		fatal(err)
+		fatal("connexion à la base impossible", err)
 	}
 	defer conn.Close()
+	// Le réglage des journaux avant toute autre ligne : un niveau « Aucun » ne laisse rien passer au démarrage.
+	if err := db.NewStore(conn).SyncLogs(context.Background(), logs); err != nil {
+		slog.Error("réglages des journaux illisibles : les valeurs d'origine s'appliquent", "event", "config.logs_failed", "err", err)
+	}
 
 	mailCfg, err := mail.FromEnv()
 	if err != nil {
-		fatal(err)
+		fatal("configuration : variables SMTP_* invalides", err)
 	}
-	slog.Info("checker démarré", "dns", cmp.Or(probe.DNSAddr(), "système"))
+	slog.Info("checker démarré", "event", "service.started", "version", version.Version, "mode", dnsMode(probe.DNSAddr()))
 	box, err := secrets.New(os.Getenv("SECRETS_KEY"))
 	if err != nil {
-		fatal(err)
+		fatal("configuration : SECRETS_KEY invalide", err)
 	}
 	store := db.NewStore(conn)
 	if err := store.UseIDKey(context.Background()); err != nil {
-		slog.Error("clé des identifiants", "err", err)
+		slog.Error("clé des identifiants", "event", "service.start_failed", "err", err)
 		os.Exit(1)
 	}
 	store.Secrets = box
 	if cfg, fromDB, err := store.MailConfig(context.Background(), mailCfg); err != nil {
-		slog.Error("réglages d'envoi des mails illisibles : aucun mail ne partira avant leur correction", "err", err)
+		slog.Error("réglages d'envoi des mails illisibles : aucun mail ne partira avant leur correction", "event", "config.mail_failed", "err", err)
 	} else if cfg.Configured() {
-		slog.Info("mails d'alerte activés", "serveur", cfg.Host, "port", cfg.Port, "expéditeur", cfg.From, "réglé dans l'administration", fromDB)
+		slog.Info("mails d'alerte activés", "event", "config.mail", "port", cfg.Port, "from_admin", fromDB)
 	} else {
-		slog.Info("mails d'alerte désactivés (aucun serveur SMTP réglé)")
+		slog.Info("mails d'alerte désactivés (aucun serveur SMTP réglé)", "event", "config.mail", "reason", "mail_not_configured")
 	}
 	go store.LogLoop(ctx, logs)
 	sched := NewScheduler(store, *syncEvery)
@@ -99,7 +104,7 @@ func main() {
 	<-notices
 	<-channels
 	<-tlsDone
-	slog.Info("checker arrêté")
+	slog.Info("checker arrêté", "event", "service.stopped")
 }
 
 func runOnce(ctx context.Context, url string) {
@@ -121,7 +126,8 @@ func envOr(k, def string) string {
 	return def
 }
 
-func fatal(err error) {
-	slog.Error("erreur fatale", "err", err)
+// fatal : le message dit l'étape du démarrage (le texte de l'erreur, qui peut citer une valeur, n'est pas écrit).
+func fatal(msg string, err error) {
+	slog.Error(msg, "event", "service.start_failed", "err", err)
 	os.Exit(1)
 }

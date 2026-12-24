@@ -261,9 +261,15 @@ func (s *Server) groupOverviews(ctx context.Context) ([]groupOverview, error) {
 	if err != nil {
 		return nil, err
 	}
-	byDomain := map[model.ID][]string{} // l'état de chaque URL, par domaine
+	tally, err := s.tallyStatuses(ctx, ms, sts)
+	if err != nil {
+		return nil, err
+	}
+	byDomain := map[model.ID][]string{}   // l'état de chaque URL, par domaine : ce qui s'affiche
+	ruleStates := map[model.ID][]string{} // et ce que les règles des groupes retiennent
 	for i, m := range ms {
 		byDomain[m.DomainID] = append(byDomain[m.DomainID], sts[i])
+		ruleStates[m.DomainID] = append(ruleStates[m.DomainID], tally[i])
 	}
 	groups = withUngrouped(groups, summaries)
 	open, err := s.store.OpenGroupIncidents(ctx)
@@ -278,7 +284,7 @@ func (s *Server) groupOverviews(ctx context.Context) ([]groupOverview, error) {
 	tallies := map[model.ID]model.DomainTally{}
 	for _, d := range summaries {
 		t := model.DomainTally{Name: d.Name}
-		for _, st := range byDomain[d.ID] {
+		for _, st := range ruleStates[d.ID] {
 			switch st {
 			case model.StatusDown:
 				t.Known, t.Down, t.Slow = t.Known+1, t.Down+1, t.Slow+1
@@ -342,6 +348,8 @@ func (s *Server) groupOverviews(ctx context.Context) ([]groupOverview, error) {
 			o.Status = model.StatusDown
 		case kind == "slow":
 			o.Status = model.StatusDegraded
+		case o.Counts.Maintenance > 0 && o.Counts.Maintenance == o.Monitors-o.Counts.Paused:
+			o.Status = model.StatusMaintenance
 		case counted > 0:
 			o.Status = model.StatusUp
 		case o.Counts.Paused > 0 && o.Counts.NoData == 0:
@@ -432,6 +440,10 @@ func (s *Server) groupsSeries(w http.ResponseWriter, r *http.Request) {
 				sum.Buckets[j].Checks += b.Checks
 				sum.Buckets[j].Successes += b.Successes
 				sum.Buckets[j].Violations += b.Violations
+				sum.Buckets[j].Maintenance += b.Maintenance
+				sum.Buckets[j].MaintenanceUnknown = sum.Buckets[j].MaintenanceUnknown || b.MaintenanceUnknown
+				sum.Buckets[j].Planned += b.Planned
+				sum.Buckets[j].PlannedFail += b.PlannedFail
 			}
 		}
 		out = append(out, sum)

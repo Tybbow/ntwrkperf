@@ -1,7 +1,7 @@
 <script setup lang="ts">
-// Gestion des URL : ajouter, modifier, mettre en pause, supprimer. Les états viennent de l'API publique ; les actions
-// passent par l'API d'administration.
-import type { Monitor } from '~/utils/types'
+// Gestion des URL : ajouter, modifier, planifier une maintenance, régler les alertes, supprimer, mettre en pause. Les états
+// viennent de l'API publique ; les actions passent par l'API d'administration.
+import type { Monitor, PlannedInterval } from '~/utils/types'
 
 const L = adminLabels.urls
 const route = useRoute()
@@ -12,7 +12,11 @@ const { now } = useLiveState()
 useHead({ title: `${L.title} · Administration · ntwrkperf` })
 
 const { data: monitors, error, refresh } = useApi<Monitor[]>('/api/monitors')
-useLive(refresh)
+// La prochaine maintenance de chaque URL qui en a une (administration seulement).
+const { data: next, refresh: refreshNext } = useAdminData<Record<string, PlannedInterval>>('maintenance/next')
+useLive(() => Promise.all([refresh(), refreshNext()]))
+const listState = useUrlsList()
+watch(() => route.query, q => (listState.query.value = q), { immediate: true })
 
 // ---- recherche, filtre, pagination (dans l'adresse : partageable) ----
 type Filter = 'all' | 'down' | 'degraded' | 'paused' | 'maintenance'
@@ -27,14 +31,13 @@ const search = computed({
 function setFilter(f: Filter) { router.replace({ query: { ...route.query, etat: f === 'all' ? undefined : f, page: undefined } }) }
 
 const PER_PAGE = [25, 50, 100] as const
-const perPage = ref(50)
+const perPage = computed(() => PER_PAGE.find(n => n === Number(route.query.n)) ?? 50)
 const matches = (m: Monitor) => {
   const q = search.value.trim().toLowerCase()
   return !q || m.name.toLowerCase().includes(q) || m.url.toLowerCase().includes(q) || m.domain.toLowerCase().includes(q)
 }
-// En maintenance : la dernière mesure, récente (l'URL est en ligne), a détecté la maintenance. Une URL en pause n'en est pas une,
-// et la maintenance n'est pas un état de plus : ces URL comptent aussi parmi les URL en ligne (voir le tableau de bord).
-const inMaintenance = (m: Monitor) => m.status === 'up' && !!m.last_check?.maintenance
+// En maintenance : planifiée ou détectée, un état à part (voir le tableau de bord). Une URL en pause n'en est pas une.
+const inMaintenance = (m: Monitor) => m.status === 'maintenance'
 const counts = computed(() => {
   const list = (monitors.value ?? []).filter(matches)
   return { all: list.length, down: list.filter(m => m.status === 'down').length, degraded: list.filter(m => m.status === 'degraded').length, paused: list.filter(m => m.status === 'paused').length, maintenance: list.filter(inMaintenance).length }
@@ -47,7 +50,7 @@ const pageCount = computed(() => Math.max(1, Math.ceil(shown.value.length / perP
 const page = computed(() => Math.min(Math.max(1, Math.floor(Number(route.query.page)) || 1), pageCount.value))
 const pageRows = computed(() => shown.value.slice((page.value - 1) * perPage.value, page.value * perPage.value))
 const setPage = (p: number) => router.replace({ query: { ...route.query, page: p > 1 ? p : undefined } })
-const setPerPage = (n: number) => { perPage.value = n; setPage(1) }
+const setPerPage = (n: number) => router.replace({ query: { ...route.query, n: n === 50 ? undefined : n, page: undefined } })
 
 // ---- actions ----
 const busyId = ref<string | null>(null)
@@ -134,13 +137,14 @@ const ALERTS = [{ key: 'alert_enabled', label: L.alerts.down }, { key: 'alert_sl
 const lastText = (m: Monitor) => {
   const c = m.last_check
   if (!m.enabled) return L.paused
+  if (m.planned?.mode === 'suspend') return tr('adx.urls.suspended')
   if (!c) return L.noReply
   if (c.maintenance) return tr('mon.maintenanceRow')
   if (c.status_code) return `${c.status_code} · ${fmtMs(c.total_ms)}`
   const stuck = stalledPhase(c)
   return stuck ? tr('adx.urls.stuckAt', { phase: PHASES.find(p => p.key === stuck)!.label }) : tr('fail.noResponse')
 }
-const lastTitle = (m: Monitor) => (m.enabled && m.last_check && !m.last_check.success ? failureCause(m.last_check) : undefined)
+const lastTitle = (m: Monitor) => (m.enabled && m.last_check && !m.last_check.success && !m.last_check.planned_id ? failureCause(m.last_check) : undefined)
 </script>
 
 <template>
@@ -181,7 +185,6 @@ const lastTitle = (m: Monitor) => (m.enabled && m.last_check && !m.last_check.su
                   {{ a.label }}
                 </label>
               </th>
-              <th class="r">{{ L.cols.actions }}</th>
             </tr>
           </thead>
           <tbody>
@@ -192,6 +195,10 @@ const lastTitle = (m: Monitor) => (m.enabled && m.last_check && !m.last_check.su
                   <NuxtLink :to="`${root}/urls/${m.id}`" class="name">{{ m.name }}</NuxtLink>
                   <span v-if="m.is_home" class="home-tag" :title="tr('adx.urls.homeTitle')">{{ L.home }}</span>
                   <div class="path muted"><span class="method">{{ m.method }}</span> {{ readableUrl(m.url) }}</div>
+                  <ClientOnly>
+                    <div v-if="m.planned" class="maint-line">{{ tr('adx.urls.activeUntil', { time: fmtDateTime(m.planned.ends_at) }) }}</div>
+                    <div v-else-if="next?.[m.id]" class="maint-line muted">{{ tr('adx.urls.nextMaint', { time: fmtDateTime(next[m.id]!.from) }) }}</div>
+                  </ClientOnly>
                 </td>
                 <td class="num nowrap c-every">{{ L.every(m.interval_seconds) }}</td>
                 <td class="num nowrap c-last" :class="{ 'down-t': m.status === 'down' }" :title="lastTitle(m)">
@@ -204,18 +211,24 @@ const lastTitle = (m: Monitor) => (m.enabled && m.last_check && !m.last_check.su
                     <span class="lbl">{{ a.label }}</span>
                   </label>
                 </td>
-                <td class="r c-acts">
-                  <span class="acts">
-                    <NuxtLink :to="`${root}/urls/${m.id}`" class="btn">{{ L.edit }}</NuxtLink>
-                    <ActionMenu :label="tr('adm.more', { name: m.name })" :disabled="busyId === m.id">
-                      <button type="button" :title="m.enabled ? L.pauseHint : undefined" @click="toggle(m)">{{ m.enabled ? L.pause : L.resume }}</button>
-                      <button type="button" class="danger" @click="askRemove(m)">{{ L.remove }}</button>
-                    </ActionMenu>
+              </tr>
+              <tr class="acts-row" :class="{ confirm: removing === m.id }">
+                <td colspan="6">
+                  <span class="acts" role="group" :aria-label="tr('adx.urls.actionsOf', { name: m.name })">
+                    <NuxtLink :to="`${root}/urls/${m.id}`" class="btn sm">{{ L.edit }}</NuxtLink>
+                    <NuxtLink :to="`${root}/urls/${m.id}/maintenance`" class="btn sm">
+                      <!-- Dessin : Calendar de Lucide (lucide.dev, licence ISC). -->
+                      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v4M16 2v4M3 10h18" /><rect width="18" height="18" x="3" y="4" rx="2" /></svg>
+                      {{ tr('adx.urls.maintenance') }}
+                    </NuxtLink>
+                    <NuxtLink :to="`${root}/urls/${m.id}#alertes`" class="btn sm">{{ tr('adx.urls.alert') }}</NuxtLink>
+                    <button type="button" class="btn sm remove" :disabled="busyId === m.id" @click="askRemove(m)">{{ L.remove }}</button>
+                    <button type="button" class="btn sm" :disabled="busyId === m.id" :title="m.enabled ? L.pauseHint : undefined" @click="toggle(m)">{{ m.enabled ? L.pause : L.resume }}</button>
                   </span>
                 </td>
               </tr>
               <tr v-if="removing === m.id" class="ask-row">
-                <td colspan="7">
+                <td colspan="6">
                   <div role="alertdialog" :aria-label="`${L.remove} ${m.name}`" class="ask" @keydown.esc="removing = null">
                     <p><strong>{{ m.name }}</strong> · {{ L.removeAsk }}</p>
                     <span class="acts">
@@ -268,8 +281,17 @@ const lastTitle = (m: Monitor) => (m.enabled && m.last_check && !m.last_check.su
 .home-tag { margin-left: 8px; padding: 0 8px; border: 1px solid var(--line); border-radius: 999px; font-size: var(--step--1); color: var(--ink-2); white-space: nowrap; }
 .ago { display: block; font-size: var(--step--1); font-family: var(--font); }
 .nowrap { white-space: nowrap; }
-.acts { display: inline-flex; justify-content: flex-end; gap: 8px; white-space: nowrap; }
-.grid-table tr.confirm > td { border-bottom-color: transparent; }
+.acts { display: flex; flex-wrap: wrap; gap: 8px; }
+/* Chaque URL tient en deux lignes : ses mesures, puis ses actions, sans trait entre les deux. */
+.grid-table tr.row > td { border-bottom: 0; }
+.grid-table tr.acts-row > td { padding: 0 0 12px; }
+.grid-table tr.st-down + tr.acts-row > td { box-shadow: inset 3px 0 0 var(--down); padding-left: 12px; }
+.grid-table tr.st-degraded + tr.acts-row > td { box-shadow: inset 3px 0 0 var(--degraded); padding-left: 12px; }
+.grid-table tr.acts-row.confirm > td { border-bottom-color: transparent; }
+.btn.sm { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; min-height: 30px; font-size: var(--step--1); }
+.btn.remove:hover:not(:disabled) { color: var(--down); border-color: var(--down); }
+.maint-line { margin-top: 2px; font-size: var(--step--1); color: var(--maint); }
+.maint-line.muted { color: var(--ink-3); }
 .ask-row td { padding: 0 0 14px; }
 .ask { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; padding: 14px 16px; background: var(--down-soft); border: 1px solid color-mix(in srgb, var(--down) 55%, transparent); border-radius: var(--radius); }
 .ask p { margin: 0; max-width: 64ch; color: var(--ink); }
@@ -286,7 +308,7 @@ const lastTitle = (m: Monitor) => (m.enabled && m.last_check && !m.last_check.su
   .grid-table, .grid-table tbody { display: block; }
   .grid-table tr.row {
     display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 8px 14px; padding: 14px 0;
-    grid-template-areas: 'state url url' '. every last' '. alert_enabled alert_slow' 'acts acts acts'; border-bottom: 1px solid var(--line-soft);
+    grid-template-areas: 'state url url' '. every last' '. alert_enabled alert_slow';
   }
   .grid-table tr.row > td { display: block; padding: 0; border: 0; }
   .grid-table tr.row > td:first-child { padding-left: 0; box-shadow: none; }
@@ -297,10 +319,10 @@ const lastTitle = (m: Monitor) => (m.enabled && m.last_check && !m.last_check.su
   .c-alert_enabled { grid-area: alert_enabled; text-align: left; }
   .c-alert_slow { grid-area: alert_slow; text-align: left; }
   .one .lbl { position: static; width: auto; height: auto; overflow: visible; clip-path: none; font-size: var(--step--1); color: var(--ink-2); }
-  .c-acts { grid-area: acts; }
-  .grid-table tr.row > td.c-acts { text-align: left; }
-  .c-acts .acts { justify-content: flex-start; }
-  .c-acts :deep(.pop) { left: 0; right: auto; }
-  .grid-table tr.ask-row, .grid-table tr.ask-row > td { display: block; }
+  .grid-table tr.acts-row, .grid-table tr.acts-row > td, .grid-table tr.ask-row, .grid-table tr.ask-row > td { display: block; }
+  .grid-table tr.acts-row { border-bottom: 1px solid var(--line-soft); }
+  .grid-table tr.acts-row > td { border: 0; padding-bottom: 14px; }
+  .grid-table tr.st-down + tr.acts-row > td, .grid-table tr.st-degraded + tr.acts-row > td { box-shadow: none; padding-left: 0; }
+  .btn.sm { min-height: 40px; }
 }
 </style>

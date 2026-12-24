@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"monitoring/internal/db"
+	"monitoring/internal/logging"
 	"monitoring/internal/model"
 	"monitoring/internal/probe"
 )
@@ -148,7 +149,7 @@ func (s *Server) listMonitors(w http.ResponseWriter, r *http.Request) {
 func (s *Server) addTLSSummaries(ctx context.Context, views []model.MonitorView) {
 	sums, err := s.store.TLSSummaries(ctx)
 	if err != nil {
-		slog.Error("résumés des inspections TLS", "err", err)
+		slog.Error("résumés des inspections TLS", "event", "tls.read_failed", "err", err)
 		return
 	}
 	for i := range views {
@@ -470,7 +471,15 @@ func (s *Server) probe(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.store.ResolveAuth(r.Context(), &m)
-	chk, resp := probe.Inspect(r.Context(), m)
+	// Un test n'enregistre rien : ses étapes ont leur propre run_id, rattaché à la requête.
+	ctx := logging.WithOp(r.Context(), logging.NewOp("run_id", "parent_id", logging.OpFrom(r.Context()).ID()))
+	start := time.Now()
+	logging.Trace(ctx, "", "check.started", "Test d'une URL démarré", "origin", "test")
+	pctx, flush := probe.Journal(ctx)
+	chk, resp := probe.Inspect(pctx, m)
+	flush()
+	logging.Debug(ctx, "", "check.finished", "Test d'une URL terminé", "origin", "test", "target_result", probe.TargetResult(m, chk),
+		"raw_write", "not_attempted", "pipeline_ms", time.Since(start))
 	writeJSON(w, http.StatusOK, probeResult{Check: chk, Response: resp})
 }
 
@@ -505,6 +514,10 @@ func (s *Server) pollNow(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, fmt.Sprintf("Le délai maximum de cette URL est de %d s : c'est trop long pour un contrôle immédiat (%d s au plus). Le prochain contrôle planifié mesurera l'URL.", m.TimeoutSeconds, maxManualTimeout))
 		return
 	}
+	if m.Planned != nil && m.Planned.Mode == model.ModeSuspend {
+		writeErr(w, http.StatusConflict, "Maintenance planifiée : les contrôles de cette URL sont suspendus jusqu'à la fin de la plage.")
+		return
+	}
 	s.pollMu.Lock()
 	if wait := pollGap - time.Since(s.lastPoll[id]); wait > 0 {
 		s.pollMu.Unlock()
@@ -525,14 +538,33 @@ func (s *Server) pollNow(w http.ResponseWriter, r *http.Request) {
 
 	s.store.ResolveAuth(r.Context(), &m)
 	s.tel.manual.Add(1) // hors des créneaux du checker : compté à part (voir telemetry.SlotCounts)
-	c := probe.Run(r.Context(), m)
+	// Le contrôle manuel est une exécution comme une autre : son run_id, rattaché à la requête par parent_id.
+	ctx := logging.WithOp(r.Context(), logging.NewOp("run_id", "monitor_id", m.ID, "parent_id", logging.OpFrom(r.Context()).ID()))
+	start := time.Now()
+	logging.Trace(ctx, "", "check.started", "Contrôle manuel démarré", "origin", "manual")
+	pctx, flush := probe.Journal(ctx)
+	c := probe.Run(pctx, m)
+	flush()
+	if m.Planned != nil {
+		c.PlannedID = m.Planned.OccurrenceID
+	}
+	finished := func(rawWrite, result string, args ...any) {
+		args = append([]any{"origin", "manual", "target_result", result, "raw_write", rawWrite}, args...)
+		if c.StatusCode != 0 {
+			args = append(args, "http_status", c.StatusCode)
+		}
+		logging.Debug(ctx, "", "check.finished", "Contrôle manuel terminé", append(args, "probe_ms", c.TotalMs, "pipeline_ms", time.Since(start))...)
+	}
 	if r.Context().Err() != nil { // navigateur parti : résultat à ne pas enregistrer
+		finished("not_attempted", "discarded", "reason", "client_gone")
 		return
 	}
-	if err := s.store.InsertCheck(r.Context(), &c); err != nil {
+	if err := s.store.InsertCheck(ctx, &c); err != nil {
+		finished(db.WriteOutcome(err), probe.TargetResult(m, c))
 		dbErr(w, err)
 		return
 	}
+	finished("confirmed", probe.TargetResult(m, c), "check_id", c.ID)
 	writeJSON(w, http.StatusOK, c)
 }
 
@@ -569,7 +601,18 @@ func (s *Server) listChecks(w http.ResponseWriter, r *http.Request) {
 	if v := r.URL.Query().Get("before_id"); v != "" && before != nil {
 		beforeID, _ = model.ParseID(v) // illisible : 0, before reste une simple borne
 	}
-	checks, err := s.store.ListChecks(r.Context(), id, from, to, before, beforeID, queryInt(r, "limit", 100, 1000))
+	started := time.Now()
+	limit := queryInt(r, "limit", 100, 1000)
+	checks, err := s.store.ListChecks(r.Context(), id, from, to, before, beforeID, limit)
+	if err == nil && logging.Tracing() {
+		args := []any{"monitor_id", id, "rows", len(checks), "count", limit, "source", "raw", "duration_ms", time.Since(started)}
+		for key, t := range map[string]*time.Time{"from_utc": from, "to_utc": to} {
+			if t != nil {
+				args = append(args, key, *t)
+			}
+		}
+		logging.Trace(r.Context(), "", "data.checks", "Page de mesures brutes lue", args...)
+	}
 	if err != nil {
 		dbErr(w, err)
 		return

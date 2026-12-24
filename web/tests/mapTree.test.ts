@@ -8,10 +8,10 @@ import {
 import type { MapNode, MapTree, ViewState } from '../app/utils/mapTree.ts'
 import type { DependencyImpact, DomainSummary, Group, GroupDependency, GroupOverview, Monitor, Status } from '../app/utils/types.ts'
 
-const counts = { up: 0, degraded: 0, down: 0, nodata: 0, paused: 0 }
+const counts = { up: 0, degraded: 0, down: 0, nodata: 0, paused: 0, maintenance: 0 }
 const dom = (id: string, name: string, status: Status) => ({ id, name, status, counts, monitors: 1 }) as unknown as DomainSummary
-const mon = (id: string, domain_id: string, status: Status, maintenance = false) =>
-  ({ id, domain_id, name: `/${id}`, url: `https://x/${id}`, status, last_check: maintenance ? { maintenance: true } : null }) as unknown as Monitor
+const mon = (id: string, domain_id: string, status: Status) =>
+  ({ id, domain_id, name: `/${id}`, url: `https://x/${id}`, status, last_check: null }) as unknown as Monitor
 const any = { down: true, slow: true, down_domain: 'any', down_group: 'any', slow_domain: 'any', slow_group: 'any' } as const
 const all = { ...any, down_group: 'all', slow_group: 'all' } as const
 const grp = (id: string, name: string, domain_ids: string[], parent_id: string | null = null, alerts = any, all_domain_ids?: string[]) =>
@@ -25,12 +25,12 @@ const ov = (id: string, status: Status, domain_ids: string[], why: GroupOverview
 const domains = [
   dom('tf1', 'tf1.exemple', 'up'), dom('f2', 'france2.exemple', 'down'),
   dom('ely', 'elysee.exemple', 'up'), dom('sp', 'service-public.exemple', 'up'), dom('imp', 'impots.exemple', 'up'),
-  dom('c1', 'crypto-01.exemple', 'up'), dom('c11', 'crypto-11.exemple', 'up'), dom('c12', 'crypto-12.exemple', 'paused'),
+  dom('c1', 'crypto-01.exemple', 'up'), dom('c11', 'crypto-11.exemple', 'maintenance'), dom('c12', 'crypto-12.exemple', 'paused'),
   dom('arc', 'archives.exemple', 'paused'), dom('par', 'partenaire.exemple', 'nodata'), dom('old', 'ancien-portail.exemple', 'down'), dom('blog', 'blog.exemple', 'up'),
 ]
 const monitors = [
   mon('u-tf1', 'tf1', 'up'), mon('u-f2', 'f2', 'down'), mon('u-ely', 'ely', 'up'), mon('u-sp', 'sp', 'up'), mon('u-imp', 'imp', 'up'),
-  mon('u-c1', 'c1', 'up'), mon('u-c11', 'c11', 'up', true), mon('u-c12', 'c12', 'paused'), mon('u-arc', 'arc', 'paused'),
+  mon('u-c1', 'c1', 'up'), mon('u-c11', 'c11', 'maintenance'), mon('u-c12', 'c12', 'paused'), mon('u-arc', 'arc', 'paused'),
   mon('u-par', 'par', 'nodata'), mon('u-old', 'old', 'down'), mon('u-blog', 'blog', 'up'),
 ]
 const groups = [
@@ -159,13 +159,16 @@ test('scénario 4 : trois niveaux, domaine partagé compté une fois, rétabliss
   const b = breakdown(ins, d, m, maint)
   assert.equal(b.unit, 'domain')
   assert.equal(b.total, 3, 'sp compté une seule fois')
-  assert.equal(b.by.up + b.by.down + b.by.degraded + b.by.nodata + b.by.paused, b.total, 'la répartition se réconcilie')
+  assert.equal(b.by.up + b.by.down + b.by.degraded + b.by.nodata + b.by.paused + b.by.maintenance, b.total, 'la répartition se réconcilie')
   const root = breakdown(t.root, d, m, maint)
   assert.equal(root.total, 12)
-  assert.deepEqual(root.by, { up: 7, degraded: 0, down: 2, nodata: 1, paused: 2 })
-  assert.equal(root.maint, 1)
+  assert.deepEqual(root.by, { up: 6, degraded: 0, down: 2, nodata: 1, paused: 2, maintenance: 1 })
+  assert.equal(root.maint, 0, 'déjà compté dans la répartition : pas deux fois')
+  // Un domaine d'un autre état dont une URL est en maintenance : signalé en plus, sans recolorer le domaine.
+  const partly = new Map(d).set('c11', dom('c11', 'crypto-11.exemple', 'up'))
+  assert.equal(breakdown(t.root, partly, m, maint).maint, 1)
   const cry = breakdown(t.byKey.get('g-cry/d-c11')!, d, m, maint)
-  assert.deepEqual([cry.unit, cry.total, cry.maint], ['url', 1, 1])
+  assert.deepEqual([cry.unit, cry.total, cry.by.maintenance, cry.maint], ['url', 1, 1, 0])
   // Rétablissement : france2 revient en ligne sous « Chaînes TV » réduit : la synthèse le dit, sans anomalie.
   const healed = domains.map(x => (x.id === 'f2' ? { ...x, status: 'up' as Status } : x))
   const t2 = buildMapTree({ domains: healed, monitors, groups, overview, ungroupedLabel: 'Sans groupe' })

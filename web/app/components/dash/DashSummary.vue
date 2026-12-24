@@ -9,13 +9,14 @@ const dash = inject(dashKey)!
 const urls = computed(() => dash.data.value?.urls)
 const groups = computed(() => dash.data.value?.groups)
 const inc = computed(() => dash.data.value?.incidents)
-const maint = computed(() => dash.data.value?.maintenance)
+const plan = computed(() => dash.data.value?.maintenance)
 const totals = computed(() => (inc.value ? openTotals(inc.value) : null))
 const old = computed(() => !dash.fresh.value)
 
 // URL par état : une barre segmentée aux largeurs exactes (un petit effectif n'est pas gonflé, il est dit dans la légende).
 const STATES: Array<{ key: Status; color: string; filter?: string }> = [
   { key: 'up', color: 'var(--up-bar)' },
+  { key: 'maintenance', color: 'var(--maint)', filter: 'maintenance' },
   { key: 'degraded', color: 'var(--degraded)', filter: 'degraded' },
   { key: 'down', color: 'var(--down)', filter: 'down' },
   { key: 'nodata', color: 'var(--nodata)' },
@@ -46,9 +47,6 @@ const filterTo = (f?: string) => (f ? { path: urlsPath.value, query: { etat: f }
             <template v-else><b class="num">{{ fmtInt(s.n) }}</b> {{ word(s.key, s.n) }}</template>
           </li>
         </ul>
-        <p v-if="urls.maintenance" class="sub">
-          <NuxtLink prefetch-on="interaction" :to="{ path: urlsPath, query: { etat: 'maintenance' } }">{{ t('adm.dash.urls.maint', { n: fmtInt(urls.maintenance) }) }}</NuxtLink>
-        </p>
       </template>
     </article>
 
@@ -84,12 +82,12 @@ const filterTo = (f?: string) => (f ? { path: urlsPath.value, query: { etat: f }
     </article>
 
     <article class="blk" aria-labelledby="b-maint">
-      <h2 id="b-maint" class="h">{{ t('adm.dash.maint.title') }} <span v-if="old && maint" class="old">{{ t('adm.dash.oldTag') }}</span></h2>
-      <DashRetry section="maintenance" :kept="!!maint" compact />
-      <template v-if="maint">
-        <p class="big num" :class="{ info: maint.detected && !old, zero: !maint.detected }"><NuxtLink prefetch-on="interaction" v-if="maint.detected" :to="{ path: urlsPath, query: { etat: 'maintenance' } }">{{ fmtInt(maint.detected) }}</NuxtLink><template v-else>0</template> <span class="unit">URL</span></p>
-        <p class="sub">{{ maint.detected ? t('adm.dash.maint.note') : t(old ? 'adm.dash.oldNone' : 'adm.dash.maint.none') }}</p>
-        <p v-if="maint.detected" class="more"><a href="#maintenances">{{ t('adm.dash.maint.see') }}</a></p>
+      <h2 id="b-maint" class="h">{{ t('adm.dash.maint.title') }} <span v-if="old && plan" class="old">{{ t('adm.dash.oldTag') }}</span></h2>
+      <DashRetry section="maintenance" :kept="!!plan" compact />
+      <template v-if="plan">
+        <p class="big num" :class="{ info: plan.total && !old, zero: !plan.total }"><NuxtLink prefetch-on="interaction" v-if="plan.total" :to="{ path: urlsPath, query: { etat: 'maintenance' } }">{{ fmtInt(plan.total) }}</NuxtLink><template v-else>0</template> <span class="unit">URL</span></p>
+        <p class="sub">{{ plan.total ? t('adm.dash.maint.note', { planned: fmtInt(plan.planned), detected: fmtInt(plan.detected) }) : t(old ? 'adm.dash.oldNone' : 'adm.dash.maint.none') }}</p>
+        <p v-if="plan.total" class="more"><a href="#maintenances">{{ t('adm.dash.maint.see') }}</a></p>
       </template>
     </article>
   </section>

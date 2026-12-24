@@ -41,7 +41,13 @@ const deleteOrphanDomains = `DELETE FROM domains d WHERE NOT EXISTS (SELECT 1 FR
 // ---------- monitors ----------
 
 func (s *Store) GetMonitor(ctx context.Context, id model.ID) (model.Monitor, error) {
-	return scanMonitor(s.DB.QueryRowContext(ctx, `SELECT `+monitorCols+monitorFrom+` WHERE m.id=$1`, id))
+	m, err := scanMonitor(s.DB.QueryRowContext(ctx, `SELECT `+monitorCols+monitorFrom+` WHERE m.id=$1`, id))
+	if err != nil {
+		return m, err
+	}
+	one := []model.Monitor{m}
+	err = s.attachPlanned(ctx, one)
+	return one[0], err
 }
 
 // ListMonitors liste les monitors (domainID 0 = tous, enabled nil = tous).
@@ -64,7 +70,10 @@ func (s *Store) ListMonitors(ctx context.Context, domainID model.ID, enabled *bo
 		}
 		out = append(out, m)
 	}
-	return out, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return out, s.attachPlanned(ctx, out)
 }
 
 // UpdateMonitor remplace tous les champs modifiables d'un monitor. m.UpdatedAt est la date de modification lue avec le
@@ -168,12 +177,13 @@ func (s *Store) DeleteDomain(ctx context.Context, id model.ID) error {
 // ---------- checks ----------
 
 const checkCols = `id, monitor_id, checked_at, success, status_code, error, dns_ms, connect_ms,
-	tls_ms, ttfb_ms, download_ms, total_ms, size_bytes, tls_expiry, ip, dns_server, maintenance, proxy_ms, via_proxy`
+	tls_ms, ttfb_ms, download_ms, total_ms, size_bytes, tls_expiry, ip, dns_server, maintenance, proxy_ms, via_proxy,
+	COALESCE(planned_id, 0)`
 
 func scanCheck(sc interface{ Scan(...any) error }) (model.Check, error) {
 	var c model.Check
 	err := sc.Scan(&c.ID, &c.MonitorID, &c.CheckedAt, &c.Success, &c.StatusCode, &c.Error, &c.DNSMs,
-		&c.ConnectMs, &c.TLSMs, &c.TTFBMs, &c.DownloadMs, &c.TotalMs, &c.SizeBytes, &c.TLSExpiry, &c.IP, &c.DNSServer, &c.Maintenance, &c.ProxyMs, &c.ViaProxy)
+		&c.ConnectMs, &c.TLSMs, &c.TTFBMs, &c.DownloadMs, &c.TotalMs, &c.SizeBytes, &c.TLSExpiry, &c.IP, &c.DNSServer, &c.Maintenance, &c.ProxyMs, &c.ViaProxy, &c.PlannedID)
 	return c, err
 }
 
@@ -237,7 +247,7 @@ func (s *Store) MonitorStats(ctx context.Context, monitorID model.ID, from, to t
 	// la base envoie sans les trier : une seule lecture des mesures, sans tri en base.
 	var times []float64
 	err = s.DB.QueryRowContext(ctx, `SELECT
-		COUNT(*), COUNT(*) FILTER (WHERE success), COUNT(*) FILTER (WHERE maintenance), COUNT(*) FILTER (WHERE `+ok+`),
+		COUNT(*), COUNT(*) FILTER (WHERE `+availableSQL("")+`), COUNT(*) FILTER (WHERE `+maintenanceSQL+`), COUNT(*) FILTER (WHERE `+ok+`),
 		AVG(dns_ms) FILTER (WHERE `+ok+`), AVG(connect_ms) FILTER (WHERE `+ok+`), AVG(proxy_ms) FILTER (WHERE `+ok+`),
 		AVG(tls_ms) FILTER (WHERE `+ok+`), AVG(ttfb_ms) FILTER (WHERE `+ok+`),
 		AVG(download_ms) FILTER (WHERE `+ok+`), AVG(total_ms) FILTER (WHERE `+ok+`),
@@ -287,12 +297,13 @@ func (s *Store) addRollupStats(ctx context.Context, st *model.Stats, monitorID m
 	cols := `v, checks, successes, measured, avg_dns_ms, avg_connect_ms, avg_proxy_ms, avg_tls_ms, avg_ttfb_ms, avg_download_ms,
 		avg_total_ms, p95_total_ms, trim_mean_ms, min_total_ms, max_total_ms, avg_size_bytes, ok_avg_dns_ms, ok_avg_connect_ms,
 		ok_avg_proxy_ms, ok_avg_tls_ms, ok_avg_ttfb_ms, ok_avg_download_ms, ok_avg_total_ms, ok_p95_total_ms, ok_trim_mean_ms,
-		ok_min_total_ms, ok_max_total_ms, ok_avg_size_bytes, maintenance, ok_px_connect_ms`
-	err := s.DB.QueryRowContext(ctx, `SELECT COALESCE(SUM(checks), 0), COALESCE(SUM(successes), 0), COALESCE(SUM(`+okWeight+`), 0),
+		ok_min_total_ms, ok_max_total_ms, ok_avg_size_bytes, maintenance, ok_px_connect_ms, planned, planned_fail, planned_maint`
+	err := s.DB.QueryRowContext(ctx, `SELECT COALESCE(SUM(checks), 0), COALESCE(SUM(successes + COALESCE(planned_fail, 0)), 0), COALESCE(SUM(`+okWeight+`), 0),
 			`+strings.Join([]string{okAvg("avg_dns_ms"), okAvg("avg_connect_ms"), okAvg("avg_proxy_ms"), okAvg("avg_tls_ms"), okAvg("avg_ttfb_ms"),
 		okAvg("avg_download_ms"), okAvg("avg_total_ms"), okAvg("p95_total_ms"), okAvg("trim_mean_ms")}, ", ")+`,
 			MIN(`+okCol("min_total_ms")+`), MAX(`+okCol("max_total_ms")+`), `+okAvg("avg_size_bytes")+`,
-			COALESCE(SUM(maintenance), 0), COALESCE(bool_or(maintenance IS NULL), false), COALESCE(bool_or(v < 3), false),
+			COALESCE(SUM(maintenance + COALESCE(planned, 0) - COALESCE(planned_maint, 0)), 0),
+			COALESCE(bool_or(maintenance IS NULL), false), COALESCE(bool_or(v < 3), false),
 			SUM(ok_px_connect_ms * `+okWeight+`) / NULLIF(SUM(`+okWeight+`) FILTER (WHERE ok_px_connect_ms IS NOT NULL), 0)
 		FROM (SELECT `+cols+` FROM checks_daily WHERE monitor_id = $1 AND t >= $2 AND t < $3
 			UNION ALL SELECT `+cols+` FROM checks_hourly WHERE monitor_id = $1 AND t >= $3 AND t < $4) r`,
@@ -330,9 +341,9 @@ func (s *Store) addRollupStats(ctx context.Context, st *model.Stats, monitorID m
 // uptimeCTE calcule la disponibilité 24 h de chaque URL (mu), puis de chaque domaine (dm) :
 // home = moyenne des URL dont le chemin est « / » (la page d'accueil), urls = moyenne de toutes les URL.
 // Chaque URL pèse autant, quelle que soit sa fréquence.
-const uptimeCTE = `WITH mu AS (
+var uptimeCTE = `WITH mu AS (
 		SELECT m.domain_id, m.is_home AS home,
-			100.0 * COUNT(*) FILTER (WHERE ch.success) / COUNT(*) AS uptime
+			100.0 * COUNT(*) FILTER (WHERE ` + availableSQL("ch.") + `) / COUNT(*) AS uptime
 		FROM checks ch JOIN monitors m ON m.id = ch.monitor_id
 		WHERE ch.checked_at > now() - interval '24 hours'
 		GROUP BY m.id),

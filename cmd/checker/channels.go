@@ -4,11 +4,13 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"slices"
 	"strings"
 	"time"
 
 	"monitoring/internal/channel"
 	"monitoring/internal/db"
+	"monitoring/internal/logging"
 	"monitoring/internal/mail"
 	"monitoring/internal/model"
 )
@@ -43,7 +45,7 @@ func channelLoop(ctx context.Context, store *db.Store, env mail.Config) {
 		}
 		cfg, _, err := store.MailConfig(ctx, env)
 		if err != nil {
-			slog.Error("réglages d'envoi des mails", "err", err)
+			slog.Error("réglages d'envoi des mails", "event", "notify.config_failed", "err", err)
 			cfg = env
 		}
 		channelsOnce(ctx, store, cfg, channel.Send, wait)
@@ -55,7 +57,7 @@ func channelsOnce(ctx context.Context, store *db.Store, cfg mail.Config, send se
 	jobs, err := store.EnabledChannels(ctx)
 	done(err)
 	if err != nil {
-		slog.Error("lecture des canaux d'alerte", "err", err)
+		slog.Error("lecture des canaux d'alerte", "event", "notify.channels_failed", "err", err)
 		return
 	}
 	now := time.Now()
@@ -65,11 +67,13 @@ func channelsOnce(ctx context.Context, store *db.Store, cfg mail.Config, send se
 			continue
 		}
 		var err error
+		// Chaque canal a son identifiant de passage ; ses lignes ne sont écrites que s'il a quelque chose à envoyer.
+		jctx := logging.WithOp(ctx, logging.NewOp("job_id", "channel_id", job.ID, "channel_type", job.Kind))
 		if channel.IsTicket(job.Kind) { // un ticket par incident, au lieu d'un message regroupé
-			err = deliverTickets(ctx, store, cfg, job, realTickets)
+			err = deliverTickets(jctx, store, cfg, job, realTickets)
 		} else {
-			err = deliver(ctx, store, cfg, job, send)
-			if gerr := deliverGroups(ctx, store, cfg, job, send); err == nil {
+			err = deliver(jctx, store, cfg, job, send)
+			if gerr := deliverGroups(jctx, store, cfg, job, send); err == nil {
 				err = gerr
 			}
 		}
@@ -82,7 +86,8 @@ func channelsOnce(ctx context.Context, store *db.Store, cfg mail.Config, send se
 			}
 			w.failures++
 			w.next = now.Add(channelEvery * time.Duration(min(1<<min(w.failures-1, 5), 30)))
-			slog.Error("canal d'alerte", "canal", job.Name, "type", job.Kind, "err", err, "prochain essai", w.next.Format("15:04:05"))
+			logging.Error(jctx, "", "notify.delivery_failed", "canal d'alerte", "err", err, "attempt", w.failures, "next_try", w.next,
+				"decision", "retry")
 			continue
 		}
 		delete(wait, job.ID)
@@ -142,6 +147,9 @@ func deliver(ctx context.Context, store *db.Store, cfg mail.Config, job db.Chann
 	var silent []model.ID // ouverte et refermée avant d'avoir été annoncée : rien à dire
 	for _, n := range notices {
 		switch {
+		case n.Muted: // maintenance planifiée : noté comme reçu, ni maintenant ni après
+			silent = append(silent, n.IncidentID)
+			logging.Info(ctx, "", "window.notification_suppressed", "alerte tue : URL en maintenance planifiée", "incident_id", n.IncidentID, "monitor_id", n.MonitorID)
 		case n.OpenPending && n.ResolvedAt != nil:
 			silent = append(silent, n.IncidentID)
 		case n.OpenPending:
@@ -174,12 +182,17 @@ func deliver(ctx context.Context, store *db.Store, cfg mail.Config, job db.Chann
 	mass := len(down) >= massDomains && 2*len(down) >= active
 	msg := composeChannel(cfg, opens, resolves, certs, last, mass, len(down), active)
 
+	delivery := []any{"delivery_id", logging.NewID(), "incident_ids", idList(noticeIDs(append(slices.Clone(opens), resolves...))),
+		"certificates", len(certs)}
+	logging.Trace(ctx, "", "notify.delivery_started", "Envoi vers un canal d'alerte", delivery...)
+	start := time.Now()
 	sendErr := send(ctx, job.Kind, job.Config, msg)
 	_ = store.SetChannelResult(ctx, job.ID, sendErr)
 	if sendErr != nil {
 		return sendErr
 	}
-	slog.Info("canal d'alerte", "canal", job.Name, "type", job.Kind, "ouvertures", len(opens), "rétablies", len(resolves), "certificats", len(certs))
+	logging.Info(ctx, "", "notify.delivery_accepted", "canal d'alerte", append(delivery, "outcome", "accepted",
+		"opened", len(opens), "resolved", len(resolves), "duration_ms", time.Since(start))...)
 	if err := store.RecordCertDeliveries(ctx, job.ID, certIDs); err != nil {
 		return err
 	}

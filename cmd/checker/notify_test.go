@@ -72,8 +72,15 @@ func TestNotifyOnce(t *testing.T) {
 	cfg := mail.Config{Host: srv.Host, Port: srv.Port, From: "notification@notif.example", FromName: "Monitoring",
 		PublicURL: "https://monitoring.notif.example", Location: time.UTC}
 
+	journal := captureJournal(t, "trace")
 	if err := notifyOnce(ctx, store, cfg); err != nil {
 		t.Fatal(err)
+	}
+	// Chaque mail a sa tentative et son acceptation par le serveur d'envoi, sans adresse.
+	journal.want("notify.delivery_started", "channel_type=mail")
+	journal.want("notify.delivery_accepted", "channel_type=mail", "outcome=accepted")
+	if all := journal.files() + journal.stderr(); strings.Contains(all, "notif.example") || strings.Contains(all, "@") {
+		t.Errorf("les journaux des mails contiennent une adresse :\n%s", all)
 	}
 	got := map[string]mailtest.Msg{}
 	for _, m := range srv.Messages() {

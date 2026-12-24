@@ -77,6 +77,7 @@ func TestChannelsDelivery(t *testing.T) {
 	}
 
 	cfg := mail.Config{PublicURL: "https://suivi.example", Location: time.UTC}
+	journal := captureJournal(t, "trace")
 	f := &fakeSend{got: map[string][]channel.Message{}, fail: map[string]bool{urlAll: true}}
 	wait := map[model.ID]*retry{}
 
@@ -103,6 +104,10 @@ func TestChannelsDelivery(t *testing.T) {
 		}
 	}
 
+	// Les journaux disent l'envoi accepté par un canal, l'échec de l'autre et sa prochaine tentative.
+	journal.want("notify.delivery_accepted", "channel_type=slack")
+	journal.want("notify.delivery_failed", "channel_type=webhook", "attempt=1", "decision=retry", "level=ERROR")
+
 	// Un canal en échec attend avant de réessayer, puis reçoit son message une seule fois.
 	f.fail[urlAll] = false
 	channelsOnce(ctx, store, cfg, f.send, wait)
@@ -119,6 +124,13 @@ func TestChannelsDelivery(t *testing.T) {
 	}
 	if len(f.got[urlA]) != 1 {
 		t.Fatalf("le canal du domaine A ne doit rien recevoir de plus : %d messages", len(f.got[urlA]))
+	}
+
+	journal.want("notify.delivery_accepted", "channel_type=webhook")
+	for _, secret := range []string{urlAll, urlA, "test-livraison", "livraison-a.example"} {
+		if all := journal.files() + journal.stderr(); strings.Contains(all, secret) {
+			t.Errorf("les journaux contiennent %q", secret)
+		}
 	}
 
 	// Rétablissement du domaine A : annoncé aux deux canaux concernés, une fois.

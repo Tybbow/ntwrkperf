@@ -7,6 +7,7 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -74,12 +75,13 @@ func (s *Server) views(ctx context.Context, monitors []model.Monitor, detail boo
 			v.LastCheck = &c
 		}
 		for _, c := range rc { // du plus récent au plus ancien : l'incident de panne s'ouvre quand ce nombre atteint le seuil
-			if c.Success {
+			if c.Success || c.PlannedID != 0 { // un échec pendant une maintenance planifiée n'en est pas un
 				break
 			}
 			v.FailStreak++
 		}
 		v.Status = model.ComputeStatus(m, rc, now)
+		v.Awaiting = model.Awaiting(m, rc)
 		v.Uptime24h, v.P95Total24h = agg[m.ID].Uptime, agg[m.ID].P95
 		if detail && v.LastCheck != nil {
 			if v.StatusSince, err = s.store.StatusSince(ctx, m.ID, v.LastCheck.Success); err != nil {
@@ -119,6 +121,33 @@ func (s *Server) statuses(ctx context.Context, monitors []model.Monitor) ([]stri
 	return out, nil
 }
 
+// tallyStatuses : l'état de chaque URL pour les règles des groupes : une URL en maintenance, ou en attente après elle,
+// garde celui de ses dernières mesures hors maintenance (model.TallyStatus). sts : ses états affichés.
+func (s *Server) tallyStatuses(ctx context.Context, monitors []model.Monitor, sts []string) ([]string, error) {
+	var ids []model.ID
+	n := 1
+	for i, m := range monitors {
+		if sts[i] == model.StatusMaintenance || sts[i] == model.StatusNoData && m.PlannedEndedAt != nil {
+			ids = append(ids, m.ID)
+			n = max(n, min(m.FailureThreshold, model.MaxFailureThreshold))
+		}
+	}
+	if len(ids) == 0 {
+		return sts, nil
+	}
+	real, err := s.store.RecentStateChecks(ctx, ids, n)
+	if err != nil {
+		return nil, err
+	}
+	out := slices.Clone(sts)
+	for i, m := range monitors {
+		if slices.Contains(ids, m.ID) {
+			out[i] = model.TallyStatus(m, real[m.ID])
+		}
+	}
+	return out, nil
+}
+
 // sortViews : les plus graves d'abord, puis par domaine et nom.
 func sortViews(v []model.MonitorView) {
 	sort.SliceStable(v, func(i, j int) bool {
@@ -144,6 +173,8 @@ func worst(counts model.Counts) string {
 		return model.StatusNoData
 	case counts.Up > 0:
 		return model.StatusUp
+	case counts.Maintenance > 0: // toutes les URL actives sont en maintenance : une seule ne colore pas l'ensemble
+		return model.StatusMaintenance
 	case counts.Paused > 0:
 		return model.StatusPaused
 	}
@@ -171,7 +202,7 @@ func (s *Server) domainSummaries(ctx context.Context, id model.ID) ([]model.Doma
 	}
 	sums, err := s.store.TLSSummaries(ctx)
 	if err != nil {
-		slog.Error("résumés des inspections TLS", "err", err) // le cadenas manque, la liste reste utile
+		slog.Error("résumés des inspections TLS", "event", "tls.read_failed", "err", err) // le cadenas manque, la liste reste utile
 	}
 	for i := range ds {
 		d := &ds[i]
@@ -336,6 +367,12 @@ func (s *Server) monitorSeries(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	shapeSeries(series, s.proxyDisplay(r.Context()))
+	planned, err := s.store.PlannedIntervals(r.Context(), []model.ID{id}, from, to)
+	if err != nil {
+		dbErr(w, err)
+		return
+	}
+	series[0].Planned = planned[id]
 	writeJSON(w, http.StatusOK, series[0])
 }
 

@@ -279,7 +279,7 @@ const option = computed(() => {
         if (!b.checks) return `${head}<br>${props.zeroEmpty && !b.gap ? tr('chart.noRequestCode') : tr('hist.noCheck')}`
         const rows = items.filter(i => i.value[1] != null).map(i =>
           `${i.marker} ${i.seriesName} <span style="float:right;margin-left:16px">${fmtMs(i.value[1])}</span>`)
-        const fails = b.checks - b.successes
+        const fails = bucketParts(b).failures
         return [head, ...rows, `<span style="color:${col['--ink-2']}">${tr('hist.checks', { n: b.checks }, b.checks)}${fails ? `, ${tr('hist.fails', { n: fails }, fails)}` : ''}</span>`].join('<br>')
       },
     },

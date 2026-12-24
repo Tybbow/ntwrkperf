@@ -60,7 +60,7 @@ func (s *Store) LogLoop(ctx context.Context, ctl *logging.Controller) {
 	defer t.Stop()
 	for {
 		if err := s.SyncLogs(ctx, ctl); err != nil && ctx.Err() == nil {
-			slog.Error("réglages des journaux illisibles : les derniers réglages restent appliqués", "err", err)
+			slog.Error("réglages des journaux illisibles : les derniers réglages restent appliqués", "event", "config.logs_failed", "err", err)
 		}
 		select {
 		case <-ctx.Done():

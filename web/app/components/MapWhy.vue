@@ -65,6 +65,7 @@ const verdict = computed(() => {
     case 'no-member': return [t('map.why.v.noMember')]
     case 'none-known': return [t('map.why.v.noneKnown')]
     case 'paused': return [t('map.why.v.paused')]
+    case 'maintenance': return [t('map.why.v.maintenance')]
     default: return []
   }
 })
@@ -75,6 +76,7 @@ const rootLine = computed(() => {
   if (!r.domains) return t('map.why.rootEmpty')
   if (r.status === 'up') return t('map.why.rootUp')
   if (r.status === 'paused') return t('map.why.rootPaused')
+  if (r.status === 'maintenance') return t('map.why.rootMaint')
   return ''
 })
 // Dépendances : ce qui est observé sur le groupe, puis ce que signalent ses dépendances. Jamais « causé par » : un lien déclaré

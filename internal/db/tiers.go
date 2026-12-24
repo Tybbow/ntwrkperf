@@ -223,7 +223,9 @@ func (s *Store) rollupBuckets(ctx context.Context, table string, by GroupBy, ids
 		`+strings.Join([]string{wavg("avg_dns_ms"), wavg("avg_connect_ms"), wavg("avg_proxy_ms"), wavg("avg_tls_ms"), wavg("avg_ttfb_ms"),
 		wavg("avg_download_ms"), wavg("avg_total_ms"), wavg("p95_total_ms"), wavg("trim_mean_ms")}, ", ")+`,
 		MIN(r.min_total_ms), MAX(r.max_total_ms), `+wavg("avg_size_bytes")+`,
-		CASE WHEN bool_or(r.v < 3) THEN NULL ELSE `+wavg("px_connect_ms")+` END
+		CASE WHEN bool_or(r.v < 3) THEN NULL ELSE `+wavg("px_connect_ms")+` END,
+		COALESCE(SUM(r.maintenance - COALESCE(r.planned_maint, 0)), 0)::int, bool_or(r.maintenance IS NULL),
+		COALESCE(SUM(r.planned), 0)::int, COALESCE(SUM(r.planned_fail), 0)::int
 		FROM `+table+` r JOIN monitors m ON m.id = r.monitor_id
 		WHERE `+monitorKey(by)+` = ANY($1) AND r.t >= $4 AND r.t < $5 GROUP BY 1, 2`,
 		ids, fmt.Sprintf("%d seconds", int(step.Seconds())), origin, lo, hi)
@@ -238,7 +240,7 @@ func (s *Store) rollupBuckets(ctx context.Context, table string, by GroupBy, ids
 		)
 		if err := rows.Scan(&id, &b.T, &b.Checks, &b.Successes, &b.Violations, &b.AvgDNSMs, &b.AvgConnect, &b.AvgProxyMs, &b.AvgTLSMs,
 			&b.AvgTTFBMs, &b.AvgDownload, &b.AvgTotalMs, &b.P95TotalMs, &b.TrimMeanMs, &b.MinTotalMs, &b.MaxTotalMs, &b.AvgSize,
-			&b.PxConnect); err != nil {
+			&b.PxConnect, &b.Maintenance, &b.MaintenanceUnknown, &b.Planned, &b.PlannedFail); err != nil {
 			return err
 		}
 		each(id, b)
@@ -301,6 +303,8 @@ func mergeBuckets(a, b model.Bucket) model.Bucket {
 	wa, wb := a.Checks, b.Checks
 	return model.Bucket{
 		T: a.T, Checks: wa + wb, Successes: a.Successes + b.Successes, Violations: a.Violations + b.Violations,
+		Planned: a.Planned + b.Planned, PlannedFail: a.PlannedFail + b.PlannedFail,
+		Maintenance: a.Maintenance + b.Maintenance, MaintenanceUnknown: a.MaintenanceUnknown || b.MaintenanceUnknown,
 		AvgDNSMs: weighted(a.AvgDNSMs, wa, b.AvgDNSMs, wb), AvgConnect: weighted(a.AvgConnect, wa, b.AvgConnect, wb),
 		AvgProxyMs: weighted(a.AvgProxyMs, wa, b.AvgProxyMs, wb),
 		AvgTLSMs:   weighted(a.AvgTLSMs, wa, b.AvgTLSMs, wb), AvgTTFBMs: weighted(a.AvgTTFBMs, wa, b.AvgTTFBMs, wb),

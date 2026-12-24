@@ -9,14 +9,18 @@ import (
 	"log/slog"
 )
 
-// Niveaux : du plus bavard au plus muet. « none » n'écrit rien du tout.
+// Niveaux : du plus muet au plus bavard, chacun contenant les précédents. « none » n'écrit rien du tout.
 const (
 	LevelNone  = "none"
 	LevelError = "error"
 	LevelWarn  = "warn"
 	LevelInfo  = "info"
 	LevelDebug = "debug"
+	LevelTrace = "trace" // chaque étape du traitement, sa durée et les décisions
 )
+
+// SlogLevelTrace : le seuil slog de TRACE, sous Debug.
+const SlogLevelTrace = slog.LevelDebug - 4
 
 // Fichiers : où vont les lignes.
 const (
@@ -50,9 +54,9 @@ func Default() Config {
 // Validate vérifie une configuration complète.
 func (c Config) Validate() error {
 	switch c.Level {
-	case LevelNone, LevelError, LevelWarn, LevelInfo, LevelDebug:
+	case LevelNone, LevelError, LevelWarn, LevelInfo, LevelDebug, LevelTrace:
 	default:
-		return errors.New("niveau inconnu (none, error, warn, info ou debug)")
+		return errors.New("niveau inconnu (none, error, warn, info, debug ou trace)")
 	}
 	if c.Files != FilesSingle && c.Files != FilesSplit {
 		return errors.New("fichiers : single (un seul) ou split (un par service)")
@@ -89,6 +93,8 @@ func slogLevel(level string) slog.Level {
 		return slog.LevelWarn
 	case LevelDebug:
 		return slog.LevelDebug
+	case LevelTrace:
+		return SlogLevelTrace
 	}
 	return slog.LevelInfo
 }

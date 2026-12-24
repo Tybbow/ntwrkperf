@@ -145,6 +145,21 @@ func TestAPIPerimeter(t *testing.T) {
 	if c, _ := call(alice, "PATCH", "/api/monitors/"+mB.ID.String(), map[string]any{"name": "volée"}); c != 403 {
 		t.Errorf("Alice ne gère pas le domaine B : %d, attendu 403", c)
 	}
+	// Maintenances : lecture comprise, réservées à qui gère l'URL.
+	preview := map[string]any{"name": "x", "timezone": "Europe/Paris", "rule": map[string]any{"kind": "once", "duration_minutes": 30}, "immediate": true}
+	if c, _ := call(alice, "GET", "/api/monitors/"+mA.ID.String()+"/maintenance", nil); c != 200 {
+		t.Errorf("Alice lit les maintenances de son URL : %d", c)
+	}
+	for who, tok := range map[string]string{"Alice (autre équipe)": alice, "Bob (lecture seule)": bob} {
+		if c, _ := call(tok, "GET", "/api/monitors/"+mB.ID.String()+"/maintenance", nil); c != 403 {
+			t.Errorf("%s lit les maintenances de B : %d, attendu 403", who, c)
+		}
+		for _, path := range []string{"/maintenance", "/maintenance/preview"} {
+			if c, _ := call(tok, "POST", "/api/monitors/"+mB.ID.String()+path, preview); c != 403 {
+				t.Errorf("%s sur POST %s de B : %d, attendu 403", who, path, c)
+			}
+		}
+	}
 	if c, _ := call(bob, "PATCH", "/api/monitors/"+mB.ID.String(), map[string]any{"name": "volée"}); c != 403 {
 		t.Errorf("Bob lit le domaine B sans le gérer : %d, attendu 403", c)
 	}

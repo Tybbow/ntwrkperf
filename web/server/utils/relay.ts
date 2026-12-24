@@ -24,12 +24,12 @@ const FORWARDED = ['content-type', 'content-disposition', 'cache-control', 'cont
 const PUBLIC_READS = /^(overview|site|domains|domains\/(series|stats)|domains\/[0-9A-Za-z]{10}|domains\/[0-9A-Za-z]{10}\/(series|stats|icon|tls)|monitors|monitors\/[0-9A-Za-z]{10}|monitors\/[0-9A-Za-z]{10}\/(checks|export|stats|series|errors|codes|alert|tls)|monitors\/[0-9A-Za-z]{10}\/checks\/[0-9A-Za-z]{10}\/trace|incidents|subscription|groups|groups\/(overview|series|incidents|dependencies))$/
 // Données privées : adresses des abonnés, configuration du mail, statistiques de l'administration.
 // Les pages gardées (la réponse du serveur surveillé) se lisent comme le reste : tout visiteur, en mode public aussi (démonstration).
-const ADMIN_READS = /^(subscribers|users|user-groups|settings\/(accounts|mail|dns|defaults|traces|alerts|retention|proxy|logs|platform)|groups\/alerts|logs\/preview|logs\/download|admin\/(stats|dashboard|system|tables|platform)|credentials|channels)$/
+const ADMIN_READS = /^(subscribers|users|user-groups|settings\/(accounts|mail|dns|defaults|traces|alerts|retention|proxy|logs|platform)|groups\/alerts|logs\/preview|logs\/download|admin\/(stats|dashboard|system|tables|platform)|credentials|channels|maintenance\/next|monitors\/[0-9A-Za-z]{10}\/maintenance)$/
 const WRITES: Record<string, { public?: RegExp; admin: RegExp }> = {
-  POST: { public: /^(subscriptions|subscription\/(confirm|unsubscribe|language))$/, admin: /^(probe|favicon|groups|groups\/dependencies|users|users\/[0-9A-Za-z]{10}\/invite|user-groups|monitors|monitors\/alerts|credentials|channels|channels\/test|monitors\/[0-9A-Za-z]{10}\/poll|settings\/(mail|proxy)\/test)$/ },
-  PATCH: { admin: /^(monitors|credentials|channels|groups|groups\/dependencies|users|user-groups)\/[0-9A-Za-z]{10}$/ },
+  POST: { public: /^(subscriptions|subscription\/(confirm|unsubscribe|language))$/, admin: /^(probe|favicon|groups|groups\/dependencies|users|users\/[0-9A-Za-z]{10}\/invite|user-groups|monitors|monitors\/alerts|credentials|channels|channels\/test|monitors\/[0-9A-Za-z]{10}\/poll|monitors\/[0-9A-Za-z]{10}\/maintenance(\/preview|\/[0-9A-Za-z]{10}\/(suspend|resume|stop))?|settings\/(mail|proxy)\/test)$/ },
+  PATCH: { admin: /^((monitors|credentials|channels|groups|groups\/dependencies|users|user-groups)\/[0-9A-Za-z]{10}|monitors\/[0-9A-Za-z]{10}\/maintenance\/[0-9A-Za-z]{10}(\/occurrences\/\d{1,12})?)$/ },
   PUT: { admin: /^(settings\/(accounts|site|dns|defaults|traces|mail|alerts|retention|proxy|logs|platform)|groups\/[0-9A-Za-z]{10}\/(domains|alerts|parent)|monitors\/[0-9A-Za-z]{10}\/alert)$/ },
-  DELETE: { admin: /^((monitors|domains|subscribers|credentials|channels|groups|groups\/dependencies|users|user-groups)\/[0-9A-Za-z]{10}|settings\/(defaults|mail|alerts|retention|proxy|logs))$/ },
+  DELETE: { admin: /^((monitors|domains|subscribers|credentials|channels|groups|groups\/dependencies|users|user-groups)\/[0-9A-Za-z]{10}|monitors\/[0-9A-Za-z]{10}\/maintenance\/[0-9A-Za-z]{10}|settings\/(defaults|mail|alerts|retention|proxy|logs))$/ },
 }
 
 // Ce que voit un visiteur anonyme en mode privé : le mode du site, et les liens des mails d'abonnement.
@@ -104,6 +104,19 @@ export async function relay(event: H3Event, path: string, access: Access, token?
   const headers: Record<string, string> = { 'X-API-Key': apiKey }
   if (token) headers['X-User-Token'] = token
   else if (access !== 'admin') headers['X-Visitor'] = '1' // sans compte : l'API ne montre que le public
+  Object.assign(headers, requestIdHeader(event))
+  // Un chargement de l'interface fait de plusieurs requêtes : son identifiant et le rang de la requête suivent jusqu'à l'API.
+  const load = getHeader(event, 'x-load-id')
+  if (load && /^[A-Za-z0-9-]{16,64}$/.test(load)) {
+    headers['X-Load-ID'] = load
+    const page = getHeader(event, 'x-load-page')
+    if (page && /^\d{1,5}$/.test(page)) headers['X-Load-Page'] = page
+  }
+  // Une requête rejouée en visiteur après un refus de session est une seconde tentative (voir api/[...path].ts).
+  const attempt = (event.context.relayAttempt = Number(event.context.relayAttempt ?? 0) + 1)
+  const trace = { request_id: headers['X-Request-ID'], load_id: headers['X-Load-ID'], page: headers['X-Load-Page'], route: webRoute(`/api/${path}`), attempt }
+  webLog('trace', 'appel à l’API', { event: 'relay.started', method, ...trace })
+  let status: number | undefined
   const started = Date.now()
   let outcome: 'ok' | 'failed' | 'timeout' | 'upstream5xx' = 'ok' // pour l'autosurveillance (voir telemetry.ts)
   try {
@@ -113,6 +126,7 @@ export async function relay(event: H3Event, path: string, access: Access, token?
         baseURL: apiBase, query: getQuery(event), headers,
         responseType: 'stream', ignoreResponseError: true, timeout: 70000,
       })
+      status = res.status
       if (!res.ok) {
         if (res.status >= 500) outcome = 'upstream5xx'
         // Le corps n'est pas lu : avec un jeton de compte, un refus (401) de l'API ne peut être que celui de la session.
@@ -127,6 +141,7 @@ export async function relay(event: H3Event, path: string, access: Access, token?
       return sendStream(event, res._data as ReadableStream)
     }
     const data = await $fetch<unknown>(`/api/${path}`, {
+      onResponse: ({ response }) => { status = response.status },
       baseURL: apiBase,
       method,
       body: method === 'GET' ? undefined : await readBody(event),
@@ -147,6 +162,8 @@ export async function relay(event: H3Event, path: string, access: Access, token?
     outcome = /timeout|aborted/i.test(String((err as Error)?.name ?? '') + String((err as Error)?.message ?? '')) ? 'timeout' : 'failed'
     throw unavailable()
   } finally {
+    // Sans code HTTP, l'API n'a pas répondu. La réponse d'un export ou d'une icône part ensuite : sa fin est celle de la requête.
+    webLog('trace', 'réponse de l’API', { event: 'relay.finished', ...trace, http_status: status, outcome, duration_ms: Date.now() - started })
     countRelay(outcome, Date.now() - started)
   }
 }

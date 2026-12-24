@@ -78,7 +78,7 @@ const tree = computed(() => buildMapTree({
 }))
 const domainsById = computed(() => new Map(props.domains.map(d => [d.id, d])))
 const monitorsById = computed(() => new Map((props.monitors ?? []).map(m => [m.id, m])))
-const maintDomains = computed(() => new Set((props.monitors ?? []).filter(m => m.last_check?.maintenance).map(m => m.domain_id)))
+const maintDomains = computed(() => new Set((props.monitors ?? []).filter(m => m.status === 'maintenance').map(m => m.domain_id)))
 const bd = (n: MapNode): Breakdown => breakdown(n, domainsById.value, monitorsById.value, maintDomains.value)
 
 // Branches développées : le choix de la personne, sinon l'état par défaut fixé la première fois que la branche paraît (voir
@@ -148,15 +148,15 @@ function sumText(n: MapNode, compact = false): string {
   const b = bd(n)
   const d = b.unit === 'domain'
   if (compact) {
-    return [String(b.total), ...(['down', 'degraded', 'nodata'] as const).filter(s => b.by[s]).map(s => sumPart(s, b.by[s], d))].join(' · ')
+    return [String(b.total), ...(['down', 'degraded', 'nodata', 'maintenance'] as const).filter(s => b.by[s]).map(s => sumPart(s, b.by[s], d))].join(' · ')
   }
   const bits = [t(d ? 'map.sum.domains' : 'map.sum.urls', { n: b.total }, b.total)]
-  for (const s of ['up', 'degraded', 'down', 'nodata', 'paused'] as const) if (b.by[s]) bits.push(sumPart(s, b.by[s], d))
+  for (const s of ['up', 'degraded', 'down', 'nodata', 'maintenance', 'paused'] as const) if (b.by[s]) bits.push(sumPart(s, b.by[s], d))
   if (b.maint) bits.push(t('map.sum.maint', { n: b.maint }, b.maint))
   return bits.join(' · ')
 }
-const sumPart = (s: 'up' | 'degraded' | 'down' | 'nodata' | 'paused', n: number, domain: boolean) =>
-  t(s === 'degraded' ? (domain ? 'map.sum.degradedD' : 'map.sum.degradedU') : `map.sum.${s}`, { n }, n)
+const sumPart = (s: Status, n: number, domain: boolean) =>
+  t(s === 'degraded' ? (domain ? 'map.sum.degradedD' : 'map.sum.degradedU') : s === 'maintenance' ? 'map.sum.inMaint' : `map.sum.${s}`, { n }, n)
 
 // ---- explications ----
 const selected = ref<string | null>(null)
@@ -310,7 +310,7 @@ const groupDeps = computed(() => {
     impactedBy: impactedBy(n.id, impacts.value).map(i => ({ name: groupName(i.group_id), direct: i.path.length === 2 })),
   }
 })
-const COLOR = { down: 'var(--down)', degraded: 'var(--degraded)', up: 'var(--up)', nodata: 'var(--ink-3)', paused: 'var(--ink-3)' }
+const COLOR = { down: 'var(--down)', degraded: 'var(--degraded)', up: 'var(--up)', nodata: 'var(--ink-3)', paused: 'var(--ink-3)', maintenance: 'var(--maint)' }
 const LOCK_COLOR: Record<TlsTone, string> = { ok: 'var(--up)', warn: 'var(--degraded)', crit: 'var(--down)' }
 const hot = (n: MapNode) => n.tone === 'down' || n.tone === 'degraded'
 const edgePath = (e: Edge) => {
@@ -331,7 +331,6 @@ const isStale = (n: MapNode) => n.kind === 'url' && n.tone === 'nodata' && !!mon
 function tipOf(p: Placed): string {
   const n = p.node
   const bits = [statusLabel[n.tone]]
-  if (n.maint) bits.push(t('map.legend.maint'))
   if (n.kind === 'url') {
     const u = monitorsById.value.get(n.id)
     if (u?.last_check?.total_ms) bits.push(fmtMs(u.last_check.total_ms))
@@ -392,11 +391,10 @@ const emptySearch = computed(() => searching.value && layout.value.placed.length
     <details class="legend" :open="legendOpen" @toggle="onLegend">
       <summary>{{ t('map.legend.title') }}</summary>
       <ul>
-        <li v-for="s in (['up', 'degraded', 'down', 'paused', 'nodata'] as const)" :key="s">
+        <li v-for="s in (['up', 'degraded', 'down', 'maintenance', 'paused', 'nodata'] as const)" :key="s">
           <svg width="16" height="16" viewBox="-8 -8 16 16" aria-hidden="true"><MapGlyph :status="s" :r="6" /></svg>{{ statusLabel[s] }}
         </li>
         <li><svg width="16" height="16" viewBox="-8 -8 16 16" aria-hidden="true"><MapGlyph status="nodata" stale :r="6" /></svg>{{ t('map.legend.stale') }}</li>
-        <li><svg width="16" height="16" viewBox="-8 -8 16 16" aria-hidden="true"><MapGlyph status="up" maint :r="6" /></svg>{{ t('map.legend.maint') }}</li>
         <li>
           <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" class="lg-lock"><rect x="3" y="7.5" width="10" height="7" rx="1.5" fill="currentColor" fill-opacity=".25" stroke="currentColor" stroke-width="1.6" /><path d="M5.5 7.5V5.5a2.5 2.5 0 0 1 5 0v2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
           {{ t('map.legend.lock') }}
@@ -467,7 +465,7 @@ const emptySearch = computed(() => searching.value && layout.value.placed.length
               @keydown.space.prevent.stop="p.node.children.length && p.node.kind !== 'root' && flip(p.node.key)"
             >
               <circle r="13" fill="transparent" class="hit" />
-              <MapGlyph :status="p.node.tone" :maint="p.node.maint" :stale="isStale(p.node)" :r="p.node.kind === 'root' ? 9 : 7" />
+              <MapGlyph :status="p.node.tone" :stale="isStale(p.node)" :r="p.node.kind === 'root' ? 9 : 7" />
               <circle v-if="p.node.children.length && !p.s.open && p.node.kind !== 'root'" class="more" r="10" />
             </g>
             <text

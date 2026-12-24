@@ -43,7 +43,7 @@ func Archive(w io.Writer, dir, version string, anon *Anonymizer) error {
 	}
 	mode := "Les domaines, URL, adresses IP, serveurs DNS et adresses mail sont remplacés par des repères (domaine-001, ip-002…) : la même valeur porte le même repère dans tous les fichiers. L'anonymisation est faite au mieux : relisez avant d'envoyer."
 	if anon == nil {
-		mode = "Ces journaux ne sont pas anonymisés : ils contiennent les noms de domaine, les URL et les adresses IP de votre installation."
+		mode = "Ces journaux ne sont pas anonymisés : les fichiers écrits avant la version 2.6.9 peuvent contenir les noms de domaine, les URL et les adresses IP de votre installation."
 	}
 	fmt.Fprintf(readme, "Journaux de ntwrkperf %s\nArchive créée le %s\nFichiers : %d\n\n%s\n", version, time.Now().Format("02/01/2006 15:04:05 MST"), len(files), mode)
 	return zw.Close()

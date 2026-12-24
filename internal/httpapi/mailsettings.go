@@ -20,7 +20,7 @@ import (
 func (s *Server) mailCfg(ctx context.Context) mail.Config {
 	cfg, _, err := s.store.MailConfig(ctx, s.mailEnv)
 	if err != nil {
-		slog.Error("réglages d'envoi des mails", "err", err)
+		slog.Error("réglages d'envoi des mails", "event", "config.mail_failed", "err", err)
 		return mail.Config{Location: time.UTC}
 	}
 	return cfg
@@ -31,7 +31,7 @@ func (s *Server) mailSettings(w http.ResponseWriter, r *http.Request) {
 	cfg, fromDB, err := s.store.MailConfig(r.Context(), s.mailEnv)
 	out := map[string]any{"secrets_key": s.store.Secrets != nil}
 	if err != nil {
-		slog.Error("réglages d'envoi des mails", "err", err)
+		slog.Error("réglages d'envoi des mails", "event", "config.mail_failed", "err", err)
 		out["error"] = "Les réglages enregistrés sont illisibles (le mot de passe a été chiffré avec une autre SECRETS_KEY ?). Enregistrez-les de nouveau."
 		cfg, fromDB = mail.Config{Location: time.UTC}, true
 	}

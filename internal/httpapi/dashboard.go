@@ -53,7 +53,7 @@ func (s *Server) adminDashboard(w http.ResponseWriter, r *http.Request) {
 			continue
 		}
 		if err := steps[name](&d); err != nil {
-			slog.Error("tableau de bord", "section", name, "err", err)
+			slog.Error("tableau de bord", "event", "dashboard.section_failed", "kind", name, "err", err)
 			d.Unavailable = append(d.Unavailable, name)
 		}
 	}
@@ -217,18 +217,16 @@ func (c *dashCalc) urls(d *model.Dashboard) error {
 	u := &model.DashURLs{Total: len(mons), Active: cnt.Active, Paused: len(mons) - cnt.Active, Domains: cnt.Domains}
 	for _, m := range mons {
 		u.ByStatus.Add(m.status)
-		if inMaintenance(m) {
-			u.Maintenance++
-		}
 	}
+	u.Maintenance = u.ByStatus.Maintenance
 	d.URLs = u
 	return nil
 }
 
-// inMaintenance : la dernière mesure, récente (l'URL est en ligne : ni en pause, ni sans données), a détecté la maintenance.
-// Une URL en pause ou dont la dernière mesure est trop ancienne n'est jamais comptée.
-func inMaintenance(m dashMonitor) bool {
-	return m.status == model.StatusUp && m.last != nil && m.last.Maintenance
+// detected : la dernière mesure, récente (l'URL n'est ni en pause, ni sans données), a détecté la maintenance. Une URL en
+// pause ou dont la dernière mesure est trop ancienne n'est jamais comptée.
+func detected(m dashMonitor) bool {
+	return m.status == model.StatusMaintenance && m.last != nil && m.last.Maintenance
 }
 
 func (c *dashCalc) groups(d *model.Dashboard) error {
@@ -493,22 +491,39 @@ func (c *dashCalc) maintenance(d *model.Dashboard) error {
 	if err != nil {
 		return err
 	}
+	out := &model.DashMaintenance{Items: []model.DashMaintenanceURL{}}
 	var list []dashMonitor
 	for _, m := range mons {
-		if inMaintenance(m) {
-			list = append(list, m)
+		if m.status != model.StatusMaintenance {
+			continue
+		}
+		list = append(list, m)
+		if m.m.Planned != nil {
+			out.Planned++
+		}
+		if detected(m) {
+			out.Detected++
 		}
 	}
-	// Les plus récemment détectées d'abord, puis par nom : un ordre stable.
+	seen := func(m dashMonitor) time.Time {
+		if m.last == nil {
+			return time.Time{}
+		}
+		return m.last.CheckedAt
+	}
+	// Les plus récemment mesurées d'abord, puis par nom : un ordre stable.
 	slices.SortStableFunc(list, func(a, b dashMonitor) int {
-		return cmp.Or(b.last.CheckedAt.Compare(a.last.CheckedAt), cmp.Compare(a.m.Domain, b.m.Domain), cmp.Compare(a.m.ID, b.m.ID))
+		return cmp.Or(seen(b).Compare(seen(a)), cmp.Compare(a.m.Domain, b.m.Domain), cmp.Compare(a.m.ID, b.m.ID))
 	})
-	out := &model.DashMaintenance{Detected: len(list), Items: []model.DashMaintenanceURL{}}
+	out.Total = len(list)
 	from := c.now.Add(-24 * time.Hour)
 	for _, m := range list[:min(len(list), dashMaxMaintenance)] {
-		it := model.DashMaintenanceURL{MonitorID: m.m.ID, Name: m.m.Name, Domain: m.m.Domain, LastSeenAt: m.last.CheckedAt}
-		if since, before, err := c.s.store.MaintenanceSince(c.ctx, m.m.ID, from); err == nil {
-			it.Since, it.SinceBefore = since, before
+		it := model.DashMaintenanceURL{MonitorID: m.m.ID, Name: m.m.Name, Domain: m.m.Domain, LastSeenAt: seen(m),
+			Detected: detected(m), Planned: m.m.Planned}
+		if it.Detected {
+			if since, before, err := c.s.store.MaintenanceSince(c.ctx, m.m.ID, from); err == nil {
+				it.Since, it.SinceBefore = since, before
+			}
 		}
 		out.Items = append(out.Items, it)
 	}

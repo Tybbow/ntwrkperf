@@ -38,13 +38,13 @@ func TestLevelsAndFileLayout(t *testing.T) {
 	log := slog.New(c.Handler())
 	log.Debug("détail")
 	log.Info("info")
-	log.Warn("avertissement", "domaine", "example.com")
+	log.Warn("avertissement", "domain_id", "Ab12Cd34Ef")
 	log.Error("erreur")
 	got := read(t, filepath.Join(dir, "ntwrkperf.log"))
 	if strings.Contains(got, "détail") || strings.Contains(got, "msg=info") || !strings.Contains(got, "msg=avertissement") || !strings.Contains(got, "msg=erreur") {
 		t.Fatalf("niveau warn :\n%s", got)
 	}
-	if !strings.Contains(got, "service=api") || !strings.Contains(got, "domaine=example.com") || got != stderr.String() {
+	if !strings.Contains(got, "service=api") || !strings.Contains(got, "domain_id=Ab12Cd34Ef") || got != stderr.String() {
 		t.Fatalf("service et champs : %q (la sortie d'erreur doit recevoir les mêmes lignes)", got)
 	}
 	// Plus bavard : debug. Plus muet : none, qui n'écrit rien nulle part.
@@ -66,7 +66,7 @@ func TestLevelsAndFileLayout(t *testing.T) {
 	split, _ := newTest(t, ServiceWorker, dir, Config{Level: LevelInfo, Files: FilesSplit, MaxSizeMB: 10, MaxFiles: 5, MinFreeUnit: "percent", MinFree: 1})
 	l := slog.New(split.Handler())
 	l.Info("une mesure")
-	l.With("service", ServiceDB).Info("purge", "supprimés", 12)
+	l.With("service", ServiceDB).Info("purge", "deleted", 12)
 	split.Write(ServiceWeb, slog.LevelInfo, time.Now(), "page servie")
 	for name, want := range map[string]string{"worker.log": "msg=\"une mesure\"", "bdd.log": "msg=purge", "web.log": "msg=\"page servie\""} {
 		if !strings.Contains(read(t, filepath.Join(dir, name)), want) {
@@ -81,14 +81,14 @@ func TestLevelsAndFileLayout(t *testing.T) {
 func TestSecretsAreNeverWritten(t *testing.T) {
 	dir := t.TempDir()
 	c, _ := newTest(t, ServiceAPI, dir, Default())
-	slog.New(c.Handler()).Info("connexion", "password", "S3cret!", "api_key", "abc", "Authorization", "Bearer x", "user", "ana", "jeton", "t")
+	slog.New(c.Handler()).Info("connexion", "password", "S3cret!", "api_key", "abc", "Authorization", "Bearer x", "task", "purge", "jeton", "t")
 	got := read(t, filepath.Join(dir, "ntwrkperf.log"))
 	for _, secret := range []string{"S3cret!", "abc", "Bearer x", "msg=connexion t"} {
 		if strings.Contains(got, secret) {
 			t.Errorf("%q ne doit jamais être écrit :\n%s", secret, got)
 		}
 	}
-	if !strings.Contains(got, "user=ana") || strings.Count(got, "[masqué]") != 4 {
+	if !strings.Contains(got, "task=purge") || strings.Count(got, "[masqué]") != 4 {
 		t.Errorf("champs masqués :\n%s", got)
 	}
 }
@@ -102,8 +102,8 @@ func TestRotation(t *testing.T) {
 	c.Apply(Config{Level: LevelInfo, Files: FilesSingle, MaxSizeMB: 1, MaxFiles: 3, MinFreeUnit: "percent", MinFree: 1})
 	log := slog.New(c.Handler())
 	chunk := strings.Repeat("x", 1000)
-	for i := 0; i < 4500; i++ { // environ 4,5 Mo : plusieurs rotations
-		log.Info("ligne", "n", i, "texte", chunk)
+	for i := 0; i < 16000; i++ { // environ 4,5 Mo : plusieurs rotations
+		log.Info("ligne "+chunk, "count", i)
 	}
 	files := map[string]int64{}
 	for _, f := range listFiles(dir) {
@@ -121,7 +121,7 @@ func TestRotation(t *testing.T) {
 		t.Errorf("seuls 3 fichiers sont gardés : %v", files)
 	}
 	// Le plus récent est dans le fichier courant.
-	if !strings.Contains(read(t, filepath.Join(dir, "ntwrkperf.log")), "n=4499") {
+	if !strings.Contains(read(t, filepath.Join(dir, "ntwrkperf.log")), "count=15999") {
 		t.Error("la dernière ligne doit être dans le fichier courant")
 	}
 }
@@ -140,7 +140,7 @@ func TestTwoWritersOneFile(t *testing.T) {
 			defer wg.Done()
 			l := slog.New(c.Handler())
 			for i := 0; i < 3000; i++ {
-				l.Info("ligne", "n", i, "texte", chunk)
+				l.Info("ligne "+chunk, "count", i)
 			}
 		}()
 	}
@@ -150,7 +150,7 @@ func TestTwoWritersOneFile(t *testing.T) {
 		if f.Size > 1<<20+2000 {
 			t.Errorf("%s : %d octets", f.Name, f.Size)
 		}
-		total += strings.Count(read(t, filepath.Join(dir, f.Name)), "msg=ligne")
+		total += strings.Count(read(t, filepath.Join(dir, f.Name)), `msg="ligne `)
 	}
 	// 6000 lignes de 450 octets = 2,7 Mo, pour 4 fichiers de 1 Mo : tout doit tenir.
 	if total != 6000 {

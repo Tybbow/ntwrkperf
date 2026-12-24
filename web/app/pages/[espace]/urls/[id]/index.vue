@@ -8,6 +8,7 @@ const id = computed(() => String(route.params.id ?? '').match(/^[0-9A-Za-z]{10}$
 const { data: m, error, refresh } = useAdminData<Monitor>(() => `monitors/${id.value}`)
 // La confirmation « Modifications enregistrées » est affichée par le formulaire, sous le bouton Enregistrer.
 const saved = () => refresh()
+const { back } = useUrlsList()
 
 const busy = ref(false)
 const failure = ref('')
@@ -49,7 +50,7 @@ useHead({ title: computed(() => `${m.value?.name ?? L.editTitle} · Administrati
 
 <template>
   <div>
-    <BackLink :to="`${root}/urls`" :label="L.back" />
+    <BackLink :to="back" :label="L.back" />
     <p v-if="error" class="err" role="alert">{{ adminLabels.common.error }}</p>
     <LoadingSpinner v-else-if="!m" />
     <template v-else>

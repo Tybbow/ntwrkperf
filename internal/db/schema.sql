@@ -729,3 +729,55 @@ CREATE TABLE IF NOT EXISTS platform_events (
     detail    JSONB
 );
 CREATE INDEX IF NOT EXISTS platform_events_at ON platform_events (at);
+
+-- Plages de maintenance planifiées (2.6.9). Une série porte la règle (JSON, voir internal/maintenance), ses occurrences sont
+-- écrites à l'avance (8 jours) puis gardées : l'historique ne dépend pas de la conservation des mesures et n'est jamais
+-- réécrit. original_start identifie une occurrence dans sa règle : l'écriture est idempotente. status : planned (elle a lieu),
+-- skipped (ignorée) ou cancelled. ended_at : fin anticipée (ends_at reste l'heure prévue). Intervalles [début, fin[.
+-- Retour arrière : une version antérieure ignore ces tables et la colonne checks.planned_id.
+CREATE TABLE IF NOT EXISTS maintenance_series (
+    id              BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    monitor_id      BIGINT      NOT NULL REFERENCES monitors(id) ON DELETE CASCADE,
+    name            TEXT        NOT NULL,
+    note            TEXT        NOT NULL DEFAULT '',   -- interne : jamais sur les pages publiques ni dans les journaux
+    mode            TEXT        NOT NULL CHECK (mode IN ('observe', 'suspend')),
+    timezone        TEXT        NOT NULL,              -- fuseau IANA de la règle
+    rule            JSONB       NOT NULL,
+    ends_before     TIMESTAMPTZ,                       -- série coupée ou annulée : plus d'occurrence à partir de cet instant
+    suspended_at    TIMESTAMPTZ,
+    generated_until TIMESTAMPTZ NOT NULL,              -- les occurrences sont écrites jusqu'ici
+    request_key     TEXT,                              -- un formulaire envoyé deux fois ne crée qu'une série
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at      TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_maintenance_series_monitor ON maintenance_series(monitor_id);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_maintenance_series_request ON maintenance_series(monitor_id, request_key) WHERE request_key IS NOT NULL;
+CREATE TABLE IF NOT EXISTS maintenance_occurrences (
+    id             BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    series_id      BIGINT      NOT NULL REFERENCES maintenance_series(id) ON DELETE CASCADE,
+    monitor_id     BIGINT      NOT NULL REFERENCES monitors(id) ON DELETE CASCADE,
+    original_start TIMESTAMPTZ NOT NULL,
+    starts_at      TIMESTAMPTZ NOT NULL,
+    ends_at        TIMESTAMPTZ NOT NULL CHECK (ends_at > starts_at),
+    ended_at       TIMESTAMPTZ,
+    mode           TEXT        NOT NULL CHECK (mode IN ('observe', 'suspend')),
+    name           TEXT        NOT NULL,
+    note           TEXT        NOT NULL DEFAULT '',
+    status         TEXT        NOT NULL DEFAULT 'planned' CHECK (status IN ('planned', 'skipped', 'cancelled')),
+    start_logged   BOOLEAN     NOT NULL DEFAULT false, -- chaque transition est journalisée une fois, redémarrages compris
+    end_logged     BOOLEAN     NOT NULL DEFAULT false,
+    UNIQUE (series_id, original_start)
+);
+CREATE INDEX IF NOT EXISTS idx_maintenance_occurrences_monitor ON maintenance_occurrences(monitor_id, starts_at DESC);
+CREATE INDEX IF NOT EXISTS idx_maintenance_occurrences_live ON maintenance_occurrences(ends_at) WHERE status = 'planned';
+-- Les débuts et fins pas encore journalisés : lus toutes les 10 s, sans parcourir l'historique.
+CREATE INDEX IF NOT EXISTS idx_maintenance_occurrences_unlogged ON maintenance_occurrences(starts_at) WHERE status = 'planned' AND NOT end_logged;
+
+-- L'occurrence en cours au départ de la mesure (NULL : hors plage). Colonne nullable sans défaut : aucune partition n'est
+-- réécrite. Les cumuls comptent les mesures faites pendant une plage (planned), celles qui y ont échoué (planned_fail) et
+-- celles qui y ont aussi détecté la page de maintenance (planned_maint).
+ALTER TABLE checks ADD COLUMN IF NOT EXISTS planned_id BIGINT;
+ALTER TABLE checks_hourly ADD COLUMN IF NOT EXISTS planned INT, ADD COLUMN IF NOT EXISTS planned_fail INT,
+    ADD COLUMN IF NOT EXISTS planned_maint INT;
+ALTER TABLE checks_daily ADD COLUMN IF NOT EXISTS planned INT, ADD COLUMN IF NOT EXISTS planned_fail INT,
+    ADD COLUMN IF NOT EXISTS planned_maint INT;

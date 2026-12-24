@@ -4,7 +4,6 @@ import (
 	"context"
 	"database/sql"
 	"errors"
-	"log/slog"
 	"net/http"
 	"regexp"
 	"strings"
@@ -13,6 +12,7 @@ import (
 
 	"monitoring/internal/db"
 	"monitoring/internal/i18n"
+	"monitoring/internal/logging"
 	"monitoring/internal/mail"
 	"monitoring/internal/model"
 )
@@ -74,15 +74,17 @@ func (s *Server) send(ctx context.Context, cfg mail.Config, m mail.Message, test
 	if err := s.budget.take(test); err != nil {
 		return err
 	}
+	delivery := logging.NewID()
+	logging.Trace(ctx, "", "mail.send_started", "Envoi d'un mail", "delivery_id", delivery, "test", test)
 	if err := cfg.Send(ctx, m); err != nil {
-		slog.Error("envoi d'un mail", "à", mail.Mask(m.To), "err", err)
+		logging.Error(ctx, "", "mail.send_failed", "envoi d'un mail", "delivery_id", delivery, "test", test, "err", err)
 		if test { // l'administrateur règle l'envoi : il lui faut la vraie raison (identifiants refusés, port fermé…)
 			return err
 		}
 		return errors.New("le mail n'a pas pu partir, réessayez plus tard")
 	}
 	// Accepté par le serveur d'envoi : la suite (remise, filtre anti-spam du destinataire) ne dépend plus de nous.
-	slog.Info("mail accepté par le serveur d'envoi", "à", mail.Mask(m.To), "serveur", cfg.Host, "port", cfg.Port, "test", test)
+	logging.Info(ctx, "", "mail.accepted", "mail accepté par le serveur d'envoi", "delivery_id", delivery, "port", cfg.Port, "test", test)
 	return nil
 }
 

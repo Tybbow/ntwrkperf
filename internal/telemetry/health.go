@@ -89,7 +89,7 @@ func WindowOf(cur CheckerSnapshot, prev *CheckerSnapshot) CheckerWindow {
 	}
 	w.From, w.SinceBoot = prev.At, false
 	p, c := prev.Slots, cur.Slots
-	w.Slots = SlotCounts{Eligible: Delta(c.Eligible, p.Eligible), Missed: Delta(c.Missed, p.Missed), Started: Delta(c.Started, p.Started),
+	w.Slots = SlotCounts{Eligible: Delta(c.Eligible, p.Eligible), Missed: Delta(c.Missed, p.Missed), Suspended: Delta(c.Suspended, p.Suspended), Started: Delta(c.Started, p.Started),
 		InFlight: c.InFlight, Persisted: Delta(c.Persisted, p.Persisted), IgnoredNetwork: Delta(c.IgnoredNetwork, p.IgnoredNetwork),
 		WriteFailed: Delta(c.WriteFailed, p.WriteFailed), CancelledReconfig: Delta(c.CancelledReconfig, p.CancelledReconfig),
 		CancelledShutdown: Delta(c.CancelledShutdown, p.CancelledShutdown)}

@@ -12,6 +12,7 @@ import (
 
 	"monitoring/internal/db"
 	"monitoring/internal/i18n"
+	"monitoring/internal/logging"
 	"monitoring/internal/mail"
 	"monitoring/internal/model"
 )
@@ -50,7 +51,7 @@ func notifyLoop(ctx context.Context, store *db.Store, env mail.Config) {
 		}
 		cfg, _, err := store.MailConfig(ctx, env)
 		if err != nil {
-			slog.Error("mails d'alerte : réglages d'envoi illisibles", "err", err)
+			slog.Error("mails d'alerte : réglages d'envoi illisibles", "event", "notify.config_failed", "err", err)
 			continue
 		}
 		for _, sd := range senders {
@@ -65,7 +66,8 @@ func notifyLoop(ctx context.Context, store *db.Store, env mail.Config) {
 			if err != nil {
 				sd.failures++
 				sd.skip = min(1<<min(sd.failures-1, 5), 30) - 1 // attente : 30 s, 1 min, 2 min, 4 min, 8 min, puis 15 min
-				slog.Error("mails d'alerte", "envoi", sd.name, "err", err, "prochain essai dans", time.Duration(sd.skip+1)*notifyEvery)
+				slog.Error("mails d'alerte", "event", "notify.pass_failed", "channel_type", "mail", "task", sd.task, "err", err,
+					"attempt", sd.failures, "next_in_s", int((time.Duration(sd.skip+1) * notifyEvery).Seconds()))
 				continue
 			}
 			sd.failures = 0
@@ -91,11 +93,14 @@ func notifyOnce(ctx context.Context, store *db.Store, cfg mail.Config) error {
 	if err != nil || (len(notices) == 0 && len(certs) == 0) {
 		return err
 	}
-	var silent, all []model.ID // traités sans mail ; tous
+	var silent, muted, all []model.ID // traités sans mail ; tus pour maintenance ; tous
 	var opens, resolves []db.Notice
 	for _, n := range notices {
 		all = append(all, n.IncidentID)
 		switch {
+		case n.Muted:
+			muted = append(muted, n.IncidentID)
+			slog.Info("alerte tue : URL en maintenance planifiée", "event", "window.notification_suppressed", "incident_id", n.IncidentID, "monitor_id", n.MonitorID, "channel_type", "mail")
 		case n.Kind == "down" && !n.AlertDown, n.Kind == "slow" && !n.AlertSlow: // alertes de ce genre désactivées sur l'URL
 			silent = append(silent, n.IncidentID)
 		case n.OpenPending && n.ResolvedAt != nil: // ouverte et refermée entre deux passages : rien à annoncer
@@ -111,13 +116,31 @@ func notifyOnce(ctx context.Context, store *db.Store, cfg mail.Config) error {
 		certIDs[i] = c.ID
 	}
 	certs = dedupeCerts(certs)
+	// Un travail à faire : le passage a son identifiant, et chaque incident sa décision.
+	ctx = logging.WithOp(ctx, logging.NewOp("job_id", "task", "mail_subscribers"))
+	if logging.Tracing() {
+		logging.Trace(ctx, "", "notify.started", "Préparation des mails aux abonnés", "count", len(all), "certificates", len(certs))
+		for _, n := range notices {
+			switch {
+			case n.Kind == "down" && !n.AlertDown, n.Kind == "slow" && !n.AlertSlow:
+				logging.Trace(ctx, "", "notify.skipped", "Incident sans mail", "incident_id", n.IncidentID, "monitor_id", n.MonitorID, "reason", "alerts_disabled")
+			case n.OpenPending && n.ResolvedAt != nil:
+				logging.Trace(ctx, "", "notify.skipped", "Incident sans mail", "incident_id", n.IncidentID, "monitor_id", n.MonitorID, "reason", "resolved_before_send")
+			}
+		}
+	}
 	if err := store.MarkNotified(ctx, silent); err != nil {
+		return err
+	}
+	if err := store.MarkMuted(ctx, muted); err != nil {
 		return err
 	}
 	if len(opens) == 0 && len(resolves) == 0 && len(certs) == 0 {
 		return nil
 	}
 	if !cfg.Configured() { // envoi désactivé : on ne garde rien en attente (pas d'avalanche le jour où il sera configuré)
+		logging.Debug(ctx, "", "notify.disabled", "Aucun serveur d'envoi réglé : les alertes ne partent pas par mail",
+			"reason", "mail_not_configured", "incident_ids", idList(noticeIDs(append(slices.Clone(opens), resolves...))), "certificates", len(certs))
 		if err := store.MarkCertNotified(ctx, certIDs); err != nil {
 			return err
 		}
@@ -153,28 +176,41 @@ func notifyOnce(ctx context.Context, store *db.Store, cfg mail.Config) error {
 		r := notDelivered(done, sub.ID, db.DeliveryResolve, forSubscriber(sub, resolves), noticeID)
 		c := notDelivered(done, sub.ID, db.DeliveryCert, certsForSubscriber(sub, certs), certID)
 		if len(o) == 0 && len(r) == 0 && len(c) == 0 {
+			logging.Trace(ctx, "", "notify.skipped", "Rien de nouveau pour cet abonné", "subscriber_id", sub.ID, "reason", "not_subscribed_or_delivered")
 			continue
 		}
+		delivery := []any{"delivery_id", logging.NewID(), "subscriber_id", sub.ID, "channel_type", "mail",
+			"incident_ids", idList(noticeIDs(append(slices.Clone(o), r...))), "certificates", len(c)}
+		logging.Trace(ctx, "", "notify.delivery_started", "Envoi d'un mail d'alerte", delivery...)
 		sc := cfg
 		sc.Lang = i18n.Pick(sub.Language, cfg.Lang) // la langue choisie à l'abonnement, sinon celle du site
 		msg := composeAlert(sc, sub, o, r, c, last, mass, len(down), active)
+		start := time.Now()
 		if err := cfg.Send(ctx, msg); err != nil {
 			failed++
 			lastErr = err
 			retry = retry || !mail.Permanent(err)
-			slog.Error("mail d'alerte non envoyé", "à", mail.Mask(sub.Email), "err", err)
+			decision := "retry"
+			if mail.Permanent(err) {
+				decision = "abandoned"
+			}
+			logging.Error(ctx, "", "notify.delivery_failed", "mail d'alerte non envoyé",
+				append(delivery, "err", err, "decision", decision, "duration_ms", time.Since(start))...)
 			if !mail.Permanent(err) {
 				continue
 			}
 			// Adresse refusée : rien à reprendre pour elle, elle est notée comme les envois réussis.
 		} else {
 			sent++
+			logging.Debug(ctx, "", "notify.delivery_accepted", "Mail accepté par le serveur d'envoi",
+				append(delivery, "outcome", "accepted", "duration_ms", time.Since(start))...)
 		}
 		delivered = deliveries(delivered, sub.ID, db.DeliveryOpen, o, noticeID)
 		delivered = deliveries(delivered, sub.ID, db.DeliveryResolve, r, noticeID)
 		delivered = deliveries(delivered, sub.ID, db.DeliveryCert, c, certID)
 	}
-	slog.Info("mails d'alerte", "ouvertures", len(opens), "rétablies", len(resolves), "certificats", len(certs), "envoyés", sent, "échecs", failed)
+	logging.Info(ctx, "", "notify.mails", "mails d'alerte", "opened", len(opens), "resolved", len(resolves), "certificates", len(certs),
+		"sent", sent, "failed", failed, "incident_ids", idList(noticeIDs(append(slices.Clone(opens), resolves...))))
 	// Un envoi a échoué pour une raison passagère (serveur injoignable, saturé…) : ceux qui ont reçu le mail sont notés, la
 	// reprise n'enverra qu'aux autres. Un événement de plus de 24 h n'est plus retenté. Une adresse refusée (erreur
 	// définitive) n'est pas retentée.

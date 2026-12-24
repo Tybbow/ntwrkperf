@@ -51,7 +51,7 @@ func (s *Store) PeriodCounts(ctx context.Context, ids []model.ID, from, to time.
 		if !lo.Before(hi) {
 			return nil
 		}
-		return read(`SELECT monitor_id, COUNT(*), COUNT(*) FILTER (WHERE success) FROM checks
+		return read(`SELECT monitor_id, COUNT(*), COUNT(*) FILTER (WHERE `+availableSQL("")+`) FROM checks
 			WHERE monitor_id = ANY($1) AND checked_at >= $2 AND checked_at < $3 GROUP BY 1`, ids, lo, hi)
 	}
 	// La période commence rarement à une heure pile : le début se lit en brut, puis les heures entières, puis la fin en brut.
@@ -59,7 +59,7 @@ func (s *Store) PeriodCounts(ctx context.Context, ids []model.ID, from, to time.
 	cut := plan.raw
 	if hours := ceilTo(plan.raw, time.Hour); hours.Before(to) {
 		end, err := s.hourlyCut(ctx, ByMonitor, ids, hours, to, to.Sub(hours).Truncate(time.Hour)+time.Hour, hours, true,
-			func(id model.ID, b model.Bucket) { add(id, b.Checks, b.Successes) })
+			func(id model.ID, b model.Bucket) { add(id, b.Checks, b.Successes+b.PlannedFail) })
 		if err != nil {
 			return nil, cover, err
 		}
@@ -74,9 +74,9 @@ func (s *Store) PeriodCounts(ctx context.Context, ids []model.ID, from, to time.
 		return nil, cover, err
 	}
 	if from.Before(plan.raw) { // la partie dont les mesures brutes n'existent plus
-		err = read(`SELECT monitor_id, SUM(checks)::int, SUM(successes)::int FROM (
-				SELECT monitor_id, checks, successes FROM `+dailyTable+` WHERE monitor_id = ANY($1) AND t >= $2 AND t < $3
-				UNION ALL SELECT monitor_id, checks, successes FROM `+hourlyTable+` WHERE monitor_id = ANY($1) AND t >= $3 AND t < $4) r
+		err = read(`SELECT monitor_id, SUM(checks)::int, SUM(successes + COALESCE(planned_fail, 0))::int FROM (
+				SELECT monitor_id, checks, successes, planned_fail FROM `+dailyTable+` WHERE monitor_id = ANY($1) AND t >= $2 AND t < $3
+				UNION ALL SELECT monitor_id, checks, successes, planned_fail FROM `+hourlyTable+` WHERE monitor_id = ANY($1) AND t >= $3 AND t < $4) r
 			GROUP BY 1`, ids, from, plan.hourly, plan.raw)
 	}
 	return out, cover, err

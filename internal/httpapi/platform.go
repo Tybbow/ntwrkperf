@@ -118,6 +118,7 @@ type checkerPoint struct {
 	Samples     int       `json:"samples"`
 	Eligible    uint64    `json:"eligible"`
 	Missed      uint64    `json:"missed"`
+	Suspended   uint64    `json:"suspended"`
 	Persisted   uint64    `json:"persisted"`
 	Ignored     uint64    `json:"ignored"`
 	WriteFailed uint64    `json:"write_failed"`
@@ -240,6 +241,7 @@ func checkerTrend(list []db.PlatformSample, from time.Time, step time.Duration) 
 		w.Slots.InFlight = 0
 		a.p.Eligible += w.Slots.Eligible
 		a.p.Missed += w.Slots.Missed
+		a.p.Suspended += w.Slots.Suspended
 		a.p.Persisted += w.Slots.Persisted
 		a.p.Ignored += w.Slots.IgnoredNetwork
 		a.p.WriteFailed += w.Slots.WriteFailed

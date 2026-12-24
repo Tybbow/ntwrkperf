@@ -8,6 +8,7 @@ import (
 	"monitoring/internal/channel"
 	"monitoring/internal/db"
 	"monitoring/internal/i18n"
+	"monitoring/internal/logging"
 	"monitoring/internal/mail"
 	"monitoring/internal/telemetry"
 )
@@ -51,12 +52,12 @@ func watchLoop(ctx context.Context, store *db.Store, env mail.Config, platform f
 		case <-t.C:
 		}
 		if err := watchOnce(ctx, store, env, started, time.Now(), out); err != nil {
-			slog.Error("surveillance du checker", "err", err)
+			slog.Error("surveillance du checker", "event", "watchdog.failed", "err", err)
 		}
 		// Après le démarrage de l'API seulement (même délai que pour le checker) : les états publiés ont le temps d'arriver.
 		if now := time.Now(); now.Sub(started) > staleAfter {
 			if err := watchPlatform(ctx, store, env, out, platform(ctx, now), now); err != nil {
-				slog.Error("santé de la plateforme", "err", err)
+				slog.Error("santé de la plateforme", "event", "platform.check_failed", "err", err)
 			}
 		}
 	}
@@ -76,7 +77,7 @@ func watchOnce(ctx context.Context, store *db.Store, env mail.Config, started, n
 	stale := now.Sub(hb.At) > staleAfter && now.Sub(started) > staleAfter
 	switch {
 	case stale && w.DownSince.IsZero():
-		slog.Error("le checker ne répond plus", "dernier battement", hb.At.Format(time.RFC3339))
+		slog.Error("le checker ne répond plus", "event", "watchdog.checker_down", "last_beat", hb.At)
 		// L'état est noté même si l'envoi échoue : on ne prévient pas toutes les 30 s.
 		w.DownSince = hb.At
 		if err := store.SetWatch(ctx, w); err != nil {
@@ -85,7 +86,7 @@ func watchOnce(ctx context.Context, store *db.Store, env mail.Config, started, n
 		title, text, status := checkerMessage(true, hb.At, now, locationOf(ctx, store, env), langOf(ctx, store, env))
 		sendSystem(ctx, store, env, out, title, text, status, now)
 	case !stale && !w.DownSince.IsZero() && now.Sub(hb.At) <= staleAfter:
-		slog.Info("le checker a repris", "arrêté depuis", w.DownSince.Format(time.RFC3339))
+		slog.Info("le checker a repris", "event", "watchdog.checker_up", "since", w.DownSince)
 		since := w.DownSince
 		w.DownSince = time.Time{}
 		if err := store.SetWatch(ctx, w); err != nil {
@@ -113,13 +114,13 @@ func watchNetwork(ctx context.Context, store *db.Store, env mail.Config, out out
 	switch {
 	case hb.NetworkDownSince != nil && now.Sub(*hb.NetworkDownSince) >= netAlertAfter && !w.NetNotified:
 		title, text, status := networkMessage(true, *hb.NetworkDownSince, now, loc, lang)
-		slog.Warn("le réseau du checker est interrompu", "depuis", hb.NetworkDownSince.Format(time.RFC3339))
+		slog.Warn("le réseau du checker est interrompu", "event", "watchdog.network_down", "since", *hb.NetworkDownSince)
 		w.NetDownSince = *hb.NetworkDownSince
 		w.NetNotified = sendSystem(ctx, store, env, out, title, text, status, now)
 		return store.SetWatch(ctx, w)
 	case hb.NetworkDownSince == nil && w.NetNotified:
 		title, text, status := networkMessage(false, w.NetDownSince, now, loc, lang)
-		slog.Info("le réseau du checker est rétabli", "interrompu depuis", w.NetDownSince.Format(time.RFC3339))
+		slog.Info("le réseau du checker est rétabli", "event", "watchdog.network_up", "since", w.NetDownSince)
 		sendSystem(ctx, store, env, out, title, text, status, now)
 		w.NetDownSince, w.NetNotified = time.Time{}, false
 		return store.SetWatch(ctx, w)
@@ -150,31 +151,35 @@ func langOf(ctx context.Context, store *db.Store, env mail.Config) string {
 func sendSystem(ctx context.Context, store *db.Store, env mail.Config, out outbox, title, text, status string, now time.Time) bool {
 	cfg, _, err := store.MailConfig(ctx, env)
 	if err != nil {
-		slog.Error("réglages d'envoi des mails", "err", err)
+		slog.Error("réglages d'envoi des mails", "event", "config.mail_failed", "err", err)
 		cfg = env
 	}
 	g, err := store.AlertGlobals(ctx)
 	if err != nil {
-		slog.Error("réglages d'alerte", "err", err)
+		slog.Error("réglages d'alerte", "event", "config.alerts_failed", "err", err)
 		return false
 	}
+	ctx = logging.WithOp(ctx, logging.NewOp("job_id", "task", "system_alert"))
 	attempted, delivered := 0, 0
 	emails, _ := db.SystemEmails(g.SystemEmail)
 	if cfg.Configured() {
 		for _, to := range emails {
 			attempted++
+			id := logging.NewID()
 			if err := out.mail(ctx, cfg, mail.Message{To: to, Subject: title, Body: text}); err != nil {
-				slog.Error("mail du système", "err", err)
+				logging.Error(ctx, "", "notify.delivery_failed", "mail du système", "delivery_id", id, "channel_type", "mail", "err", err)
 			} else {
 				delivered++
+				logging.Info(ctx, "", "notify.delivery_accepted", "mail du système accepté par le serveur d'envoi",
+					"delivery_id", id, "channel_type", "mail", "outcome", "accepted")
 			}
 		}
 	} else if len(emails) > 0 {
-		slog.Warn("alerte du système non envoyée par mail : aucun serveur SMTP réglé")
+		logging.Warn(ctx, "", "notify.disabled", "alerte du système non envoyée par mail : aucun serveur SMTP réglé", "reason", "mail_not_configured")
 	}
 	jobs, err := store.EnabledChannels(ctx)
 	if err != nil {
-		slog.Error("lecture des connecteurs", "err", err)
+		logging.Error(ctx, "", "notify.channels_failed", "lecture des connecteurs", "err", err)
 		return delivered > 0
 	}
 	for _, j := range jobs {
@@ -186,10 +191,13 @@ func sendSystem(ctx context.Context, store *db.Store, env mail.Config, out outbo
 			msg.Link = cfg.Link("/")
 		}
 		attempted++
+		id := logging.NewID()
 		if err := out.channel(ctx, j.Kind, j.Config, msg); err != nil {
-			slog.Error("connecteur du système", "canal", j.Name, "err", err)
+			logging.Error(ctx, "", "notify.delivery_failed", "connecteur du système", "delivery_id", id, "channel_id", j.ID, "channel_type", j.Kind, "err", err)
 		} else {
 			delivered++
+			logging.Info(ctx, "", "notify.delivery_accepted", "alerte du système acceptée par le connecteur",
+				"delivery_id", id, "channel_id", j.ID, "channel_type", j.Kind, "outcome", "accepted")
 		}
 	}
 	return attempted == 0 || delivered > 0

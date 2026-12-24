@@ -4,7 +4,7 @@ import { test } from 'node:test'
 
 const g = globalThis as unknown as { langTag: () => string }
 g.langTag = () => 'fr-FR'
-const { fmtBounds, fmtPct } = await import('../app/utils/format.ts')
+const { bucketParts, bucketStack, bucketStatus, fmtBounds, fmtPct } = await import('../app/utils/format.ts')
 const nbsp = (s: string) => s.replace(/[  ]/g, ' ')
 
 test('pourcentages : 100 % et 0 % seulement quand c\'est exact', () => {
@@ -32,4 +32,22 @@ test('bornes d\'une plage : le décalage UTC est écrit seulement quand l\'heure
     if (before === undefined) delete process.env.TZ
     else process.env.TZ = before
   }
+})
+
+test('barre historique : la maintenance détectée ne reste jamais verte, et chaque contrôle compte une fois', () => {
+  const b = (checks: number, successes: number, violations: number, maintenance = 0, planned = 0, planned_fail = 0) => ({ checks, successes, violations, maintenance, planned, planned_fail })
+  assert.equal(bucketStack(b(12, 12, 0)), null) // sans maintenance, la couleur unique d'avant
+  assert.deepEqual(bucketStack(b(12, 12, 0, 12)), [{ tone: 'maint', from: 0, to: 1 }])
+  // Mixte : proportions empilées (maintenance sous les conformes), sans ordre dans le temps.
+  assert.deepEqual(bucketStack(b(12, 12, 0, 6)), [{ tone: 'maint', from: 0, to: 0.5 }, { tone: 'up', from: 0.5, to: 1 }])
+  // Un seul échec sur 60 reste visible à côté de la maintenance.
+  const mixed = bucketStack(b(60, 59, 0, 30))!
+  assert.deepEqual(mixed.map(s => s.tone), ['down', 'maint', 'up'])
+  assert.ok(mixed[0]!.to - mixed[0]!.from >= 0.15)
+  // Une réponse de maintenance lente n'est pas comptée en lenteur en plus.
+  assert.deepEqual(bucketParts(b(10, 9, 9, 6)), { failures: 1, maintenance: 6, detected: 6, planned: 0, plannedFailures: 0, slow: 3, ok: 0 })
+  // Plage planifiée : ses contrôles sont violets, échecs compris ; les échecs hors plage restent rouges.
+  assert.deepEqual(bucketParts(b(60, 44, 0, 0, 15, 15)), { failures: 1, maintenance: 15, detected: 0, planned: 15, plannedFailures: 15, slow: 0, ok: 44 })
+  assert.equal(bucketStatus(b(15, 0, 0, 0, 15, 15)), 'maintenance')
+  assert.equal(bucketStatus(b(16, 0, 0, 0, 15, 15)), 'down')
 })

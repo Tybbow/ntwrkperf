@@ -8,6 +8,7 @@ import (
 
 	"monitoring/internal/db"
 	"monitoring/internal/favicon"
+	"monitoring/internal/logging"
 )
 
 // Icônes des domaines (vue « Favicons »). L'API cherche celle d'un nouveau domaine dès l'ajout de l'URL ; le checker
@@ -40,8 +41,12 @@ func iconLoop(ctx context.Context, store *db.Store) {
 func refreshIcons(ctx context.Context, store *db.Store) {
 	targets, err := store.IconsToRefresh(ctx, iconBatch)
 	if err != nil {
-		slog.Error("icônes à renouveler", "err", err)
+		slog.Error("icônes à renouveler", "event", "icons.read_failed", "err", err)
 		return
+	}
+	if len(targets) > 0 {
+		ctx = logging.WithOp(ctx, logging.NewOp("job_id", "task", "icons"))
+		logging.Trace(ctx, "", "icons.started", "Recherche des icônes", "count", len(targets))
 	}
 	var (
 		wg      sync.WaitGroup
@@ -67,7 +72,7 @@ func refreshIcons(ctx context.Context, store *db.Store) {
 			defer mu.Unlock()
 			switch {
 			case err != nil:
-				slog.Error("icône du domaine", "domain", t.DomainID, "err", err)
+				logging.Error(ctx, "", "icons.failed", "icône du domaine", "domain_id", t.DomainID, "err", err)
 			case ic != nil:
 				found++
 			default:
@@ -77,6 +82,6 @@ func refreshIcons(ctx context.Context, store *db.Store) {
 	}
 	wg.Wait()
 	if len(targets) > 0 && ctx.Err() == nil {
-		slog.Info("icônes des domaines", "cherchées", len(targets), "trouvées", found, "sans icône", missing)
+		logging.Info(ctx, "", "icons.completed", "icônes des domaines", "searched", len(targets), "found", found, "missing", missing)
 	}
 }

@@ -10,6 +10,7 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"regexp"
 	"strconv"
 	"strings"
 	"sync"
@@ -112,6 +113,16 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/monitors/{id}/tls", s.monitorTLS)
 	mux.HandleFunc("GET /api/monitors/{id}/alert", s.getAlert)
 	mux.HandleFunc("PUT /api/monitors/{id}/alert", s.putAlert)
+	mux.HandleFunc("GET /api/maintenance/next", s.nextMaintenances)
+	mux.HandleFunc("GET /api/monitors/{id}/maintenance", s.maintenancePage)
+	mux.HandleFunc("POST /api/monitors/{id}/maintenance", s.createMaintenance)
+	mux.HandleFunc("POST /api/monitors/{id}/maintenance/preview", s.previewMaintenance)
+	mux.HandleFunc("PATCH /api/monitors/{id}/maintenance/{series}", s.replaceMaintenance)
+	mux.HandleFunc("DELETE /api/monitors/{id}/maintenance/{series}", s.cancelMaintenance)
+	mux.HandleFunc("POST /api/monitors/{id}/maintenance/{series}/suspend", s.suspendMaintenance)
+	mux.HandleFunc("POST /api/monitors/{id}/maintenance/{series}/resume", s.resumeMaintenance)
+	mux.HandleFunc("POST /api/monitors/{id}/maintenance/{series}/stop", s.stopMaintenance)
+	mux.HandleFunc("PATCH /api/monitors/{id}/maintenance/{series}/occurrences/{start}", s.patchOccurrence)
 
 	mux.HandleFunc("GET /api/incidents", s.listIncidents)
 
@@ -207,7 +218,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("PATCH /api/user-groups/{id}", s.patchUserGroup)
 	mux.HandleFunc("DELETE /api/user-groups/{id}", s.deleteUserGroup)
 
-	return s.telemetryMW(accessLog(s.cors(s.auth(s.identify(mux)))))
+	return s.telemetryMW(s.accessLog(mux, s.cors(s.auth(s.identify(mux)))))
 }
 
 // ---------- middlewares ----------
@@ -244,6 +255,13 @@ func (s *Server) cors(next http.Handler) http.Handler {
 type statusWriter struct {
 	http.ResponseWriter
 	status int
+	bytes  int64 // octets du corps transmis
+}
+
+func (w *statusWriter) Write(b []byte) (int, error) {
+	n, err := w.ResponseWriter.Write(b)
+	w.bytes += int64(n)
+	return n, err
 }
 
 func (w *statusWriter) WriteHeader(code int) { w.status = code; w.ResponseWriter.WriteHeader(code) }
@@ -251,25 +269,64 @@ func (w *statusWriter) WriteHeader(code int) { w.status = code; w.ResponseWriter
 // Unwrap : http.ResponseController (délai d'écriture d'un export, Flush) atteint ainsi la vraie réponse.
 func (w *statusWriter) Unwrap() http.ResponseWriter { return w.ResponseWriter }
 
-func accessLog(next http.Handler) http.Handler {
+// En-têtes de corrélation posés par le serveur web. Ils ne sont écoutés qu'avec la clé d'API, et ne partent vers aucune cible.
+const (
+	requestIDHeader = "X-Request-ID"
+	loadIDHeader    = "X-Load-ID"   // un chargement logique de l'interface, fait de plusieurs requêtes
+	loadPageHeader  = "X-Load-Page" // le rang de la requête dans ce chargement
+)
+
+var correlationID = regexp.MustCompile(`^[A-Za-z0-9-]{16,64}$`)
+
+// accessLog donne à chaque requête son identifiant et écrit sa fin. mux sert à nommer la route (« /api/monitors/{id} »),
+// jamais le chemin reçu.
+func (s *Server) accessLog(mux *http.ServeMux, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		start := time.Now()
+		route := "/<unknown>"
+		if _, pattern := mux.Handler(r); pattern != "" {
+			if _, path, ok := strings.Cut(pattern, " "); ok {
+				route = path
+			}
+		}
+		internal := subtle.ConstantTimeCompare([]byte(r.Header.Get("X-API-Key")), []byte(s.apiKey)) == 1
+		id := r.Header.Get(requestIDHeader)
+		if !internal || !correlationID.MatchString(id) {
+			id = logging.NewID()
+		}
+		base := []any{}
+		if load := r.Header.Get(loadIDHeader); internal && correlationID.MatchString(load) {
+			base = append(base, "load_id", load)
+			if page, err := strconv.Atoi(r.Header.Get(loadPageHeader)); err == nil && page >= 0 {
+				base = append(base, "page", page)
+			}
+		}
+		op := logging.NewOpID("request_id", id, base...)
+		r = r.WithContext(logging.WithOp(r.Context(), op))
+		w.Header().Set(requestIDHeader, id) // pour les erreurs écrites pendant le traitement (voir dbErr)
+		// Le relais des journaux du serveur web ne se journalise pas lui-même : une ligne en entraînerait une autre.
+		quiet := route == "/api/logs/ingest" || (internal && route == "/api/settings/logs" && r.Method == http.MethodGet && r.Header.Get("X-Log-Poll") == "1")
+		if !quiet {
+			logging.Trace(r.Context(), "", "request.started", "Requête reçue", "method", r.Method, "route", route)
+		}
 		sw := &statusWriter{ResponseWriter: w, status: http.StatusOK}
 		next.ServeHTTP(sw, r)
 		// Chaque appel est une ligne de debug. Une réponse en erreur du serveur est une erreur, et une écriture de réglage une
-		// info : « modifié » si elle a réussi, « refusé » sinon (le chemin dit lequel, jamais sa valeur).
-		level, msg := slog.LevelDebug, "requête"
+		// info : « modifié » si elle a réussi, « refusé » sinon (la route dit lequel, jamais sa valeur).
+		level, msg, event := slog.LevelDebug, "requête", "request.finished"
 		setting := r.Method != http.MethodGet && r.Method != http.MethodHead && r.Method != http.MethodOptions && strings.HasPrefix(r.URL.Path, "/api/settings/")
 		switch {
 		case sw.status >= 500:
 			level, msg = slog.LevelError, "requête en erreur"
 		case setting && sw.status < 300:
-			level, msg = slog.LevelInfo, "réglage modifié"
+			level, msg, event = slog.LevelInfo, "réglage modifié", "config.changed"
 		case setting:
-			level, msg = slog.LevelInfo, "réglage refusé"
+			level, msg, event = slog.LevelInfo, "réglage refusé", "config.refused"
+		case quiet:
+			return
 		}
-		slog.Log(r.Context(), level, msg, "method", r.Method, "path", r.URL.Path, "status", sw.status,
-			"duration", time.Since(start).Round(time.Microsecond))
+		op.Log(r.Context(), time.Time{}, level, "", event, msg, "method", r.Method, "route", route, "http_status", sw.status,
+			"bytes", sw.bytes, "duration_ms", time.Since(start))
 	})
 }
 
@@ -300,7 +357,7 @@ func dbErr(w http.ResponseWriter, err error) {
 	case strings.Contains(err.Error(), "idx_monitors_one_home"): // deux requêtes simultanées : l'index unique tranche
 		writeErr(w, http.StatusConflict, "Ce domaine a déjà une page d'accueil.")
 	default:
-		slog.Error("erreur base de données", "err", err)
+		slog.Error("erreur base de données", "event", "db.request_failed", "request_id", w.Header().Get(requestIDHeader), "err", err)
 		writeErr(w, http.StatusInternalServerError, "erreur interne")
 	}
 }

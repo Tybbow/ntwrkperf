@@ -36,7 +36,8 @@ export interface MapInput {
  *  maintenance n'en sont pas. */
 export const isAnomaly = (s: Status) => s === 'down' || s === 'degraded' || s === 'nodata'
 
-const RANK: Record<Status, number> = { down: 0, degraded: 1, nodata: 2, up: 3, paused: 4 }
+// Une URL en maintenance ne colore pas tout un domaine : elle ne l'emporte que s'il n'y a rien d'autre que des pauses.
+const RANK: Record<Status, number> = { down: 0, degraded: 1, nodata: 2, up: 3, maintenance: 4, paused: 5 }
 /** L'état le plus grave d'une liste, comme worst() côté API : sans rien, « sans données ». */
 export function worstOf(list: readonly Status[]): Status {
   if (!list.length) return 'nodata'
@@ -64,7 +65,7 @@ export function buildMapTree(input: MapInput): MapTree {
   }
   const blank = { anomaly: false, maint: false, paused: false }
   const urlNode = (u: Monitor, prefix: string): MapNode => add({
-    key: `${prefix}/u-${u.id}`, kind: 'url', id: u.id, label: input.urlLabel ? input.urlLabel(u) : u.name || u.url, tone: u.status, maint: !!u.last_check?.maintenance,
+    key: `${prefix}/u-${u.id}`, kind: 'url', id: u.id, label: input.urlLabel ? input.urlLabel(u) : u.name || u.url, tone: u.status, maint: u.status === 'maintenance',
     domainIds: [], urlIds: [u.id], children: [], has: blank,
   })
   const domainNode = (d: DomainSummary, prefix: string): MapNode => {
@@ -122,18 +123,17 @@ export interface Breakdown {
   unit: 'domain' | 'url' // ce qui est compté : les domaines d'un groupe (sans doublon), les URL d'un domaine
   total: number
   by: Record<Status, number> // répartition exclusive : chaque domaine (ou URL) une seule fois, selon son état
-  maint: number // dont en maintenance (en plus de leur état : ce n'est pas une catégorie de la répartition)
+  maint: number // domaines d'un autre état dont une URL est en maintenance (en plus : ce n'est pas une catégorie de la répartition)
 }
 
 export function breakdown(n: MapNode, domains: ReadonlyMap<string, DomainSummary>, monitors: ReadonlyMap<string, Monitor>, maintDomains: ReadonlySet<string>): Breakdown {
-  const by: Record<Status, number> = { up: 0, degraded: 0, down: 0, nodata: 0, paused: 0 }
+  const by: Record<Status, number> = { up: 0, degraded: 0, down: 0, nodata: 0, paused: 0, maintenance: 0 }
   let maint = 0
   if (n.kind === 'domain' || n.kind === 'url') {
     for (const id of n.urlIds) {
       const u = monitors.get(id)
       if (!u) continue
       by[u.status]++
-      if (u.last_check?.maintenance) maint++
     }
     return { unit: 'url', total: n.urlIds.length, by, maint }
   }
@@ -143,7 +143,7 @@ export function breakdown(n: MapNode, domains: ReadonlyMap<string, DomainSummary
     if (!d) continue
     total++
     by[d.status]++
-    if (maintDomains.has(id)) maint++
+    if (maintDomains.has(id) && d.status !== 'maintenance') maint++ // sinon déjà compté dans la répartition
   }
   return { unit: 'domain', total, by, maint }
 }
@@ -311,6 +311,7 @@ export type GroupVerdictCode =
   | 'no-member' // ni domaine ni sous-groupe
   | 'none-known' // aucun membre dont l'état est connu
   | 'paused' // tout est en pause
+  | 'maintenance' // toutes les URL actives sont en maintenance
   | 'undetermined' // l'état ne s'explique pas par ce que l'API a rendu
 
 export interface GroupWhyView {
@@ -345,6 +346,7 @@ export function explainGroup(tree: MapTree, o: GroupOverview, st: ViewState, sho
   else if (o.status === 'degraded') code = slowAll.length ? 'slow-reached' : 'undetermined'
   else if (o.status === 'up') code = down.length || slowAll.length ? 'below-threshold' : 'all-good'
   else if (o.status === 'paused') code = 'paused'
+  else if (o.status === 'maintenance') code = 'maintenance'
   else code = why.members === 0 ? 'no-member' : 'none-known'
   return {
     status: o.status, rules, members: why?.members ?? 0, counted: why?.counted ?? 0, down, slow, slowHits: slowAll.length, code,

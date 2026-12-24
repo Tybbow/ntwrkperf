@@ -41,6 +41,7 @@ dans [ADMIN.md](../ADMIN.md), les versions dans [CHANGELOG.md](../CHANGELOG.md),
 | Incident après N échecs de suite, maintenance ignorée | `cmd/checker/incidents.go` | mails, connecteurs, page Incidents | `incidents_test.go`, `alerts_test.go` |
 | Populations de latence (réussis hors maintenance / chronométrés hors maintenance) | `internal/db/populations.go` | statistiques, p95 des listes, graphiques, cumuls, temps habituel | `retention_test.go` (`TestMaintenanceStaysOutOfDurations`, `TestRollupStatsKeepSuccessOnlyDurations`) |
 | Maintenance : réussite technique sans durée, part à part dans les 100 % | `probe.inMaintenance`, `model.Stats.FillShares` | disponibilité, incidents, statistiques | `internal/probe/maintenance_test.go`, `retention_test.go` |
+| Maintenance planifiée : intervalles [début, fin[, jugés au départ du contrôle, suspension prioritaire, historique jamais réécrit, une mesure faite pendant une plage compte en maintenance même en échec | `internal/maintenance` (calcul des occurrences), `model.PlannedAt`, `db/maintenance.go`, `cmd/checker/maintenance.go` | checker, API, listes, barres d'historique | `internal/maintenance`, `cmd/checker/maintenance_test.go`, `httpapi/maintenance_test.go`, `db/maintenance_series_test.go` |
 | Cumuls : tranches UTC, lus en entier, version et recalcul une fois | `retention.go` (`rollupVersion`), `tiers.go` (`planTiers`) | statistiques, séries, export par heure ou jour | `retention_test.go`, `series_test.go`, `coverage_test.go` |
 | Période demandée et période analysée | `tierPlan.coverage` (`tiers.go`) | `/stats`, bouton « Période de calcul » | `coverage_test.go`, `httpapi/series_test.go` |
 | Un cumul d'une heure à la place de ses mesures brutes : comptes de toute tranche entière, tranche d'une heure d'une URL ; seulement s'il est complet, aux seuils actuels (colonne `limits`, v ≥ 5) et non purgé | `hourlyCut` (`series.go`), marques des mesures en retard (`insertCheck`, `refreshLate`, `store.go` ; table `rollup_dirty`), `refreshMarked` et `refreshLimits` (`retention.go`) | historiques des listes et des groupes, export par heure | `equality_test.go` (contre l'ancien code, `reference_test.go`), `late_test.go` (écritures en retard pendant une publication) |
@@ -51,6 +52,10 @@ dans [ADMIN.md](../ADMIN.md), les versions dans [CHANGELOG.md](../CHANGELOG.md),
 | Qui peut appeler quoi | `web/server/utils/relay.ts` (`allowed`) et `internal/httpapi/actor.go` | toutes les pages | `web/tests/relay.test.ts`, `internal/httpapi/perimeter_test.go` |
 | Forme des réponses JSON | les structs de `internal/model` | `web/app/utils/types.ts` | `internal/model/contract_test.go` + `web/tests/contracts.test.ts` |
 | Colonnes des rapports Power BI | `export.go`, scripts Python et PowerShell | Power BI | `web/tests/reportScripts.test.ts` |
+| Journaux : seuls les champs prévus sortent, jamais une valeur saisie ou reçue, une synthèse par contrôle sur toute sortie | `internal/logging/fields.go` (et `web/server/utils/log.ts`) | les trois services, archive de support | `callsites_test.go` (tout champ écrit dans le code est dans la liste), `cmd/checker/journal_test.go`, `httpapi/journal_test.go`, `web/tests/logs.test.ts` |
+
+Une nouvelle ligne de journal passe par `logging.Info(ctx, …)` (ou `Trace`, `Debug`, `Warn`, `Error`) avec un nom d'événement, et
+un champ nouveau s'ajoute à la liste avec sa forme. Voir [journalisation.md](journalisation.md).
 
 ## Installer et contrôler
 

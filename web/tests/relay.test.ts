@@ -204,3 +204,18 @@ test('les indicateurs d\'une période se lisent par tout visiteur, en une adress
   }
   assert.equal(allowed('GET', 'domains/stats/x', 'public'), false)
 })
+
+test('maintenance planifiée : réservée à l’administration, lecture comprise', () => {
+  const mon = 'AbCdEfGhIj', series = 'KlMnOpQrSt', base = `monitors/${mon}/maintenance`
+  const calls: [string, string][] = [
+    ['GET', base], ['GET', 'maintenance/next'], ['POST', base], ['POST', `${base}/preview`],
+    ['PATCH', `${base}/${series}`], ['DELETE', `${base}/${series}`], ['PATCH', `${base}/${series}/occurrences/1800000000`],
+    ['POST', `${base}/${series}/suspend`], ['POST', `${base}/${series}/resume`], ['POST', `${base}/${series}/stop`],
+  ]
+  for (const [method, path] of calls) {
+    assert.equal(allowed(method, path, 'admin'), true, `${method} ${path}`)
+    for (const access of ['public', 'user', 'none'] as const) assert.equal(allowed(method, path, access), false, `${access} ${method} ${path}`)
+  }
+  assert.equal(allowed('POST', `${base}/${series}/delete`, 'admin'), false)
+  assert.equal(allowed('PATCH', `${base}/${series}/occurrences/x`, 'admin'), false)
+})

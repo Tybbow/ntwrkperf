@@ -139,6 +139,12 @@ onMounted(async () => {
 
 // Trois panneaux repliés (connexion, réponse attendue, alertes) : chaque résumé dit ce qui s'appliquera si on ne l'ouvre pas.
 const panels = reactive({ connection: false, expected: false, alerts: false })
+// L'action « Alerte » de la liste des URL mène ici : le volet des alertes s'ouvre et vient à l'écran.
+onMounted(() => {
+  if (useRoute().hash !== '#alertes') return
+  panels.alerts = true
+  nextTick(() => document.getElementById('alertes')?.scrollIntoView({ block: 'start' }))
+})
 type Panel = keyof typeof panels
 const connectionSummary = computed(() => {
   const bits = []
@@ -390,7 +396,7 @@ const totalSlow = computed(() => !result.value ? false : (limitOf('total') ?? In
           </div>
         </details>
 
-        <details class="panel" data-panel="alerts" :open="panels.alerts" @toggle="panels.alerts = ($event.target as HTMLDetailsElement).open">
+        <details id="alertes" class="panel" data-panel="alerts" :open="panels.alerts" @toggle="panels.alerts = ($event.target as HTMLDetailsElement).open">
           <summary>
             <span class="panel-title">{{ L.alerts }}</span>
             <span class="panel-sum muted">{{ alertsSummary }}</span>

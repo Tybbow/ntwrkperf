@@ -176,17 +176,21 @@ type DashRecovery struct {
 }
 
 type DashMaintenance struct {
-	Detected int                  `json:"detected"` // URL en maintenance détectée à la dernière mesure
+	Total    int                  `json:"total"`    // URL en maintenance, planifiée ou détectée : chacune une fois
+	Planned  int                  `json:"planned"`  // dont pendant une plage planifiée
+	Detected int                  `json:"detected"` // dont la dernière mesure a détecté la page de maintenance
 	Items    []DashMaintenanceURL `json:"items"`    // 30 au plus
 }
 
 type DashMaintenanceURL struct {
-	MonitorID   ID         `json:"monitor_id"`
-	Name        string     `json:"name"`
-	Domain      string     `json:"domain"`
-	LastSeenAt  time.Time  `json:"last_seen_at"` // dernière mesure : celle qui a détecté la maintenance
-	Since       *time.Time `json:"since"`        // première mesure de la série en cours ; nil : la série dépasse la fenêtre de 24 h
-	SinceBefore bool       `json:"since_before_window"`
+	MonitorID   ID          `json:"monitor_id"`
+	Name        string      `json:"name"`
+	Domain      string      `json:"domain"`
+	LastSeenAt  time.Time   `json:"last_seen_at"` // dernière mesure : celle qui a détecté la maintenance
+	Since       *time.Time  `json:"since"`        // première mesure de la série en cours ; nil : la série dépasse la fenêtre de 24 h
+	SinceBefore bool        `json:"since_before_window"`
+	Detected    bool        `json:"detected"`
+	Planned     *PlannedNow `json:"planned,omitempty"`
 }
 
 type DashActivity struct {

@@ -1,12 +1,12 @@
 <script setup lang="ts">
 // Le point d'un nœud de la carte, avec son symbole : la couleur n'est jamais seule à dire l'état. En ligne : une coche ;
 // lent : un point d'exclamation ; en échec : une croix ; en pause : deux barres ; sans données : un point d'interrogation, ou
-// une horloge quand des mesures existent mais sont trop anciennes (stale) ; maintenance : une clé, en bleu. À placer dans
+// une horloge quand des mesures existent mais sont trop anciennes (stale) ; maintenance : une clé, en violet. À placer dans
 // un <svg>, centré sur (0, 0).
 import type { Status } from '~/utils/types'
 
-const props = withDefaults(defineProps<{ status: Status; r?: number; maint?: boolean; stale?: boolean }>(), { r: 7 })
-const kind = computed(() => (props.maint && props.status === 'up' ? 'maint' : props.status === 'nodata' && props.stale ? 'stale' : props.status))
+const props = withDefaults(defineProps<{ status: Status; r?: number; stale?: boolean }>(), { r: 7 })
+const kind = computed(() => (props.status === 'maintenance' ? 'maint' : props.status === 'nodata' && props.stale ? 'stale' : props.status))
 const FILL: Record<string, string> = {
   up: 'var(--up)', degraded: 'var(--degraded)', down: 'var(--down)', nodata: 'var(--ink-3)', stale: 'var(--ink-3)', paused: 'var(--ink-3)', maint: 'var(--maint)',
 }

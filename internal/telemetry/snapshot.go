@@ -14,6 +14,7 @@ import (
 type SlotCounts struct {
 	Eligible          uint64 `json:"eligible"`           // créneaux échus d'une URL active (hors pause)
 	Missed            uint64 `json:"missed"`             // jamais démarrés : la mesure précédente débordait sur eux
+	Suspended         uint64 `json:"suspended"`          // suspendus par une maintenance planifiée : pas attendus (hors Eligible)
 	Started           uint64 `json:"started"`            // mesures démarrées
 	InFlight          int64  `json:"in_flight"`          // démarrées, pas encore finies (jauge)
 	Persisted         uint64 `json:"persisted"`          // résultat écrit en base

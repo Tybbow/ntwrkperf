@@ -50,7 +50,7 @@ func platformLoop(ctx context.Context, store *db.Store, api *httpapi.Server) {
 		}
 		cancel()
 		if err != nil && ctx.Err() == nil {
-			slog.Warn("télémétrie de l'API : échantillon non enregistré", "err", err)
+			slog.Warn("télémétrie de l'API : échantillon non enregistré", "event", "telemetry.sample_failed", "err", err)
 		}
 		select {
 		case <-ctx.Done():
@@ -105,7 +105,7 @@ func watchPlatform(ctx context.Context, store *db.Store, env mail.Config, out ou
 		w.PlatformOK = 0
 		if !w.PlatformOpen && now.Sub(w.PlatformSince) >= platformMinDuration {
 			w.PlatformOpen, w.PlatformReasons = true, symptoms
-			slog.Warn("plateforme dégradée", "symptômes", strings.Join(symptoms, ", "))
+			slog.Warn("plateforme dégradée", "event", "platform.degraded", "symptoms", strings.ReplaceAll(strings.Join(symptoms, "+"), ":", "_"))
 			addEvent(ctx, store, now, "platform_degraded", map[string]any{"symptoms": symptoms})
 			if mode == httpapi.AlertModeNotify {
 				w.PlatformNotified = true // une seule tentative par épisode : un canal en panne ne relance pas d'envois en boucle
@@ -120,7 +120,7 @@ func watchPlatform(ctx context.Context, store *db.Store, env mail.Config, out ou
 	case w.PlatformOpen:
 		w.PlatformOK++
 		if w.PlatformOK >= platformOKToClose {
-			slog.Info("plateforme rétablie", "dégradée depuis", w.PlatformSince.Format(time.RFC3339))
+			slog.Info("plateforme rétablie", "event", "platform.recovered", "since", w.PlatformSince)
 			addEvent(ctx, store, now, "platform_recovered", map[string]any{"minutes": int(now.Sub(w.PlatformSince).Minutes())})
 			if w.PlatformNotified && mode == httpapi.AlertModeNotify {
 				title, text := platformMessage(false, w.PlatformSince, now, nil, locationOf(ctx, store, env), langOf(ctx, store, env))
@@ -140,7 +140,7 @@ func watchPlatform(ctx context.Context, store *db.Store, env mail.Config, out ou
 
 func addEvent(ctx context.Context, store *db.Store, now time.Time, kind string, detail map[string]any) {
 	if err := store.AddPlatformEvents(ctx, []db.PlatformEvent{{At: now.UTC(), Component: "platform", Kind: kind, Detail: detail}}); err != nil {
-		slog.Warn("chronologie de la plateforme", "err", err)
+		slog.Warn("chronologie de la plateforme", "event", "platform.history_failed", "err", err)
 	}
 }
 

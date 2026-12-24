@@ -10,6 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgtype"
 
+	"monitoring/internal/logging"
 	"monitoring/internal/model"
 )
 
@@ -213,10 +214,11 @@ func (s *Store) refreshLimits(ctx context.Context) error {
 // Version des cumuls : 2 = avec les moyennes des requêtes réussies (colonnes ok_*) ; 3 = avec le nombre de requêtes en
 // maintenance et la connexion des requêtes passées par un proxy ; 4 = sans les requêtes en maintenance dans les durées
 // (mesurées et ok_*) ; 5 = avec les seuils de lenteur utilisés (colonne limits), pour que les séries lisent un cumul à la
-// place de ses mesures brutes (voir hourlyCut). Gardée dans app_settings, pour ne recalculer qu'une fois.
+// place de ses mesures brutes (voir hourlyCut) ; 6 = sans les requêtes en maintenance dans les violations,
+// et avec les comptes des mesures faites pendant une maintenance planifiée (planned*). Gardée dans app_settings, pour ne recalculer qu'une fois.
 const (
 	settingRollupVersion = "rollup_version"
-	rollupVersion        = "5"
+	rollupVersion        = "6"
 )
 
 // limitsSQL : les seuils de lenteur d'une URL (m = monitors), dans l'ordre de la colonne limits des cumuls.
@@ -315,15 +317,18 @@ func (s *Store) rollupRange(ctx context.Context, table string, step time.Duratio
 	if monitors == nil {
 		monitors = []model.ID{}
 	}
-	_, err := s.DB.ExecContext(ctx, `INSERT INTO `+table+` (monitor_id, t, checks, successes, measured, violations,
+	start := time.Now()
+	window := []any{"table", table, "resolution", resolution(step), "from_utc", from, "to_utc", to}
+	logging.Trace(ctx, logging.ServiceDB, "rollup.started", "Calcul des agrégats lancé", window...)
+	res, err := s.DB.ExecContext(ctx, `INSERT INTO `+table+` (monitor_id, t, checks, successes, measured, violations,
 			avg_dns_ms, avg_connect_ms, avg_tls_ms, avg_ttfb_ms, avg_download_ms, avg_total_ms,
 			p95_total_ms, trim_mean_ms, min_total_ms, max_total_ms, avg_size_bytes, avg_proxy_ms,
 			v, ok_avg_dns_ms, ok_avg_connect_ms, ok_avg_proxy_ms, ok_avg_tls_ms, ok_avg_ttfb_ms, ok_avg_download_ms, ok_avg_total_ms,
 			ok_p95_total_ms, ok_trim_mean_ms, ok_min_total_ms, ok_max_total_ms, ok_avg_size_bytes,
-			maintenance, px_connect_ms, ok_px_connect_ms, limits)
+			maintenance, px_connect_ms, ok_px_connect_ms, limits, planned, planned_fail, planned_maint)
 		WITH x AS (
 			SELECT c.monitor_id, date_bin($1::interval, c.checked_at, timestamptz '1970-01-01 00:00:00+00') AS t, c.success,
-				(`+measuredSQL("c.")+`) AS measured, (`+okSQL("c.")+`) AS ok, c.maintenance,
+				(`+measuredSQL("c.")+`) AS measured, (`+okSQL("c.")+`) AS ok, c.maintenance, c.planned_id,
 				CASE WHEN c.via_proxy THEN c.connect_ms ELSE 0 END AS px_connect_ms,
 				c.dns_ms, c.connect_ms, c.proxy_ms, c.tls_ms, c.ttfb_ms, c.download_ms, c.total_ms, c.size_bytes,
 				m.max_dns_ms, m.max_connect_ms, m.max_tls_ms, m.max_ttfb_ms, m.max_download_ms, m.max_total_ms
@@ -337,7 +342,7 @@ func (s *Store) rollupRange(ctx context.Context, table string, step time.Duratio
 			FROM x
 		)
 		SELECT monitor_id, t, COUNT(*), COUNT(*) FILTER (WHERE success), COUNT(*) FILTER (WHERE measured),
-			COUNT(*) FILTER (WHERE success AND (
+			COUNT(*) FILTER (WHERE success AND NOT maintenance AND planned_id IS NULL AND (
 				dns_ms > max_dns_ms OR connect_ms + proxy_ms > max_connect_ms OR tls_ms > max_tls_ms OR
 				ttfb_ms > max_ttfb_ms OR download_ms > max_download_ms OR total_ms > max_total_ms)),
 			AVG(dns_ms) FILTER (WHERE measured), AVG(connect_ms) FILTER (WHERE measured),
@@ -347,14 +352,16 @@ func (s *Store) rollupRange(ctx context.Context, table string, step time.Duratio
 			AVG(total_ms) FILTER (WHERE measured AND rn <= n_ok - floor(n_ok * 0.05)),
 			MIN(total_ms) FILTER (WHERE measured), MAX(total_ms) FILTER (WHERE measured), AVG(size_bytes) FILTER (WHERE measured),
 			AVG(proxy_ms) FILTER (WHERE measured),
-			5, AVG(dns_ms) FILTER (WHERE ok), AVG(connect_ms) FILTER (WHERE ok), AVG(proxy_ms) FILTER (WHERE ok),
+			6, AVG(dns_ms) FILTER (WHERE ok), AVG(connect_ms) FILTER (WHERE ok), AVG(proxy_ms) FILTER (WHERE ok),
 			AVG(tls_ms) FILTER (WHERE ok), AVG(ttfb_ms) FILTER (WHERE ok), AVG(download_ms) FILTER (WHERE ok),
 			AVG(total_ms) FILTER (WHERE ok),
 			percentile_cont(0.95) WITHIN GROUP (ORDER BY total_ms) FILTER (WHERE ok),
 			AVG(total_ms) FILTER (WHERE ok AND rn_s <= n_s - floor(n_s * 0.05)),
 			MIN(total_ms) FILTER (WHERE ok), MAX(total_ms) FILTER (WHERE ok), AVG(size_bytes) FILTER (WHERE ok),
 			COUNT(*) FILTER (WHERE maintenance), AVG(px_connect_ms) FILTER (WHERE measured), AVG(px_connect_ms) FILTER (WHERE ok),
-			ARRAY[MIN(max_dns_ms), MIN(max_connect_ms), MIN(max_tls_ms), MIN(max_ttfb_ms), MIN(max_download_ms), MIN(max_total_ms)]
+			ARRAY[MIN(max_dns_ms), MIN(max_connect_ms), MIN(max_tls_ms), MIN(max_ttfb_ms), MIN(max_download_ms), MIN(max_total_ms)],
+			COUNT(planned_id), COUNT(*) FILTER (WHERE planned_id IS NOT NULL AND NOT success),
+			COUNT(*) FILTER (WHERE planned_id IS NOT NULL AND maintenance)
 		FROM y GROUP BY 1, 2
 		ON CONFLICT (monitor_id, t) DO UPDATE SET checks = EXCLUDED.checks, successes = EXCLUDED.successes,
 			measured = EXCLUDED.measured, violations = EXCLUDED.violations, avg_dns_ms = EXCLUDED.avg_dns_ms,
@@ -369,10 +376,32 @@ func (s *Store) rollupRange(ctx context.Context, table string, step time.Duratio
 			ok_p95_total_ms = EXCLUDED.ok_p95_total_ms, ok_trim_mean_ms = EXCLUDED.ok_trim_mean_ms,
 			ok_min_total_ms = EXCLUDED.ok_min_total_ms, ok_max_total_ms = EXCLUDED.ok_max_total_ms,
 			ok_avg_size_bytes = EXCLUDED.ok_avg_size_bytes, maintenance = EXCLUDED.maintenance,
-			px_connect_ms = EXCLUDED.px_connect_ms, ok_px_connect_ms = EXCLUDED.ok_px_connect_ms, limits = EXCLUDED.limits
+			px_connect_ms = EXCLUDED.px_connect_ms, ok_px_connect_ms = EXCLUDED.ok_px_connect_ms, limits = EXCLUDED.limits,
+			planned = EXCLUDED.planned, planned_fail = EXCLUDED.planned_fail, planned_maint = EXCLUDED.planned_maint
 			WHERE `+replace,
 		fmt.Sprintf("%d seconds", int(step.Seconds())), from, to, monitors)
-	return err
+	if err != nil {
+		// Dans la maintenance (job_id), l'échec est une erreur à part entière, avec sa fenêtre. Ailleurs, l'appelant la signale.
+		if logging.OpFrom(ctx).Key() == "job_id" {
+			logging.Error(ctx, logging.ServiceDB, "rollup.failed", "calcul des agrégats en échec",
+				append(window, "err", err, "duration_ms", time.Since(start), "attempt", 1)...)
+		}
+		return err
+	}
+	if logging.Tracing() {
+		n, _ := res.RowsAffected()
+		logging.Trace(ctx, logging.ServiceDB, "rollup.completed", "Calcul des agrégats terminé",
+			append(window, "rows", n, "duration_ms", time.Since(start))...)
+	}
+	return nil
+}
+
+// resolution : « hour » ou « day », pour les journaux.
+func resolution(step time.Duration) string {
+	if step >= 24*time.Hour {
+		return "day"
+	}
+	return "hour"
 }
 
 // PurgeRollups supprime les cumuls plus vieux que la conservation : tous ceux d'une heure si elle est à 0, aucun de jour

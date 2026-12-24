@@ -79,6 +79,8 @@ const summary = computed(() => {
     : slow.length
       ? t('dp.sum.nowSlow', { n: slow.length, names: slow.map(u => u.name).join(', ') }, slow.length)
       : d.counts.up ? t('dp.sum.nowOk') : t('dp.sum.nowNone')
+  const maint = d.urls.filter(u => u.status === 'maintenance').length
+  if (maint) state += ` ${t('dp.sum.maint', { n: maint }, maint).trim()}`
   if (paused) state += ` ${t('dp.sum.paused', { n: paused }, paused).trim()}`
   state += d.open_incidents ? ` ${t('dp.sum.incidentsOpen', { n: d.open_incidents }, d.open_incidents).trim()}` : ` ${t('dp.sum.incidentsNone').trim()}`
   out.push(state)
@@ -119,12 +121,14 @@ const lines = computed(() => (domain.value?.urls ?? []).map(u => ({
 
 // Requêtes en échec et lentes de toutes les URL du domaine, additionnées par tranche de temps (barres sous les courbes).
 const bars = computed<Bars>(() => {
-  const byTime = new Map<string, { errors: number, slow: number }>()
+  const byTime = new Map<string, { errors: number, slow: number, maintenance: number }>()
   for (const u of domain.value?.urls ?? []) {
     for (const b of seriesById.value.get(u.id)?.buckets ?? []) {
-      const t = byTime.get(b.t) ?? { errors: 0, slow: 0 }
-      t.errors += b.checks - b.successes
-      t.slow += b.violations
+      const t = byTime.get(b.t) ?? { errors: 0, slow: 0, maintenance: 0 }
+      const p = bucketParts(b)
+      t.errors += p.failures
+      t.slow += p.slow
+      t.maintenance += p.maintenance
       byTime.set(b.t, t)
     }
   }
@@ -132,6 +136,7 @@ const bars = computed<Bars>(() => {
   return {
     errors: times.map(t => [t, byTime.get(t)!.errors] as [string, number]),
     slow: times.map(t => [t, byTime.get(t)!.slow] as [string, number]),
+    maintenance: times.map(t => [t, byTime.get(t)!.maintenance] as [string, number]),
   }
 })
 </script>
@@ -195,7 +200,7 @@ const bars = computed<Bars>(() => {
                   <div class="path muted"><span class="method">{{ u.method }}</span> {{ pathOf(u.url) }}</div>
                   <div v-if="u.status === 'down'" class="cause">{{ failureCause(u.last_check) }}</div>
                 </td>
-                <td class="r num" :class="{ 'down-t': u.last_check && !u.last_check.success }">{{ u.last_check?.status_code || '—' }}</td>
+                <td class="r num" :class="{ 'down-t': u.last_check && !u.last_check.success && !u.last_check.planned_id }">{{ u.last_check?.status_code || '—' }}</td>
                 <td v-for="p in tablePhases" :key="p.key" class="r num hide-sm" :class="{ 'deg-t': slow(u, p), 'down-t': stalled(u, p) }"
                     :title="stalled(u, p) ? t('dp.stuck', { error: errorText(u.last_check?.error) }) : undefined">{{ phaseMs(u, p) }}</td>
                 <td class="r num hide-sm" :class="{ 'down-t': u.last_check && !u.last_check.status_code }">{{ u.last_check?.total_ms ? fmtMs(u.last_check.total_ms) : '—' }}</td>

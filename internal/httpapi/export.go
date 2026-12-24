@@ -184,7 +184,7 @@ func (s *Server) exportChecks(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		// Les en-têtes sont déjà partis : le code de réponse ne peut plus changer. La connexion est coupée sans fin de
 		// réponse : le téléchargement échoue au lieu de laisser un fichier tronqué qui aurait l'air complet.
-		slog.Error("export interrompu", "monitor", id, "err", err)
+		slog.Error("export interrompu", "event", "export.failed", "monitor_id", id, "request_id", w.Header().Get(requestIDHeader), "err", err)
 		panic(http.ErrAbortHandler)
 	}
 }

@@ -1,8 +1,11 @@
 package httpapi
 
 import (
+	"cmp"
 	"log/slog"
+	"maps"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -107,8 +110,19 @@ func (s *Server) logDownload(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Disposition", `attachment; filename="`+name+`"`)
 	w.Header().Set("Cache-Control", "no-store")
 	if err := logging.Archive(w, s.Logs.Dir(), version.Version, anon); err != nil {
-		slog.Error("archive des journaux interrompue", "err", err)
+		slog.Error("archive des journaux interrompue", "event", "log.archive_failed", "err", err)
 	}
+}
+
+// rank place event puis les identifiants en tête d'une ligne.
+func rank(key string) int {
+	switch key {
+	case "event":
+		return 0
+	case "request_id":
+		return 1
+	}
+	return 2
 }
 
 // logIngest : POST /api/logs/ingest {lines: [{t, level, msg, fields}]} : les lignes du serveur web. Réservé à la clé d'API :
@@ -131,10 +145,13 @@ func (s *Server) logIngest(w http.ResponseWriter, r *http.Request) {
 	}
 	if s.Logs != nil {
 		for _, l := range in.Lines {
-			level := map[string]slog.Level{"debug": slog.LevelDebug, "warn": slog.LevelWarn, "error": slog.LevelError}[l.Level]
+			level := map[string]slog.Level{"trace": logging.SlogLevelTrace, "debug": slog.LevelDebug, "warn": slog.LevelWarn, "error": slog.LevelError}[l.Level]
 			var attrs []slog.Attr
-			for k, v := range l.Fields {
-				attrs = append(attrs, slog.String(k, v))
+			// L'événement d'abord, puis les champs dans un ordre fixe : les lignes du web se lisent comme les autres.
+			keys := slices.Sorted(maps.Keys(l.Fields))
+			slices.SortStableFunc(keys, func(a, b string) int { return cmp.Compare(rank(a), rank(b)) })
+			for _, k := range keys {
+				attrs = append(attrs, slog.String(k, l.Fields[k]))
 			}
 			s.Logs.Write(logging.ServiceWeb, level, l.T, l.Msg, attrs...)
 		}

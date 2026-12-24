@@ -89,11 +89,15 @@ const sentence = computed(() => {
     case 'degraded': return t('mon.s.slow', { phases: x.violations.map(phaseName).join(', ') })
     case 'up': return dur ? t('mon.s.upSince', { dur }) : t('mon.s.up')
     case 'paused': return t('mon.s.paused')
-    default: return x.last_check ? t('mon.s.noResult', { dur: fmtDuration(x.last_check.checked_at, now.value) }) : t('mon.s.waiting')
+    case 'maintenance': return t(x.planned ? 'mon.s.planned' : 'mon.s.detected')
+    default: if (x.awaiting) return t('mon.s.awaiting')
+      return x.last_check ? t('mon.s.noResult', { dur: fmtDuration(x.last_check.checked_at, now.value) }) : t('mon.s.waiting')
   }
 })
 const detail = computed(() => {
   const x = m.value
+  // En maintenance planifiée : un échec technique reste visible, avec sa cause.
+  if (x?.status === 'maintenance') return x.planned && x.last_check && !x.last_check.success ? t('mon.plannedFailure', { cause: failureCause(x.last_check) }) : ''
   if (x?.status === 'down') return `${failureCause(x.last_check)}.`
   if (x?.status === 'nodata' && x.last_check) return t('mon.checkerDue', { n: x.interval_seconds })
   return ''
@@ -229,11 +233,18 @@ const rawFailed = ref(false)
 const rawWindow = shallowRef<Span>()
 // Toutes les pages d'une fenêtre de temps, de la plus récente à la plus ancienne (1000 requêtes au plus par appel). Une page
 // reprend après la date et l'identifiant de la dernière reçue : deux requêtes de même date ne se perdent pas entre deux pages.
-async function fetchWindow(mid: string, from: string, before?: string): Promise<Check[]> {
+// Un chargement est fait de plusieurs requêtes : elles portent son identifiant et leur rang, pour les retrouver dans les
+// journaux (niveau Trace). getRandomValues marche aussi en HTTP, à la différence de randomUUID.
+function newLoad() {
+  const id = Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(16).padStart(2, '0')).join('')
+  let page = 0
+  return () => ({ 'X-Load-ID': id, 'X-Load-Page': String(++page) })
+}
+async function fetchWindow(mid: string, from: string, before?: string, load = newLoad()): Promise<Check[]> {
   const rows: Check[] = []
   let beforeId: string | undefined
   for (;;) {
-    const page = await $fetch<Check[]>(`/api/monitors/${mid}/checks`, { query: { from, before, before_id: beforeId, limit: 1000 } })
+    const page = await $fetch<Check[]>(`/api/monitors/${mid}/checks`, { query: { from, before, before_id: beforeId, limit: 1000 }, headers: load() })
     rows.push(...page)
     if (page.length < 1000) return rows
     before = page[page.length - 1]!.checked_at
@@ -248,6 +259,7 @@ async function fetchWindows(mid: string, start: number, end: number): Promise<Ch
   const cuts: number[] = []
   for (let t = start; t < end; t += WINDOW_MS) cuts.push(t)
   const results: Check[][] = new Array(cuts.length)
+  const load = newLoad()
   let next = 0
   await Promise.all(Array.from({ length: Math.min(PARALLEL, cuts.length) }, async () => {
     while (next < cuts.length) {
@@ -256,7 +268,7 @@ async function fetchWindows(mid: string, start: number, end: number): Promise<Ch
       // La dernière fenêtre n'a pas de borne haute : elle va jusqu'à maintenant. Les autres s'arrêtent où la suivante
       // commence (from inclus, before exclu : ni trou ni doublon).
       const before = i + 1 < cuts.length ? new Date(cuts[i + 1]!).toISOString() : undefined
-      results[i] = await fetchWindow(mid, from, before)
+      results[i] = await fetchWindow(mid, from, before, load)
     }
   }))
   return results.flatMap(r => r.reverse()) // du plus ancien au plus récent
@@ -308,7 +320,7 @@ const rawBucket = (c: Check): Bucket => {
   // Une requête sans réponse (délai dépassé…) garde les phases atteintes : on voit où elle a bloqué.
   const ok = c.success || c.total_ms > 0
   return {
-    t: c.checked_at, checks: 1, successes: c.success ? 1 : 0, violations: 0,
+    t: c.checked_at, checks: 1, successes: c.success ? 1 : 0, violations: 0, planned: c.planned_id ? 1 : 0, planned_fail: c.planned_id && !c.success ? 1 : 0,
     avg_dns_ms: ok ? c.dns_ms : null, avg_connect_ms: ok ? c.connect_ms : null, avg_proxy_ms: ok ? (c.proxy_ms ?? 0) : null, avg_tls_ms: ok ? c.tls_ms : null,
     avg_ttfb_ms: ok ? c.ttfb_ms : null, avg_download_ms: ok ? c.download_ms : null, avg_total_ms: ok ? c.total_ms : null,
     p95_total_ms: null, trim_mean_total_ms: null, min_total_ms: null, max_total_ms: null, avg_size_bytes: c.size_bytes,
@@ -387,7 +399,7 @@ const selectionCounts = computed(() => {
   const within = (s: Series | null) => s?.buckets.filter(b => Date.parse(b.t) >= v.start && Date.parse(b.t) < v.end)
   const sum = (list: Bucket[] | undefined, of: (b: Bucket) => number) => (list ? list.reduce((n, b) => n + of(b), 0) : null)
   const kept = within(statusParam.value ? filtered.value : series.value)
-  return { checks: sum(within(series.value), b => b.checks)!, matching: sum(kept, b => b.checks), failures: sum(kept, b => b.checks - b.successes) }
+  return { checks: sum(within(series.value), b => b.checks)!, matching: sum(kept, b => b.checks), failures: sum(kept, b => bucketParts(b).failures) }
 })
 // Les mesures brutes les plus anciennes sont purgées : une sélection qui commence avant elles n'est couverte qu'en partie.
 const rawFrom = computed(() => {
@@ -470,6 +482,7 @@ const nextPoll = computed(() => {
   const x = m.value
   if (!x) return null
   if (!x.enabled) return { text: t('mon.next.paused'), late: false }
+  if (x.planned?.mode === 'suspend') return { text: t('mon.next.suspended', { time: fmtDateTime(x.planned.ends_at) }), late: false }
   if (!x.last_check) return { text: t('mon.next.imminent'), late: false }
   const at = new Date(x.last_check.checked_at).getTime() + x.interval_seconds * 1000
   const left = (at - now.value) / 1000
@@ -501,6 +514,8 @@ const nextPoll = computed(() => {
           <div>
             <p v-if="m.last_check?.maintenance" class="maint" role="status">{{ t('mon.maint', { word: m.maintenance_word || t('mon.maintDefault') }) }}</p>
             <p class="sentence">{{ sentence }}</p>
+            <p v-if="m.planned && m.status !== 'paused'" class="stage"><ClientOnly>{{ t(m.planned.mode === 'suspend' ? 'mon.plannedSuspend' : 'mon.plannedObserve', { time: fmtDateTime(m.planned.ends_at) }) }}</ClientOnly></p>
+            <p v-else-if="m.planned" class="stage">{{ t('mon.plannedPaused') }}</p>
             <p v-if="detail" class="detail">{{ detail }}</p>
             <p v-if="outageStage(m)" class="stage">{{ outageStage(m) }}</p>
           </div>
@@ -562,9 +577,11 @@ const nextPoll = computed(() => {
                       :zero-empty="!!statusParam"
                       @select="zoomTo" @back="unzoom(zooms.slice(0, -1))" @reset="unzoom([])">
           <div class="strip-wrap">
-            <HistoryStrip :buckets="series?.buckets ?? []" :height="16" fit :active="stripWindow" />
+            <HistoryStrip :buckets="series?.buckets ?? []" :height="16" fit interactive :active="stripWindow" :planned="series?.planned" />
             <div class="strip-axis faint" v-if="series?.buckets.length">
-              <LocalTime :iso="series.buckets[0]!.t" /><span>{{ t('mon.now') }}</span>
+              <LocalTime :iso="series.buckets[0]!.t" />
+              <span v-if="series.planned?.length || series.buckets.some(b => b.maintenance || b.planned)" class="key"><span class="sw" aria-hidden="true" />{{ t('mon.m.maintenance') }}</span>
+              <span>{{ t('mon.now') }}</span>
             </div>
           </div>
         </LatencyChart>
@@ -681,12 +698,12 @@ const nextPoll = computed(() => {
                 <td class="nowrap"><LocalTime :iso="c.checked_at" /></td>
                 <td class="ip hide-sm" :class="{ changed: ipChanged(i) }"
                     :title="ipChanged(i) ? t('mon.ipChanged', { ip: allChecks[i + 1]!.ip }) : undefined">{{ c.ip || '—' }}</td>
-                <td class="r num" :class="{ 'down-t': !c.success }">{{ c.status_code || '—' }}</td>
+                <td class="r num" :class="{ 'down-t': !c.success && !c.planned_id }">{{ c.status_code || '—' }}</td>
                 <td v-for="p in tablePhases" :key="p.key" class="r num hide-sm"
-                    :class="{ 'deg-t': p.limit(m) != null && p.check(c) > p.limit(m)!, 'down-t': stalledPhase(c) === p.key }">{{ phaseText(c, p) }}</td>
+                    :class="{ 'deg-t': p.limit(m) != null && p.check(c) > p.limit(m)!, 'down-t': !c.planned_id && stalledPhase(c) === p.key }">{{ phaseText(c, p) }}</td>
                 <td class="r num">{{ fmtMs(c.total_ms) }}</td>
                 <td class="r num hide-sm">{{ fmtBytes(c.size_bytes) }}</td>
-                <td :class="c.maintenance ? 'maint-t' : c.success ? 'muted' : 'down-t'">{{ c.maintenance ? t('mon.resultMaintenance') : c.success ? t('mon.resultOk') : errorText(c.error) }}</td>
+                <td :class="c.maintenance || c.planned_id ? 'maint-t' : c.success ? 'muted' : 'down-t'">{{ c.maintenance ? t('mon.resultMaintenance') : c.success ? t('mon.resultOk') : errorText(c.error) }}<span v-if="c.planned_id"> · {{ t('mon.resultPlanned') }}</span></td>
                 <td v-if="hasTrace" class="r">
                   <button v-if="c.trace" type="button" class="page-btn" :aria-label="t('mon.pageLabel', { time: fmtDateTime(c.checked_at) })" @click="traceOf = c">{{ t('mon.pageBtn') }}</button>
                 </td>
@@ -711,6 +728,7 @@ const nextPoll = computed(() => {
 .state { display: flex; gap: 14px; align-items: flex-start; margin-top: 24px; padding: 16px 0 0; border-top: 3px solid var(--state, var(--line)); max-width: 70ch; }
 .state :deep(.dot) { margin-top: 0.45em; }
 .head.down { --state: var(--down); }
+.head.maintenance { --state: var(--maint); }
 .head.degraded { --state: var(--degraded); }
 .head.up { --state: var(--up); }
 .head.down .state { box-shadow: 0 -8px 16px -12px var(--down); }
@@ -745,6 +763,8 @@ const nextPoll = computed(() => {
 .export button:disabled { opacity: 0.6; cursor: wait; }
 .picker button:disabled { opacity: 0.4; cursor: not-allowed; }
 .strip-wrap { margin-top: 4px; }
+.strip-axis .key { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-2); }
+.strip-axis .sw { width: 10px; height: 10px; border-radius: 2px; background: var(--maint); }
 .strip-axis { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 16px; font-size: var(--step--1); margin-top: 6px; }
 .two { display: grid; grid-template-columns: 1.2fr 1fr; gap: 0 64px; }
 .conf { display: grid; grid-template-columns: max-content 1fr; gap: 8px 20px; margin: 16px 0 0; }
@@ -760,8 +780,8 @@ const nextPoll = computed(() => {
 .table-scroll { overflow-x: auto; }
 .checks td, .checks th { font-size: var(--step--1); padding-top: 9px; padding-bottom: 9px; }
 .nowrap { white-space: nowrap; }
-.maint { margin: 0 0 4px; font-weight: 600; color: var(--degraded); }
-.maint-t { color: var(--degraded); font-weight: 600; }
+.maint { margin: 0 0 4px; font-weight: 600; color: var(--maint); }
+.maint-t { color: var(--maint); font-weight: 600; }
 .ip { font-family: var(--font-mono); white-space: nowrap; color: var(--ink-2); }
 .ip.changed { color: var(--degraded); font-weight: 600; text-decoration: underline dotted; text-underline-offset: 3px; }
 .page-btn { font: inherit; font-size: var(--step--1); color: var(--ink); background: none; border: 1px solid var(--line); border-radius: 6px; padding: 2px 10px; cursor: pointer; }

@@ -17,3 +17,12 @@ func okSQL(alias string) string { return alias + "success AND NOT " + alias + "m
 func measuredSQL(alias string) string {
 	return "(" + alias + "success OR " + alias + "total_ms > 0) AND NOT " + alias + "maintenance"
 }
+
+// availableSQL : ce qui n'est pas une indisponibilité. Une réussite, ou une mesure faite pendant une maintenance planifiée :
+// elle compte en maintenance même en échec (son code et son erreur restent enregistrés).
+func availableSQL(alias string) string {
+	return "(" + alias + "success OR " + alias + "planned_id IS NOT NULL)"
+}
+
+// maintenanceSQL : les mesures comptées en maintenance, détectée dans la réponse ou planifiée.
+const maintenanceSQL = "(maintenance OR planned_id IS NOT NULL)"

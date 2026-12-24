@@ -44,6 +44,7 @@ function show(d: DomainSummary, e: Event) {
       <li><span class="sw ring-up" aria-hidden="true" />{{ t(group ? 'legend.greenGroup' : 'legend.greenUrl') }}</li>
       <li><span class="sw ring-down" aria-hidden="true" />{{ t(group ? 'legend.redGroup' : 'legend.redUrl') }}</li>
       <li><span class="sw ring-deg" aria-hidden="true" />{{ t(group ? 'legend.yellowGroup' : 'legend.yellowUrl') }}</li>
+      <li><span class="sw ring-maint" aria-hidden="true" />{{ t('legend.maintRing') }}</li>
       <li><span class="sw dim" aria-hidden="true" />{{ t('legend.dim') }}</li>
     </ul>
 
@@ -72,6 +73,7 @@ function show(d: DomainSummary, e: Event) {
 .sw.ring-up { box-shadow: 0 0 0 2px var(--up); }
 .sw.ring-down { box-shadow: 0 0 0 2px var(--down); }
 .sw.ring-deg { box-shadow: 0 0 0 2px var(--degraded); }
+.sw.ring-maint { box-shadow: 0 0 0 2px var(--maint); }
 .sw.dim { opacity: 0.35; }
 
 .wall {
@@ -96,6 +98,7 @@ function show(d: DomainSummary, e: Event) {
 .tile.st-down { filter: none; box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--down), 0 0 14px 4px rgb(255 93 93 / 0.55); }
 .tile.st-degraded { filter: none; box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--degraded), 0 0 12px 2px rgb(242 179 61 / 0.45); }
 /* Domaine en ligne : contour vert, sans lueur (la lueur est réservée aux problèmes). */
+.tile.st-maintenance { box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--maint); }
 .tile.st-up { box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--up); }
 .tile.st-nodata { filter: grayscale(0.6) brightness(0.6); }
 .tile.st-paused { opacity: 0.35; filter: grayscale(1); }

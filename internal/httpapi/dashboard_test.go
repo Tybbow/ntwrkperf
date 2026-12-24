@@ -203,7 +203,7 @@ func TestAdminDashboardAPI(t *testing.T) {
 
 	// Les URL : une URL dans un seul état, la somme redonne le total, les domaines sont comptés à part.
 	u := d.URLs
-	sum := u.ByStatus.Up + u.ByStatus.Degraded + u.ByStatus.Down + u.ByStatus.NoData + u.ByStatus.Paused
+	sum := u.ByStatus.Up + u.ByStatus.Degraded + u.ByStatus.Down + u.ByStatus.NoData + u.ByStatus.Paused + u.ByStatus.Maintenance
 	if sum != u.Total || u.Total != u.Active+u.Paused || u.Domains < 5 {
 		t.Errorf("URL : somme %d, total %d, actives %d, en pause %d, domaines %d", sum, u.Total, u.Active, u.Paused, u.Domains)
 	}
@@ -272,7 +272,7 @@ func TestAdminDashboardAPI(t *testing.T) {
 	if !in || m1.Since == nil || m1.SinceBefore || m1.Since.After(now.Add(-100*time.Second)) {
 		t.Fatalf("maintenance : %+v", m1)
 	}
-	if u.Maintenance < 1 || u.Maintenance != d.Maintenance.Detected {
+	if u.Maintenance < 1 || u.Maintenance != d.Maintenance.Total || d.Maintenance.Detected != d.Maintenance.Total {
 		t.Errorf("« dont en maintenance » : %d, détectées %d", u.Maintenance, d.Maintenance.Detected)
 	}
 	// Retour à une réponse normale : l'URL sort des maintenances.

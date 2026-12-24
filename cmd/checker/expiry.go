@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"monitoring/internal/db"
+	"monitoring/internal/logging"
 	"monitoring/internal/rdap"
 )
 
@@ -42,7 +43,7 @@ func expiryLoop(ctx context.Context, store *db.Store, client *rdap.Client) {
 func expiryOnce(ctx context.Context, store *db.Store, client *rdap.Client) {
 	g, err := store.AlertGlobals(ctx)
 	if err != nil {
-		slog.Error("réglages d'alerte", "err", err)
+		slog.Error("réglages d'alerte", "event", "config.alerts_failed", "err", err)
 		return
 	}
 	if !g.DomainAlerts {
@@ -50,11 +51,17 @@ func expiryOnce(ctx context.Context, store *db.Store, client *rdap.Client) {
 	}
 	due, err := store.DomainsDueForExpiry(ctx, expiryBatch)
 	if err != nil {
-		slog.Error("domaines à relire", "err", err)
+		slog.Error("domaines à relire", "event", "expiry.read_failed", "err", err)
 		return
 	}
+	if len(due) > 0 {
+		ctx = logging.WithOp(ctx, logging.NewOp("job_id", "task", "domain_expiry"))
+		logging.Trace(ctx, "", "expiry.started", "Lecture des dates de fin des noms de domaine", "count", len(due))
+	}
 	for _, d := range due {
+		start := time.Now()
 		exp, err := client.Lookup(ctx, d.Name)
+		logging.Trace(ctx, "", "expiry.lookup", "Annuaire interrogé", "domain_id", d.ID, "duration_ms", time.Since(start), "err", err)
 		var date *time.Time
 		status := db.ExpiryOK
 		switch {
@@ -66,10 +73,10 @@ func expiryOnce(ctx context.Context, store *db.Store, client *rdap.Client) {
 			status = db.ExpiryUnsupported
 		default:
 			status = db.ExpiryError
-			slog.Warn("date de fin du domaine illisible", "domaine", d.Name, "err", err)
+			logging.Warn(ctx, "", "expiry.lookup_failed", "date de fin du domaine illisible", "domain_id", d.ID, "err", err)
 		}
 		if err := store.SetDomainExpiry(ctx, d.ID, date, status); err != nil {
-			slog.Error("date de fin du domaine", "domaine", d.Name, "err", err)
+			logging.Error(ctx, "", "expiry.save_failed", "date de fin du domaine", "domain_id", d.ID, "err", err)
 			return
 		}
 		if status == db.ExpiryError { // le registre ou le réseau est en panne : inutile d'insister avec les suivants
@@ -78,10 +85,10 @@ func expiryOnce(ctx context.Context, store *db.Store, client *rdap.Client) {
 	}
 	n, err := store.AddDomainExpiryAlerts(ctx, g)
 	if err != nil {
-		slog.Error("alertes de nom de domaine", "err", err)
+		logging.Error(ctx, "", "expiry.alert_failed", "alertes de nom de domaine", "err", err)
 		return
 	}
 	if n > 0 {
-		slog.Warn("nom de domaine bientôt expiré", "alertes", n)
+		logging.Warn(ctx, "", "expiry.alerts", "nom de domaine bientôt expiré", "alerts", n)
 	}
 }

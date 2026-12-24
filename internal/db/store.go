@@ -10,6 +10,9 @@ import (
 	"strings"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgconn"
+
+	"monitoring/internal/logging"
 	"monitoring/internal/model"
 	"monitoring/internal/secrets"
 )
@@ -68,7 +71,10 @@ func (s *Store) ListEnabledMonitors(ctx context.Context) ([]model.Monitor, error
 		}
 		out = append(out, m)
 	}
-	return out, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return out, s.attachPlanned(ctx, out)
 }
 
 // DomainOf extrait le nom de domaine (hôte, sans port ni « www. » au début) d'une URL :
@@ -295,17 +301,44 @@ func (s *Store) CreateMonitorWith(ctx context.Context, m *model.Monitor, x NewMo
 
 // InsertCheck enregistre le résultat d'un check. Si son jour n'a pas encore de partition (jour passé, ou première mesure
 // du jour avant que la création par avance ne l'ait faite), elle est créée puis l'insertion est refaite.
+//
+// Journaux : l'écriture de la mesure et le recalcul d'un cumul en retard sont deux opérations séparées (autocommit) : un
+// recalcul en échec ne dit rien de la mesure, déjà enregistrée.
 func (s *Store) InsertCheck(ctx context.Context, c *model.Check) error {
+	start := time.Now()
+	mid := []any{"table", "checks"}
+	if logging.OpFrom(ctx).Key() != "run_id" { // une exécution porte déjà monitor_id
+		mid = append(mid, "monitor_id", c.MonitorID)
+	}
+	logging.Trace(ctx, logging.ServiceDB, "db.check.started", "Enregistrement de la mesure dans PostgreSQL", mid...)
+	attempt := 1
 	err := s.insertCheck(ctx, c)
 	if noPartition(err) {
+		logging.Info(ctx, logging.ServiceDB, "db.partition.missing", "partition du jour absente : création puis nouvelle tentative",
+			append(mid, "err", err, "attempt", attempt)...)
 		if err = s.EnsurePartition(ctx, c.CheckedAt); err == nil {
+			attempt++
 			err = s.insertCheck(ctx, c)
 		}
 	}
 	if err != nil {
+		logging.Error(ctx, logging.ServiceDB, "db.check.failed", "écriture de la mesure en échec",
+			append(mid, "err", err, "raw_write", WriteOutcome(err), "attempt", attempt, "db_write_ms", time.Since(start))...)
 		return err
 	}
+	logging.Trace(ctx, logging.ServiceDB, "db.check.completed", "Mesure enregistrée",
+		append(mid, "check_id", c.ID, "rows", 1, "raw_write", "confirmed", "attempt", attempt, "db_write_ms", time.Since(start))...)
 	return s.refreshLate(ctx, c.MonitorID, c.CheckedAt)
+}
+
+// WriteOutcome : ce qu'on sait d'une écriture en erreur. « failed » : PostgreSQL l'a refusée, ou rien n'a été envoyé.
+// « unknown » : la réponse manque (délai, connexion coupée), l'écriture a pu être validée.
+func WriteOutcome(err error) string {
+	var pe *pgconn.PgError
+	if errors.As(err, &pe) || pgconn.SafeToRetry(err) {
+		return "failed"
+	}
+	return "unknown"
 }
 
 // lateMargin : une mesure écrite plus de ce temps après la fin de son heure (ou de son jour) est « en retard » : son cumul a
@@ -340,10 +373,18 @@ func (s *Store) refreshLate(ctx context.Context, monitorID model.ID, at time.Tim
 			table, step = dailyTable, 24*time.Hour
 		}
 		var done bool // le dernier cumul fait a dépassé cette tranche : elle est déjà cumulée
-		if err := s.DB.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM `+table+` WHERE t >= $1)`, t).Scan(&done); err != nil || !done {
-			continue
+		err := s.DB.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM `+table+` WHERE t >= $1)`, t).Scan(&done)
+		if err == nil {
+			if !done {
+				continue
+			}
+			err = s.rollupRange(ctx, table, step, t, t.Add(step), false, []model.ID{monitorID})
 		}
-		_ = s.rollupRange(ctx, table, step, t, t.Add(step), false, []model.ID{monitorID})
+		if err != nil {
+			logging.Warn(ctx, logging.ServiceDB, "db.rollup_late.failed",
+				"mesure enregistrée, mais son cumul en retard n'a pas pu être recalculé : la maintenance le refera",
+				"raw_write", "confirmed", "rollup", "failed", "resolution", resolution(step), "from_utc", t, "err", err)
+		}
 	}
 	return nil
 }
@@ -352,16 +393,16 @@ func (s *Store) refreshLate(ctx context.Context, monitorID model.ID, at time.Tim
 // la marque existe dès que la mesure est visible.
 func (s *Store) insertCheck(ctx context.Context, c *model.Check) error {
 	const insert = `INSERT INTO checks
-		(monitor_id,checked_at,success,status_code,error,dns_ms,connect_ms,tls_ms,ttfb_ms,download_ms,total_ms,size_bytes,tls_expiry,ip,dns_server,maintenance,proxy_ms,via_proxy)
-		VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18) RETURNING id`
+		(monitor_id,checked_at,success,status_code,error,dns_ms,connect_ms,tls_ms,ttfb_ms,download_ms,total_ms,size_bytes,tls_expiry,ip,dns_server,maintenance,proxy_ms,via_proxy,planned_id)
+		VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,NULLIF($19::bigint,0)) RETURNING id`
 	args := []any{c.MonitorID, c.CheckedAt, c.Success, c.StatusCode, c.Error,
-		c.DNSMs, c.ConnectMs, c.TLSMs, c.TTFBMs, c.DownloadMs, c.TotalMs, c.SizeBytes, c.TLSExpiry, c.IP, c.DNSServer, c.Maintenance, c.ProxyMs, c.ViaProxy}
+		c.DNSMs, c.ConnectMs, c.TLSMs, c.TTFBMs, c.DownloadMs, c.TotalMs, c.SizeBytes, c.TLSExpiry, c.IP, c.DNSServer, c.Maintenance, c.ProxyMs, c.ViaProxy, c.PlannedID}
 	daily, starts := lateTranches(c.CheckedAt, time.Now())
 	if len(starts) == 0 {
 		return s.DB.QueryRowContext(ctx, insert, args...).Scan(&c.ID)
 	}
 	return s.DB.QueryRowContext(ctx, `WITH c AS (`+insert+`), d AS (
-			INSERT INTO rollup_dirty (monitor_id, daily, t) SELECT $1, x.daily, x.t FROM unnest($19::boolean[], $20::timestamptz[]) AS x(daily, t)
+			INSERT INTO rollup_dirty (monitor_id, daily, t) SELECT $1, x.daily, x.t FROM unnest($20::boolean[], $21::timestamptz[]) AS x(daily, t)
 			ON CONFLICT (monitor_id, daily, t) DO UPDATE SET gen = rollup_dirty.gen + 1)
 		SELECT id FROM c`, append(args, daily, starts)...).Scan(&c.ID)
 }

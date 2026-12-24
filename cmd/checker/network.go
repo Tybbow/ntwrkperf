@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"monitoring/internal/db"
+	"monitoring/internal/logging"
 	"monitoring/internal/proxy"
 	"monitoring/internal/telemetry"
 )
@@ -191,13 +192,14 @@ func beatLoop(ctx context.Context, store *db.Store, g *netGuard) {
 		cancel()
 		if err != nil && ctx.Err() == nil {
 			tel.beatsFailed.Add(1)
-			slog.Error("battement du checker", "err", err)
+			slog.Error("battement du checker", "event", "heartbeat.failed", "err", err)
 		}
+		logging.Trace(ctx, "", "heartbeat.written", "Battement du checker écrit")
 		tel.publish(ctx, store, snap, n%samplesEvery == 0)
 		if n%purgeEvery == purgeEvery-1 {
 			pctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 			if err := store.PurgePlatform(pctx, time.Now()); err != nil && ctx.Err() == nil {
-				slog.Warn("télémétrie : ménage des échantillons", "err", err)
+				slog.Warn("télémétrie : ménage des échantillons", "event", "telemetry.purge_failed", "err", err)
 			}
 			cancel()
 		}

@@ -33,6 +33,7 @@ const STATES = [
   { status: 'degraded', rule: 'Les N dernières requêtes ont réussi, mais chacune a dépassé au moins un seuil de temps. N se règle par URL (3 par défaut).' },
   { status: 'down', rule: 'La dernière requête a échoué. Un seul échec suffit pour cet état. L’incident, lui, attend N échecs de suite.' },
   { status: 'nodata', rule: 'Aucune requête depuis plus de deux fois la fréquence, plus le délai maximum, plus 30 s. Le checker est probablement arrêté.' },
+  { status: 'maintenance', rule: 'Une maintenance planifiée est en cours, ou la dernière réponse contient le mot de maintenance de l’URL. Les alertes de l’URL sont suspendues.' },
   { status: 'paused', rule: 'L’URL a été mise en pause : plus aucune requête n’est envoyée.' },
 ] as const
 
@@ -71,6 +72,8 @@ const READS = [
   { path: '/api/monitors/{id}/export', params: 'range, tz, format, precision', role: 'Toutes les requêtes de la période en une seule réponse, du plus ancien au plus récent : CSV (défaut) ou JSON (format=json). precision=hour ou day renvoie à la place les résumés par heure ou par jour (requetes, reussies, depassements, moyennes par phase, p95, moyenne tronquée, min, max, taille), qui remontent bien après les mesures brutes : c’est ce qui permet de relever un mois entier (range=last_month&precision=day) même après le 9 du mois. Deux exports à la fois au plus : au-delà, 429 (réessayer quelques secondes après).' },
   { path: '/api/monitors/{id}/stats', params: 'range, tz', role: 'Statistiques de la période : disponibilité, moyennes par phase, médiane, p95, p99, moyenne tronquée, min, max. Les requêtes se partagent en trois parts qui font 100 % : up_pct (disponibles), down_pct (indisponibles) et maintenance_pct (le site a répondu avec le mot de maintenance de l’URL), avec maintenance, le nombre de requêtes en maintenance. uptime_pct, lui, reste réussies sur requêtes : la maintenance y compte comme réussie. Au-delà des mesures brutes, les chiffres viennent des résumés par heure et par jour, sans médiane ni p99 : estimated vaut alors true (le p95 et la moyenne tronquée sont des estimations, voir Indicateurs), et maintenance_unknown vaut true si un résumé trop ancien pour compter la maintenance est lu (maintenance_pct est alors null). since et until sont les bornes demandées. coverage indique ce qui a été lu : effective_from et effective_to (UTC, [de, à[ : début du premier segment lu, fin du dernier, pas la première ni la dernière mesure), resolutions (raw, hourly, daily, de la partie la plus ancienne à la plus récente), segments (resolution, from, to : le détail d’une période qui mêle plusieurs résolutions) et bounds_adjusted (true quand la période lue n’est pas exactement la période demandée : un résumé se lit en entier, ou pas du tout). Mesures brutes seules : les bornes demandées, bounds_adjusted false. Une période sans mesure garde les bornes de ce qui a été lu, avec checks à 0.' },
   { path: '/api/monitors/{id}/series', params: 'range, tz, points, status', role: 'Historique de l’URL par tranche de temps : moyennes, p95, moyenne tronquée, min, max. status limite aux requêtes d’un code ou d’une classe (status=2xx,404, ou 0xx pour les requêtes sans réponse).' },
+  { path: '/api/monitors/{id}/maintenance', params: 'before, before_id', role: 'Clé d’API, ou compte qui gère l’URL. Les maintenances planifiées : plage en cours (active), prochaines occurrences (upcoming), programmations (series) et historique paginé (history, history_next).' },
+  { path: '/api/maintenance/next', params: '', role: 'Clé d’API ou compte : la prochaine plage (ou celle en cours) de chaque URL gérée.' },
   { path: '/api/monitors/{id}/codes', params: 'range, tz', role: 'Les codes HTTP reçus sur la période, avec le nombre de requêtes de chacun (code 0 : aucune réponse).' },
   { path: '/api/domains/{id}/tls', params: '', role: 'L’inspection TLS de chaque hôte https du domaine (www, l’apex, un autre port…) : host, port, target_ip, monitors (les URL qui le partagent) et les mêmes champs que /api/monitors/{id}/tls. La liste /api/domains en donne un résumé par domaine : tls (worst, findings, not_after, hosts).' },
   { path: '/api/monitors/{id}/tls', params: '', role: 'L’inspection TLS de l’hôte de l’URL : report (null tant qu’aucune n’a réussi, ou pour une adresse http) avec version et cipher négociés, alpn, chain (chaque certificat servi : subject, issuer, issuer_org, sans, not_before, not_after, sha256, signature_algorithm, key_algorithm, key_bits), accepted (versions acceptées) et findings (code, level crit, warn ou info, detail), last_error (l’échec de la dernière inspection), checked_at et changes (les derniers changements de certificat). La liste GET /api/monitors en donne un résumé par URL : tls.worst et tls.findings.' },
@@ -83,7 +86,7 @@ const READS = [
   { path: '/api/admin/system', params: '', role: 'Clé d’API requise. Version installée, version de Go, présence de SECRETS_KEY et de la configuration e-mail (jamais les valeurs), et checker : le dernier battement du checker (at, started, network_down_since), null s’il n’a jamais démarré.' },
   { path: '/api/admin/tables', params: '', role: 'Clé d’API requise. La taille de chaque table de la base (name, rows, bytes, partitions), de la plus grosse à la plus petite. Les mesures brutes (checks) comptent pour une seule table, avec le nombre de ses partitions journalières.' },
   { path: '/api/admin/platform', params: 'window (1h, 24h, 7d, 14d)', role: 'Clé d’API requise. La santé de la plateforme : l’état de chaque composant (components : checker, collection, database, tasks, notifications, api, avec state normal, degraded, stopped, unknown ou stale, reason, hint, age_seconds), le dernier état du checker (checker : créneaux, catégories de résultat, histogrammes, tâches, envois, réseau, connexions, ressources), la fenêtre des 5 dernières minutes (checker_window : coverage, reconciled), l’état de l’API, la base (ping_ms, partitions), les tendances (trends) et la chronologie (events). alert_mode : le réglage des alertes internes (GET et PUT /api/settings/platform). Voir ADMIN.md, « Santé de la plateforme ».' },
-  { path: '/api/settings/logs', params: '', role: 'Clé d’API requise. Les réglages des journaux (config : level, files, max_size_mb, max_files, min_free_unit, min_free), leurs valeurs d’origine (defaults), stored, et l’état des fichiers (status : dir, files, total_bytes, free_bytes, low).' },
+  { path: '/api/settings/logs', params: '', role: 'Clé d’API requise. Les réglages des journaux (config : level, files, max_size_mb, max_files, min_free_unit, min_free), leurs valeurs d’origine (defaults), stored, et l’état des fichiers (status : dir, files, total_bytes, free_bytes, low, lost : lignes non écrites depuis le démarrage de l’API).' },
   { path: '/api/settings/proxy', params: '', role: 'Clé d’API requise. Le proxy de sortie : enabled, url, user, no_proxy (hôtes exclus), display (detailed, proxy ou none : ce que montrent les temps du proxy), password_set, et active (le proxy de l’administration s’applique). Jamais le mot de passe.' },
   { path: '/api/settings/dns', params: '', role: 'Clé d’API requise. Le serveur DNS en vigueur : value (systeme, cloudflare, google ou une IP, ou une liste séparée par des virgules avec jusqu’à deux secours), source (interface ou env), env (DNS_SERVER du .env), address (adresse interrogée).' },
   { path: '/api/settings/alerts', params: '', role: 'Clé d’API requise. Réglages d’alerte communs : cert_alerts, cert_warn_days (orange), cert_crit_days (rouge), baseline_factor (sensibilité des lenteurs), baseline_floor_ms (écart minimal), domain_alerts, domain_warn_days, domain_crit_days (nom de domaine), network_guard et network_targets (garde-fou du réseau du checker), system_email (adresses prévenues quand le checker s’arrête), stored. Les seuils de certificat sont aussi dans GET /api/site.' },
@@ -106,6 +109,9 @@ const WRITES = [
   { call: 'POST /api/monitors', role: 'Clé d’API requise. Ajoute une URL (409 si elle est déjà surveillée). Corps JSON : url (obligatoire), name, is_home (page d’accueil du domaine : une seule par domaine, 409 si le domaine en a déjà une), method (GET, HEAD, POST, PUT ou PATCH), headers (objet), browser_headers, body et body_type (json, form ou text), interval_seconds (de 5 à 86400), timeout_seconds, expected_status (texte : 200,204 · 2xx · 200-299. Vide = 2xx ou 3xx), expected_body, body_not_contains, body_regex, json_checks (une condition par ligne : $.status == "ok"), expected_headers, target_ip et ip_version (IP imposée, comme curl --resolve), insecure_tls, credential_id, trace_all (garder la page de chaque requête), maintenance_word (un mot dont la présence dans la réponse met l’URL en maintenance : ni incident ni alerte), alert_enabled (alerter les pannes), alert_slow (alerter aussi les lenteurs), follow_redirects, seuils, icon_url (adresse de l’icône du domaine, vide pour chercher le favicon du site), group_ids (les identifiants des groupes que le domaine de l’URL rejoint. 400 si l’un n’existe pas, et rien n’est créé), space_id (l’espace où ajouter l’URL : celui du compte par défaut) et is_public (espace : visible de tous, privé par défaut). Un compte ajoute ses URL dans son espace, avec des limites : 10 URL, une mesure par minute au plus, GET ou HEAD, ni identifiant, ni en-tête, ni IP imposée, ni adresse interne.' },
   { call: 'PATCH /api/monitors/{id}', role: 'Clé d’API requise. Modifie les champs envoyés (par exemple {"enabled": false} pour mettre en pause). icon_url vide relance la recherche du favicon. Une adresse devient l’icône du domaine, commune à toutes ses URL (400 si elle ne renvoie pas une image).' },
   { call: 'DELETE /api/monitors/{id}', role: 'Clé d’API requise. Supprime l’URL, ses requêtes et ses incidents.' },
+  { call: 'POST /api/monitors/{id}/maintenance', role: 'Clé d’API, ou compte qui gère l’URL. Planifie une maintenance. Corps JSON : name, note, mode (observe ou suspend), timezone (IANA), rule {kind (once, daily, weekly, monthly), date, time, duration_minutes, weekdays (1 lundi à 7 dimanche), day ou rank et weekday, until ou count}, immediate, end_date et end_time, request_key (un même envoi ne crée qu’une programmation). /preview, même corps : les cinq prochaines occurrences et les recoupements, sans rien enregistrer.' },
+  { call: 'PATCH /api/monitors/{id}/maintenance/{series}', role: 'Mêmes droits. Remplace une programmation à partir de l’occurrence from. …/occurrences/{start} (début d’origine en secondes) : {"skip": true} ignore cette occurrence, sinon elle seule est modifiée.' },
+  { call: 'DELETE /api/monitors/{id}/maintenance/{series}', role: 'Mêmes droits. Annule ce qui n’a pas commencé (?from : à partir de cette date). POST …/{series}/suspend, /resume et /stop : suspendre ou reprendre la série, terminer l’intervention en cours.' },
   { call: 'PUT /api/monitors/{id}/alert', role: 'Clé d’API requise. Remplace les réglages d’alerte de l’URL : alert_enabled, alert_slow, failure_threshold (1 à 20) et les seuils max_*_ms (null : non surveillé).' },
   { call: 'DELETE /api/domains/{id}', role: 'Clé d’API, ou compte qui gère le domaine. Supprime le domaine, toutes ses URL, leurs requêtes et leurs incidents, en une seule fois.' },
   { call: 'POST /api/monitors/{id}/poll', role: 'Clé d’API requise. Mesure l’URL tout de suite, enregistre la mesure et la renvoie. Une fois toutes les 10 secondes au plus par URL (429 au-delà).' },
@@ -131,7 +137,7 @@ const WRITES = [
   { call: 'POST /api/settings/mail/test', role: 'Clé d’API requise. Envoie un e-mail de test. Corps JSON : to, et config (mêmes champs que PUT) pour essayer des réglages sans les enregistrer. Un toutes les 20 secondes au plus. En cas d’échec, la réponse donne la raison fournie par le serveur.' },
   { call: 'PUT /api/settings/alerts', role: 'Clé d’API requise. Enregistre ces réglages (un champ absent reprend sa valeur d’origine). DELETE revient aux valeurs d’origine.' },
   { call: 'POST /api/monitors/alerts', role: 'Clé d’API requise. Règle les alertes de plusieurs URL à la fois. Corps JSON : ids, et alert_enabled (pannes) et/ou alert_slow (lenteurs). Réponse : updated, le nombre d’URL modifiées.' },
-  { call: 'PUT /api/settings/logs', role: 'Clé d’API requise. Règle les journaux sans redémarrage. Un champ absent garde sa valeur. level : none, error, warn, info ou debug. files : single ou split. max_size_mb (1 à 1000), max_files (2 à 50), min_free_unit (percent ou gb) et min_free. DELETE revient aux valeurs d’origine. GET /api/logs/preview?anonymize=1 donne les dernières lignes, GET /api/logs/download?anonymize=1 le zip des fichiers (anonymize=0 pour des journaux bruts).' },
+  { call: 'PUT /api/settings/logs', role: 'Clé d’API requise. Règle les journaux sans redémarrage. Un champ absent garde sa valeur. level : none, error, warn, info, debug ou trace. files : single ou split. max_size_mb (1 à 1000), max_files (2 à 50), min_free_unit (percent ou gb) et min_free. DELETE revient aux valeurs d’origine. GET /api/logs/preview?anonymize=1 donne les dernières lignes, GET /api/logs/download?anonymize=1 le zip des fichiers (anonymize=0 pour des journaux bruts).' },
   { call: 'PUT /api/settings/proxy', role: 'Clé d’API requise. Règle le proxy de sortie, sans redémarrage. Corps JSON : enabled, url (http://hôte:port), user, password (chiffré avec SECRETS_KEY, l’ancien est gardé s’il est vide), no_proxy, display. DELETE /api/settings/proxy revient aux variables d’environnement (HTTP_PROXY, HTTPS_PROXY, NO_PROXY).' },
   { call: 'POST /api/settings/proxy/test', role: 'Clé d’API requise. Essaie le proxy sans rien enregistrer : il se connecte, demande un tunnel et lit la réponse. Corps JSON facultatif : config (mêmes champs que PUT). Répond ok, status (200, 407, 403…), connect_ms, proxy_ms et message.' },
   { call: 'PUT /api/settings/dns', role: 'Clé d’API requise. Choisit le serveur DNS de toutes les mesures, sans redémarrage. Corps JSON : value (systeme, cloudflare, google ou une IP, vide pour revenir à DNS_SERVER du .env).' },
@@ -368,7 +374,7 @@ const PARAMS = [
         <!-- ------------------------------------------------------------------ -->
         <section id="etats">
           <h2>États</h2>
-          <p>Chaque URL est dans l’un de ces cinq états, recalculé à chaque requête.</p>
+          <p>Chaque URL est dans l’un de ces six états, recalculé à chaque requête.</p>
           <ul class="states">
             <li v-for="s in STATES" :key="s.status">
               <StatusDot :status="s.status" label />
@@ -376,7 +382,7 @@ const PARAMS = [
             </li>
           </ul>
           <p>
-            Un domaine prend l’état le plus grave de ses URL. Il n’est « en pause » que si toutes ses URL le sont.
+            Un domaine prend l’état le plus grave de ses URL. Il n’est « en maintenance » ou « en pause » que si aucune de ses URL n’est dans un autre état plus défavorable (échec, lenteur, sans données, en ligne).
           </p>
 
           <h3>Barres d’historique</h3>
@@ -387,8 +393,14 @@ const PARAMS = [
             <li><span class="sw" style="background: var(--down)" aria-hidden="true" />Au moins une requête en échec</li>
             <li><span class="sw" style="background: var(--degraded)" aria-hidden="true" />Au moins une requête au-delà d’un seuil</li>
             <li><span class="sw" style="background: var(--up)" aria-hidden="true" />Toutes les requêtes normales</li>
+            <li><span class="sw" style="background: var(--maint)" aria-hidden="true" />Maintenance, planifiée ou détectée</li>
             <li><span class="sw" style="background: var(--nodata-soft)" aria-hidden="true" />Aucune requête</li>
           </ul>
+          <p>
+            Une tranche qui mêle plusieurs résultats partage sa case en proportion des contrôles, sans indiquer leur ordre.
+            Pendant une maintenance planifiée, tout est violet, avec ou sans mesure : un HTTP 503 y compte en maintenance, pas
+            en échec. Le détail de la tranche donne le nombre de requêtes en échec.
+          </p>
         </section>
 
         <!-- ------------------------------------------------------------------ -->
@@ -558,6 +570,13 @@ const PARAMS = [
               version ne la comptaient pas : pour une période qui en lit, elle s’affiche « Inconnue », et ces requêtes comptent
               comme disponibles.
             </dd>
+            <dt>Maintenance planifiée</dt>
+            <dd>
+              Un contrôle réalisé pendant une plage compte en maintenance, quel que soit son résultat : un HTTP 503 n’est pas
+              compté comme un échec. Son code et son erreur restent enregistrés et visibles. Les latences des réponses réussies
+              se calculent comme d’habitude. Si les contrôles sont suspendus, aucune mesure n’est créée : la plage ne compte ni
+              comme disponible ni comme indisponible, et la couverture de la collecte ne les attend pas.
+            </dd>
             <dt>Médiane</dt><dd>La moitié des requêtes est plus rapide, l’autre moitié plus lente.</dd>
             <dt>Moyenne</dt><dd>Somme des temps divisée par le nombre de requêtes. Un seul pic la tire vers le haut.</dd>
             <dt>Moyenne tronquée</dt>
@@ -697,6 +716,7 @@ const PARAMS = [
             <dt>Panne</dt><dd>S’ouvre après N échecs de suite. Se ferme à la première réussite.</dd>
             <dt>Lenteur</dt><dd>S’ouvre après N requêtes réussies de suite au-delà d’un seuil. Se ferme à la première requête normale. Sans seuil Total, une URL qui alerte sur les lenteurs est comparée à son temps habituel (médiane et écart de ses 7 derniers jours, recalculés chaque heure, sans alerte avant 24 h de mesures).</dd>
             <dt>Maintenance</dt><dd>Si la réponse contient le mot de maintenance de l’URL (« Réponse attendue »), ni incident ni alerte : les incidents ouverts restent inchangés, et la page reçue est conservée. Ses durées ne comptent dans aucune moyenne ni aucun p95 (la page de maintenance répond vite et ne dit rien de la vitesse du site). Dans les indicateurs d’une URL, la requête compte dans la part « Maintenance » : ni disponible, ni indisponible.</dd>
+            <dt>Maintenance planifiée</dt><dd>Pendant la plage, ni incident, ni alerte de panne ou de lenteur, ni message de rétablissement pour cette URL, et rien n’est renvoyé après coup. Les incidents déjà ouverts le restent jusqu’à une nouvelle mesure qui permet de conclure. Les alertes de certificat, de nom de domaine et de plateforme ne sont pas coupées. Les requêtes de la plage ne déclenchent pas d’incident de groupe, mais la panne d’une autre URL du groupe alerte normalement.</dd>
           </dl>
           <p>
             Chaque URL a deux cases dans la liste d’administration : <strong>Panne</strong> et <strong>Lenteur</strong>.
@@ -825,8 +845,17 @@ const PARAMS = [
               remplacée par la recherche automatique. Vider le champ revient à la recherche automatique. L’icône est
               commune à toutes les URL du domaine.
             </dd>
+            <dt>Maintenance</dt>
+            <dd>
+              Bouton « Maintenance » de la liste des URL : une page propre à l’URL, avec la plage en cours, les prochaines
+              occurrences, les séries et l’historique. Une maintenance est ponctuelle ou récurrente (tous les jours, certains jours
+              de la semaine, chaque mois), dans le fuseau horaire choisi. Deux modes : continuer les contrôles sans envoyer
+              d’alertes, ou suspendre les contrôles. Une occurrence à venir se modifie, s’ignore ou s’annule, seule ou avec les
+              suivantes. Une intervention en cours peut être terminée avant l’heure : l’historique garde l’heure prévue et l’heure
+              réelle. Le nom et le commentaire ne sont jamais publiés.
+            </dd>
             <dt>Mettre en pause</dt>
-            <dd>Depuis le menu « ⋯ » de la liste des URL, ou depuis la page de modification de l’URL. Les requêtes s’arrêtent dans les 10 secondes, l’historique est conservé. « Reprendre » relance la surveillance.</dd>
+            <dd>Depuis la liste des URL, ou depuis la page de modification de l’URL. Les requêtes s’arrêtent dans les 10 secondes, l’historique est conservé. « Reprendre » relance la surveillance.</dd>
             <dt>Supprimer</dt>
             <dd>
               Depuis la liste des URL. Définitif, après confirmation : l’URL, toutes ses requêtes et ses incidents. Le domaine est supprimé
@@ -922,7 +951,8 @@ API_KEY=une-cle-longue                # pour les scripts (en-tête X-API-Key)</c
             <dd>
               Le fonctionnement de ntwrkperf lui-même. La santé de la plateforme repère une anomalie (service de collecte, base de
               données, tâches de fond, envois, API, ressources). Les journaux règlent niveau, fichiers, rotation et espace libre
-              minimum, et préparent l’archive anonymisée pour le support. Version et état donne la version installée et le
+              minimum, et préparent l’archive anonymisée pour le support. Le niveau Trace détaille chaque étape : un contrôle
+              se suit par son run_id, puis son incident et ses envois par incident_id. Aucune URL, adresse ni nom n’y figure. Version et état donne la version installée et le
               dernier signal du service de collecte.
             </dd>
           </dl>

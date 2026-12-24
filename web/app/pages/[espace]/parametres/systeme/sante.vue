@@ -145,6 +145,7 @@ async function saveMode() {
                   <tbody>
                     <tr><th scope="row">{{ t('adx.sante.slot.eligible') }}</th><td class="num">{{ fmtNum(cw.slots.eligible) }}</td></tr>
                     <tr><th scope="row">{{ t('adx.sante.slot.missed') }}</th><td class="num" :class="{ 'sp-warn': cw.slots.missed }">{{ fmtNum(cw.slots.missed) }}</td></tr>
+                    <tr v-if="cw.slots.suspended"><th scope="row">{{ t('adx.sante.slot.suspended') }}</th><td class="num">{{ fmtNum(cw.slots.suspended) }}</td></tr>
                     <tr><th scope="row">{{ t('adx.sante.slot.started') }}</th><td class="num">{{ fmtNum(cw.slots.started) }}</td></tr>
                     <tr><th scope="row" class="sub">{{ t('adx.sante.slot.persisted') }}</th><td class="num">{{ fmtNum(cw.slots.persisted) }}</td></tr>
                     <tr><th scope="row" class="sub">{{ t('adx.sante.slot.ignored') }}</th><td class="num">{{ fmtNum(cw.slots.ignored_network) }}</td></tr>
@@ -350,6 +351,7 @@ async function saveMode() {
 .pad { padding: 12px 0; margin: 0; }
 .mini { border-collapse: collapse; font-size: var(--step--1); }
 .mini th, .mini td { padding: 5px 14px 5px 0; text-align: left; border-bottom: 1px solid var(--line-soft); }
+.mini td.num { white-space: nowrap; }
 .mini thead th { color: var(--ink-3); font-weight: 500; }
 .mini tbody th { font-weight: 500; }
 .mini th.sub { padding-left: 14px; color: var(--ink-2); }

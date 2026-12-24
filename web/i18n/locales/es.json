@@ -599,15 +599,18 @@
       "intro": "Configure el nivel de registro, la rotación de archivos y el espacio libre mínimo. También puede descargar un archivo anonimizado para el soporte.",
       "levelTitle": "Nivel",
       "levels": {
-        "debug": "Depuración",
-        "debugNote": "Detalla cada medición y cada llamada a la API o al servidor web. El volumen de registros puede ser elevado.",
+        "none": "Ninguno",
+        "noneNote": "Desactiva el registro.",
         "error": "Errores",
-        "errorNote": "Señala los fallos de los servicios, por ejemplo una medición que no se ha podido guardar.",
-        "info": "Información",
-        "infoNote": "Incluye los arranques, los cambios de configuración, los incidentes y las alertas enviadas. Nivel por defecto.",
-        "none": "Desactivado",
+        "errorNote": "Registra los errores internos de los servicios.",
         "warn": "Advertencias",
-        "warnNote": "Incluye las anomalías que pueden afectar al servicio, como el recurso a un servidor DNS de reserva."
+        "warnNote": "Incluye las anomalías que pueden perturbar el funcionamiento de los servicios.",
+        "info": "Información",
+        "infoNote": "Incluye los arranques, los cambios de configuración, los incidentes y las alertas. Nivel por defecto.",
+        "debug": "Depuración",
+        "debugNote": "Incluye un resumen de cada comprobación y de cada llamada de la aplicación.",
+        "trace": "Traza",
+        "traceNote": "Detalla cada paso del procesamiento, su duración y las decisiones tomadas. Este nivel puede generar un gran volumen de registros."
       },
       "low": "Escritura de registros suspendida. El espacio en disco disponible es inferior al umbral mínimo.",
       "maxFiles": "Archivos conservados",
@@ -620,7 +623,7 @@
       "previewEmpty": "Todavía no hay ninguna línea.",
       "previewLabel": "Últimas líneas del registro",
       "previewing": "Leyendo…",
-      "rawWarning": "Sin anonimización, el archivo contiene los nombres de dominio, las URL y las direcciones IP de su instalación.",
+      "rawWarning": "Sin anonimización, los archivos escritos antes de la versión 2.6.9 pueden contener los nombres de dominio, las URL y las direcciones IP de su instalación.",
       "reset": "Valores originales restablecidos.",
       "rotationTitle": "Rotación y espacio",
       "single": "Un solo archivo",
@@ -630,7 +633,9 @@
       "splitNote": "api.log, worker.log, web.log, bdd.log",
       "state": "Estado",
       "supportHelp": "Descargue todos los archivos de registro en un archivo ZIP para adjuntarlo a su solicitud de soporte.",
-      "supportTitle": "Archivo para el soporte"
+      "supportTitle": "Archivo para el soporte",
+      "lost": "Líneas no escritas",
+      "lostNote": "desde el arranque de la API"
     },
     "mail": {
       "allDomains": "todos los dominios",
@@ -747,7 +752,6 @@
       },
       "cancel": "Cancelar",
       "cols": {
-        "actions": "Acciones",
         "every": "Frecuencia",
         "last": "Última solicitud",
         "name": "URL",
@@ -846,7 +850,6 @@
         "title": "URL supervisadas",
         "detail": "{active} activas · {paused} en pausa · {domains}",
         "domains": "{n} dominio distinto | {n} dominios distintos",
-        "maint": "de las cuales {n} en mantenimiento",
         "empty": "Ninguna URL supervisada."
       },
       "states": "URL por estado",
@@ -869,8 +872,8 @@
       },
       "maint": {
         "title": "Mantenimiento",
-        "none": "Ninguna URL en mantenimiento detectado.",
-        "note": "Detectada en el último control. Una URL en pausa no se cuenta.",
+        "none": "Ninguna URL en mantenimiento.",
+        "note": "Programado: {planned}. Detectado en la última comprobación: {detected}. Las URL en pausa no se cuentan.",
         "see": "Ver las URL en mantenimiento"
       },
       "work": {
@@ -917,7 +920,9 @@
         "none": "Ningún restablecimiento registrado."
       },
       "maintList": {
-        "title": "Mantenimientos detectados",
+        "planned": "Programado hasta las {time}, comprobaciones activas",
+        "plannedSuspend": "Programado hasta las {time}, comprobaciones suspendidas",
+        "title": "Mantenimientos",
         "last": "Último control a las {time}",
         "since": "inicio observado a las {time}",
         "long": "en curso desde hace más de 24 h",
@@ -1002,8 +1007,7 @@
         "recentNone": "Ningún restablecimiento"
       }
     },
-    "leaves": "sitio público",
-    "more": "Más acciones: {name}"
+    "leaves": "sitio público"
   },
   "adx": {
     "abonnes": {
@@ -1287,12 +1291,18 @@
       "who": "Registro"
     },
     "urls": {
+      "actionsOf": "Acciones: {name}",
+      "activeUntil": "Mantenimiento en curso hasta el {time}",
       "added": "URL añadida",
+      "alert": "Alerta",
       "filterState": "Filtrar por estado",
       "homeTitle": "Página de inicio del dominio: su disponibilidad es la del sitio",
+      "maintenance": "Mantenimiento",
+      "nextMaint": "Próximo mantenimiento: {time}",
       "pollDone": "{done}: respuesta {code} en {ms}.",
       "seePage": "Ver la página de esta URL",
-      "stuckAt": "Bloqueada en el paso {phase}"
+      "stuckAt": "Bloqueada en el paso {phase}",
+      "suspended": "comprobaciones suspendidas"
     },
     "userGroups": {
       "access": "Grupos de dominios visibles",
@@ -1380,6 +1390,7 @@
         "started": "Iniciadas",
         "persisted": "Resultado guardado",
         "ignored": "Descartadas (red del checker)",
+        "suspended": "Suspendidos (mantenimiento)",
         "writeFailed": "Escritura perdida",
         "cancelled": "Abandonadas (cambio, parada)",
         "inFlight": "En curso"
@@ -1613,9 +1624,11 @@
     "barsKey": "Barras, por tramo de tiempo:",
     "failed": "Con fallo",
     "legend": "Leyenda del gráfico",
+    "maintenance": "En mantenimiento",
     "maxHint": "Solicitud más lenta de cada intervalo",
     "minHint": "Solicitud más rápida de cada intervalo",
     "nFailed": "{n} con fallo",
+    "nMaintenance": "{n} en mantenimiento",
     "nSlow": "{n} lenta | {n} lentas",
     "noProblems": "Ninguna solicitud fallida ni lenta en el periodo.",
     "noRequestCode": "Ninguna solicitud con este código",
@@ -1672,12 +1685,12 @@
       "docs": "Las mediciones, los umbrales y los incidentes se explican en la {link}.",
       "docsLink": "documentación",
       "favicons": {
-        "p1": "Cada icono representa un dominio. Su contorno es verde si todas las URL responden, amarillo si hay lentitud y rojo si hay un fallo. Los dominios en pausa aparecen en gris. Los dominios con problemas aparecen arriba a la izquierda.",
+        "p1": "Cada icono representa un dominio. Su contorno es verde si todas las URL responden, amarillo si hay lentitud y rojo si hay un fallo. Es violeta durante un mantenimiento. Los dominios en pausa aparecen en gris. Los dominios con problemas aparecen arriba a la izquierda.",
         "p2": "Pase el ratón sobre un icono para ver el nombre del dominio, sus indicadores y su historial. Haga clic para examinar cada URL fase por fase.",
         "title": "Entender el muro de favicons"
       },
       "grid": {
-        "p1": "Cada tarjeta representa un dominio. El punto indica el peor estado de sus URL. La tarjeta muestra la disponibilidad, el P95 y el número de URL con fallo o lentas. La barra de historial muestra los fallos en rojo y las lentitudes en amarillo.",
+        "p1": "Cada tarjeta representa un dominio. El punto indica el peor estado de sus URL. La tarjeta muestra la disponibilidad, el P95 y el número de URL con fallo o lentas. La barra de historial muestra los fallos en rojo, las lentitudes en amarillo y los mantenimientos en violeta.",
         "p2": "{scale} Un clic en una tarjeta abre el detalle de las URL del dominio.",
         "title": "Entender la cuadrícula de dominios"
       },
@@ -1687,12 +1700,12 @@
         "title": "Entender la vista por grupo"
       },
       "honeycomb": {
-        "p1": "Cada celda muestra las dos primeras letras del dominio y su disponibilidad en el período elegido. El relleno verde indica que el sitio responde. El contorno muestra los fallos en rojo, las lentitudes en amarillo y los dominios en pausa o sin datos en gris. Los fallos tienen prioridad. Los dominios con problemas aparecen arriba a la izquierda.",
+        "p1": "Cada celda muestra las dos primeras letras del dominio y su disponibilidad en el período elegido. El relleno verde indica que el sitio responde y el violeta, un mantenimiento. El contorno muestra los fallos en rojo, las lentitudes en amarillo y los dominios en pausa o sin datos en gris. Los fallos tienen prioridad. Los dominios con problemas aparecen arriba a la izquierda.",
         "p2": "Pase el ratón sobre una celda para ver los indicadores y el historial del dominio. Haga clic para examinar cada URL fase por fase.",
         "title": "Entender el panal"
       },
       "list": {
-        "p1": "Cada fila muestra un dominio y sus URL. El punto indica el peor estado observado en la última comprobación (en línea, lento, con fallo o sin datos). La columna «En línea» indica cuántas URL responden. La barra «Historial» muestra los fallos en rojo y las lentitudes en amarillo en cada intervalo.",
+        "p1": "Cada fila muestra un dominio y sus URL. El punto indica el peor estado observado en la última comprobación (en línea, lento, con fallo, sin datos o en mantenimiento). La columna «En línea» indica cuántas URL responden. La barra «Historial» muestra los fallos en rojo, las lentitudes en amarillo y los mantenimientos en violeta en cada intervalo.",
         "p2": "{scale} Un clic en un dominio abre el detalle de sus URL, fase por fase: DNS, conexión, TLS, espera del servidor y descarga.",
         "title": "Entender la lista de dominios"
       },
@@ -1725,6 +1738,7 @@
     "seoTitle": "Monitorización por dominio: estado en directo · ntwrkperf",
     "sub": {
       "incidents": "{n} incidente abierto. | {n} incidentes abiertos.",
+      "maint": "{n} en mantenimiento.",
       "nodata": "{n} sin datos recientes.",
       "paused": "{n} en pausa.",
       "uptime": "Disponibilidad en {range}: {pct}.",
@@ -1766,10 +1780,11 @@
     "subscribeLabel": "Recibir por correo las alertas de caída de este dominio",
     "sum": {
       "cert": "Su certificado TLS caduca dentro de {n} día. | Su certificado TLS caduca dentro de {n} días.",
-      "factsJoin": ", y ",
+      "factsJoin": ". ",
       "homeUp": "En {range}, la disponibilidad observada de su página de inicio es del {pct}",
       "incidentsNone": " No hay ningún incidente abierto.",
       "incidentsOpen": " {n} incidente está abierto. | {n} incidentes están abiertos.",
+      "maint": "{n} URL está en mantenimiento. | {n} URL están en mantenimiento.",
       "nameExp": "Su nombre de dominio caduca dentro de {n} día. | Su nombre de dominio caduca dentro de {n} días.",
       "nowDown": "Ahora mismo, {n} URL tiene fallo: {names}. | Ahora mismo, {n} URL tienen fallo: {names}.",
       "nowNone": "Todavía no hay mediciones recientes.",
@@ -2222,7 +2237,7 @@
     "journaux": {
       "0": {
         "term": "Niveles",
-        "text": "Los niveles son acumulativos. «Desactivado» no escribe ningún registro. «Errores» registra los fallos de los servicios. «Advertencias» añade anomalías como un inicio de sesión fallido en la administración, poco espacio en disco, una interrupción de red o el recurso a un servidor DNS de reserva. «Información», el nivel por defecto, incluye los arranques, las paradas, los cambios de configuración, los incidentes, las alertas enviadas, las agregaciones y las purgas. «Depuración» detalla cada medición y cada llamada a la API o al servidor web. Este nivel puede generar un gran volumen de registros."
+        "text": "Los niveles son acumulativos. «Información» es el nivel por defecto. «Advertencias» añade, por ejemplo, un inicio de sesión fallido en la administración, espacio en disco insuficiente o el recurso a un servidor DNS de reserva. «Depuración» escribe un resumen por comprobación y por llamada de la aplicación: resultado del destino, duraciones y estado del guardado. «Traza» añade cada paso (DNS, conexión, TLS, respuesta, escritura en la base, decisión sobre el incidente, envío de la alerta). Se aplica a toda la plataforma y sigue activo tras un reinicio, hasta que cambie de nivel. Una respuesta HTTP 503 de una URL supervisada no es un error de los servicios."
       },
       "1": {
         "term": "Servicios",
@@ -2238,15 +2253,19 @@
       },
       "4": {
         "term": "Nunca en los registros",
-        "text": "Sea cual sea el nivel elegido, ntwrkperf oculta los campos cuyo nombre designa una contraseña, un token, una clave o una cookie."
+        "text": "Sea cual sea el nivel, ntwrkperf solo escribe campos previstos: identificadores, duraciones, códigos y categorías de error. Ni URL, ni dirección IP, ni nombre de dominio, ni nombre introducido, ni dirección de correo, ni cabecera, ni contenido de página. Una URL se reconoce por su monitor_id, el identificador que figura en la dirección de su página."
       },
       "5": {
         "term": "Archivo para el soporte",
-        "text": "Descargue los registros en un archivo ZIP para una solicitud de soporte. La anonimización está activa por defecto. Sustituye los dominios, las URL, las direcciones IP, los servidores DNS y las direcciones de correo por identificadores como domaine-001 o ip-002. Un mismo valor conserva el mismo identificador en todo el archivo. Revise la vista previa antes de enviarlo, porque algunos datos sensibles pueden seguir visibles."
+        "text": "Descargue los registros en un archivo ZIP para una solicitud de soporte. La anonimización está activa por defecto. Sustituye los dominios, las URL, las direcciones IP, los servidores DNS y las direcciones de correo por identificadores como domaine-001 o ip-002. Un mismo valor conserva el mismo identificador en todo el archivo. Revise la vista previa antes de enviarlo, porque algunos datos sensibles pueden seguir visibles. Desde la versión 2.6.9, las líneas nuevas ya no contienen estos valores: la anonimización protege las líneas anteriores."
       },
       "6": {
         "term": "Carpeta",
         "text": "Los registros se guardan en el directorio definido por LOG_DIR (volumen «logs» de docker-compose.yml). Si esta variable no existe, solo se usa la salida de los contenedores."
+      },
+      "7": {
+        "term": "Seguir una comprobación",
+        "text": "Busque el monitor_id de la URL y después el run_id de la comprobación deseada: todas sus líneas lo llevan, y seq indica su orden. Una serie que no empieza en 1 o que salta un número está incompleta (rotación de archivos, espacio en disco). Un incidente y sus envíos se siguen después por incident_id."
       }
     },
     "langue": {
@@ -2413,7 +2432,7 @@
       },
       "1": {
         "term": "Franjas",
-        "text": "Cada URL activa tiene una comprobación programada por intervalo: es una franja. Si la comprobación anterior sigue en curso, la franja se cuenta como perdida. La cobertura es la proporción de franjas terminadas cuyo resultado se ha guardado. Ejemplo: de 60 comprobaciones previstas, se guardaron 60 resultados, de ellos tres respuestas HTTP 503. La cobertura es, por tanto, del 100 %. Para la disponibilidad, una respuesta 503 cuenta como fallo, salvo que el código 503 figure entre los códigos aceptados de la URL o que la respuesta contenga su palabra de mantenimiento."
+        "text": "Cada URL activa tiene una comprobación programada por intervalo: es una franja. Si la comprobación anterior sigue en curso, la franja se cuenta como perdida. La cobertura es la proporción de franjas terminadas cuyo resultado se ha guardado. Ejemplo: de 60 comprobaciones previstas, se guardaron 60 resultados, de ellos tres respuestas HTTP 503. La cobertura es, por tanto, del 100 %. Para la disponibilidad, una respuesta 503 cuenta como fallo, salvo que el código 503 figure entre los códigos aceptados de la URL, que la respuesta contenga su palabra de mantenimiento o que la comprobación se haga durante un mantenimiento planificado."
       },
       "2": {
         "term": "Retraso y escritura",
@@ -2440,9 +2459,17 @@
   "hist": {
     "checks": "{n} comprobación | {n} comprobaciones",
     "fails": "{n} fallo | {n} fallos",
+    "maint": "{n} en mantenimiento detectado",
+    "maintUnknown": "mantenimiento no contado en estos resúmenes",
     "noCheck": "ninguna comprobación",
+    "ok": "{n} correcto | {n} correctos",
     "overLimit": "{n} por encima del umbral",
-    "summary": "Historial de {total} intervalos. Intervalos con fallos: {down}. Intervalos con lentitud: {slow}."
+    "planned": "mantenimiento programado del {from} al {to}",
+    "plannedChecks": "{n} durante un mantenimiento programado",
+    "plannedFails": "de ellos, {n} fallo | de ellos, {n} fallos",
+    "plannedSuspend": "comprobaciones suspendidas del {from} al {to}",
+    "summary": "Historial de {total} intervalos. Intervalos con fallos: {down}. Intervalos con lentitud: {slow}.",
+    "summaryMaint": "Intervalos con mantenimiento: {n}."
   },
   "inc": {
     "allDomains": "Todos los dominios",
@@ -2515,6 +2542,8 @@
     "greenUrl": "Contorno verde: todas las URL en línea",
     "grey": "Gris: sin datos o en pausa",
     "label": "Leyenda",
+    "maint": "Violeta: en mantenimiento",
+    "maintRing": "Contorno violeta: en mantenimiento",
     "redGroup": "Contorno rojo: grupo con fallo, según sus reglas",
     "redUrl": "Contorno rojo: al menos una URL con fallo",
     "yellowGroup": "Contorno amarillo: grupo lento, según sus reglas",
@@ -2565,13 +2594,13 @@
     "legend": {
       "title": "Leyenda",
       "stale": "Mediciones demasiado antiguas",
-      "maint": "En mantenimiento",
       "lock": "Certificado, coloreado según su propio estado, independiente del del servicio",
       "collapsed": "Rama plegada",
       "fresh": "Nueva anomalía en una rama plegada"
     },
     "sum": {
       "domains": "{n} dominio | {n} dominios",
+      "inMaint": "{n} en mantenimiento",
       "urls": "{n} URL",
       "up": "{n} en línea",
       "degradedD": "{n} lento | {n} lentos",
@@ -2584,6 +2613,7 @@
     "why": {
       "button": "¿Por qué este estado?",
       "explainOf": "Explicar el estado de {name}",
+      "rootMaint": "Todas las URL activas de su ámbito están en mantenimiento.",
       "title": "{name} · {state}",
       "close": "Cerrar",
       "computed": "Estado calculado a las {time}, a partir de la última medición de cada URL.",
@@ -2618,6 +2648,7 @@
       "members": "Miembros contados: {counted} de {members}. Los miembros son los dominios del grupo y sus subgrupos. Un miembro sin estado conocido no se cuenta.",
       "v": {
         "downReached": "Se cumple la regla de fallo: {n} miembro con fallo de {counted}. | Se cumple la regla de fallo: {n} miembros con fallo de {counted}.",
+        "maintenance": "Todas las URL activas de este grupo están en mantenimiento.",
         "slowReached": "Se cumple la regla de lentitud: {n} miembro lento o con fallo de {counted}. | Se cumple la regla de lentitud: {n} miembros lentos o con fallo de {counted}.",
         "downNot": "No se cumple la regla de fallo: {n} miembro con fallo de {counted}. | No se cumple la regla de fallo: {n} miembros con fallo de {counted}.",
         "slowNot": "No se cumple la regla de lentitud: {n} miembro lento o con fallo de {counted}. | No se cumple la regla de lentitud: {n} miembros lentos o con fallo de {counted}.",
@@ -2905,7 +2936,8 @@
       "in": "siguiente en {t}",
       "late": "próxima comprobación con {t} de retraso. Compruebe que el servicio de recogida está activo",
       "paused": "siguiente: ninguna, la URL está en pausa",
-      "running": "siguiente: en curso"
+      "running": "siguiente: en curso",
+      "suspended": "Suspendido hasta el {time}"
     },
     "noCode": "ninguno",
     "noErrors": "Ningún error en el periodo.",
@@ -2914,6 +2946,10 @@
     "now": "ahora",
     "pageBtn": "Página",
     "pageLabel": "Ver la página recibida a las {time}",
+    "plannedFailure": "Última comprobación con fallo: {cause}.",
+    "plannedObserve": "Mantenimiento programado hasta el {time}. Las comprobaciones continúan, sin alertas.",
+    "plannedPaused": "También hay un mantenimiento programado en curso.",
+    "plannedSuspend": "Mantenimiento programado hasta el {time}. Las comprobaciones están suspendidas.",
     "pollEvery": "cada {n} s",
     "precision": "Precisión",
     "quoted": "«{text}»",
@@ -2923,11 +2959,15 @@
     "requests": "Solicitudes",
     "resultMaintenance": "Mantenimiento",
     "resultOk": "OK",
+    "resultPlanned": "mantenimiento programado",
     "s": {
+      "awaiting": "A la espera de la próxima comprobación.",
+      "detected": "Mantenimiento detectado.",
       "down": "Última comprobación con fallo.",
       "downSince": "Con fallo desde hace {dur}.",
       "noResult": "Sin resultados desde hace {dur}.",
       "paused": "Supervisión en pausa.",
+      "planned": "Mantenimiento programado.",
       "slow": "Lenta: {phases} por encima del umbral.",
       "up": "En línea.",
       "upSince": "En línea desde hace {dur}.",
@@ -3217,12 +3257,14 @@
   "statusName": {
     "degraded": "Lento",
     "down": "Con fallo",
+    "maintenance": "Mantenimiento",
     "nodata": "Sin datos",
     "paused": "En pausa",
     "up": "En línea"
   },
   "statusWord": {
     "down": "con fallo",
+    "maintenance": "en mantenimiento",
     "nodata": "sin datos",
     "paused": "en pausa",
     "slow": "lenta | lentas",
@@ -3299,6 +3341,7 @@
     "cert": "Certificado",
     "down": "Con fallo",
     "history": "Historial ({range})",
+    "maint": "En mantenimiento",
     "noHome": "Ninguna página de inicio definida: media de las URL.",
     "slow": "Lentas",
     "uptime": "Disponibilidad ({range})",
@@ -3495,5 +3538,141 @@
     "failuresRule": "Los fallos incluyen los ocurridos durante un mantenimiento.",
     "filterRule": "El filtro por código HTTP se aplica a los fallos, las latencias y la primera y la última comprobación.",
     "slices": "En modo promediado, la selección abarca tramos completos de {step} y solo los números de comprobaciones son exactos."
+  },
+  "maint": {
+    "active": "En curso",
+    "cancel": "Cancelar el mantenimiento",
+    "cancelAsk": "¿Cancelar este mantenimiento previsto?",
+    "cancelFrom": "Cancelar esta y las siguientes",
+    "cancelFromAsk": "Esta ocurrencia y las siguientes no tendrán lugar. El historial se conserva.",
+    "cancelSeries": "Cancelar la serie",
+    "cancelSeriesAsk": "¿Cancelar todas las ocurrencias futuras de esta serie? El historial se conserva.",
+    "create": "Crear un mantenimiento",
+    "empty": "No hay ningún mantenimiento previsto para esta URL.",
+    "endsAt": "Fin prevista: {time} ({zone})",
+    "failures": "{n} fallo | {n} fallos",
+    "history": "Historial",
+    "more": "Ver más",
+    "noMeasure": "Sin mediciones",
+    "pausedNote": "Esta URL está en pausa: no se comprueba, con o sin mantenimiento.",
+    "plannedEnd": "Prevista: {time}",
+    "purged": "Mediciones purgadas",
+    "resume": "Reanudar la serie",
+    "saved": "Mantenimiento guardado",
+    "series": "Programaciones periódicas",
+    "skip": "Omitir esta ocurrencia",
+    "skipAsk": "Esta ocurrencia no tendrá lugar. La serie continúa después.",
+    "stop": "Terminar ahora",
+    "stopAsk": "¿Terminar esta intervención ahora? Las alertas se reanudan con la próxima comprobación.",
+    "suspend": "Suspender la serie",
+    "suspendAsk": "No habrá ninguna ocurrencia mientras la serie esté suspendida. Una intervención en curso continúa.",
+    "suspended": "Suspendida",
+    "title": "Mantenimientos de {name}",
+    "upcoming": "Próximas ocurrencias",
+    "col": {
+      "checks": "Comprobaciones",
+      "end": "Fin",
+      "name": "Intervención",
+      "start": "Inicio",
+      "state": "Estado"
+    },
+    "state": {
+      "cancelled": "Cancelada",
+      "done": "Terminada",
+      "running": "En curso",
+      "skipped": "Omitida",
+      "stopped": "Terminada antes de hora"
+    },
+    "mode": {
+      "observe": "Seguir comprobando sin enviar alertas",
+      "observeHelp": "Las mediciones siguen disponibles para analizar la intervención. Las alertas de esta URL quedan suspendidas.",
+      "suspend": "Suspender las comprobaciones",
+      "suspendHelp": "No se enviará ninguna petición de supervisión durante este intervalo. Las comprobaciones se reanudarán con la frecuencia habitual."
+    },
+    "rank": {
+      "1": "primer",
+      "2": "segundo",
+      "3": "tercer",
+      "4": "cuarto",
+      "last": "último"
+    },
+    "rule": {
+      "count": "{n} ocurrencia en total | {n} ocurrencias en total",
+      "daily": "Cada día a las {time}",
+      "during": "durante {duration}",
+      "monthDay": "El día {day} de cada mes a las {time}",
+      "monthRank": "El {rank} {weekday} de cada mes a las {time}",
+      "once": "El {date} a las {time}",
+      "until": "hasta el {date}",
+      "weekly": "Cada semana, {days} a las {time}"
+    },
+    "form": {
+      "after": "Tras",
+      "byDay": "El día",
+      "byDuration": "Tras una duración",
+      "byEndDate": "En una fecha y hora",
+      "byRank": "El",
+      "daily": "Diaria",
+      "duration": "Duración",
+      "editTitle": "Modificar el mantenimiento",
+      "end": "Fin del intervalo",
+      "endDate": "Fecha de fin",
+      "endTime": "Hora de fin",
+      "frequency": "Frecuencia",
+      "from": "A partir del",
+      "immediate": "Empezar ahora",
+      "lasting": "Duración: {duration}. Zona horaria: {zone}.",
+      "missing_day": "{date}: mes omitido, no tiene ese día.",
+      "missing_hour": "{date}: omitida, esa hora no existe (cambio al horario de verano).",
+      "mode": "Durante el mantenimiento",
+      "monthBy": "Día del mes",
+      "monthly": "Mensual",
+      "name": "Nombre de la intervención",
+      "never": "Sin fecha de fin",
+      "nextOnes": "Próximas ocurrencias",
+      "note": "Comentario interno (opcional)",
+      "noteHelp": "El nombre y el comentario nunca se publican.",
+      "occurrences": "ocurrencias",
+      "once": "Puntual",
+      "overlaps": "Coincide con un intervalo ya previsto: {list}. Prevalece la suspensión de las comprobaciones.",
+      "preview": "Vista previa",
+      "previewWait": "Complete la fecha y la duración para ver la vista previa.",
+      "rank": "Orden",
+      "recurring": "Periódica",
+      "repeats": "hora repetida, se ejecuta solo la primera vez",
+      "save": "Guardar",
+      "saving": "Guardando…",
+      "scope": "Aplicar el cambio a",
+      "scopeFollowing": "Esta ocurrencia y las siguientes",
+      "scopeOne": "Esta ocurrencia",
+      "seriesEnd": "Fin de la serie",
+      "shortMonths": "Los meses sin ese día se omiten.",
+      "startDate": "Fecha de inicio",
+      "startTime": "Hora de inicio",
+      "timezone": "Zona horaria",
+      "type": "Tipo",
+      "unit": "Unidad",
+      "until": "Hasta el",
+      "weekday": "Día de la semana",
+      "weekdays": "Días de la semana",
+      "weekly": "Semanal"
+    },
+    "err": {
+      "count": "El número de ocurrencias debe estar entre 1 y 1000.",
+      "duration": "La duración debe estar entre 1 minuto y 31 días.",
+      "endMissing": "La fecha u hora de fin no existe.",
+      "gone": "Esta ocurrencia no existe.",
+      "hour": "Esa hora no existe ese día (cambio al horario de verano). Primera hora posible: {time}.",
+      "monthday": "Elija un día del mes o el orden de un día de la semana.",
+      "name": "Dé un nombre a la intervención.",
+      "none": "Esta regla no genera ninguna ocurrencia futura.",
+      "notRunning": "No hay ninguna intervención en curso.",
+      "order": "El fin debe ser posterior al inicio.",
+      "past": "Un mantenimiento no puede empezar en el pasado.",
+      "started": "Esta ocurrencia ya ha empezado: el historial no se reescribe.",
+      "timezone": "Zona horaria desconocida.",
+      "until": "La serie termina antes de empezar.",
+      "weekdays": "Elija al menos un día de la semana."
+    }
   }
 }

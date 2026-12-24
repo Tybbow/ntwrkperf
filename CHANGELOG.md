@@ -1,5 +1,31 @@
 # Changelog
 
+## 2.6.9 (24 décembre 2026)
+
+Mise à jour : les trois services. La base se met à jour seule au démarrage (deux tables et quelques colonnes ajoutées, les mesures ne sont pas réécrites), et les résumés par heure et par jour sont recalculés une fois tant que les mesures brutes existent. Rien à changer dans `docker-compose.yml`. Le niveau des journaux réglé est conservé. **Les journaux changent de contenu** : les noms, URL, adresses IP et textes d’erreur n’y figurent plus. Un outil ou un filtre (fail2ban par exemple) qui lisait l’adresse IP d’une connexion refusée à l’administration ne la trouvera plus : utilisez le journal d’accès du serveur placé devant le site.
+
+### Maintenance planifiée et état violet
+
+- **Maintenance planifiée par URL** : nouveau bouton « Maintenance » dans la liste des URL. Ponctuelle ou récurrente (jour, semaine, mois), dans un fuseau choisi, avec l’aperçu des prochaines occurrences. Occurrence ignorée, modifiée ou annulée, série suspendue, intervention terminée avant l’heure.
+- **Deux modes** : continuer les contrôles sans alerte, ou suspendre les contrôles. Pas d’incident ni d’alerte pendant la plage, et rien n’est rejoué après.
+- **État violet** dans la liste, la grille, la ruche, les favicons, la carte, les pages de domaine et d’URL, le tableau de bord. L’URL en maintenance détectée prend elle aussi cet état.
+- **Barres d’historique corrigées** : les maintenances détectées restaient vertes, y compris sur l’historique déjà enregistré. Elles sont violettes, en proportion dans les tranches mêlées.
+- **Liste des URL** : les actions sont sous chaque ligne, dans l’ordre Modifier, Maintenance, Alerte, Supprimer, Mettre en pause. Le menu « ⋯ » disparaît.
+- **Santé de la plateforme** : les créneaux suspendus par une maintenance sont comptés à part des créneaux manqués.
+- **Retour d’onglet** : les pages se relisent dès que l’onglet redevient visible.
+
+Définitions : un contrôle réalisé pendant une plage planifiée compte en maintenance, quel que soit son résultat : un 503 n’est pas un échec. Les latences des réponses réussies se calculent comme d’habitude. Détail dans `ADMIN.md`.
+
+### Journaux
+
+- **Niveau Trace** : sixième niveau, sous Débogage. Il détaille chaque étape d’un contrôle (DNS, connexion, TLS, réponse, écriture en base, décision d’incident, envois), d’une requête de l’application et des tâches de fond.
+- **Suivre une exécution** : chaque contrôle a un `run_id`, chaque tâche un `job_id`, chaque requête un `request_id` commun au serveur web et à l’API, et `seq` donne le rang des lignes. Incidents et envois se relient par `incident_id`.
+- **Débogage** : une synthèse par contrôle (résultat de la cible, durées, état de l’enregistrement, décision d’incident), même quand le contrôle est annulé ou écarté, et une ligne pour chaque créneau manqué.
+- **Écriture et cumul distincts** : une mesure enregistrée dont le cumul en retard échoue se lit `raw_write=confirmed rollup=failed`.
+- **Confidentialité** : seuls des champs prévus sortent, sur la sortie des conteneurs, dans les fichiers, l’aperçu et l’archive. Les erreurs sont réduites à une catégorie et au code PostgreSQL. Les lignes écrites avant cette version peuvent encore contenir ces valeurs : l’anonymisation de l’archive reste utile.
+- **Lignes perdues** (disque plein, file pleine) : comptées, annoncées dans les journaux et affichées dans **Paramètres > Exploitation > Journaux** pour l’API.
+- **Coût** : au niveau Informations, pas d’écart de durée par contrôle. Débogage écrit environ 370 octets par contrôle au lieu de 140, Trace 3,4 Ko. Détail dans `docs/journalisation.md`.
+
 ## 2.6.4 (22 décembre 2026)
 
 Mise à jour : interface seulement, rien à faire côté base.

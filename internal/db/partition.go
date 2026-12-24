@@ -10,6 +10,8 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/pgconn"
+
+	"monitoring/internal/logging"
 )
 
 // Partitions de la table checks : une par jour (UTC), nommée checks_AAAAMMJJ.
@@ -126,6 +128,7 @@ func (s *Store) PurgeChecks(ctx context.Context, olderThan time.Duration) (int64
 		if err := s.dropPartition(ctx, p.Name); err != nil {
 			return n, fmt.Errorf("suppression de %s : %w", p.Name, err)
 		}
+		logging.Trace(ctx, logging.ServiceDB, "purge.partition_dropped", "Partition de mesures supprimée", "table", p.Name, "rows", p.Rows)
 		n += p.Rows
 	}
 	res, err := s.DB.ExecContext(ctx, `DELETE FROM checks WHERE checked_at < $1`, cutoff)
@@ -171,7 +174,8 @@ func migrateChecks(ctx context.Context, conn *sql.Conn) error {
 		return nil
 	}
 	started := time.Now()
-	slog.With("service", "bdd").Info("migration de la table checks en table partitionnée par jour (quelques minutes si la base est grosse)")
+	slog.With("service", "bdd").Info("migration de la table checks en table partitionnée par jour (quelques minutes si la base est grosse)",
+		"event", "db.migration.started", "table", "checks")
 	tx, err := conn.BeginTx(ctx, nil)
 	if err != nil {
 		return err
@@ -248,7 +252,8 @@ func migrateChecks(ctx context.Context, conn *sql.Conn) error {
 	if err := tx.Commit(); err != nil {
 		return err
 	}
-	slog.With("service", "bdd").Info("table checks partitionnée", "jours", len(days), "durée", time.Since(started).Round(time.Millisecond))
+	slog.With("service", "bdd").Info("table checks partitionnée", "event", "db.migration.completed", "table", "checks",
+		"days", len(days), "duration_ms", time.Since(started))
 	return nil
 }
 

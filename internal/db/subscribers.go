@@ -233,13 +233,15 @@ type Notice struct {
 	ResolvePending   bool // fermeture pas encore traitée
 	AlertDown        bool // l'URL alerte sur les pannes
 	AlertSlow        bool // l'URL alerte sur les lenteurs
+	Muted            bool // l'URL est en maintenance planifiée au moment de l'envoi
 }
 
 // PendingNotices : les incidents dont l'ouverture ou la fermeture n'a pas encore été traitée par les mails.
 func (s *Store) PendingNotices(ctx context.Context) ([]Notice, error) {
 	rows, err := s.DB.QueryContext(ctx, `SELECT i.id, m.id, m.name, m.url, d.id, d.name, i.kind, i.started_at, i.resolved_at,
 			i.last_error, m.failure_threshold, i.opened_notified_at IS NULL, i.resolved_at IS NOT NULL AND i.resolved_notified_at IS NULL,
-			m.alert_enabled, m.alert_slow
+			m.alert_enabled, m.alert_slow, EXISTS (SELECT 1 FROM maintenance_occurrences o WHERE o.monitor_id = m.id AND o.status = 'planned' AND o.starts_at <= now()
+			AND COALESCE(o.ended_at, o.ends_at) > now() AND `+notSuspended+`)
 		FROM incidents i JOIN monitors m ON m.id = i.monitor_id JOIN domains d ON d.id = m.domain_id
 		WHERE (i.opened_notified_at IS NULL OR (i.resolved_at IS NOT NULL AND i.resolved_notified_at IS NULL)) AND d.space_id IS NULL
 		ORDER BY d.name, m.name, i.id`)
@@ -252,12 +254,26 @@ func (s *Store) PendingNotices(ctx context.Context) ([]Notice, error) {
 		var n Notice
 		if err := rows.Scan(&n.IncidentID, &n.MonitorID, &n.MonitorName, &n.URL, &n.DomainID, &n.Domain, &n.Kind,
 			&n.StartedAt, &n.ResolvedAt, &n.LastError, &n.FailureThreshold, &n.OpenPending, &n.ResolvePending,
-			&n.AlertDown, &n.AlertSlow); err != nil {
+			&n.AlertDown, &n.AlertSlow, &n.Muted); err != nil {
 			return nil, err
 		}
 		out = append(out, n)
 	}
 	return out, rows.Err()
+}
+
+// MarkMuted marque l'ouverture et la fermeture des incidents comme traitées, sans envoi : ni l'alerte ni le rétablissement
+// d'un incident tu pendant une maintenance ne partiront après elle.
+func (s *Store) MarkMuted(ctx context.Context, ids []model.ID) error {
+	if len(ids) == 0 {
+		return nil
+	}
+	_, err := s.DB.ExecContext(ctx, `UPDATE incidents SET opened_notified_at = COALESCE(opened_notified_at, now()),
+		resolved_notified_at = COALESCE(resolved_notified_at, now()) WHERE id = ANY($1)`, ids)
+	if err != nil {
+		return err
+	}
+	return s.forgetDeliveries(ctx, []string{DeliveryOpen, DeliveryResolve}, ids)
 }
 
 // MarkNotified marque comme traitées l'ouverture (et la fermeture, si l'incident est clos) des incidents donnés.

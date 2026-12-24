@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"fmt"
-	"log/slog"
 	"slices"
 	"strings"
 	"time"
@@ -11,6 +10,7 @@ import (
 	"monitoring/internal/channel"
 	"monitoring/internal/db"
 	"monitoring/internal/i18n"
+	"monitoring/internal/logging"
 	"monitoring/internal/mail"
 	"monitoring/internal/model"
 )
@@ -153,6 +153,9 @@ func notifyGroups(ctx context.Context, store *db.Store, cfg mail.Config) error {
 	if len(opens) == 0 && len(resolves) == 0 {
 		return nil
 	}
+	ctx = logging.WithOp(ctx, logging.NewOp("job_id", "task", "mail_groups"))
+	logging.Trace(ctx, "", "notify.started", "Préparation des mails de groupe", "count", len(opens)+len(resolves),
+		"incident_ids", idList(groupIDs(append(slices.Clone(opens), resolves...))))
 	if !cfg.Configured() { // envoi désactivé : rien ne reste en attente (pas d'avalanche le jour où il sera configuré)
 		return store.MarkGroupNotified(ctx, groupIDs(append(slices.Clone(opens), resolves...)))
 	}
@@ -194,22 +197,30 @@ func notifyGroups(ctx context.Context, store *db.Store, cfg mail.Config) error {
 			b.WriteString(i18n.T(sc.Lang, "manage", msg.Unsubscribe) + "\n")
 		}
 		msg.Body = b.String()
+		delivery := []any{"delivery_id", logging.NewID(), "subscriber_id", sub.ID, "channel_type", "mail",
+			"incident_ids", idList(groupIDs(append(slices.Clone(o), r...)))}
+		logging.Trace(ctx, "", "notify.delivery_started", "Envoi d'un mail d'alerte de groupe", delivery...)
+		start := time.Now()
 		if err := cfg.Send(ctx, msg); err != nil {
 			failed++
 			lastErr = err
 			retry = retry || !mail.Permanent(err)
-			slog.Error("mail d'alerte de groupe non envoyé", "à", mail.Mask(sub.Email), "err", err)
+			logging.Error(ctx, "", "notify.delivery_failed", "mail d'alerte de groupe non envoyé",
+				append(delivery, "err", err, "duration_ms", time.Since(start))...)
 			if !mail.Permanent(err) {
 				continue
 			}
 			// Adresse refusée : rien à reprendre pour elle, elle est notée comme les envois réussis.
 		} else {
 			sent++
+			logging.Debug(ctx, "", "notify.delivery_accepted", "Mail accepté par le serveur d'envoi",
+				append(delivery, "outcome", "accepted", "duration_ms", time.Since(start))...)
 		}
 		delivered = deliveries(delivered, sub.ID, db.DeliveryGroupOpen, o, groupID)
 		delivered = deliveries(delivered, sub.ID, db.DeliveryGroupResolve, r, groupID)
 	}
-	slog.Info("mails d'alerte de groupe", "ouvertures", len(opens), "rétablies", len(resolves), "envoyés", sent, "échecs", failed)
+	logging.Info(ctx, "", "notify.group_mails", "mails d'alerte de groupe", "opened", len(opens), "resolved", len(resolves),
+		"sent", sent, "failed", failed, "incident_ids", idList(groupIDs(append(slices.Clone(opens), resolves...))))
 	// Même règle que les mails d'URL : après un échec passager, ceux qui ont reçu sont notés et la reprise n'envoie qu'aux
 	// autres, pendant 24 h au plus.
 	if retry {
@@ -251,12 +262,15 @@ func deliverGroups(ctx context.Context, store *db.Store, cfg mail.Config, job db
 		return nil
 	}
 	msg := composeGroupChannel(cfg, opens, resolves)
+	delivery := []any{"delivery_id", logging.NewID(), "incident_ids", idList(groupIDs(append(slices.Clone(opens), resolves...)))}
+	logging.Trace(ctx, "", "notify.delivery_started", "Envoi vers un canal d'alerte", delivery...)
 	sendErr := send(ctx, job.Kind, job.Config, msg)
 	_ = store.SetChannelResult(ctx, job.ID, sendErr)
 	if sendErr != nil {
 		return sendErr
 	}
-	slog.Info("canal d'alerte de groupe", "canal", job.Name, "type", job.Kind, "ouvertures", len(opens), "rétablies", len(resolves))
+	logging.Info(ctx, "", "notify.delivery_accepted", "canal d'alerte de groupe", append(delivery, "outcome", "accepted",
+		"opened", len(opens), "resolved", len(resolves))...)
 	return store.RecordGroupDeliveries(ctx, job.ID, groupIDs(opens), groupIDs(resolves))
 }
 

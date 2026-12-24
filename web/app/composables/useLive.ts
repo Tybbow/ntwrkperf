@@ -22,13 +22,21 @@ export function useLiveClock() {
   const { paused, now, tick } = useLiveState()
   let timer: ReturnType<typeof setInterval> | undefined
   let clock: ReturnType<typeof setInterval> | undefined
+  let ticked = Date.now()
+  const beat = () => {
+    if (paused.value || document.visibilityState !== 'visible') return
+    ticked = Date.now()
+    tick.value++
+  }
+  // Retour sur un onglet resté masqué : relire tout de suite, un état (maintenance comprise) a pu changer entre-temps.
+  const wake = () => { if (Date.now() - ticked >= INTERVAL) beat() }
   onMounted(() => {
-    timer = setInterval(() => {
-      if (!paused.value && document.visibilityState === 'visible') tick.value++
-    }, INTERVAL)
+    timer = setInterval(beat, INTERVAL)
     clock = setInterval(() => { now.value = Date.now() }, 1000)
+    document.addEventListener('visibilitychange', wake)
   })
   onBeforeUnmount(() => {
+    document.removeEventListener('visibilitychange', wake)
     clearInterval(timer)
     clearInterval(clock)
   })

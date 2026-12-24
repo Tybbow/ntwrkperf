@@ -52,7 +52,7 @@ export function selectionStats(checks: readonly Check[], times: ArrayLike<number
     matching++
     first ??= c.checked_at
     last = c.checked_at
-    if (!c.success) failures++
+    if (!c.success) { if (!c.planned_id) failures++ } // un échec pendant une maintenance planifiée compte en maintenance
     else if (!c.maintenance) {
       durations[n++] = c.total_ms
       sum += c.total_ms
