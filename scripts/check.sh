@@ -35,7 +35,7 @@ if [[ $what == all || $what == --go ]]; then
   step "go test -race (les paquets partagent la base : -p 1)"
   log=$(mktemp)
   if ! go test -p 1 -race -count=1 -v ./... >"$log" 2>&1; then
-    grep -E '^(--- FAIL|FAIL|panic)|_test.go:[0-9]+' "$log" | head -40
+    grep -A8 -E '^(--- FAIL|FAIL|panic)|_test.go:[0-9]+' "$log" | head -60
     rm -f "$log"
     exit 1
   fi

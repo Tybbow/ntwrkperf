@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
@@ -145,8 +146,11 @@ func TestJournalAPI(t *testing.T) {
 	want("event=check.started", "run_id="+run, "origin=manual")
 	want("event=http.headers_received", "run_id="+run, "http_status=503")
 	want("event=db.check.completed", "run_id="+run, "raw_write=confirmed")
-	if got := with("level=ERROR"); len(got) != 0 {
-		t.Errorf("erreurs inattendues :\n%s", strings.Join(got, "\n"))
+	// Ce test ne lance aucune recherche d'icône, mais celles des tests précédents tournent encore en arrière-plan et échouent
+	// quand leur domaine est supprimé ou leur base fermée : leurs lignes arrivent dans ce journal.
+	errorLines := slices.DeleteFunc(with("level=ERROR"), func(l string) bool { return strings.Contains(l, " event=icons.failed ") })
+	if len(errorLines) != 0 {
+		t.Errorf("erreurs inattendues :\n%s", strings.Join(errorLines, "\n"))
 	}
 	if all := read(); strings.Contains(all, "zzsecret") || strings.Contains(all, "127.0.0.1") {
 		t.Errorf("une valeur saisie est sortie :\n%s", all)
