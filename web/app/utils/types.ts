@@ -248,7 +248,24 @@ export interface Bucket {
   min_total_ms: number | null
   max_total_ms: number | null
   avg_size_bytes: number | null
+  maint?: MaintCurve // les temps des requêtes en maintenance détectée de la tranche, pour la courbe seule (voir curveBucket)
   gap?: true // trou entre deux mesures brutes : ajouté par la page d'une URL pour couper la courbe, jamais par l'API
+}
+
+export interface MaintCurve {
+  n: number // nombre de requêtes chronométrées
+  avg_dns_ms: number | null
+  avg_connect_ms: number | null
+  avg_proxy_ms?: number | null
+  avg_tls_ms: number | null
+  avg_ttfb_ms: number | null
+  avg_download_ms: number | null
+  avg_total_ms: number | null
+  p95_total_ms: number | null
+  trim_mean_total_ms: number | null
+  min_total_ms: number | null
+  max_total_ms: number | null
+  avg_size_bytes: number | null
 }
 
 export interface CodeCount { code: number; count: number } // code HTTP (0 : aucune réponse) et nombre de requêtes

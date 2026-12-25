@@ -294,7 +294,10 @@ const PARAMS = [
                 red if at least one URL is failing, yellow if at least one URL is slow (a failure wins over
                 slowness), grey without data or paused. The availability over the chosen period is written under the letters. Hovering over a
                 cell shows the state of the moment: availability, URLs up, failing, slow, p95, certificate, and
-                the history of the period, as in the list.
+                the history of the period, as in the list. On a phone, the whole honeycomb fits in the width. When the cells are
+                small, <strong>Enlarge</strong> makes them bigger and <strong>Whole view</strong> goes back to the overview.
+                Tapping a cell shows its name, state, availability and <strong>Open the page</strong> (in a dense honeycomb,
+                the first tap also enlarges it).
               </p>
               <p>
                 <strong>Favicons.</strong> All the domains are gathered in one large rectangle: each domain is
@@ -640,6 +643,14 @@ const PARAMS = [
               failed requests with a measured duration (503 response, timeout…) counts them: an outage
               leaves no gap in the curve, it makes it rise.
             </dd>
+            <dt>Maintenance</dt>
+            <dd>
+              The curve does not stop during maintenance, detected or scheduled: the measured phases are still drawn, and the
+              tooltip says “Measured during maintenance”. When a slice mixes requests in detected maintenance with other
+              measured requests, the curve shows only the others. The timings of detected maintenance responses are used by
+              the curve only: they count in no indicator, export or alert. A window that suspends checks has no measurement:
+              the curve stays empty there.
+            </dd>
             <dt>p95 and trimmed mean</dt>
             <dd>
               Drawn only when each slice holds enough requests: a period of 24 h or more, a URL
@@ -665,12 +676,22 @@ const PARAMS = [
               period, nor the address, nor the other charts. The history bar keeps the whole period and frames the range
               shown. Changing the period or the URL clears the zoom.
             </dd>
+            <dt>Moving and stretching the range</dt>
+            <dd>
+              On the page of a URL, you can grab that frame, with the mouse or a finger. Drag its centre to move the range
+              without changing its duration, or one of its two handles to change only its start or its end. The chart follows
+              while you drag, and the statistics are computed on release. “Previous zoom” returns to the state before the whole
+              gesture, and the Escape key drops a gesture in progress. With the keyboard, the centre and both handles receive
+              focus: the arrows move by one cell of the bar, by ten with Shift, Home and End go to the edges. The frame does not
+              snap to the cells. A vertical zoom set by hand keeps the same ceiling during and after the gesture.
+            </dd>
             <dt>Selection statistics</dt>
             <dd>
               Under a zoomed chart: number of checks, failures, then in raw data minimum, average, maximum, median and p95 of
               the range shown. The range includes its start and excludes its end. Durations cover successful checks, outside
               maintenance, and follow the code filter (2xx, 5xx…). With no check kept, a duration shows “—”. In averaged
-              mode, only the counts are exact: durations require the raw data. The title gives the selected duration and the last line the first and
+              mode, only the counts are exact: durations require the raw data. If the frame of the bar cuts a slice, the counts
+              cover the slices it touches and are preceded by “≈”. The title gives the selected duration and the last line the first and
               last checks actually used. The “i” next to the title details the bounds, the counts and the calculation rules.
             </dd>
             <dt>Vertical zoom</dt>
@@ -704,7 +725,7 @@ const PARAMS = [
           <dl class="defs">
             <dt>Outage</dt><dd>Opens after N failures in a row. Closes at the first success.</dd>
             <dt>Slowness</dt><dd>Opens after N successful requests in a row over a threshold. Closes at the first normal request. Without a Total threshold, a URL that alerts on slowness is compared with its usual time (median and spread of its last 7 days, recomputed every hour, no alert before 24 h of measurements).</dd>
-            <dt>Maintenance</dt><dd>If the response contains the maintenance word of the URL (“Expected response”), no incident or alert: open incidents do not move, and the page received is kept. Its timings count in no average or p95 (the maintenance page answers fast and says nothing about the speed of the site); the request still counts in availability.</dd>
+            <dt>Maintenance</dt><dd>If the response contains the maintenance word of the URL (“Expected response”), no incident or alert: open incidents do not move, and the page received is kept. Its timings count in no average or p95 (the maintenance page answers fast and says nothing about the speed of the site), but the curve draws them (see Charts); the request still counts in availability.</dd>
             <dt>Scheduled maintenance</dt><dd>During the window, no incident, no outage or slowness alert and no recovery message for this URL, and nothing is sent afterwards. Incidents already open stay open until a new measurement allows a conclusion. Certificate, domain name and platform alerts are not muted. Requests made during the window do not open a group incident, but the failure of another URL of the group alerts as usual.</dd>
           </dl>
           <p>

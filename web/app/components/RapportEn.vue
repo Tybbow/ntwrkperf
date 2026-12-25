@@ -449,6 +449,7 @@ Total p95 (ms) = CALCULATE(PERCENTILE.INC(mesures[total_ms], 0.95), mesures[succ
   .toc ul { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); border-left: 0; padding-left: 0; }
 }
 @media (max-width: 700px) {
+  .prose p code, .prose code { white-space: normal; overflow-wrap: anywhere; }
   .defs { grid-template-columns: 1fr; gap: 2px; }
   .defs dd { margin-bottom: 10px; }
 }

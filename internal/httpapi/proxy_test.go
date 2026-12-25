@@ -66,6 +66,12 @@ func TestShapeProxyModes(t *testing.T) {
 	if *mixed.AvgConnect != 0.5 || *mixed.AvgProxyMs != 40.5 {
 		t.Errorf("population mêlée, proxy : %v %v", *mixed.AvgConnect, *mixed.AvgProxyMs)
 	}
+	// Les temps en maintenance, dessinés par la courbe, suivent le même affichage.
+	maint := model.Bucket{Maint: &model.MaintCurve{AvgConnect: ptr(4), AvgProxyMs: ptr(40)}}
+	shapeBucket(&maint, db.ProxyOne)
+	if *maint.Maint.AvgConnect != 0 || *maint.Maint.AvgProxyMs != 44 {
+		t.Errorf("maintenance, proxy : %v %v", *maint.Maint.AvgConnect, *maint.Maint.AvgProxyMs)
+	}
 }
 
 func TestProxySettingsAPI(t *testing.T) {

@@ -38,7 +38,8 @@ function apply() {
   const a = Date.parse(from.value), b = Date.parse(to.value) // sans fuseau : l'heure locale
   invalid.value = !d || !(b > a) || b <= d.start || a >= d.end
   if (invalid.value || !d) return
-  emit('select', spanBetween(a, b, d, props.step))
+  // Ramenée dans la plage affichée, puis alignée sur les tranches de la période (la plage affichée peut en couper une).
+  emit('select', spanBetween(Math.max(a, d.start), Math.min(b, d.end), props.step ? props.domain! : d, props.step))
   close()
 }
 watch(() => props.domain === undefined, (gone) => { if (gone) open.value = false }) // période ou URL changée

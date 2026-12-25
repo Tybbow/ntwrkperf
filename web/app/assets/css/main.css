@@ -118,8 +118,9 @@ h1, h2, h3 { margin: 0; font-weight: 600; line-height: 1.15; }
 .hero .headline { grid-column: 2; overflow-wrap: anywhere; }
 .hero .sub { grid-column: 2; margin: 10px 0 0; max-width: 72ch; font-size: var(--step-0); }
 @media (max-width: 720px) {
+  .hero .sub { grid-column: 1 / -1; } /* le résumé s'aligne sur la recherche et les résultats, pas sur le titre */
   .hero { margin-bottom: 28px; }
-  .hero .headline { font-size: var(--step-3); }
+  .headline { font-size: var(--step-3); overflow-wrap: anywhere; } /* « Notifications » tient sur 320 px */
 }
 
 /* Tableaux : lignes sombres, filets à peine visibles. */
@@ -134,6 +135,24 @@ h1, h2, h3 { margin: 0; font-weight: 600; line-height: 1.15; }
 .grid-table tbody tr { transition: background-color 120ms; }
 .grid-table tbody tr.clickable:hover { background: var(--surface); }
 .grid-table tbody tr.clickable { cursor: pointer; }
+
+/* Téléphone et tablette : un tableau « .stack » devient une suite de fiches, sans défilement de côté. Quatre colonnes par fiche, chaque
+   valeur sous son intitulé (data-label). « .wide » prend la ligne, « .main-cell » les trois premières colonnes. */
+@media (max-width: 860px), (max-width: 960px) and (max-height: 500px) {
+  .grid-table.stack, .stack tbody, .stack thead { display: block; }
+  .stack thead tr { display: flex; flex-wrap: wrap; gap: 4px 14px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+  .grid-table.stack thead th { display: block; padding: 0; border: 0; text-align: left; width: auto; min-width: 0; }
+  .grid-table.stack.nohead thead { display: none; }
+  .grid-table.stack tbody tr { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px 8px; align-items: start; padding: 10px 0; border-bottom: 1px solid var(--line-soft); }
+  .grid-table.stack tbody td { display: block; min-width: 0; width: auto; padding: 0; border: 0; text-align: left; overflow-wrap: anywhere; }
+  .grid-table.stack td.wide { grid-column: 1 / -1; }
+  .grid-table.stack td.main-cell { grid-column: 1 / span 3; }
+  .stack td[data-label]::before { content: attr(data-label); display: block; white-space: normal; font-family: var(--font); font-size: var(--step--1); line-height: 1.3; color: var(--ink-3); }
+  .grid-table.stack tbody tr.st-down, .grid-table.stack tbody tr.st-degraded { padding-left: 12px; }
+  .grid-table.stack tbody tr.st-down { box-shadow: inset 3px 0 0 var(--down); }
+  .grid-table.stack tbody tr.st-degraded { box-shadow: inset 3px 0 0 var(--degraded); }
+  .grid-table.stack tbody tr > td:first-child { padding-left: 0; box-shadow: none; }
+}
 
 /* Une ligne en panne ou lente s'allume sur son bord gauche. */
 .grid-table tr.st-down > td:first-child { box-shadow: inset 3px 0 0 var(--down); }
@@ -170,7 +189,8 @@ h1, h2, h3 { margin: 0; font-weight: 600; line-height: 1.15; }
 .btn.primary:hover:not(:disabled) { background: #ffffff; border-color: #ffffff; }
 .btn.primary:disabled { opacity: 1; background: var(--surface-2); border-color: var(--line); color: var(--ink-3); }
 @media (max-width: 1100px) { :root { --admin-bar: 101px; } }
-@media (max-width: 560px) { :root { --admin-bar: 0px; } } /* là, l'en-tête n'est plus collé */
+@media (max-width: 860px) { :root { --admin-bar: 57px; } } /* le bandeau compact des téléphones */
+@media (max-height: 500px) and (max-width: 960px) { :root { --admin-bar: 0px; } } /* là, l'en-tête n'est plus collé */
 
 /* Surfaces du navigateur : sélection de texte et défilement vers une ancre suivent le thème. */
 html { scroll-behavior: smooth; }

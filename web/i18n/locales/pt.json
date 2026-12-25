@@ -1625,6 +1625,7 @@
     "failed": "Com falha",
     "legend": "Legenda do gráfico",
     "maintenance": "Em manutenção",
+    "maintenanceValues": "Medido durante uma manutenção",
     "maxHint": "Pedido mais lento de cada intervalo",
     "minHint": "Pedido mais rápido de cada intervalo",
     "nFailed": "{n} com falha",
@@ -2471,6 +2472,11 @@
     "summary": "Histórico de {total} intervalos. Intervalos com falhas: {down}. Intervalos com lentidão: {slow}.",
     "summaryMaint": "Intervalos com manutenção: {n}."
   },
+  "hive": {
+    "fit": "Vista completa",
+    "open": "Abrir a ficha",
+    "zoom": "Ampliar"
+  },
   "inc": {
     "allDomains": "Todos os domínios",
     "colAffected": "Domínios afetados",
@@ -2987,6 +2993,8 @@
     "domains": "Domínios",
     "homeLabel": "ntwrkperf, início",
     "incidents": "Incidentes",
+    "menu": "Menu",
+    "closeMenu": "Fechar o menu",
     "openBadge": " em curso",
     "report": "Relatório",
     "sections": "Secções"
@@ -3513,7 +3521,8 @@
     "lost": "Todo o período é mostrado de novo: as medições da sua seleção saíram dele.",
     "group": "Zoom do gráfico",
     "back": "Zoom anterior",
-    "reset": "Repor o zoom"
+    "reset": "Repor o zoom",
+    "move": "Mover a seleção"
   },
   "sel": {
     "title": "Estatísticas da seleção",
@@ -3537,7 +3546,8 @@
     "bounds": "A seleção inclui o início e exclui o fim.",
     "failuresRule": "As falhas incluem as ocorridas durante uma manutenção.",
     "filterRule": "O filtro por código HTTP aplica-se às falhas, às latências e à primeira e última verificação.",
-    "slices": "No modo de médias, a seleção abrange intervalos inteiros de {step} e apenas as contagens de verificações são exatas."
+    "slices": "No modo de médias, a seleção abrange intervalos inteiros de {step} e apenas as contagens de verificações são exatas.",
+    "slicesPartial": "No modo de médias, as contagens abrangem as fatias completas de {step} que a seleção toca: são aproximadas. Os dados brutos dão as contagens exatas."
   },
   "maint": {
     "active": "Em curso",

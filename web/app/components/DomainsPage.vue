@@ -389,7 +389,7 @@ function tally(d: DomainSummary) {
             </li>
           </ul>
           <div v-else class="table-scroll">
-            <table class="grid-table">
+            <table class="grid-table stack nohead">
               <thead>
                 <tr>
                   <th>{{ t('dom.colGroup') }}</th>
@@ -403,7 +403,7 @@ function tally(d: DomainSummary) {
               </thead>
               <tbody>
                 <tr v-for="g in groupRows" :key="g.id" class="clickable" :class="`st-${g.status}`" @click="navigateTo(localePath(groupLink(g)))">
-                  <td>
+                  <td class="wide">
                     <span class="dname" :style="{ paddingLeft: `${g.depth * 22}px` }">
                       <span v-if="g.depth" class="sub-mark" aria-hidden="true">↳</span>
                       <StatusDot :status="g.status" />
@@ -411,12 +411,12 @@ function tally(d: DomainSummary) {
                       <span v-if="g.open_incident" class="muted small">{{ g.open_incident === 'down' ? t('dom.openDown') : t('dom.openSlow') }}</span>
                     </span>
                   </td>
-                  <td class="r num">{{ g.domains }}</td>
-                  <td class="r num">{{ groupTally(g) }}</td>
-                  <td class="hist"><HistoryStrip v-if="groupSeriesById.get(g.id)" :buckets="groupSeriesById.get(g.id)!.buckets" /></td>
-                  <td class="r num">{{ orWait(g.success, fmtPct) }}</td>
-                  <td class="r num" :class="{ 'down-t': g.domains_down }">{{ g.domains_down }}</td>
-                  <td class="r num" :class="{ 'deg-t': g.domains_degraded }">{{ g.domains_degraded }}</td>
+                  <td class="r num" :data-label="t('dom.colDomains')">{{ g.domains }}</td>
+                  <td class="r num" :data-label="t('dom.colOnline')">{{ groupTally(g) }}</td>
+                  <td class="hist wide"><HistoryStrip v-if="groupSeriesById.get(g.id)" :buckets="groupSeriesById.get(g.id)!.buckets" /></td>
+                  <td class="r num" :data-label="t('dom.colSuccessRange', { range: rangeLabel })">{{ orWait(g.success, fmtPct) }}</td>
+                  <td class="r num" :class="{ 'down-t': g.domains_down }" :data-label="t('dom.colDomainsDown')">{{ g.domains_down }}</td>
+                  <td class="r num" :class="{ 'deg-t': g.domains_degraded }" :data-label="t('dom.colDomainsSlow')">{{ g.domains_degraded }}</td>
                 </tr>
               </tbody>
             </table>
@@ -456,7 +456,7 @@ function tally(d: DomainSummary) {
           </li>
         </ul>
         <div v-else class="table-scroll">
-          <table class="grid-table">
+          <table class="grid-table stack">
             <thead>
               <tr>
                 <th v-for="c in COLUMNS" :key="c.key" :class="c.cls" :aria-sort="ariaSort(c.key)">
@@ -469,7 +469,7 @@ function tally(d: DomainSummary) {
             </thead>
             <tbody>
               <tr v-for="d in listedPage" :key="d.id" class="clickable" :class="`st-${d.status}`" @click="navigateTo(localePath({ path: `/domains/${d.id}`, query: carry }))">
-                <td>
+                <td class="main-cell">
                   <span class="dname">
                     <StatusDot :status="d.status" />
                     <DomainIcon :d="d" />
@@ -477,14 +477,14 @@ function tally(d: DomainSummary) {
                     <TlsLock :summary="d.tls" :domain-id="d.id" :name="d.name" />
                   </span>
                 </td>
-                <td class="r num">{{ tally(d) }}</td>
-                <td class="hist">
+                <td class="r num" :data-label="t('dom.colOnline')">{{ tally(d) }}</td>
+                <td class="hist wide">
                   <HistoryStrip v-if="seriesById.get(d.id)" :buckets="seriesById.get(d.id)!.buckets" />
                 </td>
-                <td class="r num">{{ orWait(rate(d).p95, fmtMs) }}</td>
-                <td class="r num" :title="uptimeHint(d)">{{ orWait(rate(d).uptime, fmtPct) }}</td>
-                <td class="r num"><DomainIssues :domain-id="d.id" kind="down" :count="d.counts.down" /></td>
-                <td class="r num"><DomainIssues :domain-id="d.id" kind="degraded" :count="d.counts.degraded" /></td>
+                <td class="r num" :data-label="t('dom.colP95', { range: rangeLabel })">{{ orWait(rate(d).p95, fmtMs) }}</td>
+                <td class="r num" :title="uptimeHint(d)" :data-label="t('dom.colUptimeRange', { range: rangeLabel })">{{ orWait(rate(d).uptime, fmtPct) }}</td>
+                <td class="r num" :data-label="t('dom.colDown')"><DomainIssues :domain-id="d.id" kind="down" :count="d.counts.down" /></td>
+                <td class="r num" :data-label="t('dom.colSlow')"><DomainIssues :domain-id="d.id" kind="degraded" :count="d.counts.degraded" /></td>
               </tr>
             </tbody>
           </table>
@@ -584,4 +584,26 @@ function tally(d: DomainSummary) {
 /* Liste des domaines compacte : cellules resserrées, texte à 1 rem. */
 .table-scroll .grid-table td { padding-top: 5px; padding-bottom: 5px; font-size: 1rem; }
 .sub-mark { color: var(--ink-3); margin-right: 2px; }
+/* Téléphone et tablette : recherche, groupe et affichage sur les mêmes bords, les cinq affichages sur toute la largeur. */
+@media (max-width: 860px), (max-width: 960px) and (max-height: 500px) {
+  .tools { gap: 8px; }
+  .search { flex: 1 1 260px; width: auto; min-height: 44px; }
+  .group-select { flex: 1 1 200px; max-width: 100%; min-height: 44px; }
+  .subs-opt { min-height: 44px; }
+  .toggle { flex: 1 1 100%; flex-wrap: nowrap; margin-left: 0; }
+  .toggle button { flex: 1 1 auto; min-width: 0; min-height: 40px; padding: 0 4px; white-space: nowrap; }
+  .table-scroll .grid-table td { font-size: var(--step-0); }
+  .dname { display: flex; min-width: 0; min-height: 28px; }
+  .dname a { min-width: 0; overflow-wrap: anywhere; }
+  .hist { min-width: 0; }
+  .sort { min-height: 36px; }
+  .sort .arrow { font-size: 0.7em; }
+  .level-all { margin-left: 0; flex-basis: 100%; }
+  .domains { scroll-margin-top: 120px; }
+}
+@media (max-width: 640px) {
+  .tools { flex-direction: column; align-items: stretch; }
+  .search, .group-select { flex: none; width: 100%; }
+  .toggle { flex: none; }
+}
 </style>

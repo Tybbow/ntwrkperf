@@ -529,4 +529,5 @@ textarea.input { resize: vertical; min-height: 4.5em; }
 .rt .hval { font-family: var(--font-mono); font-size: var(--step--1); }
 .slow { color: var(--degraded); font-weight: 600; }
 @media (max-width: 720px) { .grp { grid-template-columns: 1fr; } }
+@media (max-width: 640px) { .rt th[scope='row'] { width: 8rem; padding-right: 12px; } }
 </style>

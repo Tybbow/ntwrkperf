@@ -41,6 +41,43 @@
       "avg_size_bytes": 5120
     }
   },
+  "bucket_maintenance": {
+    "type": "Bucket",
+    "value": {
+      "t": "2026-12-18T10:00:00Z",
+      "checks": 12,
+      "successes": 12,
+      "violations": 0,
+      "maintenance": 12,
+      "avg_dns_ms": null,
+      "avg_connect_ms": null,
+      "avg_proxy_ms": null,
+      "avg_tls_ms": null,
+      "avg_ttfb_ms": null,
+      "avg_download_ms": null,
+      "avg_total_ms": null,
+      "p95_total_ms": null,
+      "trim_mean_total_ms": null,
+      "min_total_ms": null,
+      "max_total_ms": null,
+      "avg_size_bytes": null,
+      "maint": {
+        "n": 12,
+        "avg_dns_ms": 4,
+        "avg_connect_ms": 12,
+        "avg_proxy_ms": 0,
+        "avg_tls_ms": 20,
+        "avg_ttfb_ms": 8,
+        "avg_download_ms": 1,
+        "avg_total_ms": 45,
+        "p95_total_ms": 60,
+        "trim_mean_total_ms": 44,
+        "min_total_ms": 30,
+        "max_total_ms": 70,
+        "avg_size_bytes": 900
+      }
+    }
+  },
   "check_http_error": {
     "type": "Check",
     "value": {

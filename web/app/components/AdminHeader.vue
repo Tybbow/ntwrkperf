@@ -1,5 +1,6 @@
 <script setup lang="ts">
-// Bandeau de l'espace d'administration : marque, menu, retour au site et déconnexion.
+// Bandeau de l'espace d'administration : marque, menu, retour au site et déconnexion. Sur téléphone : la marque, la rubrique
+// ouverte et un bouton « Menu » qui regroupe le reste.
 const L = adminLabels.nav
 const route = useRoute()
 const { logout } = useAdmin()
@@ -12,6 +13,8 @@ const items = computed(() => [
   { to: `${root.value}/parametres`, label: L.settings },
 ])
 const isOn = (i: { to: string; exact?: boolean }) => (i.exact ? route.path === i.to : route.path === i.to || route.path.startsWith(`${i.to}/`))
+const here = computed(() => items.value.find(isOn)?.label)
+const { t } = useI18n()
 </script>
 
 <template>
@@ -30,6 +33,17 @@ const isOn = (i: { to: string; exact?: boolean }) => (i.exact ? route.path === i
         <NuxtLinkLocale to="/" class="tool">{{ L.site }}</NuxtLinkLocale>
         <button type="button" class="tool" @click="logout">{{ L.logout }}</button>
       </div>
+      <span class="here">{{ here }}</span>
+      <MobileMenu class="narrow-only" :label="t('nav.menu')" :close-label="t('nav.closeMenu')">
+        <nav :aria-label="L.menu">
+          <NuxtLink v-for="i in items" :key="i.to" :to="i.to" class="mm-link" :class="{ on: isOn(i) }" :aria-current="isOn(i) ? 'page' : undefined">{{ i.label }}</NuxtLink>
+        </nav>
+        <div class="mm-sep" />
+        <NuxtLinkLocale to="/" class="mm-link">{{ L.site }}</NuxtLinkLocale>
+        <LangSwitcher />
+        <div class="mm-sep" />
+        <button type="button" class="mm-link" @click="logout">{{ L.logout }}</button>
+      </MobileMenu>
     </div>
   </header>
 </template>
@@ -65,13 +79,16 @@ const isOn = (i: { to: string; exact?: boolean }) => (i.exact ? route.path === i
   .nav a { white-space: nowrap; padding: 6px 10px; }
   .tool { padding: 6px 8px; white-space: nowrap; }
 }
-/* Téléphone : l'en-tête défile avec la page (il ne mange plus l'écran) et le menu passe à la ligne, rien n'est coupé. */
-@media (max-width: 560px) {
-  .bar { position: static; }
-  .inner { column-gap: 4px; }
-  .brand > span { display: none; }
-  .nav { flex-wrap: wrap; gap: 2px; overflow: visible; }
-  .nav a { padding: 6px 8px; font-size: var(--step--1); }
-  .tool { padding: 6px 4px; }
+.here, .narrow-only { display: none; }
+/* Téléphone (et téléphone tourné) : une seule ligne, la marque, la rubrique ouverte et « Menu ». */
+@media (max-width: 860px), (max-width: 960px) and (max-height: 500px) {
+  .inner { flex-wrap: nowrap; gap: 12px; padding: 6px var(--gutter); }
+  .nav, .tools { display: none; }
+  .here { display: block; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+  .narrow-only { display: block; margin-left: auto; }
+  .brand { min-height: 44px; }
 }
+@media (max-width: 560px) { .brand > span { display: none; } }
+/* Téléphone tourné : le bandeau défile avec la page. */
+@media (max-height: 500px) and (max-width: 960px) { .bar { position: relative; } }
 </style>

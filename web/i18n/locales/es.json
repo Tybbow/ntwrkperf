@@ -1625,6 +1625,7 @@
     "failed": "Con fallo",
     "legend": "Leyenda del gráfico",
     "maintenance": "En mantenimiento",
+    "maintenanceValues": "Medido durante un mantenimiento",
     "maxHint": "Solicitud más lenta de cada intervalo",
     "minHint": "Solicitud más rápida de cada intervalo",
     "nFailed": "{n} con fallo",
@@ -2471,6 +2472,11 @@
     "summary": "Historial de {total} intervalos. Intervalos con fallos: {down}. Intervalos con lentitud: {slow}.",
     "summaryMaint": "Intervalos con mantenimiento: {n}."
   },
+  "hive": {
+    "fit": "Vista completa",
+    "open": "Abrir la ficha",
+    "zoom": "Ampliar"
+  },
   "inc": {
     "allDomains": "Todos los dominios",
     "colAffected": "Dominios afectados",
@@ -2987,6 +2993,8 @@
     "domains": "Dominios",
     "homeLabel": "ntwrkperf, inicio",
     "incidents": "Incidentes",
+    "menu": "Menú",
+    "closeMenu": "Cerrar el menú",
     "openBadge": " abiertos",
     "report": "Informe",
     "sections": "Secciones"
@@ -3513,7 +3521,8 @@
     "lost": "Se muestra de nuevo todo el período: las mediciones de su selección han salido de él.",
     "group": "Zoom del gráfico",
     "back": "Zoom anterior",
-    "reset": "Restablecer el zoom"
+    "reset": "Restablecer el zoom",
+    "move": "Mover la selección"
   },
   "sel": {
     "title": "Estadísticas de la selección",
@@ -3537,7 +3546,8 @@
     "bounds": "La selección incluye su inicio y excluye su final.",
     "failuresRule": "Los fallos incluyen los ocurridos durante un mantenimiento.",
     "filterRule": "El filtro por código HTTP se aplica a los fallos, las latencias y la primera y la última comprobación.",
-    "slices": "En modo promediado, la selección abarca tramos completos de {step} y solo los números de comprobaciones son exactos."
+    "slices": "En modo promediado, la selección abarca tramos completos de {step} y solo los números de comprobaciones son exactos.",
+    "slicesPartial": "En modo promediado, los recuentos abarcan los tramos completos de {step} que toca la selección: son aproximados. Los datos en bruto dan los recuentos exactos."
   },
   "maint": {
     "active": "En curso",

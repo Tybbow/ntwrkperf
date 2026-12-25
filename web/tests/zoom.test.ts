@@ -1,7 +1,7 @@
 // Le zoom horizontal du graphique de latence : `npm test`.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { DRAW_ALL, MAX_ZOOMS, MIN_SPAN, drawnIndices, followZooms, niceAxis, pushZoom, spanBetween, type Span } from '../app/utils/zoom.ts'
+import { DRAW_ALL, MAX_ZOOMS, MIN_SPAN, dragDelta, dragSpan, drawnIndices, followZooms, niceAxis, pushZoom, spanBetween, type Part, type Span } from '../app/utils/zoom.ts'
 
 const MIN = 60_000, H = 60 * MIN, DAY = 24 * H
 const T0 = Date.UTC(2026, 11, 15)
@@ -99,4 +99,76 @@ test('dessin : tous les points, ou l\'enveloppe exacte quand ils sont trop nombr
   assert.ok(out.includes(200_123) && out.includes(50_321), 'aucun pic perdu')
   const holes = out.filter(i => v[i] == null)
   assert.ok(holes.length > 50 && holes.every(i => i >= 100_000 && i < 110_000), 'le trou reste un trou')
+})
+
+// ---- le cadre de la barre d'historique ----
+// 72 h sur une piste de 1 152 px : 16 px valent une heure.
+const days3: Span = { start: T0, end: T0 + 72 * H }
+const at = (h: number, m = 0) => T0 + h * H + m * MIN
+const drag = (from: Span, part: Part, px: number) => dragSpan(from, part, days3, dragDelta(px, days3, 1152), H)
+
+test('cadre : 08-13 → glisser → étirer à droite → à gauche → Retour → Réinitialiser', () => {
+  let zooms: readonly Span[] = pushZoom([], { start: at(8), end: at(13) }, days3)
+  const gesture = (part: Part, px: number) => { zooms = pushZoom(zooms, drag(zooms.at(-1)!, part, px), days3) }
+  gesture('move', 16)
+  assert.deepEqual(zooms.at(-1), { start: at(9), end: at(14) })
+  gesture('end', 24)
+  assert.deepEqual(zooms.at(-1), { start: at(9), end: at(15, 30) })
+  gesture('start', 16)
+  assert.deepEqual(zooms.at(-1), { start: at(10), end: at(15, 30) })
+  assert.equal(zooms.length, 4, 'une entrée par geste')
+  zooms = zooms.slice(0, -1)
+  assert.deepEqual(zooms.at(-1), { start: at(9), end: at(15, 30) })
+  assert.equal(zooms.at(-1)!.end - zooms.at(-1)!.start, 6 * H + 30 * MIN)
+})
+
+test('cadre : un geste revenu à son point de départ n\'ajoute rien', () => {
+  const zooms = pushZoom([], { start: at(8), end: at(13) }, days3)
+  for (const part of ['start', 'move', 'end'] as const) assert.equal(pushZoom(zooms, drag(zooms[0]!, part, 0), days3), zooms)
+})
+
+test('cadre : le déplacement garde la durée et bute aux deux bords, puis repart dès le retour', () => {
+  const w = { start: at(8), end: at(13) }
+  assert.deepEqual(drag(w, 'move', -10_000), { start: at(0), end: at(5) })
+  assert.deepEqual(drag(w, 'move', 10_000), { start: at(67), end: at(72) })
+  // Déplacement total depuis le début du geste : un pas en deçà de la butée, la fenêtre suit de nouveau.
+  assert.deepEqual(drag(w, 'move', 63 * 16), { start: at(67), end: at(72) })
+  // Au clavier, chaque pas part de la plage déjà bornée.
+  const stuck = dragSpan({ start: at(0), end: at(5) }, 'move', days3, -H)
+  assert.deepEqual(stuck, { start: at(0), end: at(5) })
+  assert.deepEqual(dragSpan(stuck, 'move', days3, H), { start: at(1), end: at(6) })
+})
+
+test('cadre : seule la borne saisie change, elles ne se croisent pas et restent dans la période', () => {
+  const w = { start: at(8), end: at(13) }
+  assert.deepEqual(drag(w, 'start', 10_000), { start: at(12), end: at(13) }, 'durée minimale : une tranche')
+  assert.deepEqual(drag(w, 'end', -10_000), { start: at(8), end: at(9) })
+  assert.deepEqual(drag(w, 'start', -10_000), { start: at(0), end: at(13) })
+  assert.deepEqual(drag(w, 'end', 10_000), { start: at(8), end: at(72) })
+  const raw = dragSpan(w, 'end', days3, -10 * H)
+  assert.equal(raw.end - raw.start, MIN_SPAN, 'données brutes : une seconde')
+})
+
+test('cadre : des millisecondes entières, sans saut d\'une tranche à l\'autre', () => {
+  const w = { start: at(8), end: at(13) }
+  assert.deepEqual(drag(w, 'move', 8), { start: at(8, 30), end: at(13, 30) })
+  const one = drag(w, 'move', 1)
+  assert.equal(one.start - w.start, 225_000, '1 px = 3 min 45 s')
+  assert.ok(Number.isInteger(dragSpan(w, 'move', days3, dragDelta(1.37, days3, 977)).start))
+  assert.equal(dragDelta(50, days3, 0), 0, 'piste sans largeur : rien ne bouge')
+})
+
+test('cadre : au changement d\'heure, la durée reste celle qui s\'est écoulée', () => {
+  const night = { start: Date.UTC(2026, 9, 24, 12), end: Date.UTC(2026, 9, 25, 12) }
+  const w = { start: Date.parse('2026-10-25T01:00:00+02:00'), end: Date.parse('2026-10-25T02:30:00+02:00') }
+  const moved = dragSpan(w, 'move', night, H)
+  assert.equal(moved.end - moved.start, w.end - w.start)
+  assert.equal(moved.start, Date.parse('2026-10-25T02:00:00+02:00'))
+})
+
+test('dessin pendant un geste : une enveloppe plus légère, les pics gardés', () => {
+  const v = (i: number) => (i === 31_000 ? 9000 : 10 + (i % 7))
+  const out = drawnIndices(0, 43_200, v, 3000)
+  assert.ok(out.length <= 3000 && out.length > 1500)
+  assert.ok(out.includes(31_000))
 })

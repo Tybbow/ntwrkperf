@@ -215,10 +215,11 @@ func (s *Store) refreshLimits(ctx context.Context) error {
 // maintenance et la connexion des requêtes passées par un proxy ; 4 = sans les requêtes en maintenance dans les durées
 // (mesurées et ok_*) ; 5 = avec les seuils de lenteur utilisés (colonne limits), pour que les séries lisent un cumul à la
 // place de ses mesures brutes (voir hourlyCut) ; 6 = sans les requêtes en maintenance dans les violations,
-// et avec les comptes des mesures faites pendant une maintenance planifiée (planned*). Gardée dans app_settings, pour ne recalculer qu'une fois.
+// et avec les comptes des mesures faites pendant une maintenance planifiée (planned*) ; 7 = avec les temps des requêtes en
+// maintenance, à part, pour la courbe (maint_curve). Gardée dans app_settings, pour ne recalculer qu'une fois.
 const (
 	settingRollupVersion = "rollup_version"
-	rollupVersion        = "6"
+	rollupVersion        = "7"
 )
 
 // limitsSQL : les seuils de lenteur d'une URL (m = monitors), dans l'ordre de la colonne limits des cumuls.
@@ -306,7 +307,8 @@ func (s *Store) rollup(ctx context.Context, table string, step time.Duration) er
 // Deux populations : les requêtes « mesurées » (réussies, ou en échec avec une durée : avg_*, p95, comme les graphiques) et
 // les requêtes réussies seulement (ok_* : les statistiques d'une URL). Ni l'une ni l'autre ne compte les requêtes en
 // maintenance : la page de maintenance répond vite et ne dit rien de la vitesse du site. Elles restent dans checks et
-// successes (la disponibilité).
+// successes (la disponibilité), et leurs temps sont gardés à part dans maint_curve (voir model.MaintCurve) : la courbe les
+// dessine quand la tranche n'a rien d'autre.
 //
 // limits garde les seuils avec lesquels les violations ont été comptées. monitors : seulement ces URL (nil : toutes).
 func (s *Store) rollupRange(ctx context.Context, table string, step time.Duration, from, to time.Time, rebuild bool, monitors []model.ID) error {
@@ -325,18 +327,19 @@ func (s *Store) rollupRange(ctx context.Context, table string, step time.Duratio
 			p95_total_ms, trim_mean_ms, min_total_ms, max_total_ms, avg_size_bytes, avg_proxy_ms,
 			v, ok_avg_dns_ms, ok_avg_connect_ms, ok_avg_proxy_ms, ok_avg_tls_ms, ok_avg_ttfb_ms, ok_avg_download_ms, ok_avg_total_ms,
 			ok_p95_total_ms, ok_trim_mean_ms, ok_min_total_ms, ok_max_total_ms, ok_avg_size_bytes,
-			maintenance, px_connect_ms, ok_px_connect_ms, limits, planned, planned_fail, planned_maint)
+			maintenance, px_connect_ms, ok_px_connect_ms, limits, planned, planned_fail, planned_maint, maint_curve)
 		WITH x AS (
 			SELECT c.monitor_id, date_bin($1::interval, c.checked_at, timestamptz '1970-01-01 00:00:00+00') AS t, c.success,
-				(`+measuredSQL("c.")+`) AS measured, (`+okSQL("c.")+`) AS ok, c.maintenance, c.planned_id,
+				(`+measuredSQL("c.")+`) AS measured, (`+okSQL("c.")+`) AS ok, (`+timedSQL("c.")+`) AS timed, c.maintenance, c.planned_id,
 				CASE WHEN c.via_proxy THEN c.connect_ms ELSE 0 END AS px_connect_ms,
 				c.dns_ms, c.connect_ms, c.proxy_ms, c.tls_ms, c.ttfb_ms, c.download_ms, c.total_ms, c.size_bytes,
 				m.max_dns_ms, m.max_connect_ms, m.max_tls_ms, m.max_ttfb_ms, m.max_download_ms, m.max_total_ms
 			FROM checks c JOIN monitors m ON m.id = c.monitor_id
 			WHERE c.checked_at >= $2 AND c.checked_at < $3 AND (cardinality($4::bigint[]) = 0 OR c.monitor_id = ANY($4))
 		), y AS (
-			SELECT x.*, row_number() OVER (PARTITION BY monitor_id, t ORDER BY NOT measured, total_ms) AS rn,
-				COUNT(*) FILTER (WHERE measured) OVER (PARTITION BY monitor_id, t) AS n_ok,
+			-- rn, n_ok : le rang parmi les requêtes chronométrées, à part selon la maintenance (les mesurées ; celles en maintenance).
+			SELECT x.*, row_number() OVER (PARTITION BY monitor_id, t, maintenance ORDER BY NOT timed, total_ms) AS rn,
+				COUNT(*) FILTER (WHERE timed) OVER (PARTITION BY monitor_id, t, maintenance) AS n_ok,
 				row_number() OVER (PARTITION BY monitor_id, t ORDER BY NOT ok, total_ms) AS rn_s,
 				COUNT(*) FILTER (WHERE ok) OVER (PARTITION BY monitor_id, t) AS n_s
 			FROM x
@@ -352,7 +355,7 @@ func (s *Store) rollupRange(ctx context.Context, table string, step time.Duratio
 			AVG(total_ms) FILTER (WHERE measured AND rn <= n_ok - floor(n_ok * 0.05)),
 			MIN(total_ms) FILTER (WHERE measured), MAX(total_ms) FILTER (WHERE measured), AVG(size_bytes) FILTER (WHERE measured),
 			AVG(proxy_ms) FILTER (WHERE measured),
-			6, AVG(dns_ms) FILTER (WHERE ok), AVG(connect_ms) FILTER (WHERE ok), AVG(proxy_ms) FILTER (WHERE ok),
+			7, AVG(dns_ms) FILTER (WHERE ok), AVG(connect_ms) FILTER (WHERE ok), AVG(proxy_ms) FILTER (WHERE ok),
 			AVG(tls_ms) FILTER (WHERE ok), AVG(ttfb_ms) FILTER (WHERE ok), AVG(download_ms) FILTER (WHERE ok),
 			AVG(total_ms) FILTER (WHERE ok),
 			percentile_cont(0.95) WITHIN GROUP (ORDER BY total_ms) FILTER (WHERE ok),
@@ -361,7 +364,22 @@ func (s *Store) rollupRange(ctx context.Context, table string, step time.Duratio
 			COUNT(*) FILTER (WHERE maintenance), AVG(px_connect_ms) FILTER (WHERE measured), AVG(px_connect_ms) FILTER (WHERE ok),
 			ARRAY[MIN(max_dns_ms), MIN(max_connect_ms), MIN(max_tls_ms), MIN(max_ttfb_ms), MIN(max_download_ms), MIN(max_total_ms)],
 			COUNT(planned_id), COUNT(*) FILTER (WHERE planned_id IS NOT NULL AND NOT success),
-			COUNT(*) FILTER (WHERE planned_id IS NOT NULL AND maintenance)
+			COUNT(*) FILTER (WHERE planned_id IS NOT NULL AND maintenance),
+			CASE WHEN bool_or(maintenance AND timed) THEN jsonb_build_object(
+				'n', COUNT(*) FILTER (WHERE maintenance AND timed),
+				'avg_dns_ms', AVG(dns_ms) FILTER (WHERE maintenance AND timed),
+				'avg_connect_ms', AVG(connect_ms) FILTER (WHERE maintenance AND timed),
+				'avg_proxy_ms', AVG(proxy_ms) FILTER (WHERE maintenance AND timed),
+				'avg_tls_ms', AVG(tls_ms) FILTER (WHERE maintenance AND timed),
+				'avg_ttfb_ms', AVG(ttfb_ms) FILTER (WHERE maintenance AND timed),
+				'avg_download_ms', AVG(download_ms) FILTER (WHERE maintenance AND timed),
+				'avg_total_ms', AVG(total_ms) FILTER (WHERE maintenance AND timed),
+				'p95_total_ms', percentile_cont(0.95) WITHIN GROUP (ORDER BY total_ms) FILTER (WHERE maintenance AND timed),
+				'trim_mean_total_ms', AVG(total_ms) FILTER (WHERE maintenance AND timed AND rn <= n_ok - floor(n_ok * 0.05)),
+				'min_total_ms', MIN(total_ms) FILTER (WHERE maintenance AND timed),
+				'max_total_ms', MAX(total_ms) FILTER (WHERE maintenance AND timed),
+				'avg_size_bytes', AVG(size_bytes) FILTER (WHERE maintenance AND timed),
+				'px_connect_ms', AVG(px_connect_ms) FILTER (WHERE maintenance AND timed)) END
 		FROM y GROUP BY 1, 2
 		ON CONFLICT (monitor_id, t) DO UPDATE SET checks = EXCLUDED.checks, successes = EXCLUDED.successes,
 			measured = EXCLUDED.measured, violations = EXCLUDED.violations, avg_dns_ms = EXCLUDED.avg_dns_ms,
@@ -377,7 +395,8 @@ func (s *Store) rollupRange(ctx context.Context, table string, step time.Duratio
 			ok_min_total_ms = EXCLUDED.ok_min_total_ms, ok_max_total_ms = EXCLUDED.ok_max_total_ms,
 			ok_avg_size_bytes = EXCLUDED.ok_avg_size_bytes, maintenance = EXCLUDED.maintenance,
 			px_connect_ms = EXCLUDED.px_connect_ms, ok_px_connect_ms = EXCLUDED.ok_px_connect_ms, limits = EXCLUDED.limits,
-			planned = EXCLUDED.planned, planned_fail = EXCLUDED.planned_fail, planned_maint = EXCLUDED.planned_maint
+			planned = EXCLUDED.planned, planned_fail = EXCLUDED.planned_fail, planned_maint = EXCLUDED.planned_maint,
+			maint_curve = EXCLUDED.maint_curve
 			WHERE `+replace,
 		fmt.Sprintf("%d seconds", int(step.Seconds())), from, to, monitors)
 	if err != nil {

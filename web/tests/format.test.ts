@@ -4,7 +4,7 @@ import { test } from 'node:test'
 
 const g = globalThis as unknown as { langTag: () => string }
 g.langTag = () => 'fr-FR'
-const { bucketParts, bucketStack, bucketStatus, fmtBounds, fmtPct } = await import('../app/utils/format.ts')
+const { bucketParts, bucketStack, bucketStatus, curveBucket, drawnFromMaintenance, fmtBounds, fmtPct } = await import('../app/utils/format.ts')
 const nbsp = (s: string) => s.replace(/[  ]/g, ' ')
 
 test('pourcentages : 100 % et 0 % seulement quand c\'est exact', () => {
@@ -50,4 +50,27 @@ test('barre historique : la maintenance détectée ne reste jamais verte, et cha
   assert.deepEqual(bucketParts(b(60, 44, 0, 0, 15, 15)), { failures: 1, maintenance: 15, detected: 0, planned: 15, plannedFailures: 15, slow: 0, ok: 44 })
   assert.equal(bucketStatus(b(15, 0, 0, 0, 15, 15)), 'maintenance')
   assert.equal(bucketStatus(b(16, 0, 0, 0, 15, 15)), 'down')
+})
+
+test('courbe : une tranche sans durée à elle dessine les temps de sa maintenance, sans toucher à la tranche', () => {
+  const times = { avg_dns_ms: null, avg_connect_ms: null, avg_tls_ms: null, avg_ttfb_ms: null, avg_download_ms: null, avg_total_ms: null,
+    p95_total_ms: null, trim_mean_total_ms: null, min_total_ms: null, max_total_ms: null, avg_size_bytes: null }
+  const maint = { n: 2, avg_dns_ms: 1, avg_connect_ms: 2, avg_tls_ms: 3, avg_ttfb_ms: 4, avg_download_ms: 5, avg_total_ms: 15,
+    p95_total_ms: 19, trim_mean_total_ms: 14, min_total_ms: 10, max_total_ms: 20, avg_size_bytes: 900 }
+  const bucket = { t: '2026-12-24T10:00:00Z', checks: 2, successes: 2, violations: 0, maintenance: 2, ...times, maint }
+  assert.equal(curveBucket(bucket).avg_total_ms, 15)
+  assert.equal(curveBucket(bucket).min_total_ms, 10)
+  assert.equal(bucket.avg_total_ms, null)
+  assert.equal(drawnFromMaintenance(bucket), true)
+  // Une tranche mêlée garde ses propres durées.
+  const mixed = { ...bucket, checks: 3, successes: 3, avg_total_ms: 200 }
+  assert.equal(curveBucket(mixed), mixed)
+  assert.equal(drawnFromMaintenance(mixed), false)
+  // Une plage planifiée en 503 sans le mot : ses durées sont déjà dans la tranche, l'infobulle le dit quand même.
+  const planned = { t: bucket.t, checks: 2, successes: 0, violations: 0, planned: 2, planned_fail: 2, ...times, avg_total_ms: 80 }
+  assert.equal(drawnFromMaintenance(planned), true)
+  // Sans aucune mesure (contrôles suspendus), le trou reste.
+  const empty = { t: bucket.t, checks: 0, successes: 0, violations: 0, ...times }
+  assert.equal(curveBucket(empty), empty)
+  assert.equal(drawnFromMaintenance(empty), false)
 })

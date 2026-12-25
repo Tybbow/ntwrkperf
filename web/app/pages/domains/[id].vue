@@ -114,10 +114,14 @@ const sublines = computed(() => {
 
 // Le proxy est une colonne de plus, seulement quand une URL du domaine en a un.
 const tablePhases = computed(() => phasesWith((domain.value?.urls ?? []).some(u => (u.last_check?.proxy_ms ?? 0) > 0)))
-const lines = computed(() => (domain.value?.urls ?? []).map(u => ({
-  name: u.name,
-  points: (seriesById.value.get(u.id)?.buckets ?? []).map(b => [b.t, b.p95_total_ms] as [string, number | null]),
-})))
+const lines = computed(() => (domain.value?.urls ?? []).map((u) => {
+  const buckets = seriesById.value.get(u.id)?.buckets ?? []
+  return {
+    name: u.name,
+    points: buckets.map(b => [b.t, curveBucket(b).p95_total_ms] as [string, number | null]),
+    maint: new Set(buckets.filter(drawnFromMaintenance).map(b => b.t)),
+  }
+}))
 
 // Requêtes en échec et lentes de toutes les URL du domaine, additionnées par tranche de temps (barres sous les courbes).
 const bars = computed<Bars>(() => {
@@ -175,13 +179,13 @@ const bars = computed<Bars>(() => {
         <PeriodNote v-if="stats && !onDay" :coverage="stats.coverage" :since="stats.since" :until="stats.until" />
         <p v-if="!onDay && stats?.coverage.resolutions.some(r => r !== 'raw')" class="muted">{{ t('dom.p95Purged') }}</p>
         <div class="table-scroll">
-          <table class="grid-table urls">
+          <table class="grid-table urls stack nohead">
             <thead>
               <tr>
                 <th>URL</th>
                 <th class="r">{{ t('dp.colCode') }}</th>
                 <th v-for="p in tablePhases" :key="p.key" class="r hide-sm" :class="`c-${p.key}`" :title="p.hint">{{ p.label }}</th>
-                <th class="r hide-sm c-total">{{ t('dp.colTotal') }}</th>
+                <th class="r total c-total">{{ t('dp.colTotal') }}</th>
                 <th class="r">{{ t('dom.colP95', { range: rangeLabel }) }}</th>
                 <th class="r hide-md">{{ t('dp.colSize') }}</th>
                 <th class="hide-md">{{ t('dp.colChecked') }}</th>
@@ -192,7 +196,7 @@ const bars = computed<Bars>(() => {
             <tbody>
               <tr v-for="u in domain.urls" :key="u.id" class="clickable" :class="[`st-${u.status}`, { paused: u.status === 'paused' }]"
                   @click="navigateTo(localePath({ path: `/monitors/${u.id}`, query: carry }))">
-                <td>
+                <td class="wide">
                   <div class="uname">
                     <StatusDot :status="u.status" />
                     <NuxtLinkLocale :to="{ path: `/monitors/${u.id}`, query: route.query }" @click.stop>{{ u.name }}</NuxtLinkLocale>
@@ -200,15 +204,15 @@ const bars = computed<Bars>(() => {
                   <div class="path muted"><span class="method">{{ u.method }}</span> {{ pathOf(u.url) }}</div>
                   <div v-if="u.status === 'down'" class="cause">{{ failureCause(u.last_check) }}</div>
                 </td>
-                <td class="r num" :class="{ 'down-t': u.last_check && !u.last_check.success && !u.last_check.planned_id }">{{ u.last_check?.status_code || '—' }}</td>
+                <td class="r num" :class="{ 'down-t': u.last_check && !u.last_check.success && !u.last_check.planned_id }" :data-label="t('dp.colCode')">{{ u.last_check?.status_code || '—' }}</td>
                 <td v-for="p in tablePhases" :key="p.key" class="r num hide-sm" :class="{ 'deg-t': slow(u, p), 'down-t': stalled(u, p) }"
                     :title="stalled(u, p) ? t('dp.stuck', { error: errorText(u.last_check?.error) }) : undefined">{{ phaseMs(u, p) }}</td>
-                <td class="r num hide-sm" :class="{ 'down-t': u.last_check && !u.last_check.status_code }">{{ u.last_check?.total_ms ? fmtMs(u.last_check.total_ms) : '—' }}</td>
-                <td class="r num">{{ orWait(urlP95(u), fmtMs) }}</td>
+                <td class="r num total" :class="{ 'down-t': u.last_check && !u.last_check.status_code }" :data-label="t('dp.colTotal')">{{ u.last_check?.total_ms ? fmtMs(u.last_check.total_ms) : '—' }}</td>
+                <td class="r num" :data-label="t('dom.colP95', { range: rangeLabel })">{{ orWait(urlP95(u), fmtMs) }}</td>
                 <td class="r num hide-md">{{ fmtBytes(u.last_check?.size_bytes) }}</td>
                 <td class="muted hide-md nowrap"><ClientOnly>{{ fmtAgo(u.last_check?.checked_at, now) }}</ClientOnly></td>
-                <td class="r num">{{ orWait(urlUptime(u), fmtPct) }}</td>
-                <td class="hist hide-sm"><HistoryStrip :buckets="seriesById.get(u.id)?.buckets ?? []" :height="18" fit /></td>
+                <td class="r num" :data-label="t('dom.colUptimeRange', { range: rangeLabel })">{{ orWait(urlUptime(u), fmtPct) }}</td>
+                <td class="hist wide"><HistoryStrip :buckets="seriesById.get(u.id)?.buckets ?? []" :height="18" fit /></td>
               </tr>
             </tbody>
           </table>
@@ -238,6 +242,8 @@ const bars = computed<Bars>(() => {
 .hero { margin-bottom: 0; }
 .sub .line { display: block; }
 .title { display: flex; align-items: center; gap: 14px; }
+/* Sur téléphone, un nom de domaine courant tient sur sa ligne sans être coupé au milieu. */
+@media (max-width: 480px) { .title { gap: 10px; font-size: var(--step-2); } }
 .hero-dot { align-self: center; transform: none; } /* le titre porte l'icône : on centre la pastille sur la ligne */
 .subscribe { grid-column: 2; margin-top: 20px; }
 .block { margin-top: 48px; }
@@ -264,4 +270,13 @@ const bars = computed<Bars>(() => {
 tr.paused { opacity: 0.6; }
 @media (max-width: 1500px) { .hide-md { display: none; } } /* le rail de gauche prend 248 px */
 @media (max-width: 720px) { .hide-sm { display: none; } }
+/* Téléphone et tablette : une fiche par URL (voir .stack), sans les filets de colonnes ni les phases, qui restent sur la fiche
+   de l'URL. */
+@media (max-width: 860px), (max-width: 960px) and (max-height: 500px) {
+  .urls.stack td { border-left: 0; text-align: left; padding: 0; }
+  .urls.stack td:not(:first-child) { text-align: left; }
+  .urls.stack td.hide-md, .urls.stack td.hide-sm { display: none; }
+  .hist { width: auto; }
+  .uname a { min-width: 0; overflow-wrap: anywhere; }
+}
 </style>

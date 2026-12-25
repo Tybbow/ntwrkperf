@@ -575,4 +575,6 @@ svg { display: block; }
 .deps-legend p { margin: 0; }
 .deps-conv strong { color: var(--ink); font-weight: 600; }
 .lg-member { stroke: var(--ink-3); stroke-width: 1.4; }
+/* Téléphone : les boutons se partagent chaque rangée, sur les mêmes bords. */
+@media (max-width: 640px) { .map-tools .btn.small { flex: 1 1 auto; min-height: 44px; justify-content: center; } }
 </style>

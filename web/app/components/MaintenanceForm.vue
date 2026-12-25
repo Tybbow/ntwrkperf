@@ -295,5 +295,9 @@ textarea.input { resize: vertical; }
 .small { font-size: var(--step--1); }
 .err { color: var(--down); font-weight: 600; margin: 0; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; }
-@media (max-width: 640px) { .row2, .row3 { grid-template-columns: 1fr; } .mf { padding: 14px; } }
+@media (max-width: 640px) {
+  .mf { grid-template-columns: minmax(0, 1fr); padding: 14px; }
+  .row2, .row3 { grid-template-columns: minmax(0, 1fr); }
+  .short, .mid { max-width: 100%; }
+}
 </style>

@@ -103,5 +103,14 @@ function show(d: DomainSummary, e: Event) {
 .tile.st-nodata { filter: grayscale(0.6) brightness(0.6); }
 .tile.st-paused { opacity: 0.35; filter: grayscale(1); }
 
+/* Téléphone et tablette : autant de colonnes que la largeur en contient, la place qui reste répartie des deux côtés. Les lignes
+   restent alignées sur les mêmes colonnes. « auto-fit » : quelques tuiles seulement sont centrées, sans s'étirer. */
+@media (max-width: 860px), (max-width: 960px) and (max-height: 500px) {
+  .wall { grid-template-columns: repeat(auto-fit, 56px); justify-content: center; }
+}
+@media (max-width: 640px) {
+  .wall { grid-template-columns: repeat(auto-fit, 52px); gap: 12px; padding: 14px 8px; }
+  .tile { width: 52px; height: 52px; }
+}
 @media (prefers-reduced-motion: reduce) { .tile { transition: none; } }
 </style>

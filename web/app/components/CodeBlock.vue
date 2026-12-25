@@ -60,6 +60,7 @@ function download() {
   border-radius: 6px; padding: 3px 10px; cursor: pointer;
 }
 .code-block .actions button:hover { color: var(--ink); border-color: var(--ink-2); }
+@media (max-width: 640px) { .code-block .bar { flex-wrap: wrap; } .code-block .lang { min-width: 0; overflow-wrap: anywhere; } }
 .code-block pre { margin: 0; padding: 14px 16px; overflow-x: auto; font-size: 0.82rem; line-height: 1.6; tab-size: 4; }
 .code-block pre code { background: none; border: 0; padding: 0; font-size: inherit; font-family: var(--font-mono); color: var(--ink); }
 .code-block .tok-com { color: var(--tok-com); font-style: italic; }

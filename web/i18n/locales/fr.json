@@ -1625,6 +1625,7 @@
     "failed": "En échec",
     "legend": "Légende du graphique",
     "maintenance": "En maintenance",
+    "maintenanceValues": "Mesuré pendant une maintenance",
     "maxHint": "Requête la plus lente de chaque intervalle",
     "minHint": "Requête la plus rapide de chaque intervalle",
     "nFailed": "{n} en échec",
@@ -2471,6 +2472,11 @@
     "summary": "Historique sur {total} intervalles. Intervalles avec échecs : {down}. Intervalles avec lenteurs : {slow}.",
     "summaryMaint": "Intervalles avec maintenance : {n}."
   },
+  "hive": {
+    "fit": "Vue entière",
+    "open": "Ouvrir la fiche",
+    "zoom": "Agrandir"
+  },
   "inc": {
     "allDomains": "Tous les domaines",
     "colAffected": "Domaines touchés",
@@ -2987,6 +2993,8 @@
     "domains": "Domaines",
     "homeLabel": "ntwrkperf, accueil",
     "incidents": "Incidents",
+    "menu": "Menu",
+    "closeMenu": "Fermer le menu",
     "openBadge": " en cours",
     "report": "Rapport",
     "sections": "Sections"
@@ -3513,7 +3521,8 @@
     "lost": "Toute la période est de nouveau affichée : les mesures de votre sélection en sont sorties.",
     "group": "Zoom du graphique",
     "back": "Zoom précédent",
-    "reset": "Réinitialiser le zoom"
+    "reset": "Réinitialiser le zoom",
+    "move": "Déplacer la sélection"
   },
   "sel": {
     "title": "Statistiques de la sélection",
@@ -3537,7 +3546,8 @@
     "bounds": "La sélection comprend son début et exclut sa fin.",
     "failuresRule": "Les échecs comprennent ceux survenus pendant une maintenance.",
     "filterRule": "Le filtre par code HTTP s’applique aux échecs, aux latences, au premier et au dernier contrôle.",
-    "slices": "En mode moyenné, la sélection couvre des tranches entières de {step} et seuls les nombres de contrôles sont exacts."
+    "slices": "En mode moyenné, la sélection couvre des tranches entières de {step} et seuls les nombres de contrôles sont exacts.",
+    "slicesPartial": "En mode moyenné, les nombres portent sur les tranches entières de {step} que la sélection touche : ils sont approximatifs. Les données brutes donnent les nombres exacts."
   },
   "maint": {
     "active": "En cours",

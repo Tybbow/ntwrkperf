@@ -137,6 +137,16 @@ export function bucketParts(b: Pick<Bucket, 'checks' | 'successes' | 'violations
   return { failures, maintenance: planned + detected, detected, planned, plannedFailures, slow, ok: Math.max(0, succeeded - detected - slow) }
 }
 
+/** La tranche telle qu'une courbe la dessine : sans aucune durée à elle, les temps de ses requêtes en maintenance détectée, pour
+ *  que la maintenance ne fasse pas un trou. Les indicateurs, eux, lisent la tranche d'origine. */
+export const curveBucket = (b: Bucket): Bucket => (b.avg_total_ms == null && b.maint ? { ...b, ...b.maint } : b)
+
+/** Les durées dessinées pour cette tranche viennent-elles de requêtes faites en maintenance, détectée ou planifiée ? */
+export function drawnFromMaintenance(b: Bucket): boolean {
+  const drawn = curveBucket(b)
+  return drawn.avg_total_ms != null && (drawn !== b || bucketParts(b).maintenance === b.checks)
+}
+
 /** L'empilement d'une case de la barre, de bas en haut : échecs, maintenance, lenteurs, conformes. Les proportions sont celles
  *  des contrôles, sans ordre dans le temps. Une part présente garde au moins un cinquième de la case, pour rester visible.
  *  null sans maintenance : la case garde sa couleur unique. */

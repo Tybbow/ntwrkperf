@@ -2,7 +2,7 @@
 
 ## 2.6.9 (24 décembre 2026)
 
-Mise à jour : les trois services. La base se met à jour seule au démarrage (deux tables et quelques colonnes ajoutées, les mesures ne sont pas réécrites), et les résumés par heure et par jour sont recalculés une fois tant que les mesures brutes existent. Rien à changer dans `docker-compose.yml`. Le niveau des journaux réglé est conservé. **Les journaux changent de contenu** : les noms, URL, adresses IP et textes d’erreur n’y figurent plus. Un outil ou un filtre (fail2ban par exemple) qui lisait l’adresse IP d’une connexion refusée à l’administration ne la trouvera plus : utilisez le journal d’accès du serveur placé devant le site.
+Mise à jour : les trois services. La base se met à jour seule au démarrage (deux tables et quelques colonnes ajoutées, les mesures ne sont pas réécrites), et les résumés par heure et par jour sont recalculés une fois tant que les mesures brutes existent. Rien à changer dans `docker-compose.yml`. Le niveau des journaux réglé est conservé. Une installation faite depuis le dépôt avant ce complément de la 2.6.9 se met à jour de la même façon : une colonne est ajoutée aux résumés, qui sont recalculés une fois. **Les journaux changent de contenu** : les noms, URL, adresses IP et textes d’erreur n’y figurent plus. Un outil ou un filtre (fail2ban par exemple) qui lisait l’adresse IP d’une connexion refusée à l’administration ne la trouvera plus : utilisez le journal d’accès du serveur placé devant le site.
 
 ### Maintenance planifiée et état violet
 
@@ -25,6 +25,17 @@ Définitions : un contrôle réalisé pendant une plage planifiée compte en mai
 - **Confidentialité** : seuls des champs prévus sortent, sur la sortie des conteneurs, dans les fichiers, l’aperçu et l’archive. Les erreurs sont réduites à une catégorie et au code PostgreSQL. Les lignes écrites avant cette version peuvent encore contenir ces valeurs : l’anonymisation de l’archive reste utile.
 - **Lignes perdues** (disque plein, file pleine) : comptées, annoncées dans les journaux et affichées dans **Paramètres > Exploitation > Journaux** pour l’API.
 - **Coût** : au niveau Informations, pas d’écart de durée par contrôle. Débogage écrit environ 370 octets par contrôle au lieu de 140, Trace 3,4 Ko. Détail dans `docs/journalisation.md`.
+
+### Téléphone, courbes et zoom
+
+Sur ordinateur, côté interface, seul change le cadre du zoom sur la fiche d’une URL, devenu saisissable, et la courbe reste dessinée pendant les maintenances.
+
+- **En-tête sur téléphone et tablette** : deux lignes, avec un bouton **Menu** qui réunit les rubriques, la langue et le compte. Domaines ou Groupes et la période occupent la seconde ligne. La fraîcheur des données reste visible au-dessus du titre. L’administration suit le même principe et affiche la rubrique ouverte à côté du logo.
+- **Listes sans défilement horizontal** : domaines, groupes, incidents et URL d’un domaine s’affichent en fiches. Les filtres, la recherche et le choix de l’affichage partagent les mêmes bords, les favicons sont centrés, et les filtres comme les actions des URL surveillées sont rangés sur une grille.
+- **Ruche** : elle tient entière dans la largeur. **Agrandir** et **Vue entière** permettent de zoomer. Toucher une alvéole affiche le nom, l’état, la disponibilité et un lien vers la fiche.
+- **Débordements corrigés** : fiche d’un incident, d’une URL et d’un domaine, rapport, documentation et formulaire de maintenance.
+- **Graphique de latence pendant une maintenance** : les phases (DNS, connexion, TLS, TTFB, téléchargement) restent dessinées, au lieu d’un trou au-dessus de la barre violette. L’infobulle indique que la mesure a été faite pendant une maintenance. Cela vaut aussi pour le graphique des domaines et celui de la taille. Les indicateurs, l’export, les alertes et les références ne changent pas. Les maintenances déjà enregistrées retrouvent leur courbe tant que leurs mesures brutes existent. Celles dont les mesures brutes sont déjà purgées restent vides.
+- **Zoom déplaçable depuis la barre de disponibilité** : sur la fiche d’une URL agrandie, le cadre posé sur la barre se saisit. Son centre déplace la plage sans changer sa durée, ses deux poignées changent le début ou la fin, et le graphique suit pendant le geste, à la souris, au doigt et au clavier. Chaque geste compte pour un « Zoom précédent ». Aucune requête n’est envoyée. En mode moyenné, la plage ainsi déplacée peut couper une tranche : les nombres de contrôles sont alors précédés de « ≈ ».
 
 ## 2.6.4 (22 décembre 2026)
 

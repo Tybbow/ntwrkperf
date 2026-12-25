@@ -3,6 +3,7 @@ package db
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"fmt"
 	"strings"
 	"time"
@@ -211,7 +212,8 @@ func wavg(col string) string {
 
 // rollupBuckets lit les cumuls de [lo, hi[ regroupés par tranche de `step` (alignées sur `origin`).
 // Les moyennes sont pondérées ; le minimum et le maximum restent exacts ; le p95 et la moyenne tronquée d'une tranche
-// qui regroupe plusieurs cumuls sont la moyenne pondérée de ceux des cumuls (une approximation).
+// qui regroupe plusieurs cumuls sont la moyenne pondérée de ceux des cumuls (une approximation). Les temps en maintenance
+// (maint_curve) se réunissent ici, par mergeMaint.
 func (s *Store) rollupBuckets(ctx context.Context, table string, by GroupBy, ids []model.ID, lo, hi, origin time.Time,
 	step time.Duration, each func(id model.ID, b model.Bucket)) error {
 	key := "r.monitor_id"
@@ -225,7 +227,8 @@ func (s *Store) rollupBuckets(ctx context.Context, table string, by GroupBy, ids
 		MIN(r.min_total_ms), MAX(r.max_total_ms), `+wavg("avg_size_bytes")+`,
 		CASE WHEN bool_or(r.v < 3) THEN NULL ELSE `+wavg("px_connect_ms")+` END,
 		COALESCE(SUM(r.maintenance - COALESCE(r.planned_maint, 0)), 0)::int, bool_or(r.maintenance IS NULL),
-		COALESCE(SUM(r.planned), 0)::int, COALESCE(SUM(r.planned_fail), 0)::int
+		COALESCE(SUM(r.planned), 0)::int, COALESCE(SUM(r.planned_fail), 0)::int,
+		jsonb_agg(r.maint_curve) FILTER (WHERE r.maint_curve IS NOT NULL)
 		FROM `+table+` r JOIN monitors m ON m.id = r.monitor_id
 		WHERE `+monitorKey(by)+` = ANY($1) AND r.t >= $4 AND r.t < $5 GROUP BY 1, 2`,
 		ids, fmt.Sprintf("%d seconds", int(step.Seconds())), origin, lo, hi)
@@ -235,13 +238,23 @@ func (s *Store) rollupBuckets(ctx context.Context, table string, by GroupBy, ids
 	defer rows.Close()
 	for rows.Next() {
 		var (
-			id model.ID
-			b  model.Bucket
+			id    model.ID
+			b     model.Bucket
+			maint []byte
 		)
 		if err := rows.Scan(&id, &b.T, &b.Checks, &b.Successes, &b.Violations, &b.AvgDNSMs, &b.AvgConnect, &b.AvgProxyMs, &b.AvgTLSMs,
 			&b.AvgTTFBMs, &b.AvgDownload, &b.AvgTotalMs, &b.P95TotalMs, &b.TrimMeanMs, &b.MinTotalMs, &b.MaxTotalMs, &b.AvgSize,
-			&b.PxConnect, &b.Maintenance, &b.MaintenanceUnknown, &b.Planned, &b.PlannedFail); err != nil {
+			&b.PxConnect, &b.Maintenance, &b.MaintenanceUnknown, &b.Planned, &b.PlannedFail, &maint); err != nil {
 			return err
+		}
+		if maint != nil {
+			var parts []model.MaintCurve
+			if err := json.Unmarshal(maint, &parts); err != nil {
+				return err
+			}
+			for i := range parts {
+				b.Maint = mergeMaint(b.Maint, &parts[i])
+			}
 		}
 		each(id, b)
 	}
@@ -291,6 +304,26 @@ func higher(a, b *float64) *float64 {
 	return a
 }
 
+// mergeMaint réunit les temps en maintenance de deux parties d'une même tranche, pondérés par leurs requêtes.
+func mergeMaint(a, b *model.MaintCurve) *model.MaintCurve {
+	if a == nil {
+		return b
+	}
+	if b == nil {
+		return a
+	}
+	wa, wb := a.N, b.N
+	return &model.MaintCurve{N: wa + wb,
+		AvgDNSMs: weighted(a.AvgDNSMs, wa, b.AvgDNSMs, wb), AvgConnect: weighted(a.AvgConnect, wa, b.AvgConnect, wb),
+		AvgProxyMs: weighted(a.AvgProxyMs, wa, b.AvgProxyMs, wb), AvgTLSMs: weighted(a.AvgTLSMs, wa, b.AvgTLSMs, wb),
+		AvgTTFBMs: weighted(a.AvgTTFBMs, wa, b.AvgTTFBMs, wb), AvgDownload: weighted(a.AvgDownload, wa, b.AvgDownload, wb),
+		AvgTotalMs: weighted(a.AvgTotalMs, wa, b.AvgTotalMs, wb), P95TotalMs: weighted(a.P95TotalMs, wa, b.P95TotalMs, wb),
+		TrimMeanMs: weighted(a.TrimMeanMs, wa, b.TrimMeanMs, wb), MinTotalMs: lower(a.MinTotalMs, b.MinTotalMs),
+		MaxTotalMs: higher(a.MaxTotalMs, b.MaxTotalMs), AvgSize: weighted(a.AvgSize, wa, b.AvgSize, wb),
+		PxConnect: pxWeighted(a.PxConnect, a.AvgConnect, wa, b.PxConnect, b.AvgConnect, wb),
+	}
+}
+
 // mergeBuckets réunit deux parties d'une même tranche (par exemple une heure cumulée et les mesures brutes qui la suivent).
 func mergeBuckets(a, b model.Bucket) model.Bucket {
 	if a.Checks == 0 {
@@ -312,6 +345,7 @@ func mergeBuckets(a, b model.Bucket) model.Bucket {
 		P95TotalMs: weighted(a.P95TotalMs, wa, b.P95TotalMs, wb), TrimMeanMs: weighted(a.TrimMeanMs, wa, b.TrimMeanMs, wb),
 		MinTotalMs: lower(a.MinTotalMs, b.MinTotalMs), MaxTotalMs: higher(a.MaxTotalMs, b.MaxTotalMs),
 		AvgSize: weighted(a.AvgSize, wa, b.AvgSize, wb), PxConnect: pxWeighted(a.PxConnect, a.AvgConnect, wa, b.PxConnect, b.AvgConnect, wb),
+		Maint: mergeMaint(a.Maint, b.Maint),
 	}
 }
 

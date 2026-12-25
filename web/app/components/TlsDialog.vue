@@ -78,7 +78,7 @@ const dash = (v?: string) => v || '—'
             <section class="panel">
               <h3 class="panel-title">{{ t('tls.summary') }}</h3>
               <div class="table-scroll">
-                <table class="grid-table chain">
+                <table class="grid-table chain stack nohead">
                   <thead>
                     <tr>
                       <th>{{ t('tls.order') }}</th><th>{{ t('tls.cn') }}</th><th>{{ t('tls.issuer') }}</th>
@@ -87,11 +87,11 @@ const dash = (v?: string) => v || '—'
                   </thead>
                   <tbody>
                     <tr v-for="(c, i) in report.chain" :key="c.sha256">
-                      <td class="muted mono small">{{ role(i, report.chain.length) }}</td>
-                      <td><strong>{{ c.subject || '—' }}</strong></td>
-                      <td>{{ c.issuer }}</td>
-                      <td class="r num"><ClientOnly>{{ days(c.not_after) }}</ClientOnly></td>
-                      <td><span class="st"><StatusDot :status="STATE_DOT[state(c)]" />{{ t(`tls.st.${state(c)}`) }}</span></td>
+                      <td class="muted mono small wide">{{ role(i, report.chain.length) }}</td>
+                      <td class="wide"><strong>{{ c.subject || '—' }}</strong></td>
+                      <td class="wide" :data-label="t('tls.issuer')">{{ c.issuer }}</td>
+                      <td class="r num half" :data-label="t('tls.daysLeft')"><ClientOnly>{{ days(c.not_after) }}</ClientOnly></td>
+                      <td class="half" :data-label="t('tls.state')"><span class="st"><StatusDot :status="STATE_DOT[state(c)]" />{{ t(`tls.st.${state(c)}`) }}</span></td>
                     </tr>
                   </tbody>
                 </table>
@@ -188,7 +188,7 @@ const dash = (v?: string) => v || '—'
 .sub { margin: 4px 0 0; font-size: var(--step--1); }
 .close { font: inherit; font-size: var(--step--1); cursor: pointer; background: none; border: 1px solid var(--line); color: var(--ink); border-radius: 8px; padding: 6px 12px; }
 .close:hover { border-color: var(--ink-2); }
-.body { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 16px 22px 22px; display: grid; align-content: start; gap: 14px; }
+.body { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 16px 22px 22px; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 14px; }
 .small { font-size: var(--step--1); }
 .mono { font-family: var(--font-mono); }
 .picker { display: flex; flex-wrap: wrap; gap: 2px; width: max-content; max-width: 100%; border: 1px solid var(--line); border-radius: 8px; padding: 2px; background: var(--paper); }
@@ -206,6 +206,11 @@ const dash = (v?: string) => v || '—'
 .st { display: inline-flex; align-items: center; gap: 6px; }
 .cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px 32px; padding: 12px 14px 14px; }
 @media (max-width: 760px) { .cols { grid-template-columns: 1fr; } }
+/* Téléphone et tablette : un bloc par certificat de la chaîne (voir .stack). */
+@media (max-width: 860px), (max-width: 960px) and (max-height: 500px) {
+  .chain.stack td.half { grid-column: span 2; }
+  .chain.stack tbody tr { padding: 10px 14px; }
+}
 .kv { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 16px; margin: 0; align-content: start; }
 .kv dt { color: var(--ink-2); }
 .kv dd { margin: 0; overflow-wrap: anywhere; }

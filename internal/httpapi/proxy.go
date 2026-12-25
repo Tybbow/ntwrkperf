@@ -94,6 +94,9 @@ func shapeAvgs(connect, prox **float64, px *float64, mode string) {
 
 func shapeBucket(b *model.Bucket, mode string) {
 	shapeAvgs(&b.AvgConnect, &b.AvgProxyMs, b.PxConnect, mode)
+	if m := b.Maint; m != nil {
+		shapeAvgs(&m.AvgConnect, &m.AvgProxyMs, m.PxConnect, mode)
+	}
 }
 
 func shapeSeries(list []model.Series, mode string) {

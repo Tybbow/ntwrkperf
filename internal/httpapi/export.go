@@ -86,6 +86,7 @@ func (s *Server) exportSummaries(r *http.Request, id model.ID, daily bool, from,
 			continue
 		}
 		shapeBucket(&b, mode)
+		b.Maint = nil // les temps en maintenance ne servent qu'à la courbe : l'export ne les donne pas
 		if err := write(exportSummaryRow(b), b); err != nil {
 			return err
 		}

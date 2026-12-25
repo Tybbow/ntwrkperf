@@ -180,4 +180,11 @@ function open1(i: Entry) { markRead(i.key); close() }
 .empty-n { margin: 0; padding: 28px 14px; text-align: center; color: var(--ink-2); }
 .panel-foot { padding: 10px 14px; border-top: 1px solid var(--line); text-align: center; }
 .panel-foot a { font-size: var(--step--1); color: var(--ink); }
+/* Téléphone : le panneau se cale sur le bandeau, pas sur la cloche, pour rester entier à l'écran. */
+@media (max-width: 860px), (max-width: 960px) and (max-height: 500px) {
+  .bell { position: static; }
+  .bell-btn { width: 44px; height: 44px; }
+  .panel { top: 56px; right: var(--gutter); width: min(380px, calc(100% - 2 * var(--gutter))); }
+  .items { max-height: min(420px, calc(100dvh - 220px)); }
+}
 </style>

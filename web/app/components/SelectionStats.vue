@@ -15,9 +15,12 @@ const props = defineProps<{
   counts: { checks: number; matching: number | null; failures: number | null } | null // mode moyenné, null tant que le filtre se lit
   filtered: boolean
   rawFrom: number | null // les mesures brutes ne commencent que là, après le début de la sélection
+  pending: boolean // la plage est en train de bouger : la durée suit, les valeurs attendent
+  partial: boolean // mode moyenné, la plage coupe des tranches : les nombres sont ceux des tranches touchées
 }>()
 const { t } = useI18n()
-const n = (v: number | null | undefined) => (v == null ? '…' : fmtInt(v))
+const n = (v: number | null | undefined) => (props.pending ? '—' : v == null ? '…' : `${props.partial ? '≈\u00a0' : ''}${fmtInt(v)}`)
+const ms = (v: number | null | undefined) => (props.pending ? '—' : fmtMs(v))
 const of = computed(() => props.stats ?? props.counts)
 const span = computed(() => (props.view ? fmtSpan(props.view.end - props.view.start) : ''))
 
@@ -39,7 +42,7 @@ const details = computed(() => {
   const [from, to] = fmtBounds(props.view.start, props.view.end)
   const s = props.stats
   const rows: [string, string][] = [['sel.start', from], ['sel.end', to], ['sel.duration', span.value]]
-  if (s) rows.push(['sel.first', fmtDateTime(s.first)], ['sel.last', fmtDateTime(s.last)])
+  if (s) rows.push(['sel.first', props.pending ? '—' : fmtDateTime(s.first)], ['sel.last', props.pending ? '—' : fmtDateTime(s.last)])
   rows.push(['sel.performed', n(of.value.checks)])
   if (props.filtered) rows.push(['sel.matching', n(of.value.matching)])
   if (s) rows.push(['sel.latencies', n(s.latencies)], ['sel.excluded', n(s.checks - s.latencies)])
@@ -48,7 +51,7 @@ const details = computed(() => {
 const rules = computed(() => [
   t('sel.bounds'), t('sel.population'), t('sel.failuresRule'),
   props.filtered ? t('sel.filterRule') : '',
-  props.step ? t('sel.slices', { step: fmtSpan(props.step) }) : '',
+  props.step ? t(props.partial ? 'sel.slicesPartial' : 'sel.slices', { step: fmtSpan(props.step) }) : '',
 ].filter(Boolean))
 
 // L'infobulle est un « popover » du navigateur (Échap et clic à côté la referment) : il reste à la placer sous le bouton.
@@ -67,7 +70,7 @@ function place(e: Event) {
 </script>
 
 <template>
-  <section v-if="of" class="sel" aria-labelledby="sel-title">
+  <section v-if="of" class="sel" :class="{ pending }" aria-labelledby="sel-title" :aria-busy="pending">
     <div class="titleline">
       <h3 id="sel-title">{{ t('sel.title') }} <span class="span">· <span class="num">{{ span }}</span></span></h3>
       <button ref="info" type="button" class="info" popovertarget="sel-info" :aria-expanded="open" :aria-label="t('sel.info')" :title="t('sel.info')">
@@ -88,14 +91,14 @@ function place(e: Event) {
     <dl>
       <Metric :label="t('sel.checks')" :value="n(of.checks)" />
       <Metric v-if="filtered" :label="t('sel.matching')" :value="n(of.matching)" />
-      <Metric :label="t('mon.m.failures')" :value="n(of.failures)" :tone="of.failures ? 'down' : null" />
+      <Metric :label="t('mon.m.failures')" :value="n(of.failures)" :tone="of.failures && !pending ? 'down' : null" />
       <template v-if="stats">
         <Metric :label="t('sel.latencies')" :value="n(stats.latencies)" :hint="t('sel.population')" />
-        <Metric :label="t('mon.min')" :value="fmtMs(stats.min)" />
-        <Metric :label="t('mon.avg')" :value="fmtMs(stats.mean)" />
-        <Metric :label="t('mon.max')" :value="fmtMs(stats.max)" />
-        <Metric :label="t('mon.m.median')" :value="fmtMs(stats.median)" />
-        <Metric label="p95" :value="fmtMs(stats.p95)" />
+        <Metric :label="t('mon.min')" :value="ms(stats.min)" />
+        <Metric :label="t('mon.avg')" :value="ms(stats.mean)" />
+        <Metric :label="t('mon.max')" :value="ms(stats.max)" />
+        <Metric :label="t('mon.m.median')" :value="ms(stats.median)" />
+        <Metric label="p95" :value="ms(stats.p95)" />
       </template>
       <div v-else class="wait">
         <dt>{{ t('sel.durations') }}</dt>
@@ -109,6 +112,8 @@ function place(e: Event) {
 
 <style scoped>
 .sel { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.sel.pending dl { opacity: 0.5; }
+.sel.pending .more { visibility: hidden; } /* sa place reste : rien ne bouge sous le graphique */
 .titleline { display: flex; align-items: center; gap: 4px; margin-bottom: 10px; }
 h3 { margin: 0; font-size: var(--step-0); font-weight: 650; }
 .span { color: var(--ink-2); font-weight: 400; font-size: var(--step--1); white-space: nowrap; }

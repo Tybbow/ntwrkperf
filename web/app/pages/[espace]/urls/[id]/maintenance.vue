@@ -166,20 +166,20 @@ const stateOf = (o: Occurrence) => occurrenceState(o, now.value)
       <section v-if="history.length" aria-labelledby="h-history">
         <h2 id="h-history" class="section-title">{{ t('maint.history') }}</h2>
         <div class="scroll">
-          <table class="grid-table">
+          <table class="grid-table stack nohead">
             <thead>
               <tr><th>{{ t('maint.col.name') }}</th><th>{{ t('maint.col.start') }}</th><th>{{ t('maint.col.end') }}</th><th>{{ t('maint.col.state') }}</th><th class="r">{{ t('maint.col.checks') }}</th></tr>
             </thead>
             <tbody>
               <tr v-for="o in history" :key="`${o.series_id}-${o.original_start}`">
-                <td>{{ o.name }}<div class="muted small">{{ t(`maint.mode.${o.mode}`) }}</div></td>
-                <td class="num">{{ fmtZoned(o.starts_at, zoneOf(o)) }}</td>
-                <td class="num">
+                <td class="main-cell">{{ o.name }}<div class="muted small">{{ t(`maint.mode.${o.mode}`) }}</div></td>
+                <td class="num half" :data-label="t('maint.col.start')">{{ fmtZoned(o.starts_at, zoneOf(o)) }}</td>
+                <td class="num half" :data-label="t('maint.col.end')">
                   {{ fmtZoned(o.ended_at ?? o.ends_at, zoneOf(o)) }}
                   <div v-if="o.ended_at" class="muted small">{{ t('maint.plannedEnd', { time: fmtZoned(o.ends_at, zoneOf(o)) }) }}</div>
                 </td>
-                <td>{{ t(`maint.state.${stateOf(o)}`) }}</td>
-                <td class="r num">
+                <td :data-label="t('maint.col.state')">{{ t(`maint.state.${stateOf(o)}`) }}</td>
+                <td class="r num" :data-label="t('maint.col.checks')">
                   <span v-if="o.status !== 'planned'" class="muted">—</span>
                   <span v-else-if="o.checks < 0" class="muted">{{ t('maint.purged') }}</span>
                   <template v-else-if="o.checks">{{ o.checks }}<span v-if="o.failures" class="down-t"> · {{ t('maint.failures', { n: o.failures }, o.failures) }}</span></template>
@@ -219,5 +219,7 @@ section { margin-bottom: 36px; }
 .small { font-size: var(--step--1); }
 .more { margin: 12px 0 0; }
 .err { color: var(--down); font-weight: 600; }
+/* Téléphone et tablette : une fiche par intervention (voir .stack). */
+@media (max-width: 860px), (max-width: 960px) and (max-height: 500px) { .grid-table.stack td.half { grid-column: span 2; } }
 .down-t { color: var(--down); }
 </style>

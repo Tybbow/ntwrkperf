@@ -221,9 +221,9 @@ const lastTitle = (m: Monitor) => (m.enabled && m.last_check && !m.last_check.su
                       <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v4M16 2v4M3 10h18" /><rect width="18" height="18" x="3" y="4" rx="2" /></svg>
                       {{ tr('adx.urls.maintenance') }}
                     </NuxtLink>
-                    <NuxtLink :to="`${root}/urls/${m.id}#alertes`" class="btn sm">{{ tr('adx.urls.alert') }}</NuxtLink>
+                    <NuxtLink :to="`${root}/urls/${m.id}#alertes`" class="btn sm alert">{{ tr('adx.urls.alert') }}</NuxtLink>
                     <button type="button" class="btn sm remove" :disabled="busyId === m.id" @click="askRemove(m)">{{ L.remove }}</button>
-                    <button type="button" class="btn sm" :disabled="busyId === m.id" :title="m.enabled ? L.pauseHint : undefined" @click="toggle(m)">{{ m.enabled ? L.pause : L.resume }}</button>
+                    <button type="button" class="btn sm pause" :disabled="busyId === m.id" :title="m.enabled ? L.pauseHint : undefined" @click="toggle(m)">{{ m.enabled ? L.pause : L.resume }}</button>
                   </span>
                 </td>
               </tr>
@@ -307,8 +307,8 @@ const lastTitle = (m: Monitor) => (m.enabled && m.last_check && !m.last_check.su
   .search { width: 100%; }
   .grid-table, .grid-table tbody { display: block; }
   .grid-table tr.row {
-    display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 8px 14px; padding: 14px 0;
-    grid-template-areas: 'state url url' '. every last' '. alert_enabled alert_slow';
+    display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 20px; padding: 14px 0 10px;
+    grid-template-areas: 'state state' 'url url' 'every last' 'alert_enabled alert_slow';
   }
   .grid-table tr.row > td { display: block; padding: 0; border: 0; }
   .grid-table tr.row > td:first-child { padding-left: 0; box-shadow: none; }
@@ -323,6 +323,22 @@ const lastTitle = (m: Monitor) => (m.enabled && m.last_check && !m.last_check.su
   .grid-table tr.acts-row { border-bottom: 1px solid var(--line-soft); }
   .grid-table tr.acts-row > td { border: 0; padding-bottom: 14px; }
   .grid-table tr.st-down + tr.acts-row > td, .grid-table tr.st-degraded + tr.acts-row > td { box-shadow: none; padding-left: 0; }
-  .btn.sm { min-height: 40px; }
+  .one, .grid-table thead .all { min-height: 44px; }
+  .btn.sm { justify-content: center; min-height: 44px; }
+}
+/* Téléphone : les filtres en grille régulière (« Toutes » sur la première ligne), et les actions sur toute la largeur de la
+   fiche. Modifier, Maintenance et Pause d'abord ; Alerte dessous, la suppression à part. */
+@media (max-width: 640px) {
+  .toggle { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+  .toggle button { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding: 4px 12px; text-align: left; }
+  .toggle button:first-child { grid-column: 1 / -1; }
+  .toggle .c { margin-left: 0; }
+  .acts-row .acts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .acts-row .btn.sm { order: 1; min-width: 0; padding: 5px 6px; text-align: center; line-height: 1.25; overflow-wrap: anywhere; }
+  .acts-row .btn.pause { order: 2; }
+  .acts-row .btn.alert { order: 3; }
+  .acts-row .btn.remove { order: 4; grid-column: 3; color: var(--down); border-color: color-mix(in srgb, var(--down) 45%, transparent); }
+  .ask .acts { width: 100%; }
+  .ask .acts .btn { flex: 1; min-height: 44px; }
 }
 </style>

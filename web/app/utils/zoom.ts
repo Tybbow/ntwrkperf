@@ -40,6 +40,26 @@ export function spanBetween(a: number, b: number, domain: Span, step = 0): Span 
 
 const same = (a: Span | undefined, b: Span | undefined) => a?.start === b?.start && a?.end === b?.end
 
+/** La partie du cadre saisie sur la barre d’historique : sa borne de gauche, son centre ou sa borne de droite. */
+export type Part = 'start' | 'move' | 'end'
+
+/** Le temps que couvre un déplacement de `px` sur une piste de `width` pixels qui montre `domain`. */
+export const dragDelta = (px: number, domain: Span, width: number): number =>
+  (width > 0 ? Math.round((px * (domain.end - domain.start)) / width) : 0)
+
+/**
+ * La plage `from` après un geste de `delta` millisecondes, compté depuis le début du geste (les arrondis ne s'accumulent pas).
+ * Déplacée, elle garde exactement sa durée et s'arrête aux bords de `domain`. Étirée, seule la borne saisie change : elle reste
+ * dans `domain` et à `min` au moins de l'autre, les deux ne se croisent donc jamais. Les instants ne sont pas arrondis aux tranches.
+ */
+export function dragSpan(from: Span, part: Part, domain: Span, delta: number, min = MIN_SPAN): Span {
+  if (part === 'start') return { start: Math.max(domain.start, Math.min(from.start + delta, from.end - min)), end: from.end }
+  if (part === 'end') return { start: from.start, end: Math.min(domain.end, Math.max(from.end + delta, from.start + min)) }
+  const duration = from.end - from.start
+  const start = Math.max(domain.start, Math.min(from.start + delta, domain.end - duration))
+  return { start, end: start + duration }
+}
+
 /** Ajoute une plage. Celle déjà affichée, ou toute la période, n'ajoute rien : « Retour » ne serait qu'un clic sans effet. */
 export function pushZoom(zooms: readonly Span[], span: Span, domain: Span): readonly Span[] {
   if (same(span, zooms.at(-1) ?? domain)) return zooms
@@ -67,19 +87,18 @@ export function followZooms(zooms: readonly Span[], domain: Span): { zooms: read
 
 /** Au-delà, plusieurs points tombent dans chaque pixel : seule leur enveloppe est dessinée. */
 export const DRAW_ALL = 4000
-const COLUMNS = 2000
 
 /**
  * Les indices à dessiner dans [lo, hi[. Trop nombreux, il en reste deux par colonne : la plus petite et la plus grande valeur, donc
  * de vraies mesures, et tous les pics. Une colonne sans valeur garde un point vide, qui coupe la courbe. Les statistiques, elles,
  * se calculent toujours sur toutes les mesures.
  */
-export function drawnIndices(lo: number, hi: number, value: (i: number) => number | null): number[] {
+export function drawnIndices(lo: number, hi: number, value: (i: number) => number | null, all = DRAW_ALL): number[] {
   const count = Math.max(0, hi - lo)
-  if (count <= DRAW_ALL) return Array.from({ length: count }, (_, k) => lo + k)
-  const out: number[] = []
-  for (let c = 0; c < COLUMNS; c++) {
-    const from = lo + Math.floor((c * count) / COLUMNS), to = lo + Math.floor(((c + 1) * count) / COLUMNS)
+  if (count <= all) return Array.from({ length: count }, (_, k) => lo + k)
+  const out: number[] = [], columns = Math.floor(all / 2)
+  for (let c = 0; c < columns; c++) {
+    const from = lo + Math.floor((c * count) / columns), to = lo + Math.floor(((c + 1) * count) / columns)
     let min = -1, max = -1, low = Infinity, high = -Infinity
     for (let i = from; i < to; i++) {
       const v = value(i)

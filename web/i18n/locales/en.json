@@ -1625,6 +1625,7 @@
     "failed": "Failed",
     "legend": "Chart legend",
     "maintenance": "In maintenance",
+    "maintenanceValues": "Measured during maintenance",
     "maxHint": "Slowest request in each interval",
     "minHint": "Fastest request in each interval",
     "nFailed": "{n} failed",
@@ -2471,6 +2472,11 @@
     "summary": "History over {total} intervals. Intervals with failures: {down}. Intervals with slowness: {slow}.",
     "summaryMaint": "Intervals with maintenance: {n}."
   },
+  "hive": {
+    "fit": "Whole view",
+    "open": "Open the page",
+    "zoom": "Enlarge"
+  },
   "inc": {
     "allDomains": "All domains",
     "colAffected": "Affected domains",
@@ -2987,6 +2993,8 @@
     "domains": "Domains",
     "homeLabel": "ntwrkperf, home",
     "incidents": "Incidents",
+    "menu": "Menu",
+    "closeMenu": "Close the menu",
     "openBadge": " open",
     "report": "Report",
     "sections": "Sections"
@@ -3513,7 +3521,8 @@
     "lost": "The whole period is shown again: the measurements in your selection have left it.",
     "group": "Chart zoom",
     "back": "Previous zoom",
-    "reset": "Reset zoom"
+    "reset": "Reset zoom",
+    "move": "Move the selection"
   },
   "sel": {
     "title": "Selection statistics",
@@ -3537,7 +3546,8 @@
     "bounds": "The selection includes its start and excludes its end.",
     "failuresRule": "Failures include those that occurred during maintenance.",
     "filterRule": "The HTTP code filter applies to failures, latencies, and the first and last check.",
-    "slices": "In averaged mode, the selection covers whole slices of {step} and only the check counts are exact."
+    "slices": "In averaged mode, the selection covers whole slices of {step} and only the check counts are exact.",
+    "slicesPartial": "In averaged mode, the counts cover the whole {step} slices the selection touches, so they are approximate. Raw data gives the exact counts."
   },
   "maint": {
     "active": "In progress",

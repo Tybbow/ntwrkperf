@@ -70,6 +70,10 @@ func TestJSONContracts(t *testing.T) {
 			AvgTLSMs: f(20), AvgTTFBMs: f(80), AvgDownload: f(3), AvgTotalMs: f(119), P95TotalMs: f(160), TrimMeanMs: f(117), MinTotalMs: f(90),
 			MaxTotalMs: f(400), AvgSize: f(5120)}},
 		"bucket_empty": {"Bucket", Bucket{T: at}},
+		// Tranche entièrement en maintenance détectée : aucune durée, et les temps à part que dessine la courbe.
+		"bucket_maintenance": {"Bucket", Bucket{T: at, Checks: 12, Successes: 12, Maintenance: 12, Maint: &MaintCurve{N: 12, AvgDNSMs: f(4),
+			AvgConnect: f(12), AvgProxyMs: f(0), AvgTLSMs: f(20), AvgTTFBMs: f(8), AvgDownload: f(1), AvgTotalMs: f(45), P95TotalMs: f(60),
+			TrimMeanMs: f(44), MinTotalMs: f(30), MaxTotalMs: f(70), AvgSize: f(900)}}},
 		// Période choisie : un domaine avec page d'accueil, un autre sans aucune mesure.
 		"period_stats": {"PeriodStats", PeriodStats{Since: at.AddDate(0, 0, -7), Until: at, UptimePct: f(78.57), Coverage: Coverage{
 			EffectiveFrom: at.AddDate(0, 0, -7), EffectiveTo: at, Resolutions: []string{ResolutionRaw}, Segments: []CoverageSegment{}}, Domains: []PeriodDomain{}}},

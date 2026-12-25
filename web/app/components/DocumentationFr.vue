@@ -296,7 +296,10 @@ const PARAMS = [
                 rouge si une URL au moins est en échec, jaune si une URL au moins est lente (un échec l’emporte sur une
                 lenteur), gris sans données ou en pause. La disponibilité sur la période choisie est écrite sous les lettres. Survoler une
                 alvéole affiche l’état de l’instant : disponibilité, URL en ligne, en échec, lentes, p95, certificat, et
-                l’historique de la période, comme en liste.
+                l’historique de la période, comme en liste. Sur téléphone, la ruche tient entière dans la largeur. Quand les
+                alvéoles sont petites, <strong>Agrandir</strong> les grossit et <strong>Vue entière</strong> revient à
+                l’ensemble. Toucher une alvéole affiche son nom, son état, sa disponibilité et <strong>Ouvrir la fiche</strong>
+                (dans une ruche dense, le premier toucher l’agrandit aussi).
               </p>
               <p>
                 <strong>Favicons.</strong> Tous les domaines sont réunis dans un grand rectangle : chaque domaine y est
@@ -649,6 +652,14 @@ const PARAMS = [
               des requêtes en échec avec une durée mesurée (réponse 503, délai dépassé…) les compte : une panne
               ne laisse pas de trou dans la courbe, elle la fait monter.
             </dd>
+            <dt>Maintenance</dt>
+            <dd>
+              La courbe ne s’interrompt pas pendant une maintenance, détectée ou planifiée : les phases mesurées restent
+              dessinées, et l’infobulle indique « Mesuré pendant une maintenance ». Quand une tranche mêle des requêtes en
+              maintenance détectée et d’autres requêtes mesurées, la courbe ne montre que les autres. Les durées des réponses
+              de maintenance détectée ne servent qu’à la courbe : elles n’entrent dans aucun indicateur, export ni alerte. Une
+              plage qui suspend les contrôles n’a aucune mesure : la courbe y reste vide.
+            </dd>
             <dt>p95 et moyenne tronquée</dt>
             <dd>
               Tracés seulement quand chaque tranche contient assez de requêtes : période de 24 h ou plus, URL
@@ -675,12 +686,23 @@ const PARAMS = [
               ne relit pas la base et ne change ni la période choisie, ni l’adresse, ni les autres graphiques. La barre
               d’historique garde toute la période et encadre la plage affichée. Changer de période ou d’URL efface le zoom.
             </dd>
+            <dt>Déplacer et étirer la plage</dt>
+            <dd>
+              Sur la fiche d’une URL, ce cadre se saisit, à la souris ou au doigt. Faites glisser son centre pour déplacer la
+              plage sans changer sa durée, ou l’une de ses deux poignées pour ne changer que son début ou sa fin. Le graphique
+              suit pendant le geste, et les statistiques sont calculées au relâchement. « Zoom précédent » revient à l’état
+              d’avant le geste entier, et la touche Échap abandonne un geste en cours. Au clavier, le centre et les deux poignées
+              reçoivent le focus : les flèches avancent d’une case de la barre, de dix avec Maj, Origine et Fin vont jusqu’aux
+              bords. Le cadre ne s’aligne pas sur les cases. Un zoom vertical réglé à la main garde le même plafond pendant et
+              après le geste.
+            </dd>
             <dt>Statistiques de la sélection</dt>
             <dd>
               Sous un graphique agrandi : nombre de contrôles, échecs, puis en données brutes minimum, moyenne, maximum,
               médiane et p95 de la plage affichée. La plage comprend son début et exclut sa fin. Les durées portent sur les
               contrôles réussis, hors maintenance, et suivent le filtre par code (2xx, 5xx…). Sans contrôle retenu, une
-              durée affiche « — ». En mode moyenné, seuls les nombres sont exacts : les durées demandent les données brutes. Le titre donne la durée
+              durée affiche « — ». En mode moyenné, seuls les nombres sont exacts : les durées demandent les données brutes. Si le
+              cadre de la barre coupe une tranche, les nombres portent sur les tranches touchées et sont précédés de « ≈ ». Le titre donne la durée
               sélectionnée et la dernière ligne, le premier et le dernier contrôle réellement exploités. Le « i » à côté du titre détaille les bornes,
               les comptes et les règles de calcul.
             </dd>
@@ -715,7 +737,7 @@ const PARAMS = [
           <dl class="defs">
             <dt>Panne</dt><dd>S’ouvre après N échecs de suite. Se ferme à la première réussite.</dd>
             <dt>Lenteur</dt><dd>S’ouvre après N requêtes réussies de suite au-delà d’un seuil. Se ferme à la première requête normale. Sans seuil Total, une URL qui alerte sur les lenteurs est comparée à son temps habituel (médiane et écart de ses 7 derniers jours, recalculés chaque heure, sans alerte avant 24 h de mesures).</dd>
-            <dt>Maintenance</dt><dd>Si la réponse contient le mot de maintenance de l’URL (« Réponse attendue »), ni incident ni alerte : les incidents ouverts restent inchangés, et la page reçue est conservée. Ses durées ne comptent dans aucune moyenne ni aucun p95 (la page de maintenance répond vite et ne dit rien de la vitesse du site). Dans les indicateurs d’une URL, la requête compte dans la part « Maintenance » : ni disponible, ni indisponible.</dd>
+            <dt>Maintenance</dt><dd>Si la réponse contient le mot de maintenance de l’URL (« Réponse attendue »), ni incident ni alerte : les incidents ouverts restent inchangés, et la page reçue est conservée. Ses durées ne comptent dans aucune moyenne ni aucun p95 (la page de maintenance répond vite et ne dit rien de la vitesse du site), mais la courbe les dessine (voir Graphiques). Dans les indicateurs d’une URL, la requête compte dans la part « Maintenance » : ni disponible, ni indisponible.</dd>
             <dt>Maintenance planifiée</dt><dd>Pendant la plage, ni incident, ni alerte de panne ou de lenteur, ni message de rétablissement pour cette URL, et rien n’est renvoyé après coup. Les incidents déjà ouverts le restent jusqu’à une nouvelle mesure qui permet de conclure. Les alertes de certificat, de nom de domaine et de plateforme ne sont pas coupées. Les requêtes de la plage ne déclenchent pas d’incident de groupe, mais la panne d’une autre URL du groupe alerte normalement.</dd>
           </dl>
           <p>

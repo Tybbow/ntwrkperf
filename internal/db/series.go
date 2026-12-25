@@ -3,6 +3,7 @@ package db
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"fmt"
 	"math"
 	"slices"
@@ -217,9 +218,10 @@ func traceSeries(ctx context.Context, step time.Duration, from, to, rawFrom, cut
 
 // rawBuckets lit les mesures brutes de [lo, hi[ par tranche de `step` (alignées sur origin) et passe chaque tranche à put.
 //
-// « Mesuré » : réussi, ou en échec avec une durée relevée (503, 403, délai dépassé pendant le DNS…) : le graphique montre ce
-// qui s'est passé, comme le mode « données brutes ». Seul un échec sans aucune durée (erreur avant la première mesure) reste
-// hors des moyennes, comme une requête en maintenance (la page de maintenance répond vite).
+// « Chronométré » : réussi, ou en échec avec une durée relevée (503, 403, délai dépassé pendant le DNS…) : le graphique
+// montre ce qui s'est passé, comme le mode « données brutes ». Seul un échec sans aucune durée (erreur avant la première
+// mesure) reste hors des moyennes. Les requêtes en maintenance détectée forment leurs propres lignes (GROUP BY) : leurs
+// temps vont dans Maint et n'entrent dans aucune moyenne de la tranche (la page de maintenance répond vite).
 //
 // Le p95 et la moyenne tronquée (on écarte floor(5 %) des plus lents) se calculent ici, sur les durées de chaque tranche :
 // la base les envoie sans les trier, ce qui lui laisse agréger en parallèle, sans trier toutes les mesures de la période.
@@ -252,21 +254,21 @@ func (s *Store) rawBuckets(ctx context.Context, by GroupBy, ids []model.ID, orig
 		return rows.Err()
 	}
 	rows, err := s.DB.QueryContext(ctx, `SELECT gid, t, COUNT(*), COUNT(*) FILTER (WHERE success), COUNT(*) FILTER (WHERE slow),
-			AVG(dns_ms) FILTER (WHERE measured), AVG(connect_ms) FILTER (WHERE measured), AVG(proxy_ms) FILTER (WHERE measured),
-			AVG(tls_ms) FILTER (WHERE measured), AVG(ttfb_ms) FILTER (WHERE measured),
-			AVG(download_ms) FILTER (WHERE measured), AVG(total_ms) FILTER (WHERE measured),
-			MIN(total_ms) FILTER (WHERE measured), MAX(total_ms) FILTER (WHERE measured), AVG(size_bytes) FILTER (WHERE measured),
-			AVG(px_connect_ms) FILTER (WHERE measured), array_agg(total_ms) FILTER (WHERE measured),
+			AVG(dns_ms) FILTER (WHERE timed), AVG(connect_ms) FILTER (WHERE timed), AVG(proxy_ms) FILTER (WHERE timed),
+			AVG(tls_ms) FILTER (WHERE timed), AVG(ttfb_ms) FILTER (WHERE timed),
+			AVG(download_ms) FILTER (WHERE timed), AVG(total_ms) FILTER (WHERE timed),
+			MIN(total_ms) FILTER (WHERE timed), MAX(total_ms) FILTER (WHERE timed), AVG(size_bytes) FILTER (WHERE timed),
+			AVG(px_connect_ms) FILTER (WHERE timed), array_agg(total_ms) FILTER (WHERE timed),
 			COUNT(*) FILTER (WHERE maintenance AND planned_id IS NULL), COUNT(planned_id),
-			COUNT(*) FILTER (WHERE planned_id IS NOT NULL AND NOT success)
+			COUNT(*) FILTER (WHERE planned_id IS NOT NULL AND NOT success), maintenance
 		FROM (SELECT `+key+` AS gid, date_bin($2::interval, c.checked_at, $3::timestamptz) AS t, c.success,
-				(`+measuredSQL("c.")+`) AS measured, (`+violationsSQL+`) AS slow, c.maintenance, c.planned_id,
+				(`+timedSQL("c.")+`) AS timed, (`+violationsSQL+`) AS slow, c.maintenance, c.planned_id,
 				CASE WHEN c.via_proxy THEN c.connect_ms ELSE 0 END AS px_connect_ms,
 				c.dns_ms, c.connect_ms, c.proxy_ms, c.tls_ms, c.ttfb_ms, c.download_ms, c.total_ms, c.size_bytes
 			FROM checks c JOIN monitors m ON m.id = c.monitor_id
 			WHERE `+key+` = ANY($1) AND c.checked_at >= $4 AND c.checked_at < $5
 			  AND (cardinality($6::int[]) + cardinality($7::int[]) = 0 OR c.status_code / 100 = ANY($6::int[]) OR c.status_code = ANY($7::int[]))
-		) x GROUP BY 1, 2`, ids, interval, origin, lo, hi, f.Classes, f.Codes)
+		) x GROUP BY 1, 2, maintenance`, ids, interval, origin, lo, hi, f.Classes, f.Codes)
 	if err != nil {
 		return err
 	}
@@ -277,17 +279,35 @@ func (s *Store) rawBuckets(ctx context.Context, by GroupBy, ids []model.ID, orig
 			id    model.ID
 			b     model.Bucket
 			times []float64
+			maint bool
 		)
 		if err := rows.Scan(&id, &b.T, &b.Checks, &b.Successes, &b.Violations, &b.AvgDNSMs, &b.AvgConnect, &b.AvgProxyMs,
 			&b.AvgTLSMs, &b.AvgTTFBMs, &b.AvgDownload, &b.AvgTotalMs, &b.MinTotalMs, &b.MaxTotalMs, &b.AvgSize,
-			&b.PxConnect, types.SQLScanner(&times), &b.Maintenance, &b.Planned, &b.PlannedFail); err != nil {
+			&b.PxConnect, types.SQLScanner(&times), &b.Maintenance, &b.Planned, &b.PlannedFail, &maint); err != nil {
 			return err
 		}
 		slices.Sort(times)
 		b.P95TotalMs, b.TrimMeanMs = percentileCont(times, 0.95), trimmedMean(times)
+		if maint {
+			b = asMaintenance(b, len(times))
+		}
 		put(id, b)
 	}
 	return rows.Err()
+}
+
+// asMaintenance range les temps d'une ligne de requêtes en maintenance dans Maint : la tranche garde ses comptes et aucune
+// durée. n : le nombre de requêtes chronométrées.
+func asMaintenance(b model.Bucket, n int) model.Bucket {
+	out := model.Bucket{T: b.T, Checks: b.Checks, Successes: b.Successes, Violations: b.Violations,
+		Maintenance: b.Maintenance, Planned: b.Planned, PlannedFail: b.PlannedFail}
+	if n > 0 {
+		out.Maint = &model.MaintCurve{N: n, AvgDNSMs: b.AvgDNSMs, AvgConnect: b.AvgConnect, AvgProxyMs: b.AvgProxyMs,
+			AvgTLSMs: b.AvgTLSMs, AvgTTFBMs: b.AvgTTFBMs, AvgDownload: b.AvgDownload, AvgTotalMs: b.AvgTotalMs,
+			P95TotalMs: b.P95TotalMs, TrimMeanMs: b.TrimMeanMs, MinTotalMs: b.MinTotalMs, MaxTotalMs: b.MaxTotalMs,
+			AvgSize: b.AvgSize, PxConnect: b.PxConnect}
+	}
+	return out
 }
 
 // percentileCont : la fonction percentile_cont de PostgreSQL sur des valeurs triées, au bit près (même formule, mêmes
@@ -381,14 +401,18 @@ func (s *Store) hourlyCut(ctx context.Context, by GroupBy, ids []model.ID, lo, t
 		rows, err = s.DB.QueryContext(ctx, `SELECT r.monitor_id, r.t, r.checks, r.successes, r.violations, r.avg_dns_ms,
 				r.avg_connect_ms, r.avg_proxy_ms, r.avg_tls_ms, r.avg_ttfb_ms, r.avg_download_ms, r.avg_total_ms, r.p95_total_ms,
 				r.trim_mean_ms, r.min_total_ms, r.max_total_ms, r.avg_size_bytes, r.px_connect_ms, COALESCE(r.maintenance - COALESCE(r.planned_maint, 0), 0),
-				COALESCE(r.planned, 0), COALESCE(r.planned_fail, 0),
+				COALESCE(r.planned, 0), COALESCE(r.planned_fail, 0), r.maint_curve,
 				`+valid+`
 			FROM `+hourlyTable+` r JOIN monitors m ON m.id = r.monitor_id
 			WHERE r.monitor_id = ANY($1) AND r.t >= $2 AND r.t < $3`, ids, lo, cut)
 		scan = func(rows *sql.Rows) (id model.ID, b model.Bucket, ok bool, err error) {
+			var maint []byte
 			err = rows.Scan(&id, &b.T, &b.Checks, &b.Successes, &b.Violations, &b.AvgDNSMs, &b.AvgConnect, &b.AvgProxyMs,
 				&b.AvgTLSMs, &b.AvgTTFBMs, &b.AvgDownload, &b.AvgTotalMs, &b.P95TotalMs, &b.TrimMeanMs, &b.MinTotalMs,
-				&b.MaxTotalMs, &b.AvgSize, &b.PxConnect, &b.Maintenance, &b.Planned, &b.PlannedFail, &ok)
+				&b.MaxTotalMs, &b.AvgSize, &b.PxConnect, &b.Maintenance, &b.Planned, &b.PlannedFail, &maint, &ok)
+			if err == nil && maint != nil {
+				err = json.Unmarshal(maint, &b.Maint)
+			}
 			return
 		}
 	}

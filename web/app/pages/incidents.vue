@@ -82,16 +82,16 @@ function duration(i: Incident) {
 
     <section v-if="groupData?.length" class="groups" aria-labelledby="groups-title">
       <h2 id="groups-title" class="groups-title">{{ t('inc.groups') }}</h2>
-      <table class="grid-table">
+      <table class="grid-table stack nohead">
         <thead><tr><th>{{ t('inc.colGroup') }}</th><th>{{ t('inc.colType') }}</th><th>{{ t('inc.colAffected') }}</th><th :title="t('inc.colStartHint')">{{ t('inc.colStart') }}</th><th class="r" :title="t('inc.colDurationHint')">{{ t('inc.colDuration') }}</th><th>{{ t('inc.colState') }}</th></tr></thead>
         <tbody>
           <tr v-for="g in groupData" :key="g.id">
-            <td><NuxtLinkLocale :to="{ path: '/domaines', query: { ...carry, groupe: g.group_id, affichage: 'domaines' } }" class="iname">{{ g.group_name }}</NuxtLinkLocale></td>
+            <td class="main-cell"><NuxtLinkLocale :to="{ path: '/domaines', query: { ...carry, groupe: g.group_id, affichage: 'domaines' } }" class="iname">{{ g.group_name }}</NuxtLinkLocale></td>
             <td class="nowrap"><span :class="g.kind === 'slow' ? 'deg-t' : 'down-t'">{{ g.kind === 'slow' ? t('dom.incidentSlow') : t('dom.incidentDown') }}</span></td>
-            <td>{{ g.detail }}</td>
-            <td class="muted nowrap"><LocalTime :iso="g.started_at" /></td>
-            <td class="r num"><ClientOnly>{{ groupDuration(g) }}</ClientOnly></td>
-            <td><span class="state" :class="g.resolved_at ? 'done' : 'live'">{{ t(g.resolved_at ? 'inc.stateResolved' : 'inc.stateOpen') }}</span></td>
+            <td class="wide">{{ g.detail }}</td>
+            <td class="muted nowrap half" :data-label="t('inc.colStart')"><LocalTime :iso="g.started_at" /></td>
+            <td class="r num" :data-label="t('inc.colDuration')"><ClientOnly>{{ groupDuration(g) }}</ClientOnly></td>
+            <td :data-label="t('inc.colState')"><span class="state" :class="g.resolved_at ? 'done' : 'live'">{{ t(g.resolved_at ? 'inc.stateResolved' : 'inc.stateOpen') }}</span></td>
           </tr>
         </tbody>
       </table>
@@ -99,19 +99,19 @@ function duration(i: Incident) {
 
     <LoadError v-if="error" :error="error" />
     <LoadingSpinner v-else-if="!data" />
-    <table v-else-if="data.length" class="grid-table">
+    <table v-else-if="data.length" class="grid-table stack nohead">
       <thead><tr><th>URL</th><th>{{ t('inc.colType') }}</th><th>{{ t('inc.colDetail') }}</th><th :title="t('inc.colStartHint')">{{ t('inc.colStart') }}</th><th class="r" :title="t('inc.colDurationHint')">{{ t('inc.colDuration') }}</th><th>{{ t('inc.colState') }}</th></tr></thead>
       <tbody>
         <tr v-for="i in data" :key="i.id">
-          <td>
+          <td class="main-cell">
             <NuxtLinkLocale :to="{ path: `/monitors/${i.monitor_id}`, query: carry }" class="iname">{{ i.monitor_name }}</NuxtLinkLocale>
             <div class="muted small">{{ i.domain }}</div>
           </td>
           <td class="nowrap"><span :class="i.kind === 'slow' ? 'deg-t' : 'down-t'">{{ i.kind === 'slow' ? t('dom.incidentSlow') : t('dom.incidentDown') }}</span></td>
-          <td>{{ errorText(i.last_error) }}</td>
-          <td class="muted nowrap"><LocalTime :iso="i.started_at" /></td>
-          <td class="r num"><ClientOnly>{{ duration(i) }}</ClientOnly></td>
-          <td><span class="state" :class="i.resolved_at ? 'done' : 'live'">{{ t(i.resolved_at ? 'inc.stateResolved' : 'inc.stateOpen') }}</span></td>
+          <td class="wide">{{ errorText(i.last_error) }}</td>
+          <td class="muted nowrap half" :data-label="t('inc.colStart')"><LocalTime :iso="i.started_at" /></td>
+          <td class="r num" :data-label="t('inc.colDuration')"><ClientOnly>{{ duration(i) }}</ClientOnly></td>
+          <td :data-label="t('inc.colState')"><span class="state" :class="i.resolved_at ? 'done' : 'live'">{{ t(i.resolved_at ? 'inc.stateResolved' : 'inc.stateOpen') }}</span></td>
         </tr>
       </tbody>
     </table>
@@ -151,4 +151,17 @@ function duration(i: Incident) {
 .state { font-weight: 600; }
 .state.live { color: var(--down); }
 .state.done { color: var(--up); }
+/* Téléphone et tablette : les trois filtres se partagent la largeur, le choix du domaine dessous, sur les mêmes bords. */
+@media (max-width: 860px), (max-width: 960px) and (max-height: 500px) {
+  .filters { flex-direction: column; align-items: stretch; gap: 8px; margin: 16px 0 20px; }
+  .pills { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .filters .pills button { min-height: 44px; padding: 4px 6px; }
+  .domain { width: 100%; min-width: 0; min-height: 44px; text-align: center; text-align-last: center; }
+  .groups, .pending { margin-bottom: 20px; }
+  .stack td.half { grid-column: span 2; white-space: normal; }
+  /* Le type a la moitié de la largeur : « Verlangsamung » tient sur un écran de 320 px. */
+  .grid-table.stack td.main-cell { grid-column: 1 / span 2; }
+  .grid-table.stack td.main-cell + td { grid-column: 3 / -1; text-align: right; }
+  .empty { padding: 16px 0; margin: 0 auto; text-align: center; }
+}
 </style>

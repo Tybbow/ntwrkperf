@@ -781,3 +781,8 @@ ALTER TABLE checks_hourly ADD COLUMN IF NOT EXISTS planned INT, ADD COLUMN IF NO
     ADD COLUMN IF NOT EXISTS planned_maint INT;
 ALTER TABLE checks_daily ADD COLUMN IF NOT EXISTS planned INT, ADD COLUMN IF NOT EXISTS planned_fail INT,
     ADD COLUMN IF NOT EXISTS planned_maint INT;
+
+-- v = 7 : les temps des requêtes en maintenance détectée d'une tranche, à part (JSON, voir model.MaintCurve). Ils ne servent
+-- qu'à la courbe. NULL : aucune, ou cumul fait avant cette version.
+ALTER TABLE checks_hourly ADD COLUMN IF NOT EXISTS maint_curve JSONB;
+ALTER TABLE checks_daily ADD COLUMN IF NOT EXISTS maint_curve JSONB;

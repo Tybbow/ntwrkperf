@@ -116,7 +116,8 @@ const metric = (text: (s: Stats) => string) => (stats.value ? text(stats.value) 
 const downTone = computed(() => ((stats.value?.down_pct ?? 0) > 0 ? 'down' : null))
 const sizeLine = computed(() => [{
   name: t('mon.m.avgSize'),
-  points: (series.value?.buckets ?? []).map(b => [b.t, b.avg_size_bytes] as [string, number | null]),
+  points: (series.value?.buckets ?? []).map(b => [b.t, curveBucket(b).avg_size_bytes] as [string, number | null]),
+  maint: new Set((series.value?.buckets ?? []).filter(drawnFromMaintenance).map(b => b.t)),
 }])
 // Taille au début et à la fin de la période, et variation en %.
 const sizeChange = computed(() => {
@@ -226,7 +227,14 @@ const raw = computed({
 })
 const rawOn = computed(() => raw.value)
 const rawChecks = shallowRef<Check[]>([]) // du plus ancien au plus récent
-const rawTimes = computed(() => Float64Array.from(rawChecks.value, c => Date.parse(c.checked_at)))
+// Pendant un geste sur le cadre de la barre, le repère ne bouge pas : ce qui s'affiche est ce qui était là à son début. Les
+// actualisations arrivent comme d'habitude et s'appliquent au relâchement, sans lecture de plus (voir startMove).
+const frozen = shallowRef<{ series?: Series; filtered: Series | null; checks: Check[]; window?: Span } | null>(null)
+const seriesSeen = computed(() => (frozen.value ? frozen.value.series : series.value))
+const filteredSeen = computed(() => (frozen.value ? frozen.value.filtered : filtered.value))
+const checksSeen = computed(() => frozen.value?.checks ?? rawChecks.value)
+const windowSeen = computed(() => (frozen.value ? frozen.value.window : rawWindow.value))
+const rawTimes = computed(() => Float64Array.from(checksSeen.value, c => Date.parse(c.checked_at)))
 const rawLoading = ref(false)
 const rawFailed = ref(false)
 // Fenêtre affichée : toute la période demandée, même là où il n'y a pas encore de requête (comme en mode moyenné).
@@ -321,16 +329,20 @@ const rawBucket = (c: Check): Bucket => {
   const ok = c.success || c.total_ms > 0
   return {
     t: c.checked_at, checks: 1, successes: c.success ? 1 : 0, violations: 0, planned: c.planned_id ? 1 : 0, planned_fail: c.planned_id && !c.success ? 1 : 0,
+    maintenance: c.maintenance && !c.planned_id ? 1 : 0, // comme l'API : l'infobulle dit que la mesure est en maintenance
     avg_dns_ms: ok ? c.dns_ms : null, avg_connect_ms: ok ? c.connect_ms : null, avg_proxy_ms: ok ? (c.proxy_ms ?? 0) : null, avg_tls_ms: ok ? c.tls_ms : null,
     avg_ttfb_ms: ok ? c.ttfb_ms : null, avg_download_ms: ok ? c.download_ms : null, avg_total_ms: ok ? c.total_ms : null,
     p95_total_ms: null, trim_mean_total_ms: null, min_total_ms: null, max_total_ms: null, avg_size_bytes: c.size_bytes,
   }
 }
+// La cadence de l'URL, en nombres : relire la fiche sans qu'elle change ne refait pas les points (ni le graphique).
+const intervalMs = computed(() => (m.value?.interval_seconds ?? 60) * 1000)
+const timeoutMs = computed(() => (m.value?.timeout_seconds ?? 0) * 1000)
 // Les mesures brutes et leurs instants, avec un intervalle vide au milieu de chaque trou.
 const rawPoints = computed(() => {
   const at = rawTimes.value, buckets: Bucket[] = [], times: number[] = []
-  const gaps = gapsAfter(at, (m.value?.interval_seconds ?? 60) * 1000, (m.value?.timeout_seconds ?? 0) * 1000)
-  rawChecks.value.forEach((c, i) => {
+  const gaps = gapsAfter(at, intervalMs.value, timeoutMs.value)
+  checksSeen.value.forEach((c, i) => {
     if (gaps.has(i)) {
       const middle = Math.round((at[i - 1]! + at[i]!) / 2)
       buckets.push({ ...emptyBucket(new Date(middle).toISOString()), gap: true })
@@ -342,8 +354,10 @@ const rawPoints = computed(() => {
   return { buckets, times }
 })
 const chartBuckets = computed<Bucket[]>(() => rawOn.value ? rawPoints.value.buckets
-  : (statusParam.value ? filtered.value : series.value)?.buckets ?? [])
+  : (statusParam.value ? filteredSeen.value : seriesSeen.value)?.buckets ?? [])
 
+// Calculé ici et non dans la page affichée : elle est redessinée à chaque image pendant un geste sur la barre.
+const chartProxy = computed(() => bucketsUseProxy(chartBuckets.value))
 // Un clic sur un code relit le graphique tout de suite (sans attendre l'actualisation de 30 s).
 watch([statusParam, range, id, () => rawOn.value], loadFiltered, { immediate: true })
 // Ce que le graphique attend, ou pourquoi il est vide.
@@ -358,12 +372,13 @@ const chartState = computed(() => {
 const zooms = shallowRef<readonly Span[]>([])
 const zoomNote = ref<'' | 'moved' | 'lost'>('')
 const view = computed(() => zooms.value.at(-1) ?? null)
-const step = computed(() => (series.value?.step_seconds ?? 0) * 1000)
-const overview = computed<Span | undefined>(() => { // ce que couvre la barre d'historique, toujours en tranches
-  const b = series.value?.buckets
+const step = computed(() => (seriesSeen.value?.step_seconds ?? 0) * 1000)
+const overview = computed<Span | undefined>(() => { // toute la période, en tranches entières
+  const b = seriesSeen.value?.buckets
   return b?.length ? { start: Date.parse(b[0]!.t), end: Date.parse(b.at(-1)!.t) + step.value } : undefined
 })
-const domain = computed(() => (rawOn.value ? rawWindow.value : overview.value))
+// La période que le graphique peut montrer, et que couvre la barre d'historique : la même échelle pour les deux.
+const domain = computed(() => (rawOn.value ? windowSeen.value : overview.value))
 function setZooms(list: readonly Span[]) {
   zooms.value = list
   zoomNote.value = ''
@@ -371,7 +386,7 @@ function setZooms(list: readonly Span[]) {
 const zoomTo = (s: Span) => { if (domain.value) setZooms(pushZoom(zooms.value, s, domain.value)) }
 // « Zoom précédent » et « Réinitialiser » disparaissent avec le dernier zoom : le focus reste sur le graphique au lieu de revenir
 // en haut de la page.
-const chartEl = ref<{ focus: () => void }>()
+const chartEl = ref<{ focus: () => void; keepScale: () => void }>()
 async function unzoom(list: readonly Span[]) {
   setZooms(list)
   await nextTick()
@@ -385,21 +400,45 @@ watch(domain, (d) => { // la période avance à chaque actualisation
   if (next.lost) zoomNote.value = 'lost'
   else if (next.moved) zoomNote.value = 'moved'
 })
+// ---- déplacer et étirer le cadre sur la barre d'historique (voir StripWindow) ----
+// `zooms` reste la seule source : `preview` ne vit que le temps du geste, et la validation ajoute une entrée, comme un
+// glissement sur le graphique. Les statistiques lisent la plage validée : elles ne sont refaites qu'à la fin.
+const preview = shallowRef<Span | null>(null)
+const gesture = { preview } // passé tel quel au graphique : la page ne lit pas `preview` en s'affichant
+const shownView = computed(() => preview.value ?? view.value)
+const strip = ref<{ pointAt: (clientX: number) => void; clear: () => void }>()
+function startMove() {
+  frozen.value = { series: series.value, filtered: filtered.value, checks: rawChecks.value, window: rawWindow.value }
+}
+function endMove(span: Span | null) {
+  if (span && view.value && (span.start !== view.value.start || span.end !== view.value.end)) {
+    chartEl.value?.keepScale()
+    zoomTo(span) // avant de dégeler : la période nouvelle s'applique ensuite à cette plage (followZooms)
+  }
+  preview.value = null
+  frozen.value = null
+}
+watch([id, range, rawOn], () => endMove(null), { flush: 'sync' })
 const stripWindow = computed(() => {
-  const v = view.value, o = overview.value
-  if (!v || !o) return null
-  const at = (ms: number) => Math.min(1, Math.max(0, (ms - o.start) / (o.end - o.start)))
+  const v = shownView.value, d = domain.value
+  if (!v || !d) return null
+  const at = (ms: number) => Math.min(1, Math.max(0, (ms - d.start) / (d.end - d.start)))
   return { from: at(v.start), to: at(v.end) }
 })
 const selection = computed(() => (view.value && rawOn.value
-  ? selectionStats(rawChecks.value, rawTimes.value, view.value.start, view.value.end, matchesStatus.value) : null))
+  ? selectionStats(checksSeen.value, rawTimes.value, view.value.start, view.value.end, matchesStatus.value) : null))
 const selectionCounts = computed(() => {
   const v = view.value
-  if (!v || rawOn.value || !series.value) return null
-  const within = (s: Series | null) => s?.buckets.filter(b => Date.parse(b.t) >= v.start && Date.parse(b.t) < v.end)
+  if (!v || rawOn.value || !seriesSeen.value) return null
+  // Les tranches que la plage touche : le cadre de la barre peut en couper une.
+  const touched = (s: Series | null | undefined) => s?.buckets.filter(b => Date.parse(b.t) + step.value > v.start && Date.parse(b.t) < v.end)
   const sum = (list: Bucket[] | undefined, of: (b: Bucket) => number) => (list ? list.reduce((n, b) => n + of(b), 0) : null)
-  const kept = within(statusParam.value ? filtered.value : series.value)
-  return { checks: sum(within(series.value), b => b.checks)!, matching: sum(kept, b => b.checks), failures: sum(kept, b => bucketParts(b).failures) }
+  const kept = touched(statusParam.value ? filteredSeen.value : seriesSeen.value)
+  return { checks: sum(touched(seriesSeen.value), b => b.checks)!, matching: sum(kept, b => b.checks), failures: sum(kept, b => bucketParts(b).failures) }
+})
+const partialSlices = computed(() => {
+  const v = view.value, o = overview.value
+  return !rawOn.value && !!v && !!o && !!step.value && ((v.start - o.start) % step.value !== 0 || (v.end - o.start) % step.value !== 0)
 })
 // Les mesures brutes les plus anciennes sont purgées : une sélection qui commence avant elles n'est couverte qu'en partie.
 const rawFrom = computed(() => {
@@ -566,26 +605,34 @@ const nextPoll = computed(() => {
           </div>
           <div class="legend-line">
             <PhaseLegend :avg="rawOn || show.avg" :min="!rawOn && show.min" :max="!rawOn && show.max" :p95="showExtras" :trim="showExtras"
-                         :selected="only" :proxy="bucketsUseProxy(chartBuckets)" @hover="hl = $event" @toggle="pick" />
+                         :selected="only" :proxy="chartProxy" @hover="hl = $event" @toggle="pick" />
             <ChartHelp />
           </div>
         </div>
         <ZoomBar :domain="domain" :view="view" :step="rawOn ? 0 : step" :note="zoomNote" @select="zoomTo" />
         <LatencyChart ref="chartEl" :buckets="chartBuckets" :threshold="m.max_total_ms" :highlight="hl" :only="only"
-                      :times="rawOn ? rawPoints.times : undefined" :domain="domain" :view="view" :step="rawOn ? 0 : step" :state="chartState"
+                      :times="rawOn ? rawPoints.times : undefined" :domain="domain" :view="view" :gesture="gesture" :scope="`${id} ${range} ${rawOn}`"
+                      :step="rawOn ? 0 : step" :state="chartState"
                       :avg="rawOn || show.avg" :min="!rawOn && show.min" :max="!rawOn && show.max" :p95="showExtras" :trim="showExtras"
                       :zero-empty="!!statusParam"
                       @select="zoomTo" @back="unzoom(zooms.slice(0, -1))" @reset="unzoom([])">
           <div class="strip-wrap">
-            <HistoryStrip :buckets="series?.buckets ?? []" :height="16" fit interactive :active="stripWindow" :planned="series?.planned" />
-            <div class="strip-axis faint" v-if="series?.buckets.length">
-              <LocalTime :iso="series.buckets[0]!.t" />
-              <span v-if="series.planned?.length || series.buckets.some(b => b.maintenance || b.planned)" class="key"><span class="sw" aria-hidden="true" />{{ t('mon.m.maintenance') }}</span>
+            <StripWindow :shown="shownView" :view="view" :domain="domain" :min="rawOn ? MIN_SPAN : step" :step="step || 60000" :scope="`${id} ${range} ${rawOn}`"
+                         @start="startMove" @move="preview = $event" @end="endMove" @hover="strip?.pointAt($event)" @leave="strip?.clear()">
+              <HistoryStrip ref="strip" :buckets="seriesSeen?.buckets ?? []" :height="16" fit interactive :active="stripWindow" :planned="seriesSeen?.planned"
+                            :bounds="domain" :quiet="!!preview" />
+            </StripWindow>
+            <div class="strip-axis faint" v-if="seriesSeen?.buckets.length">
+              <LocalTime :iso="domain ? new Date(domain.start).toISOString() : seriesSeen.buckets[0]!.t" />
+              <span v-if="seriesSeen.planned?.length || seriesSeen.buckets.some(b => b.maintenance || b.planned)" class="key"><span class="sw" aria-hidden="true" />{{ t('mon.m.maintenance') }}</span>
               <span>{{ t('mon.now') }}</span>
             </div>
           </div>
+          <template #after>
+            <SelectionStats :view="shownView" :step="rawOn ? 0 : step" :stats="selection" :counts="selectionCounts" :filtered="!!statusParam" :raw-from="rawFrom"
+                            :pending="!!preview" :partial="partialSlices" />
+          </template>
         </LatencyChart>
-        <SelectionStats :view="view" :step="rawOn ? 0 : step" :stats="selection" :counts="selectionCounts" :filtered="!!statusParam" :raw-from="rawFrom" />
       </section>
 
       <div class="two">
@@ -641,14 +688,14 @@ const nextPoll = computed(() => {
 
       <section class="block">
         <h2 class="section-title">{{ t('mon.errors', { range: rangeLabel }) }}</h2>
-        <table v-if="errors?.length" class="grid-table errs">
+        <table v-if="errors?.length" class="grid-table errs stack nohead">
           <thead><tr><th>{{ t('mon.errError') }}</th><th class="r">{{ t('mon.errCount') }}</th><th class="hide-sm">{{ t('mon.errFirst') }}</th><th>{{ t('mon.errLast') }}</th></tr></thead>
           <tbody>
             <tr v-for="e in errors" :key="e.error + e.status_code">
-              <td class="down-t">{{ errorText(e.error) }}</td>
-              <td class="r num">{{ e.count }}</td>
-              <td class="muted hide-sm"><LocalTime :iso="e.first" /></td>
-              <td class="muted"><LocalTime :iso="e.last" /></td>
+              <td class="down-t main-cell">{{ errorText(e.error) }}</td>
+              <td class="r num" :data-label="t('mon.errCount')">{{ e.count }}</td>
+              <td class="muted hide-sm half" :data-label="t('mon.errFirst')"><LocalTime :iso="e.first" /></td>
+              <td class="muted half" :data-label="t('mon.errLast')"><LocalTime :iso="e.last" /></td>
             </tr>
           </tbody>
         </table>
@@ -797,8 +844,14 @@ const nextPoll = computed(() => {
 .more:disabled { opacity: 0.6; cursor: wait; }
 @media (max-width: 1180px) { .metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px 24px; } .two { grid-template-columns: 1fr; } .size { grid-template-columns: 1fr; } }
 @media (max-width: 720px) {
+  .pickers, .export { flex-wrap: wrap; }
+  .export select { min-width: 0; max-width: 100%; }
+  .picker button, .export select, .export button, .page-btn { min-height: 40px; }
   .hide-sm { display: none; }
   .headline { font-size: var(--step-3); overflow-wrap: anywhere; }
   .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+/* Téléphone et tablette : une fiche par erreur (voir .stack). */
+@media (max-width: 860px), (max-width: 960px) and (max-height: 500px) { .errs.stack td.half { grid-column: span 2; } }
+@media (max-width: 640px) { .checks th, .checks td { padding-right: 8px; } } /* les cinq colonnes restent visibles à 390 px */
 </style>

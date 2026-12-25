@@ -1625,6 +1625,7 @@
     "failed": "Fehlgeschlagen",
     "legend": "Diagrammlegende",
     "maintenance": "In Wartung",
+    "maintenanceValues": "Während einer Wartung gemessen",
     "maxHint": "Langsamste Anfrage jedes Intervalls",
     "minHint": "Schnellste Anfrage jedes Intervalls",
     "nFailed": "{n} fehlgeschlagen",
@@ -2471,6 +2472,11 @@
     "summary": "Verlauf über {total} Intervalle. Intervalle mit Fehlschlägen: {down}. Intervalle mit Verlangsamungen: {slow}.",
     "summaryMaint": "Intervalle mit Wartung: {n}."
   },
+  "hive": {
+    "fit": "Gesamtansicht",
+    "open": "Seite öffnen",
+    "zoom": "Vergrößern"
+  },
   "inc": {
     "allDomains": "Alle Domänen",
     "colAffected": "Betroffene Domänen",
@@ -2987,6 +2993,8 @@
     "domains": "Domänen",
     "homeLabel": "ntwrkperf, Startseite",
     "incidents": "Vorfälle",
+    "menu": "Menü",
+    "closeMenu": "Menü schließen",
     "openBadge": " offen",
     "report": "Bericht",
     "sections": "Bereiche"
@@ -3513,7 +3521,8 @@
     "lost": "Der gesamte Zeitraum wird wieder angezeigt: Die Messungen Ihrer Auswahl liegen nicht mehr darin.",
     "group": "Diagramm-Zoom",
     "back": "Vorheriger Zoom",
-    "reset": "Zoom zurücksetzen"
+    "reset": "Zoom zurücksetzen",
+    "move": "Auswahl verschieben"
   },
   "sel": {
     "title": "Statistik der Auswahl",
@@ -3537,7 +3546,8 @@
     "bounds": "Die Auswahl schließt ihren Beginn ein und ihr Ende aus.",
     "failuresRule": "Zu den Fehlschlägen zählen auch die während einer Wartung.",
     "filterRule": "Der HTTP-Code-Filter gilt für Fehlschläge, Latenzen sowie die erste und letzte Prüfung.",
-    "slices": "Im gemittelten Modus umfasst die Auswahl ganze Intervalle von {step}, und nur die Anzahl der Prüfungen ist exakt."
+    "slices": "Im gemittelten Modus umfasst die Auswahl ganze Intervalle von {step}, und nur die Anzahl der Prüfungen ist exakt.",
+    "slicesPartial": "Im gemittelten Modus beziehen sich die Anzahlen auf alle ganzen Intervalle von {step}, die die Auswahl berührt: Sie sind Näherungswerte. Die Rohdaten liefern die genauen Anzahlen."
   },
   "maint": {
     "active": "Laufend",

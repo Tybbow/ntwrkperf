@@ -3,6 +3,7 @@ import { LANG_COOKIE, type LocaleCode } from '#shared/locales'
 // Choix de la langue, dans l'en-tête : la même page dans une autre langue (l'adresse change : /fr/…, /en/…). Le choix est
 // mémorisé dans un cookie, pour les adresses sans langue. Une liste native : clavier, lecteurs d'écran et mobile gratuits.
 const { locale, locales, setLocale, t } = useI18n()
+const id = useId() // le bandeau et le menu des téléphones en ont chacun un
 const options = computed(() => locales.value.map(l => (typeof l === 'string' ? { code: l, name: l } : { code: l.code, name: l.name ?? l.code })))
 const current = computed({
   get: () => locale.value,
@@ -16,8 +17,8 @@ const current = computed({
 
 <template>
   <div class="lang">
-    <label class="visually-hidden" for="lang-select">{{ t('lang.label') }}</label>
-    <select id="lang-select" v-model="current" class="lang-select" :aria-label="t('lang.label')">
+    <label class="visually-hidden" :for="id">{{ t('lang.label') }}</label>
+    <select :id="id" v-model="current" class="lang-select" :aria-label="t('lang.label')">
       <option v-for="o in options" :key="o.code" :value="o.code" :lang="o.code">{{ o.name }}</option>
     </select>
     <svg class="chev" viewBox="0 0 12 12" width="10" height="10" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4.5 6 8l3.5-3.5" /></svg>

@@ -3,9 +3,11 @@
 // (minimum, maximum, p95, moyenne tronquée), plus le seuil total.
 //
 // Un glissement horizontal choisit une plage (« select ») : la page garde la pile des zooms et rend la plage affichée dans `view`.
-// Rien n'est relu ni recopié, seules les bornes des axes changent. Zoomé, deux boutons sont posés dans l'angle de la zone de tracé :
+// Rien n'est relu ni recopié, seules les bornes des axes changent. Pendant un geste sur le cadre de la barre (`gesture`), elles
+// sont appliquées directement à ECharts, sans reconstruire les séries à chaque image (voir paint). Zoomé, deux boutons sont posés dans l'angle de la zone de tracé :
 // dessins Undo2 et Maximize de Lucide (lucide.dev, licence ISC), repris en ligne plutôt que d'ajouter la bibliothèque.
 import VChart from 'vue-echarts'
+import type { ShallowRef } from 'vue'
 import '~/utils/echarts-setup'
 import type { Bucket } from '~/utils/types'
 import type { Span } from '~/utils/zoom'
@@ -20,20 +22,28 @@ const props = defineProps<{
   times?: ArrayLike<number> // les instants des intervalles (ms), s'ils sont déjà calculés
   domain?: Span // toute la période chargée, données ou pas
   view?: Span | null // la plage affichée, si le graphique est zoomé
+  // La plage provisoire, pendant un geste sur la barre d'historique. La référence elle-même : ainsi la page, qui ne la lit
+  // pas, n'est pas redessinée à chaque image.
+  gesture?: { preview: Readonly<ShallowRef<Span | null>> }
+  scope?: string // période, URL, mode : en changer oublie le plafond gardé
   step?: number // durée d'une tranche (ms) en mode moyenné, 0 en données brutes
   state?: '' | 'loading' | 'failed' // pourquoi le graphique est encore vide
   zeroEmpty?: boolean // filtre par code HTTP : un intervalle sans requête retenue tombe à 0 au lieu de relier ses voisins
 }>()
 const emit = defineEmits<{ select: [span: Span]; back: []; reset: [] }>()
 const c = useChartColors()
+const preview = computed(() => props.gesture?.preview.value ?? null)
 const times = computed<ArrayLike<number>>(() => props.times ?? props.buckets.map(b => Date.parse(b.t)))
-// Les intervalles affichés : [lo, hi[ dans `buckets`.
-const shown = computed(() => (props.view
-  ? { lo: firstFrom(times.value, props.view.start), hi: firstFrom(times.value, props.view.end) }
-  : { lo: 0, hi: props.buckets.length }))
+// Une moyenne est dessinée au début de sa tranche : l'axe est décalé d'une demi-tranche (voir axis).
+const half = computed(() => (props.step ?? 0) / 2)
+// Les intervalles dont le point tombe dans une plage : [lo, hi[ dans `buckets`. La plage peut couper une tranche (cadre déplacé).
+const within = (s: Span) => ({ lo: firstFrom(times.value, s.start - half.value), hi: firstFrom(times.value, s.end - half.value) })
+const shown = computed(() => (props.view ? within(props.view) : { lo: 0, hi: props.buckets.length }))
+// Ce que la courbe dessine : une tranche entièrement en maintenance montre les temps de ses requêtes en maintenance.
+const curve = computed(() => props.buckets.map(curveBucket))
 // Ce que montre le graphique, en une phrase : le canvas n'est pas lisible par un lecteur d'écran.
 const summary = computed(() => {
-  const b = props.buckets.slice(shown.value.lo, shown.value.hi).filter(x => x.checks > 0 && x.avg_total_ms != null)
+  const b = curve.value.slice(shown.value.lo, shown.value.hi).filter(x => x.checks > 0 && x.avg_total_ms != null)
   if (!b.length) return tr('chart.summaryEmpty')
   const n = b.reduce((s, x) => s + x.checks, 0)
   const avg = b.reduce((s, x) => s + (x.avg_total_ms ?? 0) * x.checks, 0) / n
@@ -54,7 +64,8 @@ const GRID_RIGHT = 16
 const zoom = ref(1) // 1 = axe complet, 0 = zoom maximal
 const shows = (name: string) => !props.only?.length || props.only.includes(name)
 const visiblePhases = computed(() => phases.value.filter(p => shows(p.label)))
-const extent = computed(() => {
+// La plus grande valeur dessinée entre deux intervalles, et le nombre de valeurs.
+function extentOf(lo: number, hi: number) {
   const active = props.avg ? visiblePhases.value : []
   const minOn = props.min && shows(SERIES.min)
   const maxOn = props.max && shows(SERIES.max)
@@ -68,8 +79,8 @@ const extent = computed(() => {
       if (v > max) max = v
     }
   }
-  for (let i = shown.value.lo; i < shown.value.hi; i++) {
-    const b = props.buckets[i]!
+  for (let i = lo; i < hi; i++) {
+    const b = curve.value[i]!
     if (!b.checks) continue
     let total = 0
     for (const p of active) total += p.bucket(b) ?? 0
@@ -80,18 +91,27 @@ const extent = computed(() => {
     if (trimOn) include(b.trim_mean_total_ms)
   }
   return { max, count }
-})
+}
+const extent = computed(() => extentOf(shown.value.lo, shown.value.hi))
 const dataMax = computed(() => extent.value.max)
 const dataMin = computed(() => Math.min(5, dataMax.value / 2)) // zoom maximal : axe limité à 5 ms
 const canZoom = computed(() => dataMax.value >= 20 && extent.value.count >= 10)
-const zoomed = computed(() => canZoom.value && zoom.value < 0.995)
-const yMax = computed(() => (zoomed.value ? dataMin.value * (dataMax.value / dataMin.value) ** zoom.value : undefined))
+// Après un geste sur la barre, un zoom vertical réglé à la main garde son plafond en ms : la nouvelle plage se compare à
+// l'échelle qu'on regardait. Il suit de nouveau la glissière dès qu'on la touche, ou qu'on choisit une plage sur le graphique.
+const held = ref<number | null>(null)
+const zoomed = computed(() => held.value != null || (canZoom.value && zoom.value < 0.995))
+const yMax = computed(() => held.value ?? (zoomed.value ? dataMin.value * (dataMax.value / dataMin.value) ** zoom.value : undefined))
+watch([() => props.scope, () => props.only, () => props.avg, () => props.min, () => props.max], () => { held.value = null })
+function setZoom(v: number) {
+  held.value = null
+  zoom.value = Math.min(1, Math.max(0, v))
+}
 
 const track = ref<HTMLElement>()
 const dragging = ref(false)
 function setFromY(clientY: number) {
   const r = track.value!.getBoundingClientRect()
-  zoom.value = Math.min(1, Math.max(0, 1 - (clientY - r.top) / r.height)) // haut de la glissière = tout afficher
+  setZoom(1 - (clientY - r.top) / r.height) // haut de la glissière = tout afficher
 }
 function startDrag(e: PointerEvent) {
   (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
@@ -100,11 +120,14 @@ function startDrag(e: PointerEvent) {
 }
 const onMove = (e: PointerEvent) => { if (dragging.value) setFromY(e.clientY) }
 const stopDrag = () => { dragging.value = false }
-const nudge = (d: number) => { zoom.value = Math.min(1, Math.max(0, zoom.value + d)) }
+function nudge(d: number) {
+  // D'un plafond gardé, la glissière repart de la position qui lui correspond sur les valeurs affichées.
+  const from = held.value != null && canZoom.value ? Math.log(held.value / dataMin.value) / Math.log(dataMax.value / dataMin.value) : zoom.value
+  setZoom(Math.min(1, Math.max(0, from)) + d)
+}
 
 // Bornes de l'axe du temps. Une moyenne est dessinée au début de sa tranche : l'axe est décalé d'une demi-tranche, pour que chaque
 // point soit au centre de la sienne, donc au-dessus de la bulle correspondante de la barre d'historique.
-const half = computed(() => (props.step ?? 0) / 2)
 const axis = computed(() => {
   const s = props.view ?? props.domain
   return s && { min: s.start - half.value, max: s.end - half.value }
@@ -127,8 +150,9 @@ const timeAt = (clientX: number) => {
   const { min, max } = axis.value!
   return min + Math.min(1, Math.max(0, (clientX - r.left) / r.width)) * (max - min)
 }
+// Les tranches d'une moyenne se comptent depuis le début de la période : la plage affichée peut en couper une.
 const picked = computed(() => (drag.value && props.domain
-  ? spanBetween(drag.value.from + half.value, drag.value.to + half.value, props.view ?? props.domain, props.step) : null))
+  ? spanBetween(drag.value.from + half.value, drag.value.to + half.value, props.step ? props.domain : props.view ?? props.domain, props.step) : null))
 const veil = computed(() => {
   if (!picked.value || !axis.value) return null
   const { min, max } = axis.value
@@ -180,17 +204,22 @@ function onUp(e: PointerEvent) {
   endDrag()
   if (!span || !wide) return
   hideTip() // au doigt, ECharts a suivi le geste
+  held.value = null
   emit('select', span)
 }
 watch(canSelect, (ok) => { if (!ok) endDrag() }) // période ou URL changée pendant le geste
 
-// Pour la page : quand les boutons du zoom disparaissent, le focus revient sur le graphique.
-defineExpose({ focus: () => frame.value?.focus({ preventScroll: true }) })
+// Pour la page : quand les boutons du zoom disparaissent, le focus revient sur le graphique. keepScale est appelé avant de
+// valider un geste sur la barre.
+defineExpose({
+  focus: () => frame.value?.focus({ preventScroll: true }),
+  keepScale: () => { if (zoomed.value) held.value = yMax.value! },
+})
 
 // Les intervalles dessinés : ceux de la plage affichée et leurs deux voisins, pour que la courbe aille jusqu'aux bords. Des
 // dizaines de milliers de mesures brutes se réduisent à leur enveloppe (voir drawnIndices).
 const stackAt = (i: number) => {
-  const b = props.buckets[i]!
+  const b = curve.value[i]!
   if (!b.checks) return props.zeroEmpty && !b.gap ? 0 : null
   return visiblePhases.value.reduce<number | null>((sum, p) => { const v = p.bucket(b); return v == null ? sum : (sum ?? 0) + v }, null)
 }
@@ -198,12 +227,14 @@ const drawn = computed(() => drawnIndices(Math.max(0, shown.value.lo - 1), Math.
 
 // Un point par intervalle dessiné, dans le même ordre que les données des infobulles.
 type Point = [number, number | null]
-function points(value: (b: Bucket) => number | null) {
-  const t = times.value, { lo, hi } = shown.value
-  const data = drawn.value.map((i): Point => {
-    const b = props.buckets[i]!
-    return [t[i]!, props.zeroEmpty && !b.checks && !b.gap ? 0 : value(b)]
-  })
+type Value = (b: Bucket) => number | null
+const pointsAt = (indices: number[], value: Value) => indices.map((i): Point => {
+  const b = curve.value[i]!
+  return [times.value[i]!, props.zeroEmpty && !b.checks && !b.gap ? 0 : value(b)]
+})
+function points(value: Value) {
+  const { lo, hi } = shown.value
+  const data = pointsAt(drawn.value, value)
   // Au-delà du seuil existant, hoverDot désactive déjà les symboles au repos.
   if (data.length > DOT_LIMIT) return markRaw(data)
   // Une seule mesure dans la plage affichée : un rond la montre, même reliée à ses voisines hors du cadre.
@@ -212,12 +243,18 @@ function points(value: (b: Bucket) => number | null) {
 }
 
 // Le survol ne change que les styles. Vue réutilise les tableaux numériques.
-const phaseData = computed(() => phases.value.map(p =>
-  points(b => b.checks ? p.bucket(b) : null)))
-const minData = computed(() => points(b => b.min_total_ms))
-const maxData = computed(() => points(b => b.max_total_ms))
-const trimData = computed(() => points(b => b.trim_mean_total_ms))
-const p95Data = computed(() => points(b => b.p95_total_ms))
+// La valeur de chaque série, par son nom.
+const values = computed(() => new Map<string, Value>([
+  ...phases.value.map((p): [string, Value] => [p.label, b => b.checks ? p.bucket(b) : null]),
+  [SERIES.min, b => b.min_total_ms], [SERIES.max, b => b.max_total_ms],
+  [SERIES.trim, b => b.trim_mean_total_ms], [SERIES.p95, b => b.p95_total_ms],
+]))
+const dataOf = (name: string) => points(values.value.get(name)!)
+const phaseData = computed(() => phases.value.map(p => dataOf(p.label)))
+const minData = computed(() => dataOf(SERIES.min))
+const maxData = computed(() => dataOf(SERIES.max))
+const trimData = computed(() => dataOf(SERIES.trim))
+const p95Data = computed(() => dataOf(SERIES.p95))
 
 const option = computed(() => {
   const col = c.value
@@ -280,7 +317,8 @@ const option = computed(() => {
         const rows = items.filter(i => i.value[1] != null).map(i =>
           `${i.marker} ${i.seriesName} <span style="float:right;margin-left:16px">${fmtMs(i.value[1])}</span>`)
         const fails = bucketParts(b).failures
-        return [head, ...rows, `<span style="color:${col['--ink-2']}">${tr('hist.checks', { n: b.checks }, b.checks)}${fails ? `, ${tr('hist.fails', { n: fails }, fails)}` : ''}</span>`].join('<br>')
+        const maint = rows.length && drawnFromMaintenance(b) ? [`<span style="color:${col['--maint']}">${tr('chart.maintenanceValues')}</span>`] : []
+        return [head, ...maint, ...rows, `<span style="color:${col['--ink-2']}">${tr('hist.checks', { n: b.checks }, b.checks)}${fails ? `, ${tr('hist.fails', { n: fails }, fails)}` : ''}</span>`].join('<br>')
       },
     },
     xAxis: { ...base.xAxis, min: axis.value?.min, max: axis.value?.max },
@@ -289,6 +327,63 @@ const option = computed(() => {
     series,
   }
 })
+
+// ---- suivre un geste sur la barre ----
+// L'instance reste : à chaque image, seules les bornes de l'axe changent. Les points dessinés couvrent la plage et sa durée de
+// part et d'autre ; ils ne sont refaits que quand la plage en sort ou change nettement de durée.
+// Au-delà de livePoints, l'enveloppe : moins fine que la plage validée, pour tenir la cadence. Sur un appareil où les images
+// tardent, elle s'affine moins encore, sans perdre les pics.
+let livePoints = 2000, slow = 0
+let live: { from: number; to: number; duration: number; top: number; view: Span | null | undefined } | null = null
+function paint(s: Span) {
+  const echarts = chart.value?.chart, current = option.value, domain = props.domain
+  if (!echarts || !current || !domain) return
+  if (!live) {
+    hideTip()
+    live = { from: 0, to: 0, duration: 0, top: zoomed.value ? Infinity : niceAxis(dataMax.value).max, view: props.view }
+  }
+  const started = performance.now(), duration = s.end - s.start
+  const update: any = { xAxis: { min: s.start - half.value, max: s.end - half.value } }
+  if (s.start < live.from || s.end > live.to || duration > live.duration * 1.5 || duration < live.duration / 1.5) {
+    Object.assign(live, { from: Math.max(domain.start, s.start - duration), to: Math.min(domain.end, s.end + duration), duration })
+    const { lo, hi } = within({ start: live.from, end: live.to })
+    const indices = drawnIndices(Math.max(0, lo - 1), Math.min(props.buckets.length, hi + 1), stackAt, livePoints)
+    const dots = indices.length <= 300 // au-delà, repositionner un rond par point coûte plus qu'il ne montre
+    update.series = current.series.map((serie: any) => {
+      const data = pointsAt(indices, values.value.get(serie.name)!)
+      return { data: markRaw(dots ? withDots(data) : data), ...(serie.symbol === 'none' ? {} : { showSymbol: dots }) }
+    })
+  }
+  // En automatique, l'échelle ne bouge pas, sauf pour montrer un pic qui la dépasse, et ne redescend pas avant la fin du geste.
+  // Réglée à la main, elle reste telle quelle.
+  const visible = within(s)
+  const peak = extentOf(visible.lo, visible.hi).max
+  if (peak > live.top) {
+    const top = niceAxis(peak)
+    live.top = top.max
+    update.yAxis = top
+  }
+  echarts.setOption(update)
+  slow = performance.now() - started > 24 ? slow + 1 : 0
+  if (slow === 3 && livePoints > 500) { livePoints /= 2; live.duration = slow = 0 } // à refaire à l'image suivante
+}
+watch(preview, async (s) => {
+  if (s) return paint(s)
+  if (!live) return
+  const validated = props.view !== live.view
+  live = null
+  if (validated) return // la nouvelle plage refait l'option : bornes, points et axe sont remplacés
+  await nextTick()
+  if (option.value) chart.value?.chart?.setOption(option.value, { notMerge: true }) // annulé : tout revient à la plage validée
+}, { flush: 'post' })
+// Redessiné pendant un geste (couleurs, légende, données), le graphique retrouverait la plage validée : la provisoire est reposée.
+watch(option, async () => {
+  if (!live) return
+  await nextTick()
+  if (preview.value) { live.from = live.to = 0; paint(preview.value) }
+}, { flush: 'post' })
+const moving = computed(() => (preview.value
+  ? { bounds: fmtBounds(preview.value.start, preview.value.end), span: fmtSpan(preview.value.end - preview.value.start) } : null))
 </script>
 
 <template>
@@ -309,6 +404,10 @@ const option = computed(() => {
               <span>{{ veil.bounds[0] }} → {{ veil.bounds[1] }}</span> <strong>{{ veil.span }}</strong>
             </p>
           </template>
+          <!-- Pendant un geste sur la barre : les bornes provisoires, au-dessus de la courbe pour n'en rien cacher. -->
+          <p v-if="moving" class="preview moving num">
+            <span>{{ moving.bounds[0] }} → {{ moving.bounds[1] }}</span> <strong>{{ moving.span }}</strong>
+          </p>
           <!-- Un appui sur ces boutons ne commence pas une sélection, et l'infobulle de la courbe s'efface devant eux. -->
           <div v-if="view" class="cmds" role="group" :aria-label="tr('zoom.group')" @pointerdown.stop @pointerenter="hideTip" @pointermove.stop>
             <button type="button" class="cmd" :title="tr('zoom.back')" :aria-label="tr('zoom.back')" @click="emit('back')">
@@ -321,11 +420,11 @@ const option = computed(() => {
         </div>
       </div>
       <div
-        v-if="canZoom" ref="track" class="zoom" :class="{ active: dragging }" role="slider" tabindex="0" aria-orientation="vertical"
+        v-if="canZoom || held != null" ref="track" class="zoom" :class="{ active: dragging }" role="slider" tabindex="0" aria-orientation="vertical"
         :aria-label="tr('chart.zoom')" :aria-valuemin="0" :aria-valuemax="100" :aria-valuenow="Math.round(zoom * 100)"
         :title="tr('chart.zoomHint')"
-        @pointerdown.prevent="startDrag" @pointermove="onMove" @pointerup="stopDrag" @pointercancel="stopDrag" @dblclick="zoom = 1"
-        @keydown.down.prevent="nudge(-0.05)" @keydown.up.prevent="nudge(0.05)" @keydown.home.prevent="zoom = 1" @keydown.end.prevent="zoom = 0"
+        @pointerdown.prevent="startDrag" @pointermove="onMove" @pointerup="stopDrag" @pointercancel="stopDrag" @dblclick="setZoom(1)"
+        @keydown.down.prevent="nudge(-0.05)" @keydown.up.prevent="nudge(0.05)" @keydown.home.prevent="setZoom(1)" @keydown.end.prevent="setZoom(0)"
       >
         <span class="fill" :style="{ top: `${(1 - zoom) * 100}%` }" aria-hidden="true" />
         <span class="grip" :style="{ top: `${(1 - zoom) * 100}%` }" aria-hidden="true" />
@@ -334,6 +433,8 @@ const option = computed(() => {
         <slot />
       </div>
     </div>
+    <!-- Ce qui suit le graphique et un geste en cours : rendu ici, pour la même raison que `gesture`. -->
+    <slot name="after" />
   </div>
 </template>
 
@@ -371,6 +472,7 @@ const option = computed(() => {
   position: absolute; top: 6px; width: max-content; max-width: 100%; margin: 0; padding: 4px 10px; border: 1px solid var(--line); border-radius: 8px;
   background: var(--surface); font-size: var(--step--1); line-height: 1.4; text-align: center;
 }
+.preview.moving { top: auto; bottom: calc(100% + 2px); left: 50%; transform: translateX(-50%); z-index: 2; }
 .preview span { color: var(--ink-2); }
 .preview strong { white-space: nowrap; }
 /* Glissière : sa hauteur suit la zone de tracé du graphique (haut : marge de la grille ; bas : étiquettes de l'axe). */

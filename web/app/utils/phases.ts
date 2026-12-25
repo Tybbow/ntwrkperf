@@ -1,7 +1,7 @@
 // Les cinq phases d'une requête HTTP, dans l'ordre où elles se produisent, et la phase du proxy quand une requête en a un.
 // Les cinq forment une séquence : une seule teinte, du plus clair au plus profond. Le proxy a sa propre couleur.
 import type { Bucket, Check, Monitor } from './types'
-import { fmtMs } from './format'
+import { curveBucket, fmtMs } from './format'
 
 export interface Phase {
   key: 'dns' | 'connect' | 'proxy' | 'tls' | 'ttfb' | 'download'
@@ -40,7 +40,7 @@ export function phasesWith(proxy: boolean): Phase[] {
   return proxy ? [PHASES[0]!, PHASES[1]!, PROXY_PHASE, ...PHASES.slice(2)] : PHASES
 }
 export const checksUseProxy = (cs: Check[]) => cs.some(c => (c.proxy_ms ?? 0) > 0)
-export const bucketsUseProxy = (bs: Bucket[]) => bs.some(b => (b.avg_proxy_ms ?? 0) > 0)
+export const bucketsUseProxy = (bs: Bucket[]) => bs.some(b => (curveBucket(b).avg_proxy_ms ?? 0) > 0)
 
 /** Les noms des courbes du graphique de latence : la légende et le graphique doivent s'accorder, dans la langue de la page. */
 export const SERIES = {

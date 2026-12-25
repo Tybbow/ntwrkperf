@@ -3,7 +3,8 @@
 import VChart from 'vue-echarts'
 import '~/utils/echarts-setup'
 
-export interface Line { name: string; points: Array<[string, number | null]> }
+/** maint : les instants dont la valeur vient de requêtes faites en maintenance, dite dans l'infobulle. */
+export interface Line { name: string; points: Array<[string, number | null]>; maint?: Set<string> }
 /** Histogramme superposé, au bas du graphique : requêtes en échec et requêtes lentes par tranche de temps. */
 export interface Bars { errors: Array<[string, number]>; slow: Array<[string, number]>; maintenance: Array<[string, number]> }
 const props = withDefaults(defineProps<{ lines: Line[]; bars?: Bars; height?: number; format?: (v: number) => string }>(), {
@@ -35,8 +36,9 @@ const option = computed(() => {
       // Même date que sur la page d'une URL (jj/mm/aaaa hh:mm:ss), et non celle d'ECharts (aaaa-mm-jj).
       formatter: (items: any[]) => {
         if (!items.length) return ''
+        const note = `<span style="color:${col['--maint']}">${tr('chart.maintenanceValues')}</span>`
         const rows = items.filter(i => i.value?.[1] != null).map(i =>
-          `${i.marker} ${i.seriesName} <span style="float:right;margin-left:16px">${i.seriesType === 'bar' ? i.value[1] : props.format(i.value[1])}</span>`)
+          `${i.marker} ${i.seriesName} <span style="float:right;margin-left:16px">${i.seriesType === 'bar' ? i.value[1] : props.format(i.value[1])}</span>${i.data?.maint ? `<br>${note}` : ''}`)
         return [`<strong>${fmtDateTime(items[0].value[0])}</strong>`, ...rows].join('<br>')
       },
     },
@@ -55,7 +57,7 @@ const option = computed(() => {
     })) : []), ...props.lines.flatMap((l, i) => picked.value.length && !picked.value.includes(i) ? [] : [{
       name: l.name, type: 'line', connectNulls: false, ...hoverDot(PALETTE[i % PALETTE.length]!, l.points.length),
       lineStyle: { color: PALETTE[i % PALETTE.length], width: hl.value === i ? 3.75 : 1.75, opacity: hl.value != null && hl.value !== i ? 0.15 : 1 },
-      data: withDots(l.points), z: 3,
+      data: withDots(l.points).map((d, k) => (l.maint?.has(l.points[k]![0]) ? { ...d, maint: true } : d)), z: 3,
     }])],
   }
 })

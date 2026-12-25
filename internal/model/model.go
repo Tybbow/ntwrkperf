@@ -361,6 +361,27 @@ type Bucket struct {
 	MaxTotalMs         *float64 `json:"max_total_ms"`
 	AvgSize            *float64 `json:"avg_size_bytes"`
 	PxConnect          *float64 `json:"-"` // part de AvgConnect due aux requêtes passées par un proxy (voir Stats.PxConnect)
+	// Maint : les temps des requêtes de la tranche en maintenance détectée. Absent sans elles.
+	Maint *MaintCurve `json:"maint,omitempty"`
+}
+
+// MaintCurve : les temps des requêtes en maintenance détectée d'une tranche, avec les mêmes noms que dans Bucket. Seule la
+// courbe les lit, quand la tranche n'a aucune autre mesure chronométrée : aucun indicateur, export, alerte ni référence.
+type MaintCurve struct {
+	N           int      `json:"n"` // le nombre de requêtes chronométrées : le poids de cette partie
+	AvgDNSMs    *float64 `json:"avg_dns_ms"`
+	AvgConnect  *float64 `json:"avg_connect_ms"`
+	AvgProxyMs  *float64 `json:"avg_proxy_ms"`
+	AvgTLSMs    *float64 `json:"avg_tls_ms"`
+	AvgTTFBMs   *float64 `json:"avg_ttfb_ms"`
+	AvgDownload *float64 `json:"avg_download_ms"`
+	AvgTotalMs  *float64 `json:"avg_total_ms"`
+	P95TotalMs  *float64 `json:"p95_total_ms"`
+	TrimMeanMs  *float64 `json:"trim_mean_total_ms"`
+	MinTotalMs  *float64 `json:"min_total_ms"`
+	MaxTotalMs  *float64 `json:"max_total_ms"`
+	AvgSize     *float64 `json:"avg_size_bytes"`
+	PxConnect   *float64 `json:"px_connect_ms,omitempty"` // voir Bucket.PxConnect
 }
 
 // Group : un groupe de domaines, avec les domaines qu'il réunit.

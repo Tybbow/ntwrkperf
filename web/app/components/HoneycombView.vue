@@ -16,7 +16,9 @@ const localePath = useLocalePath()
 const linkOf = (d: DomainSummary): RouteLocationRaw => props.to?.(d) ?? { path: `/domains/${d.id}`, query: props.query }
 
 const MAX_W = 76 // largeur maximale d'une alvéole (pointe en haut) ; elle rétrécit pour que la ruche tienne à l'écran
-const MIN_W = 40 // en dessous, les initiales deviennent illisibles : la ruche défile alors de côté
+const MIN_W = 40 // en dessous, l'écran est trop étroit : la ruche est montrée en entier, plus petite, avec « Agrandir »
+const ZOOM_W = 48 // ruche agrandie : alvéoles assez grandes pour le doigt, avec la disponibilité
+const MARGIN = 4 // de chaque côté, pour le trait du contour et la lueur des alvéoles du bord
 const SQ3 = Math.sqrt(3)
 
 const box = ref<HTMLElement>()
@@ -50,13 +52,24 @@ function rows(R: number) {
   return out
 }
 
-// Taille : tout est proportionnel à la largeur W d'une alvéole. L'hexagone de la ruche a 2·(2,16·R + 1,8)·W de large environ.
-const W = computed(() => Math.max(MIN_W, Math.min(MAX_W, Math.floor(width.value / (2.16 * rings.value + 1.8)))))
-// Largeur dessinée : celle de l'écran, ou plus quand les alvéoles ont atteint leur taille minimale.
-const inner = computed(() => Math.max(width.value, Math.ceil((2.16 * rings.value + 1.8) * W.value)))
+// Taille : tout est proportionnel à la largeur W d'une alvéole. L'hexagone de la ruche a (2,16·R + 1,8)·W de large environ.
+const span = computed(() => 2.16 * rings.value + 1.8)
+// Trop étroit pour des alvéoles lisibles : la ruche tient quand même en entier, sans défilement, et se laisse agrandir.
+const compact = computed(() => width.value > 0 && width.value < span.value * MIN_W)
+const zoomed = ref(false)
+watch(compact, (on) => { if (!on) { zoomed.value = false; picked.value = null } })
+const W = computed(() => {
+  if (!width.value) return MIN_W // avant la mesure : la hauteur est réservée, la page ne saute pas
+  if (zoomed.value) return ZOOM_W
+  if (compact.value) return Math.floor((width.value - 2 * MARGIN) / span.value * 10) / 10
+  return Math.min(MAX_W, Math.floor(width.value / span.value))
+})
+// Largeur dessinée : celle de l'écran, ou plus quand la ruche est agrandie.
+const inner = computed(() => Math.max(width.value, Math.ceil(span.value * W.value + (zoomed.value ? 2 * MARGIN : 0))))
 const H = computed(() => (W.value * 2) / SQ3)
 // Disponibilité sur la période choisie, sous les lettres : lisible à partir de 48 px de large (en dessous, elle reste dans l'infobulle).
 const showPct = computed(() => W.value >= 48)
+const showAbbr = computed(() => W.value >= 32) // plus petites, les initiales ne se lisent plus : la couleur dit l'état
 const uptime = (d: DomainSummary) => props.rates.get(d.id)?.uptime // absente : pas encore lue
 const pct = (d: DomainSummary) => orWait(uptime(d), fmtPct).replace(/\s/g, '')
 const GAP = computed(() => W.value * 0.08)
@@ -89,8 +102,34 @@ function fillClass(d: DomainSummary) {
 const label = (d: DomainSummary) =>
   t(props.group ? 'tile.labelGroup' : 'tile.label', { name: d.name, status: statusLabel[d.status], range: rangeLabel.value, uptime: orWait(uptime(d), fmtPct), down: d.counts.down, slow: d.counts.degraded })
 
+// ---- au doigt, quand la ruche ne tient pas à sa taille normale ----
+// Un premier appui choisit l'alvéole (son nom, son état et sa disponibilité s'affichent sous la ruche, avec le lien vers sa
+// fiche) ; sur une ruche entière aux alvéoles trop petites pour viser, il agrandit d'abord. La souris et le clavier ouvrent la
+// fiche directement, comme toujours.
+const picked = ref<string | null>(null)
+const chosen = computed(() => sorted.value.find(d => d.id === picked.value) ?? null)
+let pointer = 'mouse'
+async function zoom(on: boolean, at?: string) {
+  zoomed.value = on
+  if (!on) return
+  await nextTick()
+  // Sur l'alvéole touchée, dans le cadre et dans la page. Sans alvéole (bouton « Agrandir ») : au milieu de la ruche.
+  const cell = at ? box.value?.querySelector(`[data-id="${at}"]`) : null
+  if (cell) cell.scrollIntoView({ block: 'center', inline: 'center' })
+  else if (box.value) box.value.scrollLeft = (inner.value - width.value) / 2
+}
+function tap(e: MouseEvent, id: string) {
+  if (pointer !== 'touch' || !compact.value) return
+  e.preventDefault()
+  e.stopPropagation()
+  picked.value = id
+  if (!zoomed.value) zoom(true, id)
+}
+const press = (e: PointerEvent) => { pointer = e.pointerType }
+
 // Infobulle : une seule, placée au-dessus de l'alvéole (en dessous si elle sortirait en haut de la ruche).
 const active = ref<(typeof cells.value)[number] | null>(null)
+const hover = (c: (typeof cells.value)[number] | null) => { if (pointer !== 'touch') active.value = c }
 const tip = computed(() => {
   const a = active.value
   if (!a) return null
@@ -110,8 +149,11 @@ const tip = computed(() => {
       <li><span class="sw none" aria-hidden="true" />{{ t('legend.grey') }}</li>
     </ul>
 
-    <div ref="box" class="scroll">
-    <div class="hive" :style="{ width: width ? `${inner}px` : undefined, height: `${height}px`, '--w': `${W}px` }">
+    <div v-if="compact" class="zoom-bar">
+      <button type="button" :aria-pressed="zoomed" @click="zoom(!zoomed, picked ?? undefined)">{{ t(zoomed ? 'hive.fit' : 'hive.zoom') }}</button>
+    </div>
+    <div ref="box" class="scroll" :class="{ pan: zoomed }" @pointerdown="press" @keydown="pointer = 'key'">
+    <div class="hive" :class="{ tiny: W < 32 }" :style="{ width: width ? `${inner}px` : undefined, height: `${height}px`, '--w': `${W}px` }">
       <template v-if="width">
         <svg class="shape" :width="inner" :height="height" aria-hidden="true">
           <polygon :points="outline" />
@@ -122,16 +164,26 @@ const tip = computed(() => {
         />
         <NuxtLink
           v-for="c in cells" :key="c.d.id" :to="localePath(linkOf(c.d))"
-          class="cell" :class="[`st-${c.d.status}`, fillClass(c.d)]"
+          class="cell" :data-id="c.d.id" :class="[`st-${c.d.status}`, fillClass(c.d), { picked: picked === c.d.id }]"
           :style="{ left: `${c.x - W / 2}px`, top: `${c.y - H / 2}px`, width: `${W}px`, height: `${H}px` }" :aria-label="label(c.d)"
-          @mouseenter="active = c" @mouseleave="active = null" @focus="active = c" @blur="active = null"
+          @click.capture="tap($event, c.d.id)" @mouseenter="hover(c)" @mouseleave="hover(null)" @focus="hover(c)" @blur="hover(null)"
         >
-          <span class="ring"><span class="fill"><span class="abbr">{{ domainAbbr(c.d.name) }}</span><span v-if="showPct && uptime(c.d) !== null" class="pct">{{ pct(c.d) }}</span></span></span>
+          <span class="ring"><span class="fill"><span v-if="showAbbr" class="abbr">{{ domainAbbr(c.d.name) }}</span><span v-if="showPct && uptime(c.d) !== null" class="pct">{{ pct(c.d) }}</span></span></span>
         </NuxtLink>
 
         <DomainTip v-if="tip && active" :d="active.d" :group="group" :rate="rates.get(active.d.id)" :series="series?.get(active.d.id)" :class="{ below: tip.below }" :style="{ left: `${tip.left}px`, top: `${tip.top}px` }" />
       </template>
     </div>
+    </div>
+    <!-- Au doigt : ce que le survol montre à la souris, et le lien vers la fiche. Collé en bas de l'écran tant qu'il le faut. -->
+    <div v-if="compact && chosen" class="picked-card" aria-live="polite">
+      <div class="who">
+        <strong>{{ chosen.name }}</strong>
+        <StatusDot :status="chosen.status" label />
+        <span class="muted">{{ t(group ? 'dom.colSuccessRange' : 'tip.uptime', { range: rangeLabel }) }} : <span class="num">{{ orWait(uptime(chosen), fmtPct) }}</span></span>
+      </div>
+      <NuxtLink :to="localePath(linkOf(chosen))" class="btn primary">{{ t('hive.open') }}</NuxtLink>
+      <button type="button" class="x" :aria-label="t('help.close')" @click="picked = null">×</button>
     </div>
   </div>
 </template>
@@ -146,7 +198,24 @@ const tip = computed(() => {
 .sw.none { --c: var(--nodata); }
 .sw.maint { --c: var(--maint); }
 
-.scroll { overflow-x: auto; margin: 0 0 24px; }
+/* Entière, la ruche ne défile pas (la lueur des alvéoles du bord reste visible) ; agrandie, elle se déplace dans son cadre. */
+.scroll { margin: 0 0 24px; }
+.scroll.pan { overflow-x: auto; overscroll-behavior-x: contain; }
+.zoom-bar { display: flex; justify-content: flex-end; margin-bottom: 8px; }
+.zoom-bar button { min-height: 44px; padding: 0 16px; cursor: pointer; font: inherit; font-size: var(--step--1); color: var(--ink); background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius); }
+.picked-card {
+  position: sticky; bottom: 8px; z-index: 6; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px 8px; align-items: start;
+  margin: -12px 0 24px; padding: 12px; background: var(--surface-2); border: 1px solid var(--line-strong); border-radius: var(--radius); box-shadow: 0 8px 24px rgb(0 0 0 / 0.6);
+}
+.picked-card .who { grid-column: 1; grid-row: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: var(--step--1); overflow-wrap: anywhere; }
+.picked-card strong { flex-basis: 100%; font-size: var(--step-0); }
+.picked-card .btn { grid-column: 1 / -1; display: grid; place-items: center; min-height: 44px; }
+.picked-card .x { grid-column: 2; grid-row: 1; width: 44px; height: 44px; margin: -8px -8px 0 0; font-size: 1.4rem; color: var(--ink-2); background: none; border: 0; cursor: pointer; }
+/* Alvéoles très petites : contour plus fin, lueur réduite. */
+.tiny .cell { --r: 2px; }
+.tiny a.cell.st-down { filter: drop-shadow(0 0 3px rgb(255 93 93 / 0.8)); }
+.tiny a.cell.st-degraded { filter: drop-shadow(0 0 3px rgb(242 179 61 / 0.7)); }
+.cell.picked .ring { background: var(--focus); }
 .hive { position: relative; }
 .shape { position: absolute; inset: 0; }
 .shape polygon { fill: #0b0b0b; stroke: var(--line); stroke-width: 2; stroke-linejoin: round; }
