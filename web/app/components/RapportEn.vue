@@ -19,9 +19,13 @@ type Choix = 'python' | 'powershell'
 const choix = ref<Choix>('python')
 const SCRIPTS = {
   python: { label: 'Python', file: 'rapport_ntwrkperf.py', code: pythonScript, prerequis: 'Python 3.8 or later, nothing to install.', lancer: `python rapport_ntwrkperf.py
-python rapport_ntwrkperf.py /srv/rapports/donnees      # a folder other than the one in config.ini` },
+python rapport_ntwrkperf.py /srv/rapports/donnees      # a folder other than the one in config.ini
+python rapport_ntwrkperf.py --quiet                   # no progress (cron)
+python rapport_ntwrkperf.py > summary.json             # the JSON in a file, progress on screen` },
   powershell: { label: 'PowerShell', file: 'rapport_ntwrkperf.ps1', code: powershellScript, prerequis: 'Windows PowerShell 5.1 or PowerShell 7, nothing to install.', lancer: `.\\rapport_ntwrkperf.ps1
-.\\rapport_ntwrkperf.ps1 D:\\rapports\\donnees      # a folder other than the one in config.ini` },
+.\\rapport_ntwrkperf.ps1 D:\\rapports\\donnees      # a folder other than the one in config.ini
+.\\rapport_ntwrkperf.ps1 -Quiet                       # no progress (Task Scheduler)
+.\\rapport_ntwrkperf.ps1 > summary.json                # the JSON in a file, progress on screen` },
 } as const
 const script = computed(() => SCRIPTS[choix.value])
 
@@ -41,6 +45,46 @@ const STATS_JSON = `{
   "p95_total_ms": 252.7,
   "max_total_ms": 257.7
 }`
+const PROGRESSION = `[09:12:00] ntwrkperf — Export des rapports
+           Périodes : hier et mois précédent · Fuseau : Europe/Paris
+           Destination : D:\\Rapports\\ntwrkperf
+[09:12:00] Récupération de la liste des domaines…
+[09:12:01] 2 domaines à examiner.
+
+[09:12:01] [1/2] boutique.example — Récupération des URL…
+[09:12:01]       3 URL retenues.
+[09:12:01]       [1/3] Accueil — Récupération de la disponibilité (hier)…
+[09:12:02]       Hier · 08/12/2026
+[09:12:02]       [1/3] Accueil — 99,93 % sur 1 440 contrôles.
+[09:12:02]       [1/3] Accueil — Téléchargement des mesures…
+[09:12:03]       [1/3] Accueil — 1 440 mesures enregistrées en 1,2 s.
+[09:12:03]       [2/3] Panier — Récupération de la disponibilité…
+…
+[09:12:07]       Export terminé · 3 URL · 4 320 mesures
+                 boutique.example/disponibilite_2026-12-08.csv
+                 boutique.example/mesures_2026-12-08.csv
+[09:12:07]       [1/3] Accueil — Récupération de la disponibilité (mois précédent)…
+[09:12:08]       Novembre 2026
+[09:12:08]       Novembre 2026 — Archive complète déjà présente, conservée.
+
+[09:12:08] [2/2] paiement.example — Récupération des URL…
+…
+[09:12:15] Terminé en 15 s · 2 domaines examinés · 2 retenus · 5 URL retenues
+           3 exports créés · 1 archive conservée · 0 échec
+           Domaines exportés : 2 · en échec : 0
+           Mesures écrites — Hier · 08/12/2026 : 7 200 · Novembre 2026 : 86 400
+           Dossier : D:\\Rapports\\ntwrkperf`
+const ARBRE = `rapport/
+├── urls.csv                          the shared list of URLs
+├── boutique.example/
+│   ├── disponibilite_2026-12-08.csv  yesterday
+│   ├── mesures_2026-12-08.csv
+│   ├── disponibilite_2026-11.csv     the previous month
+│   ├── mesures_2026-11.csv
+│   ├── manifeste_2026-11.json        checks that the month’s pair is complete
+│   └── dossier.json                  ties the folder to its domain
+└── paiement.example/
+    └── …`
 const RESUME_JSON = `{
   "acces": "visiteur",
   "fuseau": "Europe/Paris",
@@ -71,8 +115,8 @@ FAz5q3b9Sx,1a9lrXRwQs,2026-12-08T10:03:29Z,false,503,"statut 503, erreur ""serve
 FAz5q3b9Sx,1a9lrXRwQs,2026-12-08T10:38:29Z,true,200,,8,15,25,121.6,10,179.6,40000,203.0.113.7,1.1.1.1,0,false`
 
 const CRON = `# Every night at 0:15: yesterday, and the previous month the first time
-15 0 * * *  python3 /srv/rapports/rapport_ntwrkperf.py`
-const TACHE = `schtasks /Create /SC DAILY /ST 00:15 /TN "Rapport ntwrkperf" /TR "powershell -NoProfile -File C:\\rapports\\rapport_ntwrkperf.ps1"`
+15 0 * * *  python3 /srv/rapports/rapport_ntwrkperf.py --quiet > /srv/rapports/resume.json 2>> /srv/rapports/errors.log`
+const TACHE = `schtasks /Create /SC DAILY /ST 00:15 /TN "Rapport ntwrkperf" /TR "powershell -NoProfile -File C:\\rapports\\rapport_ntwrkperf.ps1 -Quiet"`
 
 const DAX = `Availability = DIVIDE(SUM(disponibilite[reussies]), SUM(disponibilite[requetes]))
 
@@ -114,8 +158,7 @@ Total p95 (ms) = CALCULATE(PERCENTILE.INC(mesures[total_ms], 0.95), mesures[succ
             <dd>Management and customers open a report, not a technical tool.</dd>
             <dt>Keep</dt>
             <dd>
-              Detailed measurements are kept 40 days by default. The file of a month stays as long as you
-              keep it.
+              Detailed measurements are kept 40 days by default. The files of a month stay as long as you keep them.
             </dd>
             <dt>Combine</dt>
             <dd>The measurements join other figures (tickets, sales, traffic) to see the effect of a slowdown.</dd>
@@ -142,7 +185,11 @@ Total p95 (ms) = CALCULATE(PERCENTILE.INC(mesures[total_ms], 0.95), mesures[succ
         <!-- ------------------------------------------------------------------ -->
         <section id="donnees">
           <h2>Getting the data</h2>
-          <p>The scripts use the same API as the interface. Four calls are enough, always in this order.</p>
+          <p>
+            The scripts use the same API as the interface. They read the list of domains once, then handle one domain at a
+            time: its URLs, then, for yesterday and for the previous month, the availability and the measurements of each URL.
+            The files of a domain can therefore be opened while the next ones are still being collected.
+          </p>
           <ol class="calls">
             <li><code>GET /api/domains</code>: all the domains.</li>
             <li><code>GET /api/domains/{id}</code>: the URLs of a domain.</li>
@@ -210,8 +257,8 @@ Total p95 (ms) = CALCULATE(PERCENTILE.INC(mesures[total_ms], 0.95), mesures[succ
           <p>
             Both do the same thing and write the same files. So there are two files to put in the same
             folder: the script of your choice and <code>config.ini</code>. The <code>main</code> function calls
-            <code>Get-Domains</code> (the domains), then <code>Get-URLs</code> (their URLs), then <code>Get-Monitors</code> (the
-            availability and measurements of each URL, for yesterday then for the previous month). The scripts and the
+            <code>Get-Domains</code> (the domains), then, for each one, <code>Get-URLs</code> (its URLs) and <code>Get-Monitors</code>
+            (the availability and measurements of each URL, for yesterday then for the previous month). The scripts and the
             files they write use French names (<code>disponibilite</code>, <code>mesures</code>…): they are the format Power BI reads.
           </p>
           <h3>The configuration file</h3>
@@ -237,6 +284,8 @@ Total p95 (ms) = CALCULATE(PERCENTILE.INC(mesures[total_ms], 0.95), mesures[succ
               (<code>/domains/FAz5q3b9Sx</code>, <code>/monitors/1a9lrXRwQs</code>) and in <code>urls.csv</code>. A domain
               gives all its URLs, and the two lists add up. Empty: everything is fetched.
             </li>
+            <li><code>layout</code> chooses how files are laid out: <code>domain</code>, one folder per domain, or <code>flat</code>, the files shared by all domains of earlier versions.</li>
+            <li><code>progress</code> turns the progress messages on or off.</li>
             <li><code>folder</code> is the folder of the CSV files. A relative path starts from the script folder.</li>
           </ul>
 
@@ -250,15 +299,27 @@ Total p95 (ms) = CALCULATE(PERCENTILE.INC(mesures[total_ms], 0.95), mesures[succ
 
           <h3>What the script prints</h3>
           <p>
-            A JSON summary: the domains, their URLs, and for each period the availability and the number of requests. It is
-            the only thing written to the screen, so you can redirect it to a file. Excerpt for yesterday, the previous
-            month has the same shape:
+            From the start, the progress says what the script is doing: the current domain and URL, the period, the files
+            written. A long call stays visible, with the number of measurements received so far. In Python it goes to the error
+            output. In PowerShell it uses the information stream, and the error output when the process is redirected. The
+            <code>--quiet</code> or <code>-Quiet</code> option turns it off, errors are still shown. The messages are in French:
+          </p>
+          <CodeBlock :code="PROGRESSION" lang="text" />
+          <p>
+            At the end, a JSON summary goes alone to the standard output, so you can redirect it to a file: the domains, their
+            URLs, and for each period the availability and the number of requests. Excerpt for yesterday, the previous month
+            has the same shape:
           </p>
           <CodeBlock :code="RESUME_JSON" lang="json" />
           <p>
             With a filter, the summary also contains <code>filtre</code>: the identifiers requested, and in
             <code>introuvables</code> those that match no domain or URL (a typo, a deleted URL). Identifiers are
-            case-sensitive.
+            case-sensitive. Two domains with the same name, in two spaces, are told apart by their identifier.
+          </p>
+          <p>
+            If a URL fails, the script reports the domain, the period, the step, the identifier and the cause, goes on with the
+            next domains, and publishes no incomplete files for that domain and period. The summary then lists the failures in
+            <code>echecs</code> and the script ends with code 1.
           </p>
         </section>
 
@@ -266,11 +327,11 @@ Total p95 (ms) = CALCULATE(PERCENTILE.INC(mesures[total_ms], 0.95), mesures[succ
         <section id="fichiers">
           <h2>The CSV files</h2>
           <p>
-            Five files are written in the folder. The date (the day, or the month) is part of the name: by letting them
-            pile up, you keep the history. A whole day (<code>2026-12-08</code>) is “yesterday”, a month
-            (<code>2026-11</code>) is “the previous month”. The <code>debut</code> and <code>fin</code> columns of
-            <code>disponibilite</code> give the exact period.
+            Each domain has its folder, with a pair of files per period. The date (the day, or the month) is part of the name: by
+            letting them pile up, you keep the history. The <code>debut</code> and <code>fin</code> columns of
+            <code>disponibilite</code> give the exact period. <code>urls.csv</code>, at the root, serves all domains.
           </p>
+          <CodeBlock :code="ARBRE" lang="text" />
           <div class="table-scroll">
             <table class="grid-table">
               <thead><tr><th scope="col">File</th><th scope="col">Content</th></tr></thead>
@@ -308,6 +369,35 @@ Total p95 (ms) = CALCULATE(PERCENTILE.INC(mesures[total_ms], 0.95), mesures[succ
           <p>Excerpt of <code>mesures_2026-12-08.csv</code>, with a failed request:</p>
           <CodeBlock :code="MESURES_CSV" lang="text" />
 
+          <h3>What the scripts protect</h3>
+          <p>
+            The detailed measurements of a month are purged little by little after the 9th of the next month: a monthly file
+            written in time cannot be rebuilt. A pair of files is written aside then put in place, and its manifest, written
+            last, keeps the period, the time zone, the URLs, the number of lines and a fingerprint of each file.
+          </p>
+          <ul>
+            <li>
+              A month whose pair is intact and covers the requested URLs is not downloaded again. A URL added after that month,
+              with no measurement in it, changes nothing.
+            </li>
+            <li>
+              After a change of filter or time zone, a more complete archive is never replaced: the new files go to
+              <code>_secours/</code>.
+            </li>
+            <li>
+              Modified, truncated or orphaned files are moved to <code>_secours/</code> before being rebuilt. If measurements
+              are missing on the server, the script says so and the manifest has <code>complet</code> set to false.
+            </li>
+          </ul>
+
+          <h3>Coming from the shared files</h3>
+          <p>
+            Earlier versions wrote files shared by all domains at the root of the folder. The new layout does not move, delete
+            or overwrite them: they stay at the root and the domain folders are added next to them. The previous month is then
+            downloaded again, and if part of it has been purged, the script says so: keep the old file. To keep the shared
+            files, set <code>layout=flat</code>. Switching between layouts loses nothing.
+          </p>
+
           <h3>Good to know</h3>
           <ul>
             <li>UTF-8 with BOM, comma as separator, dot for decimals. An empty cell means “no measurement”.</li>
@@ -317,8 +407,10 @@ Total p95 (ms) = CALCULATE(PERCENTILE.INC(mesures[total_ms], 0.95), mesures[succ
               10-character texts, not numbers.
             </li>
             <li>
-              <code>disponibilite_pct</code> is successful ÷ requests × 100. It is the figure the interface shows for the
-              same period. A request is successful when it receives the expected code and passes the checks of the URL.
+              <code>disponibilite_pct</code> is successful ÷ requests × 100. For a URL, it is the figure the interface shows for the
+              same period. A request is successful when it receives the expected code and passes the checks of the URL. For a
+              domain, the JSON summary counts all the requests of all its URLs, while the interface shows the availability of its
+              home page when one is set: the two figures can differ.
             </li>
           </ul>
         </section>
@@ -327,10 +419,10 @@ Total p95 (ms) = CALCULATE(PERCENTILE.INC(mesures[total_ms], 0.95), mesures[succ
         <section id="planifier">
           <h2>Running it every day</h2>
           <p>
-            Run the script every night, shortly after midnight. It writes yesterday's file, a new file each day. The
-            file of the previous month is written only once, on the first night of the month: once it is there, the script does not redo
-            it. This is intended, because after the 9th of the month the first detailed measurements are no longer kept. Delete the
-            month's file to redo it.
+            Run the script every night, shortly after midnight. It writes yesterday's files, a new pair each day. The pair of the
+            previous month is written only once, on the first night of the month: once it is there, the script does not redo it.
+            This is intended, because after the 9th of the month the first detailed measurements are no longer kept. Delete the
+            manifest and the two files of the month to redo them.
           </p>
           <p>On Linux, with cron:</p>
           <CodeBlock :code="CRON" lang="bash" />
@@ -350,15 +442,24 @@ Total p95 (ms) = CALCULATE(PERCENTILE.INC(mesures[total_ms], 0.95), mesures[succ
 
           <h3>Import the files</h3>
           <ol>
-            <li>Get data, then Folder, and choose the folder of the CSV files.</li>
+            <li>Get data, then Folder, and choose the report folder: subfolders are read too.</li>
             <li>
-              Create three tables: <code>urls</code>, <code>disponibilite</code> and <code>mesures</code>. For each, filter
-              the Name column on the beginning of the file name, then combine the files.
+              Create three tables. <code>urls</code> comes from the single file <code>urls.csv</code>. For
+              <code>disponibilite</code> and <code>mesures</code>, filter the Name column on the prefix
+              (<code>disponibilite_</code> or <code>mesures_</code>), the extension on <code>.csv</code>, and leave out paths
+              containing <code>_secours</code>.
             </li>
             <li>
-              In Power Query, set <code>succes</code> to True/False and <code>heure_utc</code> to Date/Time/Timezone.
-              For the numbers, use the English (United States) locale: decimals are written with a
-              dot.
+              Tell days from months by the length of the name: <code>mesures_2026-12-08.csv</code> is a day,
+              <code>mesures_2026-11.csv</code> a month. Do not mix both in one table, the same requests would be counted twice.
+            </li>
+            <li>
+              Old shared files still at the root must not be combined with the domain folders: filter the path too, or move
+              them away.
+            </li>
+            <li>
+              In Power Query, set <code>succes</code> to True/False and <code>heure_utc</code> to Date/Time/Timezone. For
+              numbers, use the English (United States) locale: decimals are written with a point.
             </li>
           </ol>
           <!-- CAPTURE POWER BI : l'import des fichiers (connecteur Dossier) -->

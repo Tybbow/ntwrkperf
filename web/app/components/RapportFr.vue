@@ -19,9 +19,13 @@ type Choix = 'python' | 'powershell'
 const choix = ref<Choix>('python')
 const SCRIPTS = {
   python: { label: 'Python', file: 'rapport_ntwrkperf.py', code: pythonScript, prerequis: 'Python 3.8 ou plus, rien à installer.', lancer: `python rapport_ntwrkperf.py
-python rapport_ntwrkperf.py /srv/rapports/donnees      # un autre dossier que celui de config.ini` },
+python rapport_ntwrkperf.py /srv/rapports/donnees      # un autre dossier que celui de config.ini
+python rapport_ntwrkperf.py --quiet                   # sans la progression (cron)
+python rapport_ntwrkperf.py > resume.json              # le JSON dans un fichier, la progression à l’écran` },
   powershell: { label: 'PowerShell', file: 'rapport_ntwrkperf.ps1', code: powershellScript, prerequis: 'Windows PowerShell 5.1 ou PowerShell 7, rien à installer.', lancer: `.\\rapport_ntwrkperf.ps1
-.\\rapport_ntwrkperf.ps1 D:\\rapports\\donnees      # un autre dossier que celui de config.ini` },
+.\\rapport_ntwrkperf.ps1 D:\\rapports\\donnees      # un autre dossier que celui de config.ini
+.\\rapport_ntwrkperf.ps1 -Quiet                       # sans la progression (planificateur)
+.\\rapport_ntwrkperf.ps1 > resume.json                 # le JSON dans un fichier, la progression à l’écran` },
 } as const
 const script = computed(() => SCRIPTS[choix.value])
 
@@ -41,6 +45,46 @@ const STATS_JSON = `{
   "p95_total_ms": 252.7,
   "max_total_ms": 257.7
 }`
+const PROGRESSION = `[09:12:00] ntwrkperf — Export des rapports
+           Périodes : hier et mois précédent · Fuseau : Europe/Paris
+           Destination : D:\\Rapports\\ntwrkperf
+[09:12:00] Récupération de la liste des domaines…
+[09:12:01] 2 domaines à examiner.
+
+[09:12:01] [1/2] boutique.example — Récupération des URL…
+[09:12:01]       3 URL retenues.
+[09:12:01]       [1/3] Accueil — Récupération de la disponibilité (hier)…
+[09:12:02]       Hier · 08/12/2026
+[09:12:02]       [1/3] Accueil — 99,93 % sur 1 440 contrôles.
+[09:12:02]       [1/3] Accueil — Téléchargement des mesures…
+[09:12:03]       [1/3] Accueil — 1 440 mesures enregistrées en 1,2 s.
+[09:12:03]       [2/3] Panier — Récupération de la disponibilité…
+…
+[09:12:07]       Export terminé · 3 URL · 4 320 mesures
+                 boutique.example/disponibilite_2026-12-08.csv
+                 boutique.example/mesures_2026-12-08.csv
+[09:12:07]       [1/3] Accueil — Récupération de la disponibilité (mois précédent)…
+[09:12:08]       Novembre 2026
+[09:12:08]       Novembre 2026 — Archive complète déjà présente, conservée.
+
+[09:12:08] [2/2] paiement.example — Récupération des URL…
+…
+[09:12:15] Terminé en 15 s · 2 domaines examinés · 2 retenus · 5 URL retenues
+           3 exports créés · 1 archive conservée · 0 échec
+           Domaines exportés : 2 · en échec : 0
+           Mesures écrites — Hier · 08/12/2026 : 7 200 · Novembre 2026 : 86 400
+           Dossier : D:\\Rapports\\ntwrkperf`
+const ARBRE = `rapport/
+├── urls.csv                          le référentiel commun des URL
+├── boutique.example/
+│   ├── disponibilite_2026-12-08.csv  hier
+│   ├── mesures_2026-12-08.csv
+│   ├── disponibilite_2026-11.csv     le mois précédent
+│   ├── mesures_2026-11.csv
+│   ├── manifeste_2026-11.json        vérifie que la paire du mois est complète
+│   └── dossier.json                  rattache le dossier à son domaine
+└── paiement.example/
+    └── …`
 const RESUME_JSON = `{
   "acces": "visiteur",
   "fuseau": "Europe/Paris",
@@ -70,9 +114,9 @@ const MESURES_CSV = `domaine_id,url_id,heure_utc,succes,code,erreur,dns_ms,conne
 FAz5q3b9Sx,1a9lrXRwQs,2026-12-08T10:03:29Z,false,503,"statut 503, erreur ""serveur""",8,15,25,143.3,10,153.4,40000,203.0.113.7,1.1.1.1,0,false
 FAz5q3b9Sx,1a9lrXRwQs,2026-12-08T10:38:29Z,true,200,,8,15,25,121.6,10,179.6,40000,203.0.113.7,1.1.1.1,0,false`
 
-const CRON = `# Chaque nuit à 0 h 15 : hier, et le mois précédent la première fois
-15 0 * * *  python3 /srv/rapports/rapport_ntwrkperf.py`
-const TACHE = `schtasks /Create /SC DAILY /ST 00:15 /TN "Rapport ntwrkperf" /TR "powershell -NoProfile -File C:\\rapports\\rapport_ntwrkperf.ps1"`
+const CRON = `# Chaque nuit à 0 h 15 : hier, et le mois précédent la première fois. Le résumé et les erreurs sont gardés.
+15 0 * * *  python3 /srv/rapports/rapport_ntwrkperf.py --quiet > /srv/rapports/resume.json 2>> /srv/rapports/erreurs.log`
+const TACHE = `schtasks /Create /SC DAILY /ST 00:15 /TN "Rapport ntwrkperf" /TR "powershell -NoProfile -File C:\\rapports\\rapport_ntwrkperf.ps1 -Quiet"`
 
 const DAX = `Disponibilité = DIVIDE(SUM(disponibilite[reussies]), SUM(disponibilite[requetes]))
 
@@ -143,7 +187,11 @@ p95 total (ms) = CALCULATE(PERCENTILE.INC(mesures[total_ms], 0.95), mesures[succ
         <!-- ------------------------------------------------------------------ -->
         <section id="donnees">
           <h2>Récupérer les données</h2>
-          <p>Les scripts utilisent la même API que l’interface. Quatre appels suffisent, toujours dans cet ordre.</p>
+          <p>
+            Les scripts utilisent la même API que l’interface. Ils lisent la liste des domaines une fois, puis traitent un
+            domaine à la fois : ses URL, puis, pour hier et pour le mois précédent, la disponibilité et les mesures de chaque URL.
+            Les fichiers d’un domaine sont donc lisibles pendant que les suivants sont encore collectés.
+          </p>
           <ol class="calls">
             <li><code>GET /api/domains</code> : tous les domaines.</li>
             <li><code>GET /api/domains/{id}</code> : les URL d’un domaine.</li>
@@ -210,9 +258,8 @@ p95 total (ms) = CALCULATE(PERCENTILE.INC(mesures[total_ms], 0.95), mesures[succ
           <h2>Les deux scripts</h2>
           <p>
             Les deux font la même chose et écrivent les mêmes fichiers. Il y a donc deux fichiers à mettre dans un même
-            dossier : le script de votre choix et <code>config.ini</code>. La fonction <code>main</code> appelle
-            <code>Get-Domains</code> (les domaines), puis <code>Get-URLs</code> (leurs URL), puis <code>Get-Monitors</code> (la
-            disponibilité et les mesures de chaque URL, pour hier puis pour le mois précédent).
+            dossier : le script de votre choix et <code>config.ini</code>. La fonction <code>main</code> appelle <code>Get-Domains</code> (les domaines), puis, pour chacun, <code>Get-URLs</code> (ses
+            URL) et <code>Get-Monitors</code> (la disponibilité et les mesures de chaque URL, pour hier puis pour le mois précédent).
           </p>
           <h3>Le fichier de configuration</h3>
           <p>
@@ -238,6 +285,11 @@ p95 total (ms) = CALCULATE(PERCENTILE.INC(mesures[total_ms], 0.95), mesures[succ
               donne toutes ses URL, et les deux listes s’ajoutent. Vides : tout est relevé.
             </li>
             <li><code>folder</code> est le dossier des CSV. Un chemin relatif part du dossier du script.</li>
+            <li>
+              <code>layout</code> choisit la disposition des fichiers : <code>domain</code>, un dossier par domaine, ou
+              <code>flat</code>, les fichiers communs à tous les domaines des versions précédentes.
+            </li>
+            <li><code>progress</code> affiche ou non la progression.</li>
           </ul>
 
           <h3>Le script</h3>
@@ -250,15 +302,28 @@ p95 total (ms) = CALCULATE(PERCENTILE.INC(mesures[total_ms], 0.95), mesures[succ
 
           <h3>Ce que le script affiche</h3>
           <p>
-            Un résumé en JSON : les domaines, leurs URL, et pour chaque période la disponibilité et le nombre de requêtes. C’est
-            la seule chose écrite à l’écran, vous pouvez donc la rediriger vers un fichier. Extrait pour hier, le mois
+            Dès le lancement, la progression dit ce que fait le script : le domaine et l’URL en cours, la période, les fichiers
+            écrits. Un appel long reste visible, avec le nombre de mesures déjà reçues. Elle part sur la sortie d’erreur en
+            Python. En PowerShell, elle passe par le flux d’information, et sur la sortie d’erreur quand le processus est
+            redirigé. L’option <code>--quiet</code> ou <code>-Quiet</code> l’éteint, les erreurs restent affichées. Exemple :
+          </p>
+          <CodeBlock :code="PROGRESSION" lang="text" />
+          <p>
+            À la fin, un résumé en JSON part seul sur la sortie standard, vous pouvez donc le rediriger vers un fichier : les
+            domaines, leurs URL, et pour chaque période la disponibilité et le nombre de requêtes. Extrait pour hier, le mois
             précédent a la même forme :
           </p>
           <CodeBlock :code="RESUME_JSON" lang="json" />
           <p>
             Avec un filtre, le résumé contient aussi <code>filtre</code> : les identifiants demandés, et dans
             <code>introuvables</code> ceux qui ne correspondent à aucun domaine ni à aucune URL (une faute de frappe, une URL
-            supprimée). Les identifiants distinguent majuscules et minuscules.
+            supprimée). Les identifiants distinguent majuscules et minuscules. Deux domaines de même nom, dans deux espaces,
+            sont séparés par leur identifiant.
+          </p>
+          <p>
+            Si une URL échoue, le script indique le domaine, la période, l’étape, l’identifiant et la cause, continue avec les
+            domaines suivants, et ne publie pas de fichiers incomplets pour ce domaine et cette période. Le résumé liste alors
+            les échecs dans <code>echecs</code> et le script se termine avec le code 1.
           </p>
         </section>
 
@@ -266,11 +331,11 @@ p95 total (ms) = CALCULATE(PERCENTILE.INC(mesures[total_ms], 0.95), mesures[succ
         <section id="fichiers">
           <h2>Les fichiers CSV</h2>
           <p>
-            Cinq fichiers sont écrits dans le dossier. La date (le jour, ou le mois) fait partie du nom : en les laissant
-            s’accumuler, vous gardez l’historique. Un jour entier (<code>2026-12-08</code>) est « hier », un mois
-            (<code>2026-11</code>) est « le mois précédent ». Les colonnes <code>debut</code> et <code>fin</code> de
-            <code>disponibilite</code> donnent la période exacte.
+            Chaque domaine a son dossier, avec une paire de fichiers par période. La date (le jour, ou le mois) fait partie du
+            nom : en les laissant s’accumuler, vous gardez l’historique. Les colonnes <code>debut</code> et <code>fin</code> de
+            <code>disponibilite</code> donnent la période exacte. <code>urls.csv</code>, à la racine, sert à tous les domaines.
           </p>
+          <CodeBlock :code="ARBRE" lang="text" />
           <div class="table-scroll">
             <table class="grid-table">
               <thead><tr><th scope="col">Fichier</th><th scope="col">Contenu</th></tr></thead>
@@ -308,6 +373,36 @@ p95 total (ms) = CALCULATE(PERCENTILE.INC(mesures[total_ms], 0.95), mesures[succ
           <p>Extrait de <code>mesures_2026-12-08.csv</code>, avec une requête en échec :</p>
           <CodeBlock :code="MESURES_CSV" lang="text" />
 
+          <h3>Ce que les scripts protègent</h3>
+          <p>
+            Les mesures détaillées d’un mois sont purgées peu à peu après le 9 du mois suivant : un fichier du mois écrit à
+            temps ne se reconstruit plus. Une paire de fichiers est écrite à côté puis mise en place, et son manifeste, écrit en
+            dernier, garde la période, le fuseau, les URL, le nombre de lignes et une empreinte de chaque fichier.
+          </p>
+          <ul>
+            <li>
+              Un mois dont la paire est intacte et couvre les URL demandées n’est pas téléchargé de nouveau. Une URL ajoutée
+              après ce mois, qui n’y a aucune mesure, ne change rien.
+            </li>
+            <li>
+              Après un changement de filtre ou de fuseau, une archive plus complète n’est jamais remplacée : les nouveaux
+              fichiers vont dans <code>_secours/</code>.
+            </li>
+            <li>
+              Des fichiers modifiés, tronqués ou orphelins sont mis de côté dans <code>_secours/</code> avant d’être refaits.
+              Si des mesures manquent au serveur, le script le signale et le manifeste indique <code>complet</code> à faux.
+            </li>
+          </ul>
+
+          <h3>Venir des anciens fichiers communs</h3>
+          <p>
+            Les versions précédentes écrivaient des fichiers communs à tous les domaines à la racine du dossier. La nouvelle
+            disposition ne les déplace pas, ne les supprime pas et ne les écrase pas : ils restent à la racine et les dossiers
+            par domaine s’ajoutent à côté. Le mois précédent est alors téléchargé de nouveau, et s’il est en partie purgé, le
+            script le signale : gardez l’ancien fichier. Pour continuer avec les fichiers communs, mettez
+            <code>layout=flat</code>. Revenir d’une disposition à l’autre ne fait rien perdre.
+          </p>
+
           <h3>À savoir</h3>
           <ul>
             <li>UTF-8 avec BOM, virgule comme séparateur, point pour les décimales. Une cellule vide veut dire « pas de mesure ».</li>
@@ -317,8 +412,10 @@ p95 total (ms) = CALCULATE(PERCENTILE.INC(mesures[total_ms], 0.95), mesures[succ
               textes de 10 caractères, pas des nombres.
             </li>
             <li>
-              <code>disponibilite_pct</code> vaut réussies ÷ requêtes × 100. C’est le chiffre que montre l’interface pour la
-              même période. Une requête est réussie quand elle reçoit le code attendu et passe les vérifications de l’URL.
+              <code>disponibilite_pct</code> vaut réussies ÷ requêtes × 100. Pour une URL, c’est le chiffre que montre l’interface
+              pour la même période. Une requête est réussie quand elle reçoit le code attendu et passe les vérifications de l’URL.
+              Pour un domaine, le résumé JSON compte toutes les requêtes de toutes ses URL, alors que l’interface affiche la
+              disponibilité de sa page d’accueil quand elle est définie : les deux chiffres peuvent différer.
             </li>
           </ul>
         </section>
@@ -327,10 +424,10 @@ p95 total (ms) = CALCULATE(PERCENTILE.INC(mesures[total_ms], 0.95), mesures[succ
         <section id="planifier">
           <h2>Le lancer chaque jour</h2>
           <p>
-            Lancez le script chaque nuit, un peu après minuit. Il écrit le fichier d’hier, un nouveau fichier par jour. Le
-            fichier du mois précédent n’est écrit qu’une fois, la première nuit du mois : une fois là, le script ne le refait
-            pas. C’est voulu, car après le 9 du mois les premières mesures détaillées ne sont plus conservées. Supprimez le
-            fichier du mois pour le refaire.
+            Lancez le script chaque nuit, un peu après minuit. Il écrit les fichiers d’hier, une nouvelle paire par jour. La paire
+            du mois précédent n’est écrite qu’une fois, la première nuit du mois : une fois là, le script ne la refait pas. C’est
+            voulu, car après le 9 du mois les premières mesures détaillées ne sont plus conservées. Supprimez le manifeste et les
+            deux fichiers du mois pour les refaire.
           </p>
           <p>Sous Linux, avec cron :</p>
           <CodeBlock :code="CRON" lang="bash" />
@@ -350,15 +447,24 @@ p95 total (ms) = CALCULATE(PERCENTILE.INC(mesures[total_ms], 0.95), mesures[succ
 
           <h3>Importer les fichiers</h3>
           <ol>
-            <li>Obtenir les données, puis Dossier, et choisissez le dossier des fichiers CSV.</li>
+            <li>Obtenir les données, puis Dossier, et choisissez le dossier des rapports : les sous-dossiers sont lus aussi.</li>
             <li>
-              Créez trois tables : <code>urls</code>, <code>disponibilite</code> et <code>mesures</code>. Pour chacune, filtrez
-              la colonne Nom sur le début du nom du fichier, puis combinez les fichiers.
+              Créez trois tables. <code>urls</code> vient du seul fichier <code>urls.csv</code>. Pour <code>disponibilite</code> et
+              <code>mesures</code>, filtrez la colonne Nom sur le préfixe (<code>disponibilite_</code> ou <code>mesures_</code>),
+              l’extension sur <code>.csv</code>, et écartez les chemins qui contiennent <code>_secours</code>.
+            </li>
+            <li>
+              Séparez les jours des mois par la longueur du nom : <code>mesures_2026-12-08.csv</code> est un jour,
+              <code>mesures_2026-11.csv</code> un mois. Ne mélangez pas les deux dans une même table, les mêmes requêtes seraient
+              comptées deux fois.
+            </li>
+            <li>
+              Les anciens fichiers communs, s’ils sont encore à la racine, ne se combinent pas avec les dossiers par domaine :
+              filtrez aussi le chemin, ou déplacez-les ailleurs.
             </li>
             <li>
               Dans Power Query, mettez <code>succes</code> en Vrai/Faux et <code>heure_utc</code> en Date/Heure/Fuseau horaire.
-              Pour les nombres, utilisez les paramètres régionaux Anglais (États-Unis) : les décimales sont écrites avec un
-              point.
+              Pour les nombres, utilisez les paramètres régionaux Anglais (États-Unis) : les décimales sont écrites avec un point.
             </li>
           </ol>
           <!-- CAPTURE POWER BI : l'import des fichiers (connecteur Dossier) -->

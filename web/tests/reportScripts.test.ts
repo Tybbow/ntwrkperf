@@ -18,10 +18,10 @@ function pyColumns(block: string, urls: string[]): Array<[string, string]> {
   }
   return out
 }
-// PowerShell : cle = $source ; …  $since et $until sont since et until relus dans le texte JSON (ConvertFrom-Json les
-// changerait en heure locale) : la même valeur que st["since"] et st["until"] en Python, décalage du fuseau compris.
+// PowerShell : cle = $source ; …  since_texte et until_texte sont since et until relus dans le texte JSON (ConvertFrom-Json
+// les changerait en heure locale) : la même valeur que st["since"] et st["until"] en Python, décalage du fuseau compris.
 function psColumns(block: string): Array<[string, string]> {
-  const raw: Record<string, string> = { since: 'st.since', until: 'st.until' }
+  const raw: Record<string, string> = { 'st.since_texte': 'st.since', 'st.until_texte': 'st.until' }
   return [...block.matchAll(/(\w+) = \$([\w.]+)/g)].map(m => [m[1]!, raw[m[2]!] ?? m[2]!])
 }
 const between = (s: string, from: string, to: string) => {
@@ -31,14 +31,14 @@ const between = (s: string, from: string, to: string) => {
 }
 
 test('rapport : urls.csv et disponibilite_*.csv ont les mêmes colonnes dans les deux scripts', () => {
-  const pyUrls = pyColumns(between(py, 'urls.append({', '})'), [])
+  const pyUrls = pyColumns(between(py, 'return [{"domaine_id"', 'for u in'), [])
   const psUrls = psColumns(between(ps, '[pscustomobject][ordered]@{ domaine_id', '}'))
   const urlCols = pyUrls.map(([k]) => k)
   assert.deepEqual(urlCols, psUrls.map(([k]) => k))
-  assert.deepEqual(pyUrls.map(([, s]) => s.replace(/^(d|u)\./, '')), psUrls.map(([, s]) => s.replace(/^(d|u)\./, '')))
+  assert.deepEqual(pyUrls.map(([, s]) => s.replace(/^(domaine|d|u)\./, '')), psUrls.map(([, s]) => s.replace(/^(domaine|d|u)\./, '')))
 
-  const pyDispo = pyColumns(between(py, 'dispo.append({', '})'), urlCols)
-  const psDispo = psColumns(between(ps, '$dispo += [pscustomobject][ordered]@{', '}'))
+  const pyDispo = pyColumns(between(py, 'return {"debut": st["since"]', '}'), urlCols)
+  const psDispo = psColumns(between(ps, 'debut = $st.since_texte', '}'))
   assert.deepEqual(pyDispo.map(([k]) => k), psDispo.map(([k]) => k))
   // Les colonnes tirées des statistiques : même champ de l'API des deux côtés (st.p95_total_ms, …).
   const stats = (cols: Array<[string, string]>) => cols.filter(([, s]) => s.startsWith('st.')).map(([k, s]) => `${k}=${s}`)

@@ -52,6 +52,7 @@ dans [ADMIN.md](../ADMIN.md), les versions dans [CHANGELOG.md](../CHANGELOG.md),
 | Qui peut appeler quoi | `web/server/utils/relay.ts` (`allowed`) et `internal/httpapi/actor.go` | toutes les pages | `web/tests/relay.test.ts`, `internal/httpapi/perimeter_test.go` |
 | Forme des réponses JSON | les structs de `internal/model` | `web/app/utils/types.ts` | `internal/model/contract_test.go` + `web/tests/contracts.test.ts` |
 | Colonnes des rapports Power BI | `export.go`, scripts Python et PowerShell | Power BI | `web/tests/reportScripts.test.ts` |
+| Fichiers, archives et manifestes des rapports, les mêmes dans les deux scripts | scripts Python et PowerShell | les archives des utilisateurs, Power BI | `web/tests/reportScriptsRun.test.ts` |
 | Journaux : seuls les champs prévus sortent, jamais une valeur saisie ou reçue, une synthèse par contrôle sur toute sortie | `internal/logging/fields.go` (et `web/server/utils/log.ts`) | les trois services, archive de support | `callsites_test.go` (tout champ écrit dans le code est dans la liste), `cmd/checker/journal_test.go`, `httpapi/journal_test.go`, `web/tests/logs.test.ts` |
 
 Une nouvelle ligne de journal passe par `logging.Info(ctx, …)` (ou `Trace`, `Debug`, `Warn`, `Error`) avec un nom d'événement, et

@@ -395,7 +395,7 @@ curl -X POST http://localhost:3000/api/monitors \
 
 La lecture des données publiques ne demande aucune clé. Les adresses des abonnés, la configuration du mail, les réglages et les réglages de requête des URL (en-têtes, corps, IP imposée, identifiant, vérifications de la réponse) ne sont renvoyés qu'avec la clé. Les identifiants (`id`, `domain_id`, `monitor_id`…) sont des textes de 10 caractères (`JQnOb8zykC`), qu'on ne peut ni deviner ni énumérer.
 
-La liste complète des appels est dans la page **Documentation** du site, section API. La page **Rapport** donne deux scripts (Python et PowerShell) qui relèvent la disponibilité et les mesures de tous les domaines, en CSV pour Power BI.
+La liste complète des appels est dans la page **Documentation** du site, section API. La page **Rapport** donne deux scripts (Python et PowerShell) qui relèvent la disponibilité et les mesures de tous les domaines, en CSV pour Power BI. Les fichiers sont rangés par domaine (`layout=flat` dans `config.ini` pour les anciens fichiers communs).
 
 ---
 
