@@ -100,6 +100,24 @@
       "submit": "Mein Konto aktivieren",
       "title": "Mein Passwort wählen"
     },
+    "keys": {
+      "title": "API-Schlüssel",
+      "help": "Mit einem Schlüssel kann ein Skript die Domains und URLs lesen, die Sie auf der Website sehen, ohne etwas ändern zu können. Setzen Sie ihn in den Header X-API-Key oder in apiKey in der Datei config.ini der Berichtsskripte.",
+      "reportLink": "Berichtsskripte",
+      "name": "Name des Schlüssels",
+      "create": "Schlüssel erstellen",
+      "created": "Schlüssel erstellt.",
+      "copyNow": "Kopieren Sie diesen Schlüssel jetzt: Er wird nicht mehr angezeigt.",
+      "createdOn": "Erstellt am {date}",
+      "lastUsed": "zuletzt verwendet am {date}",
+      "neverUsed": "nie verwendet",
+      "revoke": "Widerrufen",
+      "revokeAsk": "Schlüssel „{name}“ widerrufen? Skripte, die ihn verwenden, können Ihre Daten nicht mehr lesen.",
+      "revoked": "Schlüssel widerrufen.",
+      "max": "Höchstens {n} Schlüssel: Widerrufen Sie einen, um einen neuen zu erstellen.",
+      "none": "Noch kein Schlüssel.",
+      "password": "Eine Passwortänderung widerruft Ihre Schlüssel nicht."
+    },
     "login": {
       "as": "Angemeldet als {email}.",
       "busy": "Anmeldung …",

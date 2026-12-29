@@ -1,6 +1,7 @@
 // Relais public vers l'API Go (voir utils/relay.ts). Lecture libre, abonnement aux alertes par mail ; tout le reste
 // demande la clé d'API dans l'en-tête X-API-Key (scripts). L'interface d'administration passe par son propre relais,
 // sous l'adresse secrète de l'espace d'administration.
+// La clé personnelle d'un compte passe par le même en-tête : elle lit ce que voit ce compte, et ne fait rien d'autre.
 // Un compte connecté (cookie de session) lit comme un visiteur, et son jeton est transmis à l'API qui limite tout à son périmètre
 // en mode privé. En mode privé, un visiteur anonyme ne voit que le mode du site.
 //
@@ -9,7 +10,16 @@
 // par l'API : le cookie est alors effacé et l'appel repart en visiteur, comme avant.
 export default defineEventHandler(async (event) => {
   const path = getRouterParam(event, 'path') ?? ''
-  if ((await checkApiKey(event)) === 'valid') return relay(event, path, 'admin')
+  const key = await checkApiKey(event)
+  if (key === 'valid') return relay(event, path, 'admin')
+  if (key === 'personal') {
+    try {
+      return await relay(event, path, 'public', undefined, getHeader(event, 'x-api-key'))
+    } catch (err) {
+      if ((err as { statusMessage?: string })?.statusMessage === KEY_REFUSED) personalKeyRefused(event)
+      throw err
+    }
+  }
   const token = sessionToken(event)
   if (token) {
     // Une écriture doit venir d'une page de ce site, pas d'un autre site qui profiterait du cookie (CSRF).

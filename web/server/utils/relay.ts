@@ -8,6 +8,8 @@
 //    inviter). Son jeton de session (X-User-Token) est transmis : l'API limite tout à son périmètre ;
 //  - admin : tout le reste (ajouter, modifier, supprimer une URL, abonnés, mails, réglages). Réservé à la session de
 //    l'espace d'administration, ou à une requête portant la clé d'API (X-API-Key) pour les scripts.
+// La clé personnelle d'un compte (X-API-Key aussi) lit comme « public », mais dans le périmètre du compte : elle est transmise à
+// l'API (X-User-Key), qui la vérifie.
 // Les messages d'erreur ne décrivent jamais le fonctionnement interne : introuvable, requête invalide ou
 // service indisponible. Seuls les messages de validation d'un formulaire sont transmis tels quels.
 import { FetchError } from 'ofetch'
@@ -39,14 +41,17 @@ const NONE_WRITES = /^subscription\/(confirm|unsubscribe|language)$/
 const ID = '[0-9A-Za-z]{10}'
 // L'espace d'un compte connecté. L'API vérifie ses droits (admin de l'espace, plafond d'URL, restrictions des URL d'espace).
 // « settings » (tous les réglages d'une URL) et les maintenances ne sont rendus qu'à qui gère l'URL.
-const USER_READS = new RegExp(`^(spaces(/${ID}/members)?|auth/account|auth/subscriptions|monitors/${ID}/(settings|maintenance))$`)
+const USER_READS = new RegExp(`^(spaces(/${ID}/members)?|auth/account|auth/subscriptions|auth/keys|monitors/${ID}/(settings|maintenance))$`)
 const USER_MAINTENANCE = `monitors/${ID}/maintenance`
 const USER_WRITES: Record<string, RegExp> = {
-  POST: new RegExp(`^(monitors|probe|monitors/${ID}/poll|spaces/${ID}/members|auth/password|auth/preferences|auth/profile|auth/views)$|^${USER_MAINTENANCE}(/preview|/${ID}/(suspend|resume|stop))?$`),
+  POST: new RegExp(`^(monitors|probe|monitors/${ID}/poll|spaces/${ID}/members|auth/password|auth/preferences|auth/profile|auth/views|auth/keys)$|^${USER_MAINTENANCE}(/preview|/${ID}/(suspend|resume|stop))?$`),
   PATCH: new RegExp(`^(monitors|domains)/${ID}$|^spaces/${ID}/members/${ID}$|^${USER_MAINTENANCE}/${ID}(/occurrences/\\d{1,12})?$`),
   PUT: new RegExp('^auth/subscriptions$'),
-  DELETE: new RegExp(`^(monitors|domains)/${ID}$|^spaces/${ID}/members/${ID}$|^auth/account$|^${USER_MAINTENANCE}/${ID}$`),
+  DELETE: new RegExp(`^(monitors|domains)/${ID}$|^spaces/${ID}/members/${ID}$|^auth/account$|^auth/keys/${ID}$|^${USER_MAINTENANCE}/${ID}$`),
 }
+
+/** Une clé personnelle ne fait que lire ce qui se lit sur le site ; l'API limite ensuite à ce que voit son compte. */
+export const keyAllowed = (method: string, path: string): boolean => method === 'GET' && PUBLIC_READS.test(path) && path !== 'subscription'
 
 /** Cet appel existe-t-il pour ce niveau d'accès ? */
 export function allowed(method: string, path: string, access: Access): boolean {
@@ -64,12 +69,15 @@ function publicSite(data: any) {
 
 const notFound = () => createError({ statusCode: 404, statusMessage: 'Introuvable' })
 const unavailable = () => createError({ statusCode: 503, statusMessage: 'Service momentanément indisponible' })
+export const KEY_REFUSED = 'Clé d\'API invalide.'
 
 /** Erreur renvoyée au navigateur, à partir du code et du message de l'API. */
 function publicError(method: string, status: number, message: string | undefined) {
   if (status === 404) return notFound()
   // 400 et 409 sur une écriture : message de validation destiné à l'utilisateur (champ à corriger, doublon).
   if (method !== 'GET' && (status === 400 || status === 409) && message) return createError({ statusCode: status, statusMessage: message })
+  // 401 : la clé personnelle est inconnue ou révoquée.
+  if (status === 401 && message?.startsWith('clé')) return createError({ statusCode: 401, statusMessage: KEY_REFUSED })
   // 401 : la session d'un compte a expiré (l'API l'a refusée). 403 sur une écriture : hors des droits du compte.
   if (status === 401 && message?.startsWith('session')) return createError({ statusCode: 401, statusMessage: 'Session expirée : reconnectez-vous.' })
   if (method !== 'GET' && status === 403 && message) return createError({ statusCode: 403, statusMessage: message })
@@ -94,9 +102,10 @@ function hideSecrets(path: string, data: any) {
   return data
 }
 
-export async function relay(event: H3Event, path: string, access: Access, token?: string): Promise<unknown> {
+export async function relay(event: H3Event, path: string, access: Access, token?: string, userKey?: string): Promise<unknown> {
   const method = event.method
   if (!SAFE_PATH.test(path) || path.includes('..')) throw notFound()
+  if (userKey && !keyAllowed(method, path)) throw createError({ statusCode: 403, statusMessage: 'Une clé personnelle permet seulement de lire les domaines, les URL et leurs mesures.' })
   if (!allowed(method, path, access)) {
     // Un appel d'administration sans droit : on le dit (il est documenté). Un appel inconnu : introuvable.
     if (allowed(method, path, 'admin')) throw createError({ statusCode: 401, statusMessage: 'Accès réservé : clé d\'API requise (en-tête X-API-Key).' })
@@ -105,6 +114,7 @@ export async function relay(event: H3Event, path: string, access: Access, token?
   const { apiBase, apiKey } = useRuntimeConfig(event)
   const headers: Record<string, string> = { 'X-API-Key': apiKey }
   if (token) headers['X-User-Token'] = token
+  else if (userKey) headers['X-User-Key'] = userKey
   else if (access !== 'admin') headers['X-Visitor'] = '1' // sans compte : l'API ne montre que le public
   Object.assign(headers, requestIdHeader(event))
   // Un chargement de l'interface fait de plusieurs requêtes : son identifiant et le rang de la requête suivent jusqu'à l'API.
@@ -132,14 +142,14 @@ export async function relay(event: H3Event, path: string, access: Access, token?
       if (!res.ok) {
         if (res.status >= 500) outcome = 'upstream5xx'
         // Le corps n'est pas lu : avec un jeton de compte, un refus (401) de l'API ne peut être que celui de la session.
-        throw publicError(method, res.status, res.status === 401 && token ? 'session' : undefined)
+        throw publicError(method, res.status, res.status === 401 ? (token ? 'session' : userKey ? 'clé' : undefined) : undefined)
       }
       for (const h of FORWARDED) {
         const v = res.headers.get(h)
         if (v) setResponseHeader(event, h, v)
       }
-      // Avec un compte, la réponse dépend de lui : un cache partagé ne doit pas la garder (l'icône reste dans son navigateur).
-      if (access === 'user') setResponseHeader(event, 'Cache-Control', (res.headers.get('cache-control') ?? 'no-store').replace(/\bpublic\b/, 'private'))
+      // Avec un compte ou sa clé, la réponse dépend de lui : un cache partagé ne doit pas la garder (l'icône reste dans son navigateur).
+      if (access === 'user' || userKey) setResponseHeader(event, 'Cache-Control', (res.headers.get('cache-control') ?? 'no-store').replace(/\bpublic\b/, 'private'))
       return sendStream(event, res._data as ReadableStream)
     }
     const data = await $fetch<unknown>(`/api/${path}`, {

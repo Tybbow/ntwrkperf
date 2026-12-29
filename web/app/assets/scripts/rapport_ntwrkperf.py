@@ -183,8 +183,10 @@ def appel(chemin, **params):
         Reseau.pannes = 0
         cause = f"le serveur a répondu {e.code}"
         try:
-            detail = json.loads(e.read(4000).decode("utf-8")).get("error")
-            if detail:
+            # L'interface répond {"error": true, "message": "…"}, l'API seule {"error": "…"}.
+            corps = json.loads(e.read(4000).decode("utf-8"))
+            detail = corps.get("message") or corps.get("error")
+            if isinstance(detail, str):
                 cause += f" ({str(detail)[:200]})"
         except (ValueError, AttributeError, OSError, http.client.HTTPException):
             pass

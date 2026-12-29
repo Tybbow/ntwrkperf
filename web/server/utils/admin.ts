@@ -109,8 +109,18 @@ export function sameOrigin(event: H3Event): boolean {
 
 // ---- clé d'API (scripts) ----
 
-/** 'none' sans en-tête X-API-Key ; 'valid' avec la bonne clé ; sinon 401, ou 429 après trop d'essais. */
-export async function checkApiKey(event: H3Event): Promise<'none' | 'valid'> {
+/** La forme d'une clé d'API personnelle (créée dans « Mon compte ») : elle est vérifiée par l'API, pas ici. */
+const PERSONAL_KEY = /^ntw_[\w-]{43}$/
+
+/** Une clé personnelle refusée par l'API compte comme un essai raté. */
+export function personalKeyRefused(event: H3Event) {
+  keyByIp.fail(clientIp(event))
+  keyAll.fail('all')
+}
+
+/** 'none' sans en-tête X-API-Key ; 'valid' avec la clé du serveur ; 'personal' avec une clé de la forme d'une clé personnelle ;
+ *  sinon 401, ou 429 après trop d'essais. */
+export async function checkApiKey(event: H3Event): Promise<'none' | 'valid' | 'personal'> {
   const given = getHeader(event, 'x-api-key')
   if (given === undefined) return 'none'
   const seconds = wait(event, keyByIp, keyAll)
@@ -120,6 +130,7 @@ export async function checkApiKey(event: H3Event): Promise<'none' | 'valid'> {
     keyByIp.reset(clientIp(event))
     return 'valid'
   }
+  if (PERSONAL_KEY.test(given)) return 'personal'
   keyByIp.fail(clientIp(event))
   keyAll.fail('all')
   throw createError({ statusCode: 401, statusMessage: 'Clé d\'API invalide.' })

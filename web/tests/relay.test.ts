@@ -1,7 +1,7 @@
 // Quels appels existent pour quel niveau d'accès : `npm test`.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { allowed } from '../server/utils/relay.ts'
+import { allowed, keyAllowed } from '../server/utils/relay.ts'
 
 const MON = 'JQnOb8zykC'
 const CHK = 'a1B2c3D4e5'
@@ -224,4 +224,20 @@ test('maintenance planifiée : administration et comptes (l’API vérifie qu’
   assert.equal(allowed('POST', `${base}/${series}/delete`, 'user'), false)
   assert.equal(allowed('POST', `${base}/${series}/delete`, 'admin'), false)
   assert.equal(allowed('PATCH', `${base}/${series}/occurrences/x`, 'admin'), false)
+})
+
+test('clés d’API : gérées par un compte connecté seulement, et une clé personnelle ne fait que lire', () => {
+  const id = 'a1B2c3D4e5'
+  for (const [method, path] of [['GET', 'auth/keys'], ['POST', 'auth/keys'], ['DELETE', `auth/keys/${id}`]] as const) {
+    assert.equal(allowed(method, path, 'user'), true, `${method} ${path} connecté`)
+    for (const access of ['public', 'none', 'admin'] as const) assert.equal(allowed(method, path, access), false, `${method} ${path} ${access}`)
+  }
+  for (const path of ['domains', `domains/${id}`, `monitors/${id}`, `monitors/${id}/stats`, `monitors/${id}/export`]) {
+    assert.equal(keyAllowed('GET', path), true, path)
+    assert.equal(keyAllowed('POST', path), false, `POST ${path}`)
+    assert.equal(keyAllowed('DELETE', path), false, `DELETE ${path}`)
+  }
+  for (const path of ['auth/keys', 'auth/account', 'spaces', 'users', 'settings/mail', 'subscribers', 'subscription', `monitors/${id}/settings`, `monitors/${id}/maintenance`]) {
+    assert.equal(keyAllowed('GET', path), false, path)
+  }
 })

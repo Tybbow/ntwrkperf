@@ -68,6 +68,8 @@ before(async () => {
     calls.push(url.pathname + (url.searchParams.get('range') ? `:${url.searchParams.get('range')}` : ''))
     if (hold && url.pathname.includes(hold.match)) await hold.release
     const json = (code: number, body: unknown) => { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(body)) }
+    // Le refus tel que le répond l'interface : « error » y est un booléen, le motif est dans « message ».
+    if (req.headers['x-api-key'] === 'cle-revoquee') return json(401, { error: true, statusCode: 401, message: 'Clé d’API invalide.' })
     const parts = url.pathname.split('/').slice(2)
     if (parts[0] === 'domains' && !parts[1]) {
       if (domainsDelay) await domainsDelay
@@ -377,7 +379,7 @@ test('rapport : premier message avant la réponse, premier domaine lisible avant
   }
 })
 
-test('rapport : liste des domaines refusée, dossier inaccessible, filtre introuvable', both, async () => {
+test('rapport : liste des domaines refusée, clé révoquée, dossier inaccessible, filtre introuvable', both, async () => {
   for (const lang of LANGS) {
     reset()
     const dir = workspace({ filter: 'urlIds=Inconnu000' })
@@ -398,6 +400,11 @@ test('rapport : liste des domaines refusée, dossier inaccessible, filtre introu
     const down = await run(dir, lang)
     assert.equal(down.code, 1)
     assert.match(down.err, /liste des domaines : connexion impossible/)
+    const revoked = workspace({})
+    writeFileSync(join(revoked, 'config.ini'), readFileSync(join(revoked, 'config.ini'), 'utf8').replace(`url=${base}`, `url=${base}\napiKey=cle-revoquee`))
+    const refused = await run(revoked, lang)
+    assert.equal(refused.code, 1)
+    assert.match(refused.err, /liste des domaines : le serveur a répondu 401 \(Clé d’API invalide\.\)/, lang)
   }
 })
 

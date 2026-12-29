@@ -60,7 +60,7 @@ Chaque requête est découpée phase par phase (**DNS, connexion TCP, TLS, atten
 
 - Conservation en trois niveaux, réglable : mesures brutes 40 jours (de quoi relever le mois précédent avec `range=last_month`), résumés par heure 6 mois, résumés par jour sans limite. Les mesures brutes sont partitionnées par jour.
 - Export CSV ou JSON de chaque requête, ou des résumés par heure et par jour pour les périodes plus anciennes.
-- API JSON pour vos propres scripts : lecture libre, écriture avec la clé d'API.
+- API JSON pour vos propres scripts : lecture libre, écriture avec la clé d'API, et des clés personnelles en lecture seule pour que chaque compte relève ses propres données.
 - Page **Rapport** : deux scripts (Python et PowerShell) qui relèvent par l'API la disponibilité et les mesures de tous les domaines, hier et le mois précédent, en CSV pour Power BI, un dossier par domaine.
 
 **Administration**

@@ -100,6 +100,24 @@
       "submit": "Activate my account",
       "title": "Choose my password"
     },
+    "keys": {
+      "title": "API keys",
+      "help": "A key lets a script read the domains and URLs you see on the site, without being able to change anything. Put it in the X-API-Key header, or in apiKey in the config.ini file of the report scripts.",
+      "reportLink": "Report scripts",
+      "name": "Key name",
+      "create": "Create a key",
+      "created": "Key created.",
+      "copyNow": "Copy this key now: it will not be shown again.",
+      "createdOn": "Created on {date}",
+      "lastUsed": "last used on {date}",
+      "neverUsed": "never used",
+      "revoke": "Revoke",
+      "revokeAsk": "Revoke the key “{name}”? Scripts that use it will no longer be able to read your data.",
+      "revoked": "Key revoked.",
+      "max": "{n} keys at most: revoke one to create another.",
+      "none": "No key yet.",
+      "password": "Changing your password does not revoke your keys."
+    },
     "login": {
       "as": "Signed in as {email}.",
       "busy": "Signing in…",

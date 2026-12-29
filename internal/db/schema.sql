@@ -616,6 +616,17 @@ CREATE TABLE IF NOT EXISTS user_sessions (
     created_at   TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS idx_user_sessions_user ON user_sessions (user_id);
+-- Clés d'API personnelles : un compte lit ses données depuis un script. Lecture seule. Comme pour les sessions, la base ne garde que
+-- l'empreinte : la clé n'est montrée qu'à sa création.
+CREATE TABLE IF NOT EXISTS user_api_keys (
+    id           BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    user_id      BIGINT      NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    name         TEXT        NOT NULL,
+    key_digest   TEXT        NOT NULL UNIQUE,
+    created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+    last_used_at TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS idx_user_api_keys_user ON user_api_keys (user_id);
 CREATE TABLE IF NOT EXISTS user_invites (
     token_digest TEXT        PRIMARY KEY,
     user_id      BIGINT      NOT NULL REFERENCES users(id) ON DELETE CASCADE,

@@ -393,6 +393,8 @@ curl -X POST http://localhost:3000/api/monitors \
   -d '{"url": "https://exemple.fr/", "name": "Accueil"}'
 ```
 
+**Clés personnelles** : avec les comptes, chaque personne crée jusqu'à 5 clés dans « Mon compte » (commençant par `ntw_`), à passer dans le même en-tête `X-API-Key` ou dans `apiKey` du `config.ini` des scripts de rapport. Une clé lit les domaines, les URL, les mesures, les groupes et les incidents que son compte voit, domaines privés compris, et rien d'autre : toute autre demande est refusée (403), y compris avec la clé d'un administrateur. Elle n'est montrée qu'à sa création (la base n'en garde que l'empreinte), ne vaut que tant qu'elle n'est pas révoquée, survit à un changement de mot de passe et disparaît avec le compte. En mode Public, un compte voit aussi les domaines publics : `domainIds` limite un rapport aux siens.
+
 La lecture des données publiques ne demande aucune clé. Les adresses des abonnés, la configuration du mail, les réglages et les réglages de requête des URL (en-têtes, corps, IP imposée, identifiant, vérifications de la réponse) ne sont renvoyés qu'avec la clé. Les identifiants (`id`, `domain_id`, `monitor_id`…) sont des textes de 10 caractères (`JQnOb8zykC`), qu'on ne peut ni deviner ni énumérer.
 
 La liste complète des appels est dans la page **Documentation** du site, section API. La page **Rapport** donne deux scripts (Python et PowerShell) qui relèvent la disponibilité et les mesures de tous les domaines, en CSV pour Power BI. Les fichiers sont rangés par domaine (`layout=flat` dans `config.ini` pour les anciens fichiers communs).
@@ -791,6 +793,8 @@ curl -X POST http://localhost:3000/api/monitors \
   -H "X-API-Key: $API_KEY" -H "Content-Type: application/json" \
   -d '{"url": "https://example.com/", "name": "Home"}'
 ```
+
+**Personal keys**: with accounts, each person creates up to 5 keys in "My account" (starting with `ntw_`), to send in the same `X-API-Key` header or in `apiKey` of the report scripts' `config.ini`. A key reads the domains, URLs, measurements, groups and incidents its account sees, private domains included, and nothing else: any other request is refused (403), even with an administrator's key. It is shown only when created (the database keeps only its fingerprint), works until it is revoked, survives a password change and disappears with the account. In Public mode an account also sees the public domains: `domainIds` limits a report to its own.
 
 Reading public data needs no key. Subscriber addresses, the mail configuration, the settings and the request settings of URLs (headers, body, forced IP, credential, response checks) are only returned with the key. Identifiers (`id`, `domain_id`, `monitor_id`…) are 10-character strings (`JQnOb8zykC`) that cannot be guessed or enumerated.
 

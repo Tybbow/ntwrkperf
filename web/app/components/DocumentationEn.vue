@@ -1031,6 +1031,12 @@ API_KEY=une-cle-longue                # for scripts (X-API-Key header)</code></p
               <code>.env</code> file) in the <code>X-API-Key</code> header. Subscribing to email alerts stays open: it is
               confirmed by the link in the email. A wrong key gets a 401 error. After 10 errors in 15 minutes, 429.
             </dd>
+            <dt>Personal key</dt>
+            <dd>
+              With an account, you can create up to 5 keys in “My account”. They go in the same <code>X-API-Key</code> header and
+              read the domains, URLs, measurements, groups and incidents your account sees, without being able to change anything:
+              any other request gets a 403 error. A revoked key gets a 401 error.
+            </dd>
             <dt>Format</dt>
             <dd>
               JSON. Durations in milliseconds, sizes in bytes, percentages from 0 to 100, dates in

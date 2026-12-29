@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Mon compte : l'adresse, les façons de se connecter, le mot de passe, et la suppression du compte.
+// Mon compte : l'adresse, les façons de se connecter, le mot de passe, les clés d'API et la suppression du compte.
 const { t, locales } = useI18n()
 const LANGUAGES = computed(() => locales.value.map(l => (typeof l === 'string' ? [l, l] : [l.code, l.name ?? l.code]) as [string, string]))
 const localePath = useLocalePath()
@@ -207,6 +207,7 @@ const label = (p: string) => (p === 'google' ? 'Google' : p === 'microsoft' ? 'M
           <button type="submit" class="btn primary" :disabled="busy || !pw.next || !pw.again || !!problem">{{ t('acc.account.save') }}</button>
         </form>
       </section>
+      <AccountKeys />
       <section class="card danger">
         <h2>{{ t('acc.account.deleteTitle') }}</h2>
         <p class="muted">{{ t('acc.account.deleteHelp') }}</p>

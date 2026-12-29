@@ -199,6 +199,9 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/auth/oidc/start", s.oidcStart)
 	mux.HandleFunc("POST /api/auth/oidc/callback", s.oidcCallback)
 	mux.HandleFunc("GET /api/auth/account", s.getAccount)
+	mux.HandleFunc("GET /api/auth/keys", s.getAPIKeys)
+	mux.HandleFunc("POST /api/auth/keys", s.createAPIKey)
+	mux.HandleFunc("DELETE /api/auth/keys/{id}", s.deleteAPIKey)
 	mux.HandleFunc("POST /api/auth/password", s.changePassword)
 	mux.HandleFunc("POST /api/auth/profile", s.setProfile)
 	mux.HandleFunc("GET /api/auth/subscriptions", s.getAccountSubs)
@@ -245,7 +248,7 @@ func (s *Server) cors(next http.Handler) http.Handler {
 		if s.corsOrigin != "" {
 			h := w.Header()
 			h.Set("Access-Control-Allow-Origin", s.corsOrigin)
-			h.Set("Access-Control-Allow-Headers", "X-API-Key, X-User-Token, Content-Type")
+			h.Set("Access-Control-Allow-Headers", "X-API-Key, X-User-Token, X-User-Key, Content-Type")
 			h.Set("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
 			if r.Method == http.MethodOptions {
 				w.WriteHeader(http.StatusNoContent)

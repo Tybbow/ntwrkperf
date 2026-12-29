@@ -192,7 +192,10 @@ function Appel($chemin, $params = @{}) {
             $cause = "le serveur a répondu $code"
             try {
                 $lecteur = New-Object System.IO.StreamReader($ex.Response.GetResponseStream(), [System.Text.Encoding]::UTF8)
-                $detail = [string](($lecteur.ReadToEnd() | ConvertFrom-Json).error)
+                # L'interface répond {"error": true, "message": "…"}, l'API seule {"error": "…"}.
+                $corps = $lecteur.ReadToEnd() | ConvertFrom-Json
+                $detail = [string]$corps.message
+                if (-not $detail -and $corps.error -is [string]) { $detail = $corps.error }
                 if ($detail) { $cause += " ($($detail.Substring(0, [math]::Min(200, $detail.Length))))" }
             }
             catch { }

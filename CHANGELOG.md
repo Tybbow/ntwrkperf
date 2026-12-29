@@ -2,13 +2,16 @@
 
 ## 2.6.11 (29 décembre 2026)
 
-Mise à jour : seuls le site et les scripts changent, rien à faire côté base ni dans `docker-compose.yml`. **Les scripts de rapport changent** : téléchargez de nouveau le script et `config.ini` depuis la page Rapport pour en profiter. Les scripts déjà en place continuent de fonctionner. Avec les nouveaux, les fichiers sont rangés par domaine : mettez `layout=flat` si des requêtes Power BI lisent les anciens fichiers communs.
+Mise à jour : le site, l’API et les scripts. Une table est ajoutée à la base au démarrage, rien à faire à la main et `docker-compose.yml` ne change pas. **Les scripts de rapport changent** : téléchargez de nouveau le script et `config.ini` depuis la page Rapport pour en profiter. Les scripts déjà en place continuent de fonctionner. Avec les nouveaux, les fichiers sont rangés par domaine : mettez `layout=flat` si des requêtes Power BI lisent les anciens fichiers communs.
 
+- **Clés d’API personnelles** : chaque compte crée, dans « Mon compte », jusqu’à 5 clés qui lisent ses domaines et ses URL, domaines privés compris, sans rien pouvoir modifier. Elles passent dans l’en-tête `X-API-Key` et se mettent dans `apiKey` du `config.ini` des scripts de rapport, sans autre modification. La clé n’est montrée qu’à sa création et se révoque à tout moment.
+- La page Confidentialité mentionne ce que le serveur garde pour ces clés.
 - **Progression** : chaque appel est annoncé avant et après, avec le domaine, l’URL, la période et les fichiers écrits. `--quiet` (Python), `-Quiet` (PowerShell) ou `progress=false` l’éteignent. Le résumé JSON reste la seule sortie standard.
 - **Un domaine à la fois, un dossier par domaine** : les deux CSV d’une période sont publiés dès que le domaine est terminé. `urls.csv` reste à la racine. Les anciens fichiers communs ne sont ni déplacés ni écrasés.
 - **Archives protégées** : un manifeste vérifie chaque paire. Un mois complet n’est pas téléchargé de nouveau, une archive plus complète n’est jamais remplacée (les nouveaux fichiers vont dans `_secours/`), et des fichiers abîmés sont mis de côté avant d’être refaits.
 - **Erreurs** : une URL en échec n’arrête plus le script. Les autres domaines continuent, aucune paire partielle n’est publiée, le résumé liste les échecs dans `echecs` et le code de retour est 1. Un export tronqué est détecté. Ctrl+C ne laisse ni fichier de travail ni paire à moitié écrite.
 - **Page Rapport** : commandes, exemple de progression, arborescence, import dans Power BI et passage des anciens fichiers aux nouveaux.
+- **Motif des refus** : dans les scripts, une demande refusée affiche son motif (« Clé d’API invalide. ») au lieu de « True ».
 
 ## 2.6.10 (29 décembre 2026)
 

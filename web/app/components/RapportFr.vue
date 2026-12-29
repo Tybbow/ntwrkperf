@@ -218,7 +218,11 @@ p95 total (ms) = CALCULATE(PERCENTILE.INC(mesures[total_ms], 0.95), mesures[succ
               Domaines, URL, disponibilité et mesures : tout ce que montre l’interface. C’est ce que lisent les scripts, sans
               rien demander de plus.
             </dd>
-            <dt>Clé d’API</dt>
+            <dt>Clé personnelle</dt>
+            <dd>
+              Créée dans « Mon compte », elle lit ce que voit votre compte, domaines privés compris, sans rien pouvoir modifier.
+            </dd>
+            <dt>Clé d’API du serveur</dt>
             <dd>
               La même lecture, plus la configuration privée des URL (en-têtes, corps des requêtes, identifiants), les abonnés
               et les réglages. Les scripts n’écrivent que des champs choisis un à un : ces données privées ne sortent jamais
@@ -226,8 +230,10 @@ p95 total (ms) = CALCULATE(PERCENTILE.INC(mesures[total_ms], 0.95), mesures[succ
             </dd>
           </dl>
           <p>
-            La clé n’est pas nécessaire pour ce rapport. Si votre serveur en exige une, donnez-la dans
-            <code>config.ini</code> (clé <code>apiKey</code>), jamais dans le script.
+            Aucune clé n’est nécessaire pour des domaines publics. Pour vos domaines privés, créez une clé personnelle dans
+            <NuxtLinkLocale to="/compte">Mon compte</NuxtLinkLocale> et donnez-la dans <code>config.ini</code> (clé
+            <code>apiKey</code>), jamais dans le script. Sans filtre, le script prend tout ce que voit votre compte :
+            renseignez <code>domainIds</code> pour vous limiter à vos domaines.
           </p>
 
           <h3>Limites à connaître</h3>

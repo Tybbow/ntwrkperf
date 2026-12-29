@@ -216,7 +216,11 @@ Total p95 (ms) = CALCULATE(PERCENTILE.INC(mesures[total_ms], 0.95), mesures[succ
               Domains, URLs, availability and measurements: everything the interface shows. This is what the scripts read, asking
               nothing more.
             </dd>
-            <dt>API key</dt>
+            <dt>Personal key</dt>
+            <dd>
+              Created in “My account”, it reads what your account sees, private domains included, without being able to change anything.
+            </dd>
+            <dt>Server API key</dt>
             <dd>
               The same reading, plus the private configuration of the URLs (headers, request bodies, credentials), the subscribers
               and the settings. The scripts only write fields chosen one by one: this private data never goes out
@@ -224,8 +228,10 @@ Total p95 (ms) = CALCULATE(PERCENTILE.INC(mesures[total_ms], 0.95), mesures[succ
             </dd>
           </dl>
           <p>
-            The key is not needed for this report. If your server requires one, give it in
-            <code>config.ini</code> (<code>apiKey</code> key), never in the script.
+            No key is needed for public domains. For your private domains, create a personal key in
+            <NuxtLinkLocale to="/compte">My account</NuxtLinkLocale> and give it in <code>config.ini</code>
+            (<code>apiKey</code> key), never in the script. Without a filter, the script takes everything your account sees:
+            fill in <code>domainIds</code> to limit it to your own domains.
           </p>
 
           <h3>Limits to know</h3>

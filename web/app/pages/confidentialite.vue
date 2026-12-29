@@ -33,7 +33,8 @@ useSeoPage({
           <strong>Votre compte, si vous en créez un.</strong> Adresse e-mail, empreinte de votre mot de passe (jamais le mot de passe), date de dernière
           connexion, et les URL que vous ajoutez dans votre espace avec leurs mesures. Si vous vous connectez avec Google ou Microsoft, nous recevons
           seulement votre adresse, un identifiant propre à ce fournisseur et l’indication que l’adresse est vérifiée : le fournisseur sait que vous
-          vous connectez ici, et reste soumis à sa propre politique. Base légale : l’exécution du service que vous demandez.
+          vous connectez ici, et reste soumis à sa propre politique. Si vous créez des clés d’API, le serveur garde leur nom, leur empreinte (jamais la clé) et les dates de création et de dernière utilisation.
+          Base légale : l’exécution du service que vous demandez.
         </li>
         <li>
           <strong>Des journaux techniques du serveur</strong> (adresse IP, date, page demandée), tenus par l’hébergement pour
@@ -126,7 +127,8 @@ useSeoPage({
           <strong>Your account, if you create one.</strong> Email address, a fingerprint of your password (never the password), the date of your
           last sign-in, and the URLs you add to your space with their measurements. If you sign in with Google or Microsoft, we only receive your
           address, an identifier specific to that provider and the indication that the address is verified: the provider knows that you sign in
-          here, and remains subject to its own policy. Legal basis: performing the service you request.
+          here, and remains subject to its own policy. If you create API keys, the server keeps their name, their fingerprint (never the key) and the dates they were created and last used.
+          Legal basis: performing the service you request.
         </li>
         <li>
           <strong>Technical server logs</strong> (IP address, date, page requested), kept by the host for

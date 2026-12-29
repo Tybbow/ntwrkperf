@@ -100,6 +100,24 @@
       "submit": "Activer mon compte",
       "title": "Choisir mon mot de passe"
     },
+    "keys": {
+      "title": "Clés d’API",
+      "help": "Une clé permet à un script de lire les domaines et les URL que vous voyez sur le site, sans rien pouvoir modifier. Placez-la dans l’en-tête X-API-Key, ou dans apiKey du fichier config.ini des scripts de rapport.",
+      "reportLink": "Scripts de rapport",
+      "name": "Nom de la clé",
+      "create": "Créer une clé",
+      "created": "Clé créée.",
+      "copyNow": "Copiez cette clé maintenant : elle ne sera plus affichée.",
+      "createdOn": "Créée le {date}",
+      "lastUsed": "dernière utilisation le {date}",
+      "neverUsed": "jamais utilisée",
+      "revoke": "Révoquer",
+      "revokeAsk": "Révoquer la clé « {name} » ? Les scripts qui l’utilisent ne pourront plus lire vos données.",
+      "revoked": "Clé révoquée.",
+      "max": "{n} clés au plus : révoquez-en une pour en créer une autre.",
+      "none": "Aucune clé pour le moment.",
+      "password": "Changer de mot de passe ne révoque pas vos clés."
+    },
     "login": {
       "as": "Connecté en tant que {email}.",
       "busy": "Connexion…",

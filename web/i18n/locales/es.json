@@ -100,6 +100,24 @@
       "submit": "Activar mi cuenta",
       "title": "Elegir mi contraseña"
     },
+    "keys": {
+      "title": "Claves de API",
+      "help": "Una clave permite que un script lea los dominios y las URL que usted ve en el sitio, sin poder modificar nada. Colóquela en la cabecera X-API-Key o en apiKey del archivo config.ini de los scripts de informes.",
+      "reportLink": "Scripts de informes",
+      "name": "Nombre de la clave",
+      "create": "Crear una clave",
+      "created": "Clave creada.",
+      "copyNow": "Copie esta clave ahora: no se volverá a mostrar.",
+      "createdOn": "Creada el {date}",
+      "lastUsed": "último uso el {date}",
+      "neverUsed": "nunca utilizada",
+      "revoke": "Revocar",
+      "revokeAsk": "¿Revocar la clave «{name}»? Los scripts que la utilizan ya no podrán leer sus datos.",
+      "revoked": "Clave revocada.",
+      "max": "Como máximo {n} claves: revoque una para crear otra.",
+      "none": "Ninguna clave por el momento.",
+      "password": "Cambiar la contraseña no revoca sus claves."
+    },
     "login": {
       "as": "Conectado como {email}.",
       "busy": "Conectando…",

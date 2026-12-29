@@ -100,6 +100,24 @@
       "submit": "Ativar a minha conta",
       "title": "Escolher a minha palavra-passe"
     },
+    "keys": {
+      "title": "Chaves de API",
+      "help": "Uma chave permite que um script leia os domínios e os URL que vê no site, sem poder alterar nada. Coloque-a no cabeçalho X-API-Key ou em apiKey do ficheiro config.ini dos scripts de relatório.",
+      "reportLink": "Scripts de relatório",
+      "name": "Nome da chave",
+      "create": "Criar uma chave",
+      "created": "Chave criada.",
+      "copyNow": "Copie esta chave agora: não voltará a ser mostrada.",
+      "createdOn": "Criada em {date}",
+      "lastUsed": "última utilização em {date}",
+      "neverUsed": "nunca utilizada",
+      "revoke": "Revogar",
+      "revokeAsk": "Revogar a chave «{name}»? Os scripts que a utilizam deixarão de poder ler os seus dados.",
+      "revoked": "Chave revogada.",
+      "max": "No máximo {n} chaves: revogue uma para criar outra.",
+      "none": "Ainda não há chaves.",
+      "password": "Mudar a palavra-passe não revoga as suas chaves."
+    },
     "login": {
       "as": "Sessão iniciada como {email}.",
       "busy": "A iniciar sessão…",

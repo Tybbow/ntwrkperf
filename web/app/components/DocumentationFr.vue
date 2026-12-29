@@ -1047,6 +1047,12 @@ API_KEY=une-cle-longue                # pour les scripts (en-tête X-API-Key)</c
               <code>.env</code>) dans l’en-tête <code>X-API-Key</code>. L’abonnement aux alertes par e-mail reste ouvert : il est
               confirmé par le lien de l’e-mail. Une clé fausse reçoit une erreur 401. Après 10 erreurs en 15 minutes, l’API répond 429.
             </dd>
+            <dt>Clé personnelle</dt>
+            <dd>
+              Avec un compte, vous pouvez créer jusqu’à 5 clés dans « Mon compte ». Elles passent dans le même en-tête
+              <code>X-API-Key</code> et lisent les domaines, les URL, leurs mesures, les groupes et les incidents que votre compte
+              voit, sans rien pouvoir modifier : toute autre demande reçoit une erreur 403. Une clé révoquée reçoit une erreur 401.
+            </dd>
             <dt>Format</dt>
             <dd>
               JSON. Durées en millisecondes, tailles en octets, pourcentages de 0 à 100, dates au format

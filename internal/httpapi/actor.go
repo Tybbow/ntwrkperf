@@ -18,6 +18,10 @@ import (
 // ouverts à ses groupes d'utilisateurs). Sans jeton, la requête vient d'un script ou de l'administration de secours : tout est permis.
 // Un compte du groupe administrateur a les mêmes droits.
 //
+// Quand un script présente la clé d'API personnelle d'un compte, le serveur web la transmet (en-tête X-User-Key) : la requête lit ce
+// que voit ce compte, et rien d'autre. Elle n'écrit jamais et ne lit ni le compte, ni ses espaces, ni les réglages, même pour un
+// administrateur.
+//
 // Un visiteur sans compte (en-tête X-Visitor posé par le serveur web) ne voit que les domaines publics : ceux du site, et ceux des
 // espaces rendus publics. Un compte ordinaire :
 //  - lit (listes d'URL, mesures, incidents…) : ces domaines publics et les siens en mode public ou interne, ses seuls domaines en
@@ -28,18 +32,20 @@ import (
 
 const (
 	userTokenHeader = "X-User-Token"
-	visitorHeader   = "X-Visitor" // « 1 » : la requête vient d'un visiteur sans compte (posé par le serveur web)
+	visitorHeader   = "X-Visitor"  // « 1 » : la requête vient d'un visiteur sans compte (posé par le serveur web)
+	userKeyHeader   = "X-User-Key" // la clé d'API personnelle présentée par un script
 )
 
 // actor : l'auteur d'une requête.
 type actor struct {
 	user      *model.User // nil : script, administration de secours, ou visiteur
 	visitor   bool        // visiteur sans compte
+	key       bool        // clé d'API personnelle : lecture seule
 	perimeter db.Perimeter
 }
 
 // admin : peut tout faire (compte administrateur, ou requête sans compte qui n'est pas un visiteur).
-func (a *actor) admin() bool { return !a.visitor && (a.user == nil || a.user.Admin) }
+func (a *actor) admin() bool { return !a.visitor && !a.key && (a.user == nil || a.user.Admin) }
 
 type actorKey struct{}
 
@@ -55,14 +61,19 @@ const idRe = `[0-9A-Za-z]{10}`
 // Ce qu'un compte ordinaire peut lire : le reste (réglages, abonnés, connecteurs, journaux, comptes…) est réservé aux administrateurs.
 var userReads = regexp.MustCompile(`^/api/(overview|site|domains|domains/(series|stats)|domains/` + idRe + `|domains/` + idRe + `/(series|stats|icon|tls)` +
 	`|monitors|monitors/` + idRe + `|monitors/` + idRe + `/(checks|checks/` + idRe + `/trace|export|stats|series|errors|codes|alert|tls)` +
-	`|groups|groups/(overview|series|incidents|dependencies)|maintenance/next|incidents|subscription|auth/me|auth/account|auth/subscriptions|spaces|spaces/` + idRe + `/members)$`)
+	`|groups|groups/(overview|series|incidents|dependencies)|maintenance/next|incidents|subscription|auth/me|auth/account|auth/subscriptions|auth/keys|spaces|spaces/` + idRe + `/members)$`)
+
+// Ce que lit une clé d'API personnelle : les domaines, les URL, leurs mesures, les groupes et les incidents.
+var keyReads = regexp.MustCompile(`^/api/(overview|site|domains|domains/(series|stats)|domains/` + idRe + `|domains/` + idRe + `/(series|stats|icon|tls)` +
+	`|monitors|monitors/` + idRe + `|monitors/` + idRe + `/(checks|checks/` + idRe + `/trace|export|stats|series|errors|codes|alert|tls)` +
+	`|groups|groups/(overview|series|incidents|dependencies)|incidents)$`)
 
 // Ce qu'un compte ordinaire peut écrire, hors gestion d'une URL : fermer sa session et gérer son propre abonnement aux alertes.
 var userWrites = regexp.MustCompile(`^POST /api/(auth/logout|subscriptions|subscription/(confirm|unsubscribe|language))$`)
 
 // Ce que seul un compte fait (jamais un visiteur) : ajouter une URL dans un espace, la tester avant, gérer les membres d'un espace. Les
 // droits précis (admin de l'espace, restrictions des URL d'espace) sont vérifiés par chaque appel.
-var accountWrites = regexp.MustCompile(`^(POST /api/monitors|POST /api/probe|POST /api/auth/(password|preferences|profile|views)|PUT /api/auth/subscriptions|DELETE /api/auth/account|POST /api/spaces/` + idRe + `/members|(PATCH|DELETE) /api/spaces/` + idRe + `/members/` + idRe + `)$`)
+var accountWrites = regexp.MustCompile(`^(POST /api/monitors|POST /api/probe|POST /api/auth/(password|preferences|profile|views|keys)|DELETE /api/auth/keys/` + idRe + `|PUT /api/auth/subscriptions|DELETE /api/auth/account|POST /api/spaces/` + idRe + `/members|(PATCH|DELETE) /api/spaces/` + idRe + `/members/` + idRe + `)$`)
 
 // Gestion d'une URL : modifier, supprimer, interroger tout de suite, réglages complets, maintenances planifiées (lecture comprise :
 // noms et commentaires sont internes). Le domaine de l'URL doit être ouvert en « manage ».
@@ -77,6 +88,11 @@ func (s *Server) identify(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		tok := r.Header.Get(userTokenHeader)
 		ctx := r.Context()
+		// Une clé personnelle passe avant tout le reste : elle ne peut que restreindre.
+		if key := r.Header.Get(userKeyHeader); key != "" {
+			s.serveKey(w, r, next, key)
+			return
+		}
 		if tok == "" && r.Header.Get(visitorHeader) != "1" {
 			next.ServeHTTP(w, r) // script ou administration de secours : tout est permis
 			return
@@ -122,11 +138,40 @@ func (s *Server) identify(next http.Handler) http.Handler {
 	})
 }
 
+// serveKey : la requête d'un script qui présente la clé personnelle d'un compte.
+func (s *Server) serveKey(w http.ResponseWriter, r *http.Request, next http.Handler, key string) {
+	ctx := r.Context()
+	u, err := s.store.APIKeyUser(ctx, auth.Digest(key))
+	if errors.Is(err, sql.ErrNoRows) {
+		writeErr(w, http.StatusUnauthorized, "clé d'API invalide")
+		return
+	}
+	if err != nil {
+		dbErr(w, err)
+		return
+	}
+	a := &actor{user: &u, key: true}
+	if a.perimeter, err = s.store.UserPerimeter(ctx, u, s.privateMode(ctx)); err != nil {
+		dbErr(w, err)
+		return
+	}
+	if !s.userMayCall(w, r, a) {
+		return
+	}
+	ctx = db.WithPerimeter(ctx, a.perimeter)
+	next.ServeHTTP(w, r.WithContext(context.WithValue(ctx, actorKey{}, a)))
+}
+
 // userMayCall : l'appel d'un compte ordinaire ou d'un visiteur est-il permis ? Écrit la réponse d'erreur sinon.
 func (s *Server) userMayCall(w http.ResponseWriter, r *http.Request, a *actor) bool {
 	call := r.Method + " " + r.URL.Path
 	manage := userManages.MatchString(call)
 	switch {
+	case a.key:
+		if r.Method != http.MethodGet || !keyReads.MatchString(r.URL.Path) {
+			writeErr(w, http.StatusForbidden, "droits insuffisants")
+			return false
+		}
 	case r.Method == http.MethodGet && userReads.MatchString(r.URL.Path):
 	case userWrites.MatchString(call):
 	case !a.visitor && (manage || accountWrites.MatchString(call)):
@@ -156,7 +201,7 @@ func (s *Server) userMayCall(w http.ResponseWriter, r *http.Request, a *actor) b
 			return false
 		}
 	}
-	if !a.perimeter.Read[domain] {
+	if !a.perimeter.All && !a.perimeter.Read[domain] { // « All » : la clé d'un administrateur
 		writeErr(w, http.StatusNotFound, "introuvable") // on ne dit pas qu'il existe
 		return false
 	}
