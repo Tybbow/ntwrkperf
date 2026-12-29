@@ -1,5 +1,20 @@
 # Changelog
 
+## 2.6.10 (29 décembre 2026)
+
+Mise à jour : interface et API, rien à faire côté base ni dans `docker-compose.yml`.
+
+- **Mes URL, ajout basique ou avancé** : l’ajout a sa page. « Basique » reprend le formulaire précédent avec le texte présent dans la réponse et les alertes. « Avancé » est le formulaire de l’administration, essai sans enregistrer compris, sans les réglages refusés aux URL d’espace (méthodes autres que GET et HEAD, corps, en-têtes, identifiant, IP imposée, certificat non vérifié, icône saisie, groupes du site).
+- **Mes URL, modification et maintenance** : chaque URL a ses boutons « Modifier » (dont les seuils de lenteur par phase) et « Maintenance ». Une note explique d’où viennent les cases « Panne » et « Lenteur ».
+- **Carte** : « Pourquoi cet état ? » s’ouvre dans une fenêtre, sans déplacer la carte. « Tout développer » devient « Tout réduire » quand tout est ouvert.
+- **Pied de page** : lien « Carte » dans « Explorer ».
+- **Image de partage** : reprise avec le titre actuel du site.
+- **Capture des favicons** du README : prise sur le site en production.
+- **API** : `GET /api/monitors/{id}/settings` est ajoutée. `POST /api/probe` et les maintenances sont ouvertes au compte qui gère l’URL, avec les restrictions des URL d’espace et un essai toutes les 5 secondes.
+- **Téléphone** : le choix du rôle d’une invitation ne fait plus déborder « Mes URL ».
+
+
+
 ## 2.6.9 (24 décembre 2026)
 
 Mise à jour : les trois services. La base se met à jour seule au démarrage (deux tables et quelques colonnes ajoutées, les mesures ne sont pas réécrites), et les résumés par heure et par jour sont recalculés une fois tant que les mesures brutes existent. Rien à changer dans `docker-compose.yml`. Le niveau des journaux réglé est conservé. Une installation faite depuis le dépôt avant ce complément de la 2.6.9 se met à jour de la même façon : une colonne est ajoutée aux résumés, qui sont recalculés une fois. **Les journaux changent de contenu** : les noms, URL, adresses IP et textes d’erreur n’y figurent plus. Un outil ou un filtre (fail2ban par exemple) qui lisait l’adresse IP d’une connexion refusée à l’administration ne la trouvera plus : utilisez le journal d’accès du serveur placé devant le site.

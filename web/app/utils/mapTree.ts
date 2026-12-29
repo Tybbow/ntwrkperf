@@ -257,6 +257,11 @@ export function allOpenState(tree: MapTree): Map<string, boolean> {
   return out
 }
 
+/** « Tout réduire », proposé à la place de « Tout développer » quand tout l'est : la racine garde ses enfants immédiats. */
+export function allClosedState(tree: MapTree): Map<string, boolean> {
+  return new Map([...allOpenState(tree).keys()].map(k => [k, false]))
+}
+
 /** L'état par défaut d'une branche, la première fois qu'elle paraît : un groupe est développé, un domaine l'est s'il a une
  *  anomalie. Il n'est plus recalculé ensuite : une nouvelle anomalie ne déplace pas la carte, elle se signale sur le nœud. */
 export const defaultOpen = (n: MapNode) => n.kind === 'group' || (n.kind === 'domain' && n.has.anomaly)

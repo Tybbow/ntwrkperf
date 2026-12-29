@@ -163,7 +163,11 @@ test('espace d\'un compte : seul un compte connecté ajoute, modifie et invite',
     assert.equal(allowed(method, path, 'none'), false, `${method} ${path} : none`)
   }
   assert.equal(allowed('GET', 'domains', 'user'), true) // un compte lit aussi comme un visiteur
-  assert.equal(allowed('POST', 'probe', 'user'), false) // le test d'URL et la recherche d'icône restent à l'administration
+  // Un compte teste une URL (l'API lui impose les restrictions d'un espace) ; la recherche d'icône reste à l'administration.
+  assert.equal(allowed('POST', 'probe', 'user'), true)
+  assert.equal(allowed('POST', 'probe', 'public'), false)
+  assert.equal(allowed('GET', `monitors/${ID}/settings`, 'user'), true)
+  assert.equal(allowed('GET', `monitors/${ID}/settings`, 'public'), false)
   assert.equal(allowed('POST', 'favicon', 'user'), false)
   assert.equal(allowed('GET', 'users', 'user'), false)
 })
@@ -205,7 +209,7 @@ test('les indicateurs d\'une période se lisent par tout visiteur, en une adress
   assert.equal(allowed('GET', 'domains/stats/x', 'public'), false)
 })
 
-test('maintenance planifiée : réservée à l’administration, lecture comprise', () => {
+test('maintenance planifiée : administration et comptes (l’API vérifie qu’ils gèrent l’URL), jamais un visiteur', () => {
   const mon = 'AbCdEfGhIj', series = 'KlMnOpQrSt', base = `monitors/${mon}/maintenance`
   const calls: [string, string][] = [
     ['GET', base], ['GET', 'maintenance/next'], ['POST', base], ['POST', `${base}/preview`],
@@ -214,8 +218,10 @@ test('maintenance planifiée : réservée à l’administration, lecture compris
   ]
   for (const [method, path] of calls) {
     assert.equal(allowed(method, path, 'admin'), true, `${method} ${path}`)
-    for (const access of ['public', 'user', 'none'] as const) assert.equal(allowed(method, path, access), false, `${access} ${method} ${path}`)
+    assert.equal(allowed(method, path, 'user'), path !== 'maintenance/next', `user ${method} ${path}`)
+    for (const access of ['public', 'none'] as const) assert.equal(allowed(method, path, access), false, `${access} ${method} ${path}`)
   }
+  assert.equal(allowed('POST', `${base}/${series}/delete`, 'user'), false)
   assert.equal(allowed('POST', `${base}/${series}/delete`, 'admin'), false)
   assert.equal(allowed('PATCH', `${base}/${series}/occurrences/x`, 'admin'), false)
 })

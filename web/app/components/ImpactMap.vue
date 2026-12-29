@@ -6,7 +6,7 @@
 //
 // Trois commandes par nœud, sans que le clic de l'une n'atteigne l'autre : le point développe ou réduit la branche, le nom
 // ouvre la fiche, le cadenas d'un domaine ouvre la fenêtre de son certificat. La racine et les groupes ont un bouton « i »
-// qui explique leur état. Une branche réduite garde son nœud et la synthèse de ce qu'elle contient. Les choix (branches
+// qui ouvre une fenêtre expliquant leur état. Une branche réduite garde son nœud et la synthèse de ce qu'elle contient. Les choix (branches
 // développées, « Domaines sans groupe », version texte, légende) survivent à l'actualisation ; la recherche (dans
 // l'adresse) et les éléments révélés depuis une explication ne les changent pas.
 //
@@ -131,7 +131,9 @@ function applyAll(m: Map<string, boolean>) {
     if (!v && n) baseline.set(k, anomalies(bd(n)))
   }
 }
-const expandAll = () => applyAll(allOpenState(tree.value))
+// Un seul bouton : « Tout développer », puis « Tout réduire » quand toutes les branches le sont.
+const allOpen = computed(() => { const keys = [...allOpenState(tree.value).keys()]; return keys.length > 0 && keys.every(isOpen) })
+const toggleAll = () => applyAll(allOpen.value ? allClosedState(tree.value) : allOpenState(tree.value))
 const collapseQuiet = () => applyAll(quietOpenState(tree.value))
 
 // Éléments révélés depuis une explication : dessinés, avec leur chemin, quels que soient le filtre, la recherche et les
@@ -162,11 +164,17 @@ const sumPart = (s: Status, n: number, domain: boolean) =>
 const selected = ref<string | null>(null)
 let trigger: HTMLElement | null = null
 const whyPanel = ref<{ focus: () => void } | null>(null)
+const whyDlg = ref<HTMLDialogElement>() // l'explication s'ouvre dans une fenêtre, sans déplacer la carte
+watch(whyDlg, (el) => { if (el && !el.open) el.showModal() }, { flush: 'post' })
+const outsideWhy = (e: MouseEvent) => { if (e.target === whyDlg.value) closeWhy() }
+// Le dernier groupe expliqué : « seulement ses relations » continue de le suivre une fenêtre refermée.
+const lastExplained = ref<string | null>(null)
 const explainable = (n: MapNode) => n.kind === 'root' || (n.kind === 'group' && !!props.overview)
 function explain(key: string, el?: HTMLElement | null) {
   if (selected.value === key && el) { closeWhy(); return }
   if (el) trigger = el
   selected.value = key
+  lastExplained.value = key
   nextTick(() => whyPanel.value?.focus())
 }
 function closeWhy() {
@@ -198,6 +206,7 @@ function placeOf(c: Contributor) {
 }
 function revealKeys(keys: string[]) {
   reveal.value = new Set([...reveal.value, ...keys])
+  selected.value = null // la fenêtre se ferme : l'élément révélé se voit sur la carte
   nextTick(() => {
     const el = document.querySelector<SVGElement | HTMLElement>(`[data-node="${CSS.escape(keys[0] ?? '')}"]`)
     const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -286,7 +295,10 @@ const layout = computed(() => {
 })
 const PAD = { x: 24, y: 20 }
 // Les flèches des dépendances : de A (qui dépend) vers B, par la gauche des points, pour ne pas barrer les noms.
-const depFocusId = computed(() => (depsFocus.value && selNode.value?.kind === 'group' && !selNode.value.ungrouped ? selNode.value.id : null))
+const depFocusId = computed(() => {
+  const n = lastExplained.value ? tree.value.byKey.get(lastExplained.value) : null
+  return depsFocus.value && n?.kind === 'group' && !n.ungrouped ? n.id : null
+})
 const arrows = computed(() => (depsOn.value ? depArrows(deps.value?.edges ?? [], shown.value, depFocusId.value) : { drawn: [], hidden: 0 }))
 const placedByKey = computed(() => new Map(layout.value.placed.map(p => [p.node.key, p])))
 function arrowPath(fromKey: string, toKey: string): string {
@@ -361,10 +373,11 @@ const emptySearch = computed(() => searching.value && layout.value.placed.length
       <label v-if="groups && overview?.some(o => o.ungrouped)" class="opt" :title="t('map.ungroupedHint')">
         <input v-model="showUngrouped" type="checkbox" :aria-describedby="`${uid}-ungrouped`">{{ t('map.ungrouped') }}
       </label>
-      <button type="button" class="btn small" @click="expandAll">{{ t('map.expand') }}</button>
+      <button type="button" class="btn small" @click="toggleAll">{{ t(allOpen ? 'map.collapseAll' : 'map.expand') }}</button>
       <button type="button" class="btn small" :title="t('map.collapseHint')" :aria-describedby="`${uid}-collapse`" @click="collapseQuiet">{{ t('map.collapse') }}</button>
       <button type="button" class="btn small" :aria-pressed="textView" @click="textView = !textView">{{ t('map.textView') }}</button>
       <button type="button" class="btn small" aria-haspopup="dialog" @click="help?.showModal()">{{ t('map.helpButton') }}</button>
+      <button v-if="reveal.size" type="button" class="btn small" @click="restore">{{ t('map.why.restore') }}</button>
       <label v-if="depsAllowed" class="opt deps-opt"><input v-model="showDeps" type="checkbox">{{ t('map.dep.show') }}</label>
       <label v-if="depsOn" class="opt" :title="t('map.dep.focusHint')"><input v-model="depsFocus" type="checkbox">{{ t('map.dep.focus') }}</label>
       <span :id="`${uid}-issues`" class="sr-only">{{ t('map.issuesHint') }}</span>
@@ -416,11 +429,13 @@ const emptySearch = computed(() => searching.value && layout.value.placed.length
     </div>
     <p v-if="depsWanted && depsErr" class="stale" role="status">{{ t('load.unavailable') }}</p>
     <p v-if="stale && computedAt" class="stale" role="status">{{ t('map.stale', { age: ageText }) }}</p>
-    <MapWhy
-      v-if="selNode && (rootWhy || groupWhy)" ref="whyPanel" :name="selNode.label" :status="selNode.tone" :root="rootWhy" :group="groupWhy"
-      :ungrouped="selNode.ungrouped" :summary="sumText(selNode)" :computed-at="computedAt ?? null" :revealing="reveal.size > 0" :place-of="placeOf" :deps="groupDeps"
-      @close="closeWhy" @reveal="revealKeys" @restore="restore" @explain="k => explain(k)"
-    />
+    <dialog v-if="selNode && (rootWhy || groupWhy)" ref="whyDlg" class="why-dlg" :aria-label="t('map.why.button')" @close="closeWhy" @click="outsideWhy">
+      <MapWhy
+        ref="whyPanel" :name="selNode.label" :status="selNode.tone" :root="rootWhy" :group="groupWhy"
+        :ungrouped="selNode.ungrouped" :summary="sumText(selNode)" :computed-at="computedAt ?? null" :revealing="reveal.size > 0" :place-of="placeOf" :deps="groupDeps"
+        @close="closeWhy" @reveal="revealKeys" @restore="restore" @explain="k => explain(k)"
+      />
+    </dialog>
     <p class="sr-only" aria-live="polite">{{ announce }}</p>
     <p v-if="!monitors" class="muted">…</p>
     <p v-else-if="emptySearch" class="muted">{{ t('map.noMatch', { search: search?.trim() }) }}</p>
@@ -512,7 +527,9 @@ const emptySearch = computed(() => searching.value && layout.value.placed.length
 .map { display: grid; gap: 12px; }
 .map-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
 .map-help { width: min(560px, 94vw); max-height: 82vh; padding: 18px 22px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--ink); overflow: auto; }
-.map-help::backdrop { background: rgb(0 0 0 / 0.65); }
+.map-help::backdrop, .why-dlg::backdrop { background: rgb(0 0 0 / 0.65); }
+/* Le cadre est celui de l'explication : la fenêtre ne fait que la porter et la faire défiler. */
+.why-dlg { width: min(640px, 94vw); max-height: 82vh; padding: 0; border: 0; border-radius: var(--radius); background: var(--surface); color: var(--ink); overflow: auto; }
 .map-help header { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 10px; }
 .map-help h2 { margin: 0; font-size: var(--step-1); font-weight: 600; }
 .map-help ul { display: grid; gap: 8px; margin: 0; padding: 0 0 0 18px; color: var(--ink-2); font-size: var(--step--1); max-width: 90ch; }

@@ -42,6 +42,7 @@ const JOBS = [
   ...['fr', 'en', 'de', 'es', 'pt'].flatMap(lang => ['liste', 'ruche', 'favicons', 'parametres'].map(name => (
     { name, lang, file: `web/public/captures/${lang}/${name}.webp`, format: 'webp' }))),
 ].filter(j => !only.length || only.includes(j.name))
+  .filter(j => j.file !== 'docs/captures/favicons.png') // prise sur une vraie installation (docs/captures.md)
 
 async function setLanguage(lang) { // la langue de l'administration est celle du site
   const r = await fetch(`${api}/api/settings/site`, { method: 'PUT', headers: { 'X-API-Key': key, 'Content-Type': 'application/json' }, body: JSON.stringify({ language: lang }) })

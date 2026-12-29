@@ -60,13 +60,14 @@ var userReads = regexp.MustCompile(`^/api/(overview|site|domains|domains/(series
 // Ce qu'un compte ordinaire peut écrire, hors gestion d'une URL : fermer sa session et gérer son propre abonnement aux alertes.
 var userWrites = regexp.MustCompile(`^POST /api/(auth/logout|subscriptions|subscription/(confirm|unsubscribe|language))$`)
 
-// Ce que seul un compte fait (jamais un visiteur) : ajouter une URL dans un espace, gérer les membres d'un espace. Les droits précis
-// (admin de l'espace) sont vérifiés par chaque appel.
-var accountWrites = regexp.MustCompile(`^(POST /api/monitors|POST /api/auth/(password|preferences|profile|views)|PUT /api/auth/subscriptions|DELETE /api/auth/account|POST /api/spaces/` + idRe + `/members|(PATCH|DELETE) /api/spaces/` + idRe + `/members/` + idRe + `)$`)
+// Ce que seul un compte fait (jamais un visiteur) : ajouter une URL dans un espace, la tester avant, gérer les membres d'un espace. Les
+// droits précis (admin de l'espace, restrictions des URL d'espace) sont vérifiés par chaque appel.
+var accountWrites = regexp.MustCompile(`^(POST /api/monitors|POST /api/probe|POST /api/auth/(password|preferences|profile|views)|PUT /api/auth/subscriptions|DELETE /api/auth/account|POST /api/spaces/` + idRe + `/members|(PATCH|DELETE) /api/spaces/` + idRe + `/members/` + idRe + `)$`)
 
-// Gestion d'une URL : modifier, supprimer, interroger tout de suite, maintenances planifiées (lecture comprise : noms et
-// commentaires sont internes). Le domaine de l'URL doit être ouvert en « manage ».
+// Gestion d'une URL : modifier, supprimer, interroger tout de suite, réglages complets, maintenances planifiées (lecture comprise :
+// noms et commentaires sont internes). Le domaine de l'URL doit être ouvert en « manage ».
 var userManages = regexp.MustCompile(`^(PATCH|DELETE) /api/monitors/(` + idRe + `)$|^POST /api/monitors/(` + idRe + `)/poll$|^(PATCH|DELETE) /api/domains/(` + idRe + `)$` +
+	`|^GET /api/monitors/(` + idRe + `)/settings$` +
 	`|^(GET|POST|PATCH|DELETE) /api/monitors/` + idRe + `/maintenance(/[0-9A-Za-z/]+)?$`)
 
 var resourcePath = regexp.MustCompile(`^/api/(domains|monitors)/(` + idRe + `)(/|$)`)

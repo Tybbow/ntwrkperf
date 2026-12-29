@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// « Pourquoi cet état ? » : le panneau de la carte qui explique l'état de la racine ou d'un groupe. Tout ce qu'il dit vient de
+// « Pourquoi cet état ? » : le contenu de la fenêtre de la carte qui explique l'état de la racine ou d'un groupe. Tout ce qu'il dit vient de
 // ce que l'API a rendu au lecteur (voir mapTree : explainRoot, explainGroup). Il ne recalcule aucune règle et n'invente
 // aucune cause : faute d'explication, il le dit. Les éléments masqués par l'affichage peuvent être révélés un à un, sans
 // toucher aux choix de la personne (« Restaurer ma vue » les masque de nouveau).

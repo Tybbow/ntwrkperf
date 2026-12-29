@@ -7,6 +7,7 @@ const year = new Date().getFullYear()
 const VUES = [
   { vue: 'liste', label: 'footer.viewList' }, { vue: 'grille', label: 'footer.viewGrid' },
   { vue: 'ruche', label: 'footer.viewHoneycomb' }, { vue: 'favicons', label: 'footer.viewFavicons' },
+  { vue: 'carte', label: 'footer.viewMap' },
 ]
 </script>
 

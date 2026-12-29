@@ -189,7 +189,19 @@
       "space": "Space",
       "title": "My URLs",
       "toggleUrls": "Show or hide the URLs of {name}",
-      "url": "Address"
+      "url": "Address",
+      "edit": "Edit",
+      "maintenance": "Maintenance",
+      "mode": "How to add",
+      "basic": "Basic",
+      "advanced": "Advanced",
+      "notAdmin": "You do not manage this space or this URL.",
+      "alertsByMail": "Email:",
+      "alertsNote": "The “Outage” and “Slowness” boxes choose which email alerts each URL sends. A URL is slow when a time threshold is exceeded several checks in a row: thresholds are set phase by phase (DNS, connection, TLS, TTFB, download, total) with “Edit”.",
+      "alertsNoteLink": "Turn alerts on in My account.",
+      "frequencyHelp": "Minimum interval of {s} seconds in a space.",
+      "browserHeadersHelp": "Some sites reject requests without the usual browser headers (User-Agent, Accept, Sec-Fetch-…).",
+      "alertsMail": "Alerts are sent by email."
     },
     "unknown": "The service is not responding. Your session cannot be checked at the moment."
   },
@@ -2733,7 +2745,8 @@
       "impactedBy": "Potential impact on: {list}.",
       "directWord": "direct",
       "indirectWord": "indirect"
-    }
+    },
+    "collapseAll": "Collapse all"
   },
   "menu": {
     "donnees": {

@@ -71,6 +71,7 @@ const READS = [
   { path: '/api/monitors/{id}/export', params: 'range, tz, format, precision', role: 'All the requests of the period in a single response, from oldest to most recent: CSV (default) or JSON (format=json). precision=hour or day returns instead the summaries by hour or by day (requetes, reussies, depassements, averages per phase, p95, trimmed mean, min, max, size), which go back well beyond the raw measurements: this is how a whole month can be fetched (range=last_month&precision=day) even after the 9th of the month. Two exports at a time at most: beyond that, 429 (retry a few seconds later).' },
   { path: '/api/monitors/{id}/stats', params: 'range, tz', role: 'Statistics of the period: availability, averages per phase, median, p95, p99, trimmed mean, min, max. Requests split into three shares that add up to 100%: up_pct (available), down_pct (unavailable) and maintenance_pct (the site answered with the URL maintenance word), with maintenance, the number of requests in maintenance. uptime_pct, for its part, stays successful over requests: maintenance counts as successful there. Beyond the raw measurements, the figures come from the hour and day summaries, with no median or p99: estimated is then true (the p95 and the trimmed mean are estimates, see Indicators), and maintenance_unknown is true if a summary too old to count maintenance is read (maintenance_pct is then null). since and until are the requested bounds; coverage says what was read: effective_from and effective_to (UTC, [from, to[: start of the first segment read, end of the last one, not the first or last measurement), resolutions (raw, hourly, daily, from the oldest part to the most recent), segments (resolution, from, to: the detail of a period mixing several resolutions) and bounds_adjusted (true when the period read is not exactly the period requested: a summary is read whole, or not at all). Raw measurements only: the requested bounds, bounds_adjusted false. A period without any measurement keeps the bounds of what was read, with checks at 0.' },
   { path: '/api/monitors/{id}/series', params: 'range, tz, points, status', role: 'History of the URL by time slice: averages, p95, trimmed mean, min, max. status limits to the requests of a code or a class (status=2xx,404; 0xx: no response).' },
+  { path: '/api/monitors/{id}/settings', params: '', role: 'API key, or an account that manages the URL. Its full settings, including the response checks.' },
   { path: '/api/monitors/{id}/maintenance', params: 'before, before_id', role: 'API key, or an account that manages the URL. Scheduled maintenance: window in progress (active), next occurrences (upcoming), schedules (series) and paginated history (history, history_next).' },
   { path: '/api/maintenance/next', params: '', role: 'API key or account: the next window (or the current one) of each managed URL.' },
   { path: '/api/monitors/{id}/codes', params: 'range, tz', role: 'The HTTP codes received over the period, with the number of requests of each (code 0: no response).' },
@@ -100,7 +101,7 @@ const READS = [
   { path: '/api/subscription', params: 'token', role: 'A subscriber found by the token of the links in their emails (page /abonnement).' },
 ]
 const WRITES = [
-  { call: 'POST /api/probe', role: 'API key required. Tests a URL without saving it and returns the measured request, with in addition response: the protocol, the page title and all the response headers.' },
+  { call: 'POST /api/probe', role: 'API key, or an account that manages a space (space_id: space URL restrictions, one test every 5 seconds). Tests a URL without saving it and returns the measured request, with in addition response: the protocol, the page title and all the response headers.' },
   { call: 'POST /api/favicon', role: 'API key required. Looks for the favicon of a site without saving anything. JSON body: url, or icon_url to check a given image instead of searching. Response: icon_url (address found) and preview (image as data:), both empty if nothing is found, and reason, the reason when the site page did not answer 200 (403, 404, 5xx, unreachable site, anti-bot page) or the given image cannot be used.' },
   { call: 'GET /api/channels', role: 'API key required. The alert connectors (webhook, Slack, Discord, Teams, Telegram, ntfy, and the ticket connectors jira and servicenow), without their address or tokens: only the server name is returned (hint). POST /api/channels creates a connector (name, kind, config, all_domains or domain_ids, enabled), PATCH /api/channels/{id} changes it (a secret left empty is kept), DELETE removes it. SECRETS_KEY is required.' },
   { call: 'POST /api/channels/test', role: 'API key required. Sends a test message, saving nothing. Body: kind, config, and id of a saved connector (the empty config fields then come from it). Answers {ok: true} or {ok: false, error}.' },
@@ -245,13 +246,14 @@ const PARAMS = [
                 (online), an exclamation mark (slow), a cross (failing), two bars (paused), a question mark (no data), a clock
                 (measurements too old) and a blue wrench (maintenance). A group's state follows its AND / OR rules, subgroups
                 included. The root takes the most severe state among the domains in your scope, without applying those rules: it
-                can fail while every visible group is online. The “i” button of the root and of each group opens “Why this state?”:
+                can fail while every visible group is online. The “i” button of the root and of each group opens the “Why this state?” window:
                 the time of the calculation, the rule applied, the counted members, those failing or slow, and those hidden by the
                 display (collapsed branch, filter, search, “No group”). “Show” reveals an item's path without changing your choices,
-                “Restore my view” hides it again. When the data cannot explain the state, the panel says “Origin of the state not
+                “Restore my view” hides it again. When the data cannot explain the state, the window says “Origin of the state not
                 determined”.
               </p>
               <p>
+                “Expand all” opens every branch, then becomes “Collapse all”.
                 Clicking the dot of a group or domain expands or collapses its branch, clicking a name opens its page, clicking the
                 padlock opens the certificate and the TLS configuration. A collapsed branch keeps its node and a summary of its
                 contents (a group's domains counted once, a domain's URLs). An anomaly appearing under a collapsed branch does not
@@ -818,8 +820,15 @@ const PARAMS = [
         <section id="gestion">
           <h2>Managing URLs</h2>
           <p>
-            URLs are managed in the administration area (Monitored URLs page). The public pages have no
+            The site’s URLs are managed in the administration area (Monitored URLs page). The public pages have no
             write button: the Configuration section of a URL page is read-only.
+          </p>
+          <p>
+            With an account, the URLs of your space are managed in “My URLs”. “Add a URL” offers two forms: “Basic”
+            (address, name, frequency, text expected in the response, visibility, icon and alerts) and “Advanced”, the
+            administration form without the settings refused to space URLs (methods other than GET and HEAD, body, headers,
+            credential, forced IP, unverified certificate, typed icon, site groups). Each URL then has its “Edit” button
+            (response checks, alert thresholds per phase) and its “Maintenance” button.
           </p>
           <dl class="defs">
             <dt>Add</dt>

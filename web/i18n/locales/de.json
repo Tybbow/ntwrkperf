@@ -189,7 +189,19 @@
       "space": "Bereich",
       "title": "Meine URLs",
       "toggleUrls": "URLs von {name} ein- oder ausblenden",
-      "url": "Adresse"
+      "url": "Adresse",
+      "edit": "Bearbeiten",
+      "maintenance": "Wartung",
+      "mode": "Art des Hinzufügens",
+      "basic": "Einfach",
+      "advanced": "Erweitert",
+      "notAdmin": "Sie verwalten diesen Bereich oder diese URL nicht.",
+      "alertsByMail": "E-Mail:",
+      "alertsNote": "Die Kästchen „Ausfall“ und „Verlangsamung“ legen fest, welche E-Mail-Benachrichtigungen jede URL sendet. Eine URL ist langsam, wenn ein Zeitschwellenwert bei mehreren Prüfungen in Folge überschritten wird: Die Schwellenwerte werden phasenweise (DNS, Verbindung, TLS, TTFB, Download, gesamt) über „Bearbeiten“ festgelegt.",
+      "alertsNoteLink": "Benachrichtigungen unter „Mein Konto“ aktivieren.",
+      "frequencyHelp": "Mindestintervall von {s} Sekunden in einem Bereich.",
+      "browserHeadersHelp": "Manche Websites weisen Anfragen ohne die üblichen Browser-Header ab (User-Agent, Accept, Sec-Fetch-…).",
+      "alertsMail": "Benachrichtigungen werden per E-Mail versendet."
     },
     "unknown": "Der Dienst antwortet nicht. Ihre Sitzung kann derzeit nicht überprüft werden."
   },
@@ -2733,7 +2745,8 @@
       "impactedBy": "Mögliche Auswirkung auf: {list}.",
       "directWord": "direkt",
       "indirectWord": "indirekt"
-    }
+    },
+    "collapseAll": "Alle einklappen"
   },
   "menu": {
     "donnees": {

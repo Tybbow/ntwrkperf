@@ -67,8 +67,25 @@ production. Une seule différence : les données sont fictives.
 | `web/public/captures/<langue>/parametres.webp` | le sommaire des paramètres, dans chacune des cinq langues | page de présentation, documentation du site |
 
 Les images de `docs/captures/revision-editoriale/`, `docs/captures/cartographie/`, `docs/captures/administration/` et `docs/captures/tableau-de-bord/` sont des preuves datées (avant/après d'un
-travail). Le script n'y touche pas. `web/public/og.png` (image de partage) est un visuel composé, pas une capture : il ne
-dépend pas de l'interface.
+travail). Le script n'y touche pas.
+
+## La capture des favicons en français
+
+`docs/captures/favicons.png` vient du site en production (`https://www.ntwrkperf.com/fr/domaines?vue=favicons`, en
+simple visiteur) : des favicons réels, pas ceux du faux site. Le script ne la remplace pas. La version anglaise et les images de la page de présentation restent produites sur le jeu de démonstration.
+
+## Image de partage
+
+`web/public/og.png` (1200 × 630) est un visuel composé, pas une capture. Sa source est `scripts/captures/og.html` : son
+titre reprend celui de la page de présentation (`pres.h1`), à mettre à jour quand celui-ci change. Rendu depuis la racine
+du dépôt (la première commande installe le navigateur de Playwright) :
+
+```sh
+npx -y playwright install chromium
+npx -y playwright screenshot --viewport-size=1200,630 --wait-for-timeout=500 "file://$PWD/scripts/captures/og.html" web/public/og.png
+```
+
+Les réseaux sociaux gardent l'ancienne image en cache pendant un temps après la mise à jour du site.
 
 ## Rejouer un scénario
 

@@ -189,7 +189,19 @@
       "space": "Espace",
       "title": "Mes URL",
       "toggleUrls": "Afficher ou masquer les URL de {name}",
-      "url": "Adresse"
+      "url": "Adresse",
+      "edit": "Modifier",
+      "maintenance": "Maintenance",
+      "mode": "Mode d’ajout",
+      "basic": "Basique",
+      "advanced": "Avancé",
+      "notAdmin": "Vous n’administrez pas cet espace ou cette URL.",
+      "alertsByMail": "E-mail :",
+      "alertsNote": "Les cases « Panne » et « Lenteur » choisissent les alertes e-mail de chaque URL. Une URL est lente quand un seuil de temps est dépassé plusieurs contrôles de suite : les seuils se règlent phase par phase (DNS, connexion, TLS, TTFB, téléchargement, total) avec « Modifier ».",
+      "alertsNoteLink": "Activez la réception dans Mon compte.",
+      "frequencyHelp": "Intervalle minimal de {s} secondes dans un espace.",
+      "browserHeadersHelp": "Certains sites refusent les requêtes sans les en-têtes habituels des navigateurs (User-Agent, Accept, Sec-Fetch-…).",
+      "alertsMail": "Les alertes sont envoyées par e-mail."
     },
     "unknown": "Le service ne répond pas. Impossible de vérifier votre session pour le moment."
   },
@@ -2733,7 +2745,8 @@
       "impactedBy": "Impact potentiel sur : {list}.",
       "directWord": "direct",
       "indirectWord": "indirect"
-    }
+    },
+    "collapseAll": "Tout réduire"
   },
   "menu": {
     "donnees": {

@@ -1,6 +1,7 @@
 <script setup lang="ts">
-// Mes URL : l'espace d'un compte. Il y ajoute ses URL (privées, ou publiques), les met en pause, les supprime, et invite d'autres
-// personnes comme « user » (elles lisent) ou « admin » (elles gèrent les URL et invitent).
+// Mes URL : l'espace d'un compte. Ses URL (privées, ou publiques) s'ajoutent (ajouter.vue), se modifient et se planifient en
+// maintenance ([id]/), se mettent en pause et se suppriment ; d'autres personnes y sont invitées comme « user » (elles lisent) ou
+// « admin » (elles gèrent les URL et invitent).
 import type { DomainSummary, Monitor, SpaceInfo, SpaceMember } from '~/utils/types'
 
 const { t } = useI18n()
@@ -11,7 +12,8 @@ definePageMeta({ middleware: 'account' })
 const { user, unavailable, loadUser } = useUser()
 const spaces = ref<SpaceInfo[]>([])
 const limits = ref({ max_urls: 10, min_interval: 60 })
-const space = ref('')
+const route = useRoute()
+const space = ref(String(route.query.espace ?? '')) // au retour d'une page d'une URL, l'espace qu'on avait choisi
 const domains = ref<DomainSummary[]>([])
 const monitors = ref<Monitor[]>([])
 const members = ref<SpaceMember[]>([])
@@ -20,17 +22,8 @@ const busy = ref(false)
 const { message, failed } = useFeedback() // le résultat s'affiche en notification (haut à droite)
 const invite = ref<{ email: string; url?: string; sent?: boolean } | null>(null)
 
-const form = reactive({ url: '', name: '', interval: 300, isPublic: false, fetchIcon: true })
 const guest = reactive({ email: '', role: 'user' as 'user' | 'admin' })
-const INTERVALS = [60, 120, 300, 600, 1800, 3600]
-const every = (s: number) => (s % 3600 === 0 ? t('acc.space.everyHour', { n: s / 3600 })
-  : s % 60 === 0 ? t('acc.space.everyMin', { n: s / 60 }) : t('acc.space.everySec', { n: s }))
-// Fréquences proposées : celles de la liste que l'administration permet, et toujours le minimum exact (90 s, 2 h…).
-const intervals = computed(() => {
-  const min = limits.value.min_interval
-  const l = INTERVALS.filter(i => i >= min)
-  return l.includes(min) ? l : [min, ...l]
-})
+const every = (s: number) => everyLabel(t, s)
 
 const mine = computed(() => spaces.value.find(s => s.id === space.value))
 const isAdmin = computed(() => mine.value?.role === 'admin')
@@ -73,7 +66,6 @@ async function load() {
   const r = await $fetch<{ spaces: SpaceInfo[]; limits: { max_urls: number; min_interval: number } }>('/api/spaces')
   spaces.value = r.spaces
   limits.value = r.limits
-  if (!intervals.value.includes(form.interval)) form.interval = intervals.value.find(i => i >= form.interval) ?? intervals.value[0]!
   if (!spaces.value.some(s => s.id === space.value)) space.value = spaces.value[0]?.id ?? ''
   await loadSpace()
 }
@@ -96,12 +88,6 @@ async function start(retry = false) {
 }
 onMounted(() => start())
 
-const add = () => run(async () => {
-  await $fetch('/api/monitors', { method: 'POST', body: { url: form.url, name: form.name || undefined, interval_seconds: form.interval, is_public: form.isPublic, fetch_icon: form.fetchIcon, space_id: space.value } })
-  form.url = ''
-  form.name = ''
-  await load()
-}, t('acc.space.added'))
 const setPublic = (d: DomainSummary, on: boolean) => run(async () => { await $fetch(`/api/domains/${d.id}`, { method: 'PATCH', body: { is_public: on } }); await loadSpace() }, t('acc.space.saved'))
 const setEnabled = (m: Monitor, on: boolean) => run(async () => { await $fetch(`/api/monitors/${m.id}`, { method: 'PATCH', body: { enabled: on } }); await loadSpace() })
 const setAlert = (m: Monitor, field: 'alert_enabled' | 'alert_slow', on: boolean) => run(async () => { await $fetch(`/api/monitors/${m.id}`, { method: 'PATCH', body: { [field]: on } }); await loadSpace() })
@@ -146,24 +132,16 @@ const removeMember = (m: SpaceMember) => { if (confirm(t('acc.space.removeAsk', 
       </label>
       <p class="muted small">{{ t('acc.space.quota', { n: mine.urls, max: limits.max_urls }) }} · {{ t('acc.space.limits', { s: limits.min_interval }) }}</p>
 
-      <section v-if="isAdmin" class="card">
-        <h2>{{ t('acc.space.add') }}</h2>
-        <form class="grid" @submit.prevent="add">
-          <label class="field"><span>{{ t('acc.space.url') }}</span><input v-model="form.url" type="url" required placeholder="https://example.com/" maxlength="2000"></label>
-          <label class="field"><span>{{ t('acc.space.name') }}</span><input v-model="form.name" maxlength="120"></label>
-          <label class="field"><span>{{ t('acc.space.interval') }}</span>
-            <select v-model.number="form.interval"><option v-for="s in intervals" :key="s" :value="s">{{ every(s) }}</option></select>
-          </label>
-          <label class="check"><input v-model="form.isPublic" type="checkbox">{{ t('acc.space.makePublicOnAdd') }}</label>
-          <label class="check"><input v-model="form.fetchIcon" type="checkbox" aria-describedby="fetch-icon-hint">{{ t('acc.space.fetchIcon') }}</label>
-          <small id="fetch-icon-hint" class="muted">{{ t('acc.space.fetchIconHint') }}</small>
-          <button type="submit" class="btn primary" :disabled="busy || !form.url">{{ t('acc.space.addButton') }}</button>
-        </form>
-      </section>
+      <p v-if="isAdmin" class="addline">
+        <NuxtLinkLocale :to="{ path: '/mes-urls/ajouter', query: { espace: space } }" class="btn primary">{{ t('acc.space.add') }}</NuxtLinkLocale>
+      </p>
 
       <section class="card">
         <h2>{{ t('acc.space.domains') }}</h2>
         <p v-if="!domains.length" class="muted">{{ t('acc.space.empty') }}</p>
+        <p v-else-if="isAdmin" class="muted small note">
+          {{ t('acc.space.alertsNote') }} <NuxtLinkLocale to="/compte">{{ t('acc.space.alertsNoteLink') }}</NuxtLinkLocale>
+        </p>
         <div v-for="d in domains" :key="d.id" class="dom">
           <div class="dhead">
             <button
@@ -187,8 +165,11 @@ const removeMember = (m: SpaceMember) => { if (confirm(t('acc.space.removeAsk', 
               <NuxtLinkLocale :to="`/monitors/${m.id}`" class="u">{{ m.name && m.name !== m.url ? m.name : m.url }}</NuxtLinkLocale>
               <span class="muted small">{{ every(m.interval_seconds) }}</span>
               <span v-if="isAdmin" class="acts">
+                <span class="mail">{{ t('acc.space.alertsByMail') }}</span>
                 <label class="check"><input type="checkbox" :checked="m.alert_enabled" :disabled="busy" @change="setAlert(m, 'alert_enabled', ($event.target as HTMLInputElement).checked)">{{ t('acc.space.alertDown') }}</label>
                 <label class="check"><input type="checkbox" :checked="m.alert_slow" :disabled="busy" @change="setAlert(m, 'alert_slow', ($event.target as HTMLInputElement).checked)">{{ t('acc.space.alertSlow') }}</label>
+                <NuxtLinkLocale :to="`/mes-urls/${m.id}`" class="btn">{{ t('acc.space.edit') }}</NuxtLinkLocale>
+                <NuxtLinkLocale :to="`/mes-urls/${m.id}/maintenance`" class="btn">{{ t('acc.space.maintenance') }}</NuxtLinkLocale>
                 <button type="button" class="btn" :disabled="busy" @click="setEnabled(m, !m.enabled)">{{ m.enabled ? t('acc.space.pause') : t('acc.space.resume') }}</button>
                 <button type="button" class="btn bad" :disabled="busy" @click="removeUrl(m)">{{ t('acc.space.delete') }}</button>
               </span>
@@ -231,11 +212,12 @@ const removeMember = (m: SpaceMember) => { if (confirm(t('acc.space.removeAsk', 
 
 <style scoped>
 .unknown { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
-.mine { display: grid; gap: 20px; max-width: 880px; }
-.card { display: grid; gap: 12px; padding: 18px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.mine { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; max-width: 880px; }
+.card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 18px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
 .card h2 { margin: 0; font-size: var(--step-1); }
 .grid { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
-.field { display: grid; gap: 6px; font-size: var(--step--1); color: var(--ink-2); }
+.field { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; max-width: 100%; font-size: var(--step--1); color: var(--ink-2); }
+.field select { min-width: 0; max-width: 100%; }
 .field.inline { display: flex; align-items: center; gap: 10px; }
 .field input, .field select, .acts select, .inline select { font: inherit; color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; }
 .check { display: inline-flex; align-items: center; gap: 6px; font-size: var(--step--1); }
@@ -253,8 +235,18 @@ const removeMember = (m: SpaceMember) => { if (confirm(t('acc.space.removeAsk', 
 @media (prefers-reduced-motion: reduce) { .chev { transition: none; } }
 .urls { list-style: none; margin: 10px 0 2px 22px; padding: 0 0 0 12px; border-left: 1px solid var(--line-soft); display: grid; gap: 8px; }
 .urls li { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.urls li strong { min-width: 0; overflow-wrap: anywhere; }
 .u { color: var(--ink); overflow-wrap: anywhere; }
-.acts { display: inline-flex; gap: 8px; margin-left: auto; }
+.acts { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; margin-left: auto; }
+a.btn { display: inline-flex; align-items: center; text-decoration: none; }
+.addline { margin: 0; }
+.note { max-width: 75ch; text-wrap: pretty; }
+.mail { font-size: var(--step--1); color: var(--ink-3); }
+/* Téléphone : les actions sous le nom, sur toute la largeur. */
+@media (max-width: 640px) {
+  .acts { width: 100%; margin-left: 0; justify-content: flex-start; }
+  .acts .btn, .acts .check { min-height: 44px; }
+}
 .tag { padding: 1px 8px; border: 1px solid var(--line); border-radius: 999px; font-size: var(--step--1); color: var(--ink-2); }
 .tag.pub { color: var(--up); border-color: var(--up); }
 .small { font-size: var(--step--1); margin: 0; }

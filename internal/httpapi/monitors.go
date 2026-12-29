@@ -456,18 +456,31 @@ func (s *Server) probe(w http.ResponseWriter, r *http.Request) {
 	in := struct {
 		model.Monitor
 		GroupIDs []model.ID `json:"group_ids"`
+		SpaceID  model.ID   `json:"space_id"` // test d'une URL d'espace : mêmes restrictions qu'à l'ajout
 	}{Monitor: defaultMonitor()}
 	if !decodeBody(w, r, &in) {
 		return
 	}
 	m := in.Monitor
-	m.ID = 0
+	// Un compte ordinaire teste toujours une URL d'espace (le sien par défaut) : ni adresse interne, ni POST, ni en-tête.
+	space, ok := s.spaceOf(w, r, in.SpaceID)
+	if !ok {
+		return
+	}
+	m.ID, m.SpaceID = 0, space
 	if err := validateMonitor(&m); err != nil {
+		writeErr(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	if err := s.spaceRules(r.Context(), &m, false); err != nil {
 		writeErr(w, http.StatusBadRequest, err.Error())
 		return
 	}
 	if m.TimeoutSeconds > maxManualTimeout {
 		writeErr(w, http.StatusBadRequest, fmt.Sprintf("timeout_seconds limité à %d pour un test", maxManualTimeout))
+		return
+	}
+	if a := actorOf(r); !a.admin() && a.user != nil && !s.allowProbe(w, a.user.ID) {
 		return
 	}
 	s.store.ResolveAuth(r.Context(), &m)
@@ -481,6 +494,49 @@ func (s *Server) probe(w http.ResponseWriter, r *http.Request) {
 	logging.Debug(ctx, "", "check.finished", "Test d'une URL terminé", "origin", "test", "target_result", probe.TargetResult(m, chk),
 		"raw_write", "not_attempted", "pipeline_ms", time.Since(start))
 	writeJSON(w, http.StatusOK, probeResult{Check: chk, Response: resp})
+}
+
+// probeGap : écart minimal entre deux tests d'un compte ordinaire : le serveur ne sert pas à marteler un site.
+const probeGap = 5 * time.Second
+
+func (s *Server) allowProbe(w http.ResponseWriter, user model.ID) bool {
+	s.probeMu.Lock()
+	defer s.probeMu.Unlock()
+	if wait := probeGap - time.Since(s.lastProbe[user]); wait > 0 {
+		w.Header().Set("Retry-After", strconv.Itoa(int(wait.Seconds())+1))
+		writeErr(w, http.StatusTooManyRequests, fmt.Sprintf("Un test vient d'être fait : réessayez dans %d s.", int(wait.Seconds())+1))
+		return false
+	}
+	if s.lastProbe == nil {
+		s.lastProbe = map[model.ID]time.Time{}
+	}
+	for k, at := range s.lastProbe {
+		if time.Since(at) >= probeGap {
+			delete(s.lastProbe, k)
+		}
+	}
+	s.lastProbe[user] = time.Now()
+	return true
+}
+
+// monitorSettings : GET /api/monitors/{id}/settings : tous les réglages d'une URL, pour le formulaire de modification. Les listes
+// et les fiches masquent les réglages privés aux comptes (HidePrivate) : sans cette route, les enregistrer les effacerait. Un
+// compte ne la lit que pour une URL d'espace qu'il gère (droit vérifié par identify) : elle ne porte ni en-tête ni identifiant.
+func (s *Server) monitorSettings(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathID(w, r)
+	if !ok {
+		return
+	}
+	m, err := s.store.GetMonitor(r.Context(), id)
+	if err != nil {
+		dbErr(w, err)
+		return
+	}
+	if !actorOf(r).admin() && m.SpaceID == 0 {
+		writeErr(w, http.StatusForbidden, "droits insuffisants")
+		return
+	}
+	writeJSON(w, http.StatusOK, m)
 }
 
 // probeResult : la réponse de « Tester sans enregistrer » : la mesure, et ce que la réponse contenait (en-têtes,

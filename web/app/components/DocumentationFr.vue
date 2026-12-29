@@ -72,6 +72,7 @@ const READS = [
   { path: '/api/monitors/{id}/export', params: 'range, tz, format, precision', role: 'Toutes les requêtes de la période en une seule réponse, du plus ancien au plus récent : CSV (défaut) ou JSON (format=json). precision=hour ou day renvoie à la place les résumés par heure ou par jour (requetes, reussies, depassements, moyennes par phase, p95, moyenne tronquée, min, max, taille), qui remontent bien après les mesures brutes : c’est ce qui permet de relever un mois entier (range=last_month&precision=day) même après le 9 du mois. Deux exports à la fois au plus : au-delà, 429 (réessayer quelques secondes après).' },
   { path: '/api/monitors/{id}/stats', params: 'range, tz', role: 'Statistiques de la période : disponibilité, moyennes par phase, médiane, p95, p99, moyenne tronquée, min, max. Les requêtes se partagent en trois parts qui font 100 % : up_pct (disponibles), down_pct (indisponibles) et maintenance_pct (le site a répondu avec le mot de maintenance de l’URL), avec maintenance, le nombre de requêtes en maintenance. uptime_pct, lui, reste réussies sur requêtes : la maintenance y compte comme réussie. Au-delà des mesures brutes, les chiffres viennent des résumés par heure et par jour, sans médiane ni p99 : estimated vaut alors true (le p95 et la moyenne tronquée sont des estimations, voir Indicateurs), et maintenance_unknown vaut true si un résumé trop ancien pour compter la maintenance est lu (maintenance_pct est alors null). since et until sont les bornes demandées. coverage indique ce qui a été lu : effective_from et effective_to (UTC, [de, à[ : début du premier segment lu, fin du dernier, pas la première ni la dernière mesure), resolutions (raw, hourly, daily, de la partie la plus ancienne à la plus récente), segments (resolution, from, to : le détail d’une période qui mêle plusieurs résolutions) et bounds_adjusted (true quand la période lue n’est pas exactement la période demandée : un résumé se lit en entier, ou pas du tout). Mesures brutes seules : les bornes demandées, bounds_adjusted false. Une période sans mesure garde les bornes de ce qui a été lu, avec checks à 0.' },
   { path: '/api/monitors/{id}/series', params: 'range, tz, points, status', role: 'Historique de l’URL par tranche de temps : moyennes, p95, moyenne tronquée, min, max. status limite aux requêtes d’un code ou d’une classe (status=2xx,404, ou 0xx pour les requêtes sans réponse).' },
+  { path: '/api/monitors/{id}/settings', params: '', role: 'Clé d’API, ou compte qui gère l’URL. Ses réglages complets, dont les vérifications de la réponse.' },
   { path: '/api/monitors/{id}/maintenance', params: 'before, before_id', role: 'Clé d’API, ou compte qui gère l’URL. Les maintenances planifiées : plage en cours (active), prochaines occurrences (upcoming), programmations (series) et historique paginé (history, history_next).' },
   { path: '/api/maintenance/next', params: '', role: 'Clé d’API ou compte : la prochaine plage (ou celle en cours) de chaque URL gérée.' },
   { path: '/api/monitors/{id}/codes', params: 'range, tz', role: 'Les codes HTTP reçus sur la période, avec le nombre de requêtes de chacun (code 0 : aucune réponse).' },
@@ -101,7 +102,7 @@ const READS = [
   { path: '/api/subscription', params: 'token', role: 'Un abonné retrouvé par le jeton des liens de ses e-mails (page /abonnement).' },
 ]
 const WRITES = [
-  { call: 'POST /api/probe', role: 'Clé d’API requise. Teste une URL sans l’enregistrer et renvoie la requête mesurée, avec en plus response : le protocole, le titre de la page et tous les en-têtes de la réponse.' },
+  { call: 'POST /api/probe', role: 'Clé d’API, ou compte qui gère un espace (space_id : restrictions des URL d’espace, un essai toutes les 5 secondes). Teste une URL sans l’enregistrer et renvoie la requête mesurée, avec en plus response : le protocole, le titre de la page et tous les en-têtes de la réponse.' },
   { call: 'POST /api/favicon', role: 'Clé d’API requise. Cherche le favicon d’un site sans rien enregistrer. Corps JSON : url, ou icon_url pour vérifier une image donnée au lieu de chercher. Réponse : icon_url (adresse trouvée) et preview (image en data:), tous deux vides si rien n’est trouvé, et reason, la raison quand la page du site n’a pas répondu 200 (403, 404, 5xx, site injoignable, page anti-robot) ou que l’image donnée n’est pas utilisable.' },
   { call: 'GET /api/channels', role: 'Clé d’API requise. Les connecteurs d’alerte (webhook, Slack, Discord, Teams, Telegram, ntfy, et les connecteurs de tickets jira et servicenow), sans leur adresse ni leurs jetons : seul le nom du serveur est renvoyé (hint). POST /api/channels crée un connecteur (name, kind, config, all_domains ou domain_ids, enabled), PATCH /api/channels/{id} le modifie (un secret laissé vide est conservé), DELETE le supprime. SECRETS_KEY est nécessaire.' },
   { call: 'POST /api/channels/test', role: 'Clé d’API requise. Envoie un message de test, sans rien enregistrer. Corps : kind, config, et id d’un connecteur enregistré (les champs vides de config viennent alors de lui). Répond {ok: true} ou {ok: false, error}.' },
@@ -246,13 +247,14 @@ const PARAMS = [
                 d’interrogation (sans données), horloge (mesures trop anciennes) et clé bleue (maintenance). L’état d’un groupe suit
                 ses règles ET / OU, ses sous-groupes compris. La racine prend l’état le plus grave des domaines de votre périmètre,
                 sans appliquer ces règles : elle peut donc être en échec alors que tous les groupes visibles sont en ligne.
-                Le bouton « i » de la racine et de chaque groupe ouvre « Pourquoi cet état ? » : l’heure du calcul, la
+                Le bouton « i » de la racine et de chaque groupe ouvre la fenêtre « Pourquoi cet état ? » : l’heure du calcul, la
                 règle appliquée, les membres comptés, ceux qui sont en échec ou lents, et ceux que l’affichage masque (branche
                 réduite, filtre, recherche, « Sans groupe »). « Afficher » révèle le chemin d’un élément sans changer vos choix,
-                « Restaurer ma vue » le masque de nouveau. Faute d’explication tirée des données, le panneau indique « Origine
+                « Restaurer ma vue » le masque de nouveau. Faute d’explication tirée des données, la fenêtre indique « Origine
                 de l’état non déterminée ».
               </p>
               <p>
+                « Tout développer » ouvre toutes les branches, puis devient « Tout réduire ».
                 Un clic sur le point d’un groupe ou d’un domaine développe ou réduit sa branche, un clic sur un nom ouvre sa page,
                 un clic sur le cadenas ouvre le certificat et la configuration TLS. Une branche réduite garde son nœud et la synthèse
                 de son contenu (domaines d’un groupe comptés une seule fois, URL d’un domaine). Une anomalie apparue sous une
@@ -831,8 +833,15 @@ const PARAMS = [
         <section id="gestion">
           <h2>Gérer les URL</h2>
           <p>
-            Les URL se gèrent dans l’espace d’administration (page URL surveillées). Les pages publiques n’ont aucun
+            Les URL du site se gèrent dans l’espace d’administration (page URL surveillées). Les pages publiques n’ont aucun
             bouton d’écriture : la section Configuration de la page d’une URL est en lecture seule.
+          </p>
+          <p>
+            Avec un compte, les URL de votre espace se gèrent dans « Mes URL ». « Ajouter une URL » propose deux formulaires :
+            « Basique » (adresse, nom, fréquence, texte présent dans la réponse, visibilité, icône et alertes) et « Avancé », le
+            formulaire de l’administration sans les réglages refusés aux URL d’espace (méthodes autres que GET et HEAD, corps,
+            en-têtes, identifiant, IP imposée, certificat non vérifié, icône saisie, groupes du site). Chaque URL a ensuite ses
+            boutons « Modifier » (vérifications de la réponse, seuils d’alerte par phase) et « Maintenance ».
           </p>
           <dl class="defs">
             <dt>Ajouter</dt>

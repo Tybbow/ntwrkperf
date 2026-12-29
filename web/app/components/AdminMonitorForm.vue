@@ -1,28 +1,35 @@
 <script setup lang="ts">
 // Formulaire d'une URL surveillée, pour l'ajout et pour la modification (reprend les champs de l'ancienne page d'ajout).
 // À la modification, l'adresse, la méthode et les codes attendus restent ceux de l'URL : l'historique mesuré va avec eux.
+// Avec `space`, c'est le mode avancé de « Mes URL » : les réglages que l'API interdit à une URL d'espace (méthodes autres que
+// GET et HEAD, corps, en-têtes, identifiant, IP imposée, certificat non vérifié, icône saisie, groupes) n'y sont pas, ni
+// « Garder la page de chaque requête », réglage de stockage de l'administration.
 import type { Credential, Group, Monitor, MonitorDefaults, ProbeResult } from '~/utils/types'
 import type { HeaderRow } from '~/components/HeadersEditor.vue'
 
-const props = defineProps<{ monitor?: Monitor }>()
+const props = defineProps<{ monitor?: Monitor; space?: { id: string; minInterval: number; cancelTo: string; url?: string; name?: string } }>()
 const emit = defineEmits<{ saved: [Monitor] }>()
 const L = adminLabels.form
 const route = useRoute()
-const { api } = useAdmin()
+const space = props.space
+const api = space ? accountApi : useAdmin().api
 const { isPublic } = useSite()
 const editing = computed(() => !!props.monitor)
 const m = props.monitor
 
-const METHODS = ['GET', 'HEAD', 'POST', 'PUT', 'PATCH']
+const METHODS = space ? ['GET', 'HEAD'] : ['GET', 'HEAD', 'POST', 'PUT', 'PATCH']
+const { t } = useI18n()
 
 const form = reactive({
-  url: m?.url ?? (typeof route.query.url === 'string' ? route.query.url : ''),
-  name: m?.name ?? '',
+  url: m?.url ?? (space?.url || (typeof route.query.url === 'string' ? route.query.url : '')),
+  name: m?.name ?? space?.name ?? '',
   icon_url: m?.icon_url ?? '',
   icon_found: false, // adresse venue de la recherche automatique et non d'une saisie
   group_ids: [] as string[], // à l'ajout : les groupes que le domaine de l'URL rejoint
   method: m?.method ?? 'GET',
-  interval_seconds: m?.interval_seconds ?? 300,
+  interval_seconds: m?.interval_seconds ?? Math.max(300, space?.minInterval ?? 0),
+  is_public: false, // ajout dans un espace seulement
+  fetch_icon: true,
   timeout_seconds: m?.timeout_seconds ?? 10,
   expected_status: m?.expected_status ?? '',
   expected_body: m?.expected_body ?? '',
@@ -49,7 +56,8 @@ const form = reactive({
 
 const headersMap = () => Object.fromEntries(form.headers.filter(h => h.name.trim()).map(h => [h.name.trim(), h.value]))
 // Réglages de la requête et vérifications de la réponse, communs à l'ajout et à la modification.
-const requestPayload = () => ({
+// Les réglages qu'une URL d'espace n'a pas ne sont pas envoyés du tout : l'API les refuserait, ou les effacerait pour rien.
+const requestPayload = () => space ? spaceRequest() : ({
   headers: headersMap(),
   browser_headers: form.browser_headers,
   body: hasBody.value ? form.body : '',
@@ -66,8 +74,26 @@ const requestPayload = () => ({
   expected_headers: form.expected_headers.trim(),
   maintenance_word: form.maintenance_word.trim(),
 })
+const spaceRequest = () => ({
+  browser_headers: form.browser_headers,
+  ip_version: form.ip_version,
+  expected_body: form.expected_body,
+  body_not_contains: form.body_not_contains,
+  body_regex: form.body_regex.trim(),
+  json_checks: form.json_checks.trim(),
+  expected_headers: form.expected_headers.trim(),
+  maintenance_word: form.maintenance_word.trim(),
+})
 
-const createPayload = () => ({
+const createPayload = () => space
+  ? {
+      ...editPayload(),
+      url: form.url.trim(),
+      method: form.method,
+      expected_status: form.expected_status.trim(),
+      space_id: space.id || undefined, // à la modification, inconnu : le test se fait aux règles de son propre espace
+    }
+  : ({
   url: form.url.trim(),
   name: form.name.trim(),
   icon_url: form.icon_found ? '' : form.icon_url.trim(), // trouvée : le serveur refait la recherche à l'ajout
@@ -81,7 +107,7 @@ const createPayload = () => ({
   ...requestPayload(),
   ...alertPayload(form.alert),
 })
-const editPayload = () => ({
+const editPayload = (): Record<string, unknown> => ({
   ...alertPayload(form.alert),
   ...requestPayload(),
   follow_redirects: form.follow_redirects,
@@ -89,7 +115,7 @@ const editPayload = () => ({
   interval_seconds: Number(form.interval_seconds),
   timeout_seconds: Number(form.timeout_seconds),
   name: form.name.trim(),
-  icon_url: form.icon_found && form.icon_url.trim() !== (m?.icon_url ?? '') ? '' : form.icon_url.trim(),
+  ...(space ? {} : { icon_url: form.icon_found && form.icon_url.trim() !== (m?.icon_url ?? '') ? '' : form.icon_url.trim() }),
 })
 
 // Adresse vérifiée à la sortie du champ, pour signaler l'erreur sous le champ plutôt qu'au clic.
@@ -113,6 +139,7 @@ const hasBody = computed(() => ['POST', 'PUT', 'PATCH'].includes(form.method))
 // Identifiants enregistrés, à choisir dans la liste. Une liste qui ne se charge pas (clé absente…) laisse « Aucun ».
 const credentials = ref<Credential[]>([])
 onMounted(async () => {
+  if (space) return
   try { credentials.value = await api<Credential[]>('credentials') } catch { /* liste vide */ }
 })
 
@@ -120,13 +147,13 @@ onMounted(async () => {
 // domaine, et se gèrent dans l'onglet Groupes.
 const groups = ref<Group[]>([])
 onMounted(async () => {
-  if (editing.value) return
+  if (editing.value || space) return
   try { groups.value = await api<Group[]>('groups') } catch { /* pas de groupes */ }
 })
 
 // À l'ajout, les valeurs par défaut choisies dans Paramètres préremplissent le formulaire (sinon, celles d'origine).
 onMounted(async () => {
-  if (editing.value) return
+  if (editing.value || space) return
   try {
     const d = await api<MonitorDefaults>('settings/defaults')
     form.interval_seconds = d.interval_seconds
@@ -192,7 +219,8 @@ async function test() {
   error.value = ''
   testing.value = true
   try {
-    const { group_ids: _groups, ...probeBody } = createPayload() // un test ne range rien dans un groupe
+    // Un test ne range rien dans un groupe, et ne publie ni ne cherche d'icône.
+    const { group_ids: _groups, is_public: _public, fetch_icon: _icon, ...probeBody } = createPayload() as Record<string, unknown>
     result.value = await api<ProbeResult>('probe', { method: 'POST', body: probeBody })
   } catch (e) {
     result.value = null
@@ -208,7 +236,7 @@ async function save() {
   try {
     const saved = editing.value
       ? await api<Monitor>(`monitors/${m!.id}`, { method: 'PATCH', body: editPayload() })
-      : await api<Monitor>('monitors', { method: 'POST', body: createPayload() })
+      : await api<Monitor>('monitors', { method: 'POST', body: space ? { ...createPayload(), is_public: form.is_public, fetch_icon: form.fetch_icon } : createPayload() })
     emit('saved', saved)
     if (editing.value) toast({ kind: 'ok', title: L.saved, text: saved.name, to: `/monitors/${saved.id}`, ms: 5000 })
   } catch (e) {
@@ -249,9 +277,19 @@ const totalSlow = computed(() => !result.value ? false : (limitOf('total') ?? In
           <input v-model="form.name" type="text" class="input" :placeholder="L.namePlaceholder">
         </label>
         <IconField
-          v-model="form.icon_url" v-model:found="form.icon_found" :page-url="form.url" :auto="!editing"
+          v-if="!space" v-model="form.icon_url" v-model:found="form.icon_found" :page-url="form.url" :auto="!editing"
           :stored="iconSrc" :note="iconHint" class="wide"
         />
+        <template v-else-if="!editing">
+          <label class="check wide home">
+            <input v-model="form.is_public" type="checkbox">
+            <span>{{ t('acc.space.makePublicOnAdd') }}</span>
+          </label>
+          <label class="check wide home">
+            <input v-model="form.fetch_icon" type="checkbox">
+            <span>{{ t('acc.space.fetchIcon') }}<span class="help">{{ t('acc.space.fetchIconHint') }}</span></span>
+          </label>
+        </template>
         <fieldset v-if="!editing && groups.length" class="field wide groups-field">
           <legend>{{ L.groups }}</legend>
           <GroupPicker v-model="form.group_ids" :groups="groups" />
@@ -263,8 +301,8 @@ const totalSlow = computed(() => !result.value ? false : (limitOf('total') ?? In
         </label>
         <label class="field">
           <span>{{ L.frequency }}</span>
-          <input v-model.number="form.interval_seconds" type="number" min="5" max="86400" step="1" inputmode="numeric" class="input" required>
-          <span class="help">{{ L.frequencyHelp }}</span>
+          <input v-model.number="form.interval_seconds" type="number" :min="space?.minInterval ?? 5" max="86400" step="1" inputmode="numeric" class="input" required>
+          <span class="help">{{ space ? t('acc.space.frequencyHelp', { s: space.minInterval }) : L.frequencyHelp }}</span>
         </label>
       </section>
 
@@ -282,11 +320,13 @@ const totalSlow = computed(() => !result.value ? false : (limitOf('total') ?? In
         </label>
 
         <div class="field wide">
-          <span>{{ L.headers }}</span>
-          <HeadersEditor v-model="form.headers" />
+          <template v-if="!space">
+            <span>{{ L.headers }}</span>
+            <HeadersEditor v-model="form.headers" />
+          </template>
           <label class="check sub">
             <input v-model="form.browser_headers" type="checkbox">
-            <span>{{ L.browserHeaders }}<span class="help">{{ L.browserHeadersHelp }}</span></span>
+            <span>{{ L.browserHeaders }}<span class="help">{{ space ? t('acc.space.browserHeadersHelp') : L.browserHeadersHelp }}</span></span>
           </label>
         </div>
 
@@ -305,7 +345,7 @@ const totalSlow = computed(() => !result.value ? false : (limitOf('total') ?? In
           </label>
         </template>
 
-        <label class="field wide">
+        <label v-if="!space" class="field wide">
           <span>{{ L.credential }}</span>
           <select v-model="form.credential_id" class="input">
             <option :value="null">{{ L.credentialNone }}</option>
@@ -323,7 +363,7 @@ const totalSlow = computed(() => !result.value ? false : (limitOf('total') ?? In
           </summary>
           <div class="panel-body">
             <section class="grp">
-              <label class="field">
+              <label v-if="!space" class="field">
                 <span>{{ L.targetIp }}</span>
                 <input v-model="form.target_ip" type="text" class="input mono" :placeholder="L.targetIpPlaceholder" autocomplete="off" spellcheck="false">
               </label>
@@ -335,8 +375,8 @@ const totalSlow = computed(() => !result.value ? false : (limitOf('total') ?? In
                   <option value="6">IPv6</option>
                 </select>
               </label>
-              <p class="help wide">{{ L.targetIpHelp }}</p>
-              <label class="check wide home">
+              <p v-if="!space" class="help wide">{{ L.targetIpHelp }}</p>
+              <label v-if="!space" class="check wide home">
                 <input v-model="form.insecure_tls" type="checkbox">
                 <span>{{ L.insecureTls }}<span class="help">{{ L.insecureTlsHelp }}</span></span>
               </label>
@@ -388,7 +428,7 @@ const totalSlow = computed(() => !result.value ? false : (limitOf('total') ?? In
               <label class="check wide">
                 <input v-model="form.follow_redirects" type="checkbox"> {{ L.redirects }}
               </label>
-              <label class="check wide home">
+              <label v-if="!space" class="check wide home">
                 <input v-model="form.trace_all" type="checkbox" :disabled="isPublic">
                 <span>{{ L.traceAll }}<span class="help">{{ isPublic ? L.traceAllPublic : L.traceAllHelp }}</span></span>
               </label>
@@ -414,7 +454,7 @@ const totalSlow = computed(() => !result.value ? false : (limitOf('total') ?? In
           {{ editing ? (saving ? L.saving : L.save) : (saving ? L.adding : L.add) }}
         </button>
         <button type="button" class="btn" :disabled="testing || !form.url" @click="test">{{ testing ? L.testing : L.test }}</button>
-        <NuxtLink :to="`/${$route.params.espace}/urls`" class="btn">{{ adminLabels.urls.cancel }}</NuxtLink>
+        <NuxtLink :to="space?.cancelTo ?? `/${$route.params.espace}/urls`" class="btn">{{ adminLabels.urls.cancel }}</NuxtLink>
       </div>
     </form>
 

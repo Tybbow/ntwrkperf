@@ -7,10 +7,11 @@ const props = defineProps<{
   monitorId: string
   target: string // « GET https://… » : l'URL concernée, déjà choisie
   edit?: { series: MaintenanceSeries; occurrence: Occurrence } | null
+  account?: boolean // depuis « Mes URL » : l'API d'un compte, et non celle de l'administration
 }>()
 const emit = defineEmits<{ saved: []; cancel: [] }>()
 const { t } = useI18n()
-const { api } = useAdmin()
+const api = props.account ? accountApi : useAdmin().api
 
 const browserZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
 const zones = Intl.supportedValuesOf?.('timeZone') ?? [browserZone]

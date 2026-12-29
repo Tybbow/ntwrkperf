@@ -187,6 +187,9 @@ func TestAPISpaces(t *testing.T) {
 	if c, _, _ := call(ben, "PATCH", "/api/monitors/"+mon["id"].(string), map[string]any{"name": "pris"}); c != 403 {
 		t.Errorf("un « user » ne gère pas : %d, attendu 403", c)
 	}
+	if c, _, _ := call(ben, "GET", "/api/monitors/"+mon["id"].(string)+"/settings", nil); c != 403 {
+		t.Errorf("un « user » lit les réglages : %d, attendu 403", c)
+	}
 	if c, _, _ := call(ben, "POST", "/api/spaces/"+space+"/members", map[string]any{"email": "x@test-esp.fr"}); c != 403 {
 		t.Errorf("un « user » n'invite pas : %d, attendu 403", c)
 	}
@@ -198,6 +201,21 @@ func TestAPISpaces(t *testing.T) {
 	}
 	if c, out := add(ben, map[string]any{"url": "https://test-esp-ben2.example/", "space_id": space, "interval_seconds": 60}); c != 201 {
 		t.Errorf("Ben ajoute une URL dans l'espace d'Ana : %d %v", c, out)
+	}
+	// Réglages complets : les listes les masquent aux comptes, la route des réglages les rend à qui gère l'URL. Le formulaire de
+	// modification les renvoie tels quels : les lire masqués les effacerait.
+	settings := "/api/monitors/" + mon["id"].(string) + "/settings"
+	if c, _, _ := call(ana, "PATCH", "/api/monitors/"+mon["id"].(string), map[string]any{"maintenance_word": "travaux", "body_not_contains": "erreur"}); c != 200 {
+		t.Fatalf("vérifications sur une URL d'espace : %d", c)
+	}
+	if _, out, _ := call(ana, "GET", "/api/monitors/"+mon["id"].(string), nil); out["maintenance_word"] != nil && out["maintenance_word"] != "" {
+		t.Errorf("la fiche d'un compte montre un réglage privé : %v", out["maintenance_word"])
+	}
+	if c, out, _ := call(ana, "GET", settings, nil); c != 200 || out["maintenance_word"] != "travaux" || out["body_not_contains"] != "erreur" {
+		t.Errorf("réglages lus par qui gère : %d %v", c, out)
+	}
+	if c, _, _ := call("visitor", "GET", settings, nil); c != 403 {
+		t.Errorf("un visiteur lit les réglages : %d, attendu 403", c)
 	}
 	// Une nouvelle adresse : le compte est créé en attente, le lien est rendu.
 	code, inv, _ = call(ben, "POST", "/api/spaces/"+space+"/members", map[string]any{"email": "cleo@test-esp.fr", "role": "user"})

@@ -38,12 +38,14 @@ const NONE_WRITES = /^subscription\/(confirm|unsubscribe|language)$/
 
 const ID = '[0-9A-Za-z]{10}'
 // L'espace d'un compte connecté. L'API vérifie ses droits (admin de l'espace, plafond d'URL, restrictions des URL d'espace).
-const USER_READS = new RegExp(`^(spaces(/${ID}/members)?|auth/account|auth/subscriptions)$`)
+// « settings » (tous les réglages d'une URL) et les maintenances ne sont rendus qu'à qui gère l'URL.
+const USER_READS = new RegExp(`^(spaces(/${ID}/members)?|auth/account|auth/subscriptions|monitors/${ID}/(settings|maintenance))$`)
+const USER_MAINTENANCE = `monitors/${ID}/maintenance`
 const USER_WRITES: Record<string, RegExp> = {
-  POST: new RegExp(`^(monitors|monitors/${ID}/poll|spaces/${ID}/members|auth/password|auth/preferences|auth/profile|auth/views)$`),
-  PATCH: new RegExp(`^(monitors|domains)/${ID}$|^spaces/${ID}/members/${ID}$`),
+  POST: new RegExp(`^(monitors|probe|monitors/${ID}/poll|spaces/${ID}/members|auth/password|auth/preferences|auth/profile|auth/views)$|^${USER_MAINTENANCE}(/preview|/${ID}/(suspend|resume|stop))?$`),
+  PATCH: new RegExp(`^(monitors|domains)/${ID}$|^spaces/${ID}/members/${ID}$|^${USER_MAINTENANCE}/${ID}(/occurrences/\\d{1,12})?$`),
   PUT: new RegExp('^auth/subscriptions$'),
-  DELETE: new RegExp(`^(monitors|domains)/${ID}$|^spaces/${ID}/members/${ID}$|^auth/account$`),
+  DELETE: new RegExp(`^(monitors|domains)/${ID}$|^spaces/${ID}/members/${ID}$|^auth/account$|^${USER_MAINTENANCE}/${ID}$`),
 }
 
 /** Cet appel existe-t-il pour ce niveau d'accès ? */

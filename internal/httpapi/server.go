@@ -48,6 +48,9 @@ type Server struct {
 	pollMu   sync.Mutex
 	lastPoll map[model.ID]time.Time // dernier « Interroger maintenant » de chaque URL
 
+	probeMu   sync.Mutex
+	lastProbe map[model.ID]time.Time // dernier « Tester sans enregistrer » de chaque compte ordinaire
+
 	tel *apiTelemetry // autosurveillance (voir telemetry.go)
 }
 
@@ -111,6 +114,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/monitors/{id}/errors", s.monitorErrors)
 	mux.HandleFunc("GET /api/monitors/{id}/codes", s.monitorCodes)
 	mux.HandleFunc("GET /api/monitors/{id}/tls", s.monitorTLS)
+	mux.HandleFunc("GET /api/monitors/{id}/settings", s.monitorSettings)
 	mux.HandleFunc("GET /api/monitors/{id}/alert", s.getAlert)
 	mux.HandleFunc("PUT /api/monitors/{id}/alert", s.putAlert)
 	mux.HandleFunc("GET /api/maintenance/next", s.nextMaintenances)

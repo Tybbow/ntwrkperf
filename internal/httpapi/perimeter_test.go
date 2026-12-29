@@ -168,8 +168,20 @@ func TestAPIPerimeter(t *testing.T) {
 			t.Errorf("%s par un compte ordinaire : %d, attendu 403", path, c)
 		}
 	}
-	if c, _ := call(alice, "POST", "/api/probe", map[string]any{"url": "https://example.com/"}); c != 403 {
-		t.Errorf("POST /api/probe par un compte ordinaire : %d", c)
+	// Un compte teste une URL avec les restrictions d'un espace : ni adresse interne, ni POST, ni en-tête.
+	for _, in := range []map[string]any{
+		{"url": "http://127.0.0.1:1/"},
+		{"url": "https://example.com/", "method": "POST"},
+		{"url": "https://example.com/", "headers": map[string]string{"X-A": "b"}},
+		{"url": "https://example.com/", "target_ip": "192.0.2.1"},
+	} {
+		if c, out := call(alice, "POST", "/api/probe", in); c != 400 {
+			t.Errorf("POST /api/probe %v par un compte ordinaire : %d %s, attendu 400", in, c, out)
+		}
+	}
+	// Les réglages complets d'une URL du site restent à l'administration, même pour un compte qui la gère.
+	if c, _ := call(alice, "GET", "/api/monitors/"+mA.ID.String()+"/settings", nil); c != 403 {
+		t.Errorf("Alice lit les réglages d'une URL du site : %d, attendu 403", c)
 	}
 	if c, _ := call(carol, "GET", "/api/users", nil); c != 200 {
 		t.Errorf("un administrateur lit les comptes : %d", c)

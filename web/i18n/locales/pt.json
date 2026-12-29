@@ -189,7 +189,19 @@
       "space": "Espaço",
       "title": "Os meus URL",
       "toggleUrls": "Mostrar ou ocultar os URL de {name}",
-      "url": "Endereço"
+      "url": "Endereço",
+      "edit": "Editar",
+      "maintenance": "Manutenção",
+      "mode": "Modo de adição",
+      "basic": "Básico",
+      "advanced": "Avançado",
+      "notAdmin": "Não administra este espaço ou este URL.",
+      "alertsByMail": "E-mail:",
+      "alertsNote": "As caixas «Falha» e «Lentidão» escolhem os alertas por e-mail de cada URL. Um URL está lento quando um limiar de tempo é ultrapassado em várias verificações seguidas: os limiares definem-se fase a fase (DNS, ligação, TLS, TTFB, transferência, total) com «Editar».",
+      "alertsNoteLink": "Ative a receção em A minha conta.",
+      "frequencyHelp": "Intervalo mínimo de {s} segundos num espaço.",
+      "browserHeadersHelp": "Alguns sites recusam pedidos sem os cabeçalhos habituais dos navegadores (User-Agent, Accept, Sec-Fetch-…).",
+      "alertsMail": "Os alertas são enviados por e-mail."
     },
     "unknown": "O serviço não responde. De momento, não é possível verificar a sua sessão."
   },
@@ -2733,7 +2745,8 @@
       "impactedBy": "Impacto potencial em: {list}.",
       "directWord": "direto",
       "indirectWord": "indireto"
-    }
+    },
+    "collapseAll": "Recolher tudo"
   },
   "menu": {
     "donnees": {
