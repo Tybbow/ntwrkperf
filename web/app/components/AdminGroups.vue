@@ -40,7 +40,8 @@ const members = computed(() => (chosen.value ? membersOf(chosen.value) : []))
 const dirty = computed(() => !!chosen.value && dirtyOf(chosen.value))
 const anyDirty = computed(() => (groups.value ?? []).some(dirtyOf))
 const inGroup = computed(() => new Set(members.value))
-const outside = computed(() => sorted.value.filter(d => !inGroup.value.has(d.id)))
+// Un domaine d'espace ne rejoint pas les groupes du site : il n'est proposé que s'il est déjà dans le groupe enregistré.
+const outside = computed(() => sorted.value.filter(d => !inGroup.value.has(d.id) && (!d.space_id || !!chosen.value?.domain_ids.includes(d.id))))
 const inside = computed(() => sorted.value.filter(d => inGroup.value.has(d.id)))
 // Sélection de chaque rectangle. Changer de groupe la vide.
 const pickedOut = ref<string[]>([])

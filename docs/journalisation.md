@@ -146,6 +146,7 @@ Tout autre champ est retiré, et la ligne le signale par `fields_dropped`.
 | Page gardée | `trace.stored`, `trace.skipped` (T), `trace.failed` (E) |
 | Incident | `incident.evaluated` (T), `incident.opened` (W), `incident.resolved` (I), `incident.*_failed` (E), `group.incident_opened` (W), `group.incident_resolved` (I) |
 | Alertes | `notify.started`, `skipped`, `delivery_started` (T), `delivery_accepted` (D ou I), `delivery_failed` (E), `disabled` (D ou W), `mails`, `group_mails`, `tickets`, `ticket_opened`, `ticket_resolved` (I), `mail.send_started` (T), `mail.accepted` (I), `mail.send_failed` (E) |
+| Droits des abonnés | `notify.withheld` (I) : alerte retenue faute de droit. `subscription.suspended`, `resumed` (I) après un changement de droits, `subscription.authorized`, `authorization_removed` (I), `subscription.refused` (I pour un compte, D pour un visiteur), `subscription.review_failed` (E). Au démarrage de l'API, `subscription.suspended` (W) donne le nombre d'abonnements suspendus |
 | Synthèse | `check.finished` (D) |
 | Application | `request.started` (T), `request.finished` (D), `relay.started` · `finished` (T, serveur web), `config.changed` · `refused` (I), autres `config.*` (I, E), `data.checks`, `data.series` (T), `export.failed` (E), `auth.admin_refused` (W) |
 | Maintenance planifiée | `window.created`, `updated`, `cancelled`, `skipped`, `series_suspended`, `series_resumed`, `stopped`, `started`, `ended`, `notification_suppressed` (I), `schedule_failed`, `read_failed` (E), `check.suspended` (T) |

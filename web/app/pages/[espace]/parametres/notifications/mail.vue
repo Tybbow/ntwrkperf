@@ -20,6 +20,9 @@ const dirty = computed(() => {
     || draft.from !== s.from || draft.public_url !== s.public_url || draft.timezone !== s.timezone)
 })
 const body = () => ({ ...draft, port: Number(draft.port) || 465 })
+// Le mot de passe enregistré ne vaut que pour son serveur, son port et son identifiant : ailleurs, il est à saisir, avant un essai aussi.
+const otherAccount = computed(() => !!settings.value?.password_set && !!draft.user.trim() && !sameMailAccount(draft, settings.value))
+const passwordField = ref<HTMLInputElement | null>(null)
 
 const saving = ref(false)
 const { message, failed } = useFeedback() // le résultat s'affiche en notification
@@ -43,6 +46,7 @@ const testTo = ref('')
 const testing = ref(false)
 const { message: testMsg, failed: testFailed } = useFeedback()
 async function sendTest() {
+  if (passwordField.value && !passwordField.value.reportValidity()) return
   testing.value = true
   testMsg.value = ''
   testFailed.value = false
@@ -90,8 +94,8 @@ async function sendTest() {
           <div v-if="draft.user.trim()" class="sp-row">
             <label class="sp-label" for="m-pass">{{ L.password }}</label>
             <div class="sp-value">
-              <input id="m-pass" v-model="draft.password" type="password" class="input" autocomplete="new-password" :placeholder="settings.password_set ? '••••••••' : ''">
-              <span class="sp-note">{{ settings.password_set ? L.passwordKept : L.passwordNote }}</span>
+              <input id="m-pass" ref="passwordField" v-model="draft.password" type="password" class="input" autocomplete="new-password" :placeholder="settings.password_set && !otherAccount ? '••••••••' : ''" :required="otherAccount || !!settings.error" aria-describedby="m-pass-note">
+              <span id="m-pass-note" class="sp-note" :class="{ 'sp-warn': otherAccount }">{{ otherAccount ? L.passwordAgain : settings.password_set ? L.passwordKept : L.passwordNote }}</span>
               <span v-if="!settings.secrets_key" class="sp-note sp-warn">{{ L.noKey }}</span>
             </div>
           </div>

@@ -1310,6 +1310,12 @@ rubriques:
                 methode: GET
                 chemin: /api/subscribers
                 cle_personnelle: non
+              - ancre: patch-api-subscribers-id
+                fr: Autoriser les alertes d’un abonné
+                en: Authorize a subscriber's alerts
+                methode: PATCH
+                chemin: /api/subscribers/{id}
+                cle_personnelle: non
               - ancre: delete-api-subscribers-id
                 fr: Retirer un abonné
                 en: Remove a subscriber

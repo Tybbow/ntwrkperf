@@ -177,6 +177,25 @@ func notifyGroups(ctx context.Context, store *db.Store, cfg mail.Config) error {
 		if len(o) == 0 && len(r) == 0 {
 			continue
 		}
+		// Même règle que les incidents d'URL (notifyOnce) : les droits se relisent juste avant l'envoi.
+		rights, err := store.SubscriberRights(ctx, sub.Email)
+		if err != nil {
+			failed, retry, lastErr = failed+1, true, err
+			continue
+		}
+		may := func(n db.GroupNotice) bool { return rights.Group(sub, n.GroupID, n.Within) }
+		o, heldO := allowed(o, may)
+		r, heldR := allowed(r, may)
+		if len(heldO)+len(heldR) > 0 {
+			logging.Info(ctx, "", "notify.withheld", "alerte de groupe retenue : l'adresse n'a pas le droit de suivre ce groupe", "subscriber_id", sub.ID,
+				"reason", "not_authorized", "incident_ids", idList(groupIDs(append(slices.Clone(heldO), heldR...))))
+			delivered = deliveries(delivered, sub.ID, db.DeliveryGroupOpen, heldO, groupID)
+			delivered = deliveries(delivered, sub.ID, db.DeliveryGroupResolve, heldR, groupID)
+		}
+		if len(o) == 0 && len(r) == 0 {
+			continue
+		}
+		sub := rights.Visible(sub) // ses mails ne nomment que les groupes qu'il a le droit de suivre
 		sc := cfg
 		sc.Lang = i18n.Pick(sub.Language, cfg.Lang) // la langue choisie à l'abonnement, sinon celle du site
 		var b strings.Builder

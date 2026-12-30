@@ -47,21 +47,17 @@ func (s *Server) mailSettings(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, out)
 }
 
-// keepPassword : un mot de passe laissé vide reste celui des réglages enregistrés.
-func (s *Server) keepPassword(ctx context.Context, in *db.MailInput) {
-	if in.Password == "" && strings.TrimSpace(in.User) != "" {
-		in.Password = s.mailCfg(ctx).Password
-	}
-}
-
-// putMail : PUT /api/settings/mail.
+// putMail : PUT /api/settings/mail. Un mot de passe laissé vide reste celui du même compte d'envoi (voir db.KeepMailPassword).
 func (s *Server) putMail(w http.ResponseWriter, r *http.Request) {
 	var in db.MailInput
 	if !decodeBody(w, r, &in) {
 		return
 	}
-	s.keepPassword(r.Context(), &in)
-	if err := s.store.SaveMail(r.Context(), in); err != nil {
+	err := s.store.KeepMailPassword(r.Context(), s.mailEnv, &in)
+	if err == nil {
+		err = s.store.SaveMail(r.Context(), in)
+	}
+	if err != nil {
 		dbErr(w, err)
 		return
 	}
@@ -90,7 +86,10 @@ func (s *Server) testMail(w http.ResponseWriter, r *http.Request) {
 	cfg := s.mailCfg(r.Context())
 	lang := cfg.Lang // la langue du site, même quand on essaie les réglages d'un formulaire
 	if in.Config != nil {
-		s.keepPassword(r.Context(), in.Config)
+		if err := s.store.KeepMailPassword(r.Context(), s.mailEnv, in.Config); err != nil { // refusé avant toute connexion
+			dbErr(w, err)
+			return
+		}
 		var err error
 		if cfg, err = mail.New(mail.Input(*in.Config)); err != nil {
 			writeErr(w, http.StatusBadRequest, err.Error())

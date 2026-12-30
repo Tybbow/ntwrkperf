@@ -57,6 +57,7 @@ const S = settingsLabels
 .sp-row .input { max-width: 340px; }
 .sp-row .input.short { max-width: 140px; }
 .sp-row .sp-note { display: block; margin-top: 3px; color: var(--ink-3); font-size: var(--step--1); }
+.sp-row .sp-note.sp-warn { color: var(--degraded); }
 .sp-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px 18px; border-top: 1px solid var(--line); }
 .sp-msg { margin: 0; font-weight: 600; font-size: var(--step--1); }
 .sp-ok { color: var(--up); }

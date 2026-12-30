@@ -23,6 +23,12 @@ L’appel demande l’abonnement d’une adresse aux alertes d’un domaine, d�
 
 Envoyez une seule cible, parmi `domain_id`, `group_id` et `all`.
 
+| Appelant | Adresses et cibles acceptées |
+|---|---|
+| Sans clé, en modes Interne et Public | Toute adresse, pour un domaine visible sans connexion, un groupe ou tous les domaines |
+| Compte connecté, en mode Privé | L’adresse de son compte, pour un domaine ou un groupe qu’il voit |
+| Clé de l’installation | Toute adresse et toute cible. L’appel autorise l’adresse à recevoir ces alertes, même en mode Privé et sans compte. |
+
 ```bash titre="Appel"
 curl -s -X POST "$NTWRKPERF_URL/api/subscriptions" \
   -H "X-API-Key: $API_KEY" -H "Content-Type: application/json" \
@@ -43,7 +49,8 @@ curl -s -X POST "$NTWRKPERF_URL/api/subscriptions" \
 | Code | Cause | Que faire |
 |---|---|---|
 | 400 | L’adresse est invalide, aucune cible n’est donnée ou l’envoi des e-mails n’est pas configuré | Corrigez le champ, ou suivez [Configurer l’envoi des e-mails](../envoi-email/fr.md) |
-| 404 | Le domaine ou le groupe n’existe pas | Relisez l’identifiant |
+| 403 | Le compte abonne une autre adresse que la sienne, ou demande tous les domaines en mode Privé | Utilisez l’adresse du compte, ou demandez à un administrateur |
+| 404 | Le domaine ou le groupe n’existe pas, ou l’appelant ne le voit pas | Relisez l’identifiant et vérifiez les droits du compte |
 | 429 | La limite horaire d’e-mails de confirmation est atteinte | Recommencez plus tard |
 | 502 | Le serveur SMTP n’a pas accepté l’e-mail | Vérifiez la configuration de l’envoi |
 
@@ -73,6 +80,8 @@ curl -s "$NTWRKPERF_URL/api/subscription?token=JETON_DE_L_E_MAIL"
   "created_at": "2026-12-30T08:20:00Z"
 }
 ```
+
+`suspended` apparaît avec la valeur `true` quand l’adresse n’a pas le droit de suivre une partie de ses abonnements. L’API ne nomme pas les éléments concernés.
 
 L’API répond 404 si le jeton est inconnu ou mal copié. Toute personne qui possède ce jeton peut modifier l’abonnement.
 
@@ -140,13 +149,42 @@ curl -s "$NTWRKPERF_URL/api/subscribers" -H "X-API-Key: $API_KEY"
     "email": "astreinte@boutique.example",
     "confirmed": true,
     "all_domains": false,
-    "domains": [{"id": "FAz5q3b9Sx", "name": "boutique.example"}],
+    "domains": [{"id": "FAz5q3b9Sx", "name": "boutique.example", "suspended": true}],
     "groups": [],
+    "suspended": true,
     "language": "fr",
     "created_at": "2026-12-30T08:20:00Z"
   }
 ]
 ```
+
+ntwrkperf relit les droits de chaque adresse à l’appel. Les champs suivants n’apparaissent que s’ils valent `true`.
+
+| Champ | Signification |
+|---|---|
+| `suspended`, sur un domaine ou un groupe | L’adresse n’a pas le droit de suivre cet élément. Aucune alerte n’est envoyée. |
+| `all_suspended` | L’abonnement à tous les domaines est suspendu, car l’adresse n’a pas de compte actif en mode Privé. |
+| `all_limited` | L’abonnement à tous les domaines se limite à ceux que voit le compte de l’adresse. |
+| `suspended`, sur l’abonné | Au moins un de ses abonnements est suspendu ou limité. |
+| `authorized` | Au moins un de ses abonnements dépend de l’autorisation d’un administrateur. |
+
+```operation
+patch-api-subscribers-id
+```
+
+L’appel autorise une adresse à recevoir les alertes de ses abonnements suspendus, ou retire cette autorisation. Il ne supprime aucun abonnement.
+
+| Champ | Type | Défaut | Rôle |
+|---|---|---|---|
+| `authorized` | booléen | obligatoire | `true` autorise les abonnements suspendus ou limités. `false` retire toutes les autorisations de cette adresse. |
+
+```bash titre="Appel"
+curl -s -X PATCH "$NTWRKPERF_URL/api/subscribers/Jx8cP4oVa3" \
+  -H "X-API-Key: $API_KEY" -H "Content-Type: application/json" \
+  -d '{"authorized": true}'
+```
+
+La réponse contient l’abonné et l’état de ses abonnements. L’autorisation porte sur les abonnements actuels. Un abonnement ajouté ensuite par la personne suit ses droits.
 
 ```operation
 delete-api-subscribers-id

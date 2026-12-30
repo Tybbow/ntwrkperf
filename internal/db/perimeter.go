@@ -42,9 +42,12 @@ func newPerimeter() Perimeter {
 	return Perimeter{Read: map[model.ID]bool{}, Manage: map[model.ID]bool{}, Groups: map[model.ID]bool{}, Spaces: map[model.ID]string{}}
 }
 
-// openDomains ajoute à p les domaines que tout le monde voit hors mode privé : ceux du site, et ceux d'un espace rendus publics.
+// openDomain : le domaine d (alias d) n'est pas réservé aux membres d'un espace : un domaine du site, ou d'un espace rendu public.
+const openDomain = `(d.space_id IS NULL OR d.is_public)`
+
+// openDomains ajoute à p les domaines que tout le monde voit hors mode privé.
 func (s *Store) openDomains(ctx context.Context, p *Perimeter) error {
-	rows, err := s.DB.QueryContext(ctx, `SELECT id FROM domains WHERE space_id IS NULL OR is_public`)
+	rows, err := s.DB.QueryContext(ctx, `SELECT d.id FROM domains d WHERE `+openDomain)
 	if err != nil {
 		return err
 	}
@@ -71,7 +74,6 @@ func (s *Store) VisitorPerimeter(ctx context.Context) (Perimeter, error) {
 //
 // u est le compte déjà lu avec la session (SessionUser) : il n'est pas relu.
 func (s *Store) UserPerimeter(ctx context.Context, u model.User, private bool) (Perimeter, error) {
-	uid := u.ID
 	if u.Admin {
 		return Perimeter{All: true}, nil
 	}
@@ -81,23 +83,35 @@ func (s *Store) UserPerimeter(ctx context.Context, u model.User, private bool) (
 			return p, err
 		}
 	}
+	return p, s.accountDomains(ctx, map[model.ID]Perimeter{u.ID: p})
+}
+
+// accountDomains ajoute à chaque périmètre ce que son compte voit par lui-même, en tous modes : les groupes de domaines ouverts à
+// ses groupes d'utilisateurs, et ses espaces. C'est la seule définition de ces droits, pour un compte comme pour plusieurs.
+func (s *Store) accountDomains(ctx context.Context, of map[model.ID]Perimeter) error {
+	ids := make([]int64, 0, len(of))
+	for id := range of {
+		ids = append(ids, int64(id))
+	}
 	// Les groupes de domaines ouverts à ses groupes d'utilisateurs, avec leur niveau. Un groupe ouvert ouvre aussi ses
-	// sous-groupes et leurs domaines.
-	rows, err := s.DB.QueryContext(ctx, `SELECT t.group_id, a.level, COALESCE(dgm.domain_id, 0)
+	// sous-groupes et leurs domaines, sauf le domaine privé d'un espace : seuls ses membres le voient.
+	rows, err := s.DB.QueryContext(ctx, `SELECT m.user_id, t.group_id, a.level, COALESCE(d.id, 0)
 		FROM user_group_access a JOIN user_group_members m ON m.user_group_id = a.user_group_id
 		JOIN domain_group_tree t ON t.ancestor_id = a.group_id
 		LEFT JOIN domain_group_members dgm ON dgm.group_id = t.group_id
-		WHERE m.user_id = $1`, uid)
+		LEFT JOIN domains d ON d.id = dgm.domain_id AND `+openDomain+`
+		WHERE m.user_id = ANY($1)`, ids)
 	if err != nil {
-		return p, err
+		return err
 	}
 	defer rows.Close()
 	for rows.Next() {
-		var g, d model.ID
+		var u, g, d model.ID
 		var level string
-		if err := rows.Scan(&g, &level, &d); err != nil {
-			return p, err
+		if err := rows.Scan(&u, &g, &level, &d); err != nil {
+			return err
 		}
+		p := of[u]
 		p.Groups[g] = true
 		if d != 0 {
 			p.Read[d] = true
@@ -107,22 +121,23 @@ func (s *Store) UserPerimeter(ctx context.Context, u model.User, private bool) (
 		}
 	}
 	if err := rows.Err(); err != nil {
-		return p, err
+		return err
 	}
 	// Ses espaces : il lit les domaines de chacun, et gère ceux où il est admin.
-	sp, err := s.DB.QueryContext(ctx, `SELECT m.user_group_id, m.role, COALESCE(d.id, 0)
+	sp, err := s.DB.QueryContext(ctx, `SELECT m.user_id, m.user_group_id, m.role, COALESCE(d.id, 0)
 		FROM user_group_members m JOIN user_groups g ON g.id = m.user_group_id AND g.owner_id IS NOT NULL
-		LEFT JOIN domains d ON d.space_id = g.id WHERE m.user_id = $1`, uid)
+		LEFT JOIN domains d ON d.space_id = g.id WHERE m.user_id = ANY($1)`, ids)
 	if err != nil {
-		return p, err
+		return err
 	}
 	defer sp.Close()
 	for sp.Next() {
-		var space, d model.ID
+		var u, space, d model.ID
 		var role string
-		if err := sp.Scan(&space, &role, &d); err != nil {
-			return p, err
+		if err := sp.Scan(&u, &space, &role, &d); err != nil {
+			return err
 		}
+		p := of[u]
 		p.Spaces[space] = role
 		if d != 0 {
 			p.Read[d] = true
@@ -131,7 +146,7 @@ func (s *Store) UserPerimeter(ctx context.Context, u model.User, private bool) (
 			}
 		}
 	}
-	return p, sp.Err()
+	return sp.Err()
 }
 
 // DomainIDs : les domaines du périmètre, pour filtrer une requête (nil : tous).
@@ -158,6 +173,12 @@ func (s *Store) DomainSpace(ctx context.Context, id model.ID) (model.ID, error) 
 	var sp model.ID
 	err := s.DB.QueryRowContext(ctx, `SELECT COALESCE(space_id, 0) FROM domains WHERE id = $1`, id).Scan(&sp)
 	return sp, err
+}
+
+// DomainOpen : tout le monde voit-il ce domaine hors mode privé ? (sql.ErrNoRows s'il n'existe pas)
+func (s *Store) DomainOpen(ctx context.Context, id model.ID) (open bool, err error) {
+	err = s.DB.QueryRowContext(ctx, `SELECT `+openDomain+` FROM domains d WHERE d.id = $1`, id).Scan(&open)
+	return open, err
 }
 
 // SetDomainPublic rend un domaine d'espace public ou privé. Un domaine du site n'a pas de visibilité : sql.ErrNoRows.

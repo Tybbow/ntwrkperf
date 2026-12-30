@@ -96,7 +96,15 @@ func (s *Store) MarkInvited(ctx context.Context, id model.ID) error {
 
 // SubscriberByToken retrouve un abonné par le jeton de ses liens, avec ses domaines (sql.ErrNoRows si inconnu).
 func (s *Store) SubscriberByToken(ctx context.Context, token string) (model.Subscriber, error) {
-	list, err := s.subscribers(ctx, `WHERE s.token = $1`, token)
+	return s.oneSubscriber(ctx, `WHERE s.token = $1`, token)
+}
+
+func (s *Store) subscriberByID(ctx context.Context, id model.ID) (model.Subscriber, error) {
+	return s.oneSubscriber(ctx, `WHERE s.id = $1`, id)
+}
+
+func (s *Store) oneSubscriber(ctx context.Context, where string, arg any) (model.Subscriber, error) {
+	list, err := s.subscribers(ctx, where, arg)
 	if err != nil {
 		return model.Subscriber{}, err
 	}
@@ -161,10 +169,10 @@ func (s *Store) DeleteSubscriber(ctx context.Context, id model.ID) error {
 }
 
 func (s *Store) subscribers(ctx context.Context, where string, args ...any) ([]model.Subscriber, error) {
-	rows, err := s.DB.QueryContext(ctx, `SELECT s.id, s.email, s.token, s.all_domains, s.confirmed_at IS NOT NULL, s.created_at, s.language,
-			COALESCE((SELECT json_agg(json_build_object('id', d.id, 'name', d.name) ORDER BY d.name)
+	rows, err := s.DB.QueryContext(ctx, `SELECT s.id, s.email, s.token, s.all_domains, s.all_granted, s.confirmed_at IS NOT NULL, s.created_at, s.language,
+			COALESCE((SELECT json_agg(json_build_object('id', d.id, 'name', d.name, 'granted', sc.granted) ORDER BY d.name)
 				FROM subscriptions sc JOIN domains d ON d.id = sc.domain_id WHERE sc.subscriber_id = s.id), '[]'),
-			COALESCE((SELECT json_agg(json_build_object('id', g.id, 'name', g.name) ORDER BY lower(g.name))
+			COALESCE((SELECT json_agg(json_build_object('id', g.id, 'name', g.name, 'granted', sg.granted) ORDER BY lower(g.name))
 				FROM subscriber_groups sg JOIN domain_groups g ON g.id = sg.group_id WHERE sg.subscriber_id = s.id), '[]')
 		FROM subscribers s
 		`+where+`
@@ -177,13 +185,15 @@ func (s *Store) subscribers(ctx context.Context, where string, args ...any) ([]m
 	for rows.Next() {
 		var sub model.Subscriber
 		var domains, groups []byte
-		if err := rows.Scan(&sub.ID, &sub.Email, &sub.Token, &sub.AllDomains, &sub.Confirmed, &sub.CreatedAt, &sub.Language, &domains, &groups); err != nil {
+		if err := rows.Scan(&sub.ID, &sub.Email, &sub.Token, &sub.AllDomains, &sub.AllGranted, &sub.Confirmed, &sub.CreatedAt, &sub.Language,
+			&domains, &groups); err != nil {
 			return nil, err
 		}
 		// La base livre l'identifiant en nombre ; le texte de model.ID n'existe qu'à la sortie de l'API.
 		var raw, rawGroups []struct {
-			ID   int64  `json:"id"`
-			Name string `json:"name"`
+			ID      int64  `json:"id"`
+			Name    string `json:"name"`
+			Granted bool   `json:"granted"`
 		}
 		if err := json.Unmarshal(domains, &raw); err != nil {
 			return nil, err
@@ -193,11 +203,11 @@ func (s *Store) subscribers(ctx context.Context, where string, args ...any) ([]m
 		}
 		sub.Domains = make([]model.DomainRef, len(raw))
 		for i, d := range raw {
-			sub.Domains[i] = model.DomainRef{ID: model.ID(d.ID), Name: d.Name}
+			sub.Domains[i] = model.DomainRef{ID: model.ID(d.ID), Name: d.Name, Granted: d.Granted}
 		}
 		sub.Groups = make([]model.GroupRef, len(rawGroups))
 		for i, g := range rawGroups {
-			sub.Groups[i] = model.GroupRef{ID: model.ID(g.ID), Name: g.Name}
+			sub.Groups[i] = model.GroupRef{ID: model.ID(g.ID), Name: g.Name, Granted: g.Granted}
 		}
 		out = append(out, sub)
 	}

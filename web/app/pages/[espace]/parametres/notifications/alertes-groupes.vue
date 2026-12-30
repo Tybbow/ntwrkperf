@@ -48,7 +48,7 @@ const hasGroupSlow = (g: GroupAlertView) => g.alerts.slow && g.urls.alert_slow >
           </div>
           <div class="sp-row">
             <span class="sp-label">{{ L.subscribers }}</span>
-            <span class="sp-value">{{ L.subscribersCount(data.everyone.subscribers, data.everyone.pending) }}</span>
+            <span class="sp-value">{{ L.subscribersCount(data.everyone) }}</span>
           </div>
         </div>
       </div>
@@ -81,7 +81,7 @@ const hasGroupSlow = (g: GroupAlertView) => g.alerts.slow && g.urls.alert_slow >
               <span v-else class="muted">{{ L.none }}</span>
             </span>
           </div>
-          <div class="sp-row"><span class="sp-label">{{ L.subscribers }}</span><span class="sp-value">{{ L.subscribersCount(g.subscribers, g.pending) }}</span></div>
+          <div class="sp-row"><span class="sp-label">{{ L.subscribers }}</span><span class="sp-value">{{ L.subscribersCount(g) }}</span></div>
         </div>
       </div>
 

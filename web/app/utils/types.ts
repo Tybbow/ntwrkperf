@@ -361,14 +361,18 @@ export interface Incident {
   kind: 'down' | 'slow'
 }
 
-/** Adresse abonnée aux alertes par mail. */
+/** Adresse abonnée aux alertes par mail. Un abonnement suspendu n'envoie rien : l'adresse n'a pas, ou plus, le droit de le suivre. */
 export interface Subscriber {
   id: string
   email: string
   confirmed: boolean
   all_domains: boolean
-  domains: { id: string; name: string }[]
-  groups: { id: string; name: string }[]
+  all_limited?: boolean // « tous les domaines » se limite à ceux que voit le compte de l'adresse
+  all_suspended?: boolean // « tous les domaines » est suspendu
+  domains: { id: string; name: string; suspended?: boolean }[]
+  groups: { id: string; name: string; suspended?: boolean }[]
+  suspended?: boolean // au moins un abonnement est suspendu ou limité
+  authorized?: boolean // au moins un abonnement ne tient qu'à l'autorisation d'un administrateur
   language: string // langue de ses mails (« » : celle du site)
   created_at: string
 }
@@ -509,10 +513,11 @@ export interface GroupAlertView {
   channels: { id: string; name: string; kind: string; enabled: boolean }[]
   subscribers: number
   pending: number
+  suspended?: number
 }
 export interface GroupAlertsOverview {
   groups: GroupAlertView[]
-  everyone: { channels: { id: string; name: string; kind: string; enabled: boolean }[]; subscribers: number; pending: number }
+  everyone: { channels: { id: string; name: string; kind: string; enabled: boolean }[]; subscribers: number; pending: number; suspended?: number }
   ungrouped: { domains: number; urls: number; alert_down: number; alert_slow: number }
 }
 

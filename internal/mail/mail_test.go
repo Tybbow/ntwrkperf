@@ -99,6 +99,35 @@ func TestNew(t *testing.T) {
 }
 
 // FromEnv ne lit plus que PUBLIC_URL ; Legacy lit les anciennes variables pour l'import unique.
+// Le compte d'un mot de passe enregistré : serveur, port (qui décide du chiffrement) et identifiant.
+func TestSameAccount(t *testing.T) {
+	account := func(host string, port int, user string) Config {
+		c, err := New(Input{Host: host, Port: port, User: user, From: "a@exemple.fr"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return c
+	}
+	saved := account("smtp.example", 465, "n@exemple.fr")
+	for _, c := range []struct {
+		host string
+		port int
+		user string
+		want bool
+	}{
+		{"smtp.example", 465, "n@exemple.fr", true},
+		{" SMTP.example ", 0, " n@exemple.fr ", true}, // 0 : le port par défaut, 465
+		{"smtp.example", 587, "n@exemple.fr", false},
+		{"smtp.autre.example", 465, "n@exemple.fr", false},
+		{"smtp.example", 465, "N@exemple.fr", false},
+		{"smtp.example", 465, "", false},
+	} {
+		if got := account(c.host, c.port, c.user).SameAccount(saved); got != c.want {
+			t.Errorf("%s:%d (%s) : %v, attendu %v", c.host, c.port, c.user, got, c.want)
+		}
+	}
+}
+
 func TestFromEnvAndLegacy(t *testing.T) {
 	t.Setenv("PUBLIC_URL", "https://suivi.exemple.com/")
 	t.Setenv("SMTP_HOST", "")

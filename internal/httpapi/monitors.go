@@ -306,6 +306,9 @@ func (s *Server) createMonitor(w http.ResponseWriter, r *http.Request) {
 		dbErr(w, err)
 		return
 	}
+	if len(in.GroupIDs) > 0 { // le domaine rejoint des groupes : leurs comptes le voient désormais
+		s.ReviewSubscribers(r.Context())
+	}
 	if icon == nil {
 		s.searchIcon(m.DomainID, m.URL)
 	}

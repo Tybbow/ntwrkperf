@@ -1,5 +1,6 @@
 <script setup lang="ts">
-// Abonnés aux alertes : la liste, l'ajout d'une adresse à tous les domaines, le retrait.
+// Abonnés aux alertes : la liste avec l'état de chaque abonnement, l'ajout d'une adresse à tous les domaines ou à un groupe,
+// l'autorisation d'un abonnement suspendu, le retrait.
 import type { Group, MailSettings, Subscriber } from '~/utils/types'
 
 const S = settingsLabels
@@ -16,21 +17,26 @@ const groupName = computed(() => (groups.value ?? []).find(g => g.id === groupId
 
 const busy = ref(false)
 const { toast } = useToasts()
-async function remove(id: string) {
+async function change(id: string, options: { method: 'DELETE' } | { method: 'PATCH'; body: { authorized: boolean } }, done?: string) {
   busy.value = true
   try {
-    await api(`subscribers/${id}`, { method: 'DELETE' })
+    await api(`subscribers/${id}`, options)
     await refresh()
+    if (done) toast({ kind: 'ok', title: done, ms: 5000 })
   } catch (e) {
     toast({ kind: 'error', title: apiError(e) })
   } finally {
     busy.value = false
   }
 }
-const domainsOf = (s: Subscriber) => {
-  if (s.all_domains) return L.allDomains
-  const parts = [...s.domains.map(d => d.name), ...(s.groups ?? []).map(g => `${L.groupWord} ${g.name}`)]
-  return parts.join(', ') || '—'
+const authorize = (s: Subscriber, authorized: boolean) =>
+  change(s.id, { method: 'PATCH', body: { authorized } }, tr(authorized ? 'adx.abonnes.authorizeDone' : 'adx.abonnes.revokeDone', { email: s.email }))
+/** Ce que suit une adresse ; off : l'abonnement est suspendu. */
+function followed(s: Subscriber): { name: string; off?: boolean }[] {
+  const own = [...s.domains.map(d => ({ name: d.name, off: d.suspended })), ...(s.groups ?? []).map(g => ({ name: `${L.groupWord} ${g.name}`, off: g.suspended }))]
+  if (!s.all_domains) return own
+  if (s.all_limited) return [{ name: tr('adx.abonnes.allLimited') }, ...own]
+  return s.all_suspended ? [{ name: L.allDomains, off: true }, ...own] : [{ name: L.allDomains }]
 }
 </script>
 
@@ -41,7 +47,7 @@ const domainsOf = (s: Subscriber) => {
     <template v-else>
       <div v-if="settings?.configured" class="sp-card">
         <div class="sp-card-head">{{ tr('adx.abonnes.subscribeAddress') }}</div>
-        <div class="sp-card-body pad"><SubscribeForm all :label="L.subscribeAll" @done="refresh()" /></div>
+        <div class="sp-card-body pad"><SubscribeForm admin all :label="L.subscribeAll" @done="refresh()" /></div>
       </div>
 
       <div v-if="settings?.configured && groups?.length" class="sp-card">
@@ -54,7 +60,7 @@ const domainsOf = (s: Subscriber) => {
               <option v-for="g in groups" :key="g.id" :value="g.id">{{ g.name }}</option>
             </select>
           </label>
-          <SubscribeForm v-if="groupId" :key="groupId" :group-id="groupId" :group-name="groupName" :label="L.subscribeGroup" @done="refresh()" />
+          <SubscribeForm v-if="groupId" :key="groupId" admin :group-id="groupId" :group-name="groupName" :label="L.subscribeGroup" @done="refresh()" />
         </div>
       </div>
 
@@ -63,16 +69,25 @@ const domainsOf = (s: Subscriber) => {
         <div v-if="subscribers.length" class="scroll">
           <table class="grid-table subs">
             <thead>
-              <tr><th>{{ L.cols.address }}</th><th>{{ L.cols.state }}</th><th>{{ L.cols.domains }}</th><th>{{ L.cols.since }}</th><th /></tr>
+              <tr><th>{{ L.cols.address }}</th><th>{{ L.cols.state }}</th><th>{{ L.cols.domains }}</th><th>{{ L.cols.since }}</th></tr>
             </thead>
-            <tbody>
-              <tr v-for="s in subscribers" :key="s.id">
+            <tbody v-for="s in subscribers" :key="s.id">
+              <tr>
                 <td class="email">{{ s.email }}</td>
                 <td :class="s.confirmed ? 'sp-ok' : 'sp-warn'">{{ s.confirmed ? L.confirmed : L.pending }}</td>
-                <td>{{ domainsOf(s) }}</td>
+                <td>
+                  <template v-for="(f, i) in followed(s)" :key="i">{{ i ? ', ' : '' }}{{ f.name }}<span v-if="f.off" class="sp-warn"> ({{ tr('adx.abonnes.suspended') }})</span></template>
+                  <template v-if="!followed(s).length">—</template>
+                </td>
                 <td class="muted nowrap"><ClientOnly>{{ fmtAgo(s.created_at, now) }}</ClientOnly></td>
-                <td class="r">
-                  <ConfirmAction :ask="tr('adx.abonnes.removeAsk', { email: s.email })" :confirm="L.removeConfirm" :disabled="busy" @confirm="remove(s.id)">{{ L.remove }}</ConfirmAction>
+              </tr>
+              <tr class="do">
+                <td colspan="4">
+                  <div class="acts">
+                    <ConfirmAction v-if="s.suspended" :ask="tr('adx.abonnes.authorizeAsk', { email: s.email })" :confirm="tr('adx.abonnes.authorizeConfirm')" :disabled="busy" @confirm="authorize(s, true)">{{ tr('adx.abonnes.authorize') }}</ConfirmAction>
+                    <ConfirmAction v-if="s.authorized" :ask="tr('adx.abonnes.revokeAsk', { email: s.email })" :confirm="tr('adx.abonnes.revokeConfirm')" :disabled="busy" @confirm="authorize(s, false)">{{ tr('adx.abonnes.revoke') }}</ConfirmAction>
+                    <ConfirmAction :ask="tr('adx.abonnes.removeAsk', { email: s.email })" :confirm="L.removeConfirm" :disabled="busy" @confirm="change(s.id, { method: 'DELETE' })">{{ L.remove }}</ConfirmAction>
+                  </div>
                 </td>
               </tr>
             </tbody>
@@ -88,9 +103,11 @@ const domainsOf = (s: Subscriber) => {
 .count { font-weight: 400; font-size: var(--step--1); }
 .pick { display: grid; gap: 4px; max-width: 360px; margin-bottom: 14px; font-size: var(--step--1); color: var(--ink-2); }
 .scroll { overflow-x: auto; padding: 0 18px 8px; }
-.subs td { vertical-align: middle; }
-.email { font-weight: 600; overflow-wrap: anywhere; }
-.r { text-align: right; }
+.subs td { vertical-align: top; }
+.subs tr:not(.do) td { border-bottom: 0; }
+.do td { padding-top: 0; }
+.email { min-width: 9rem; font-weight: 600; overflow-wrap: anywhere; }
+.acts { display: flex; flex-wrap: wrap; gap: 8px; max-width: calc(100vw - 72px); } /* sur mobile, visible sans faire défiler le tableau */
 .nowrap { white-space: nowrap; }
 .none { margin: 0; padding: 18px; }
 .pad-msg { padding: 0 18px 14px; }

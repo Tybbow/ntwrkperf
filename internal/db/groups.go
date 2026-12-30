@@ -196,7 +196,8 @@ func (s *Store) DeleteGroup(ctx context.Context, id model.ID) error {
 	return nil
 }
 
-// SetGroupDomains remplace les domaines du groupe par cette liste. Un identifiant qui n'est pas un domaine est refusé.
+// SetGroupDomains remplace les domaines du groupe par cette liste. Un identifiant qui n'est pas un domaine est refusé, comme
+// l'ajout du domaine d'un espace : un groupe s'ouvre à des comptes qui ne sont pas membres de cet espace.
 func (s *Store) SetGroupDomains(ctx context.Context, id model.ID, domainIDs []model.ID) (model.Group, error) {
 	tx, err := s.DB.BeginTx(ctx, nil)
 	if err != nil {
@@ -215,12 +216,17 @@ func (s *Store) SetGroupDomains(ctx context.Context, id model.ID, domainIDs []mo
 			ids = append(ids, int64(d))
 		}
 	}
-	var found int
-	if err := tx.QueryRowContext(ctx, `SELECT count(*) FROM domains WHERE id = ANY($1)`, ids).Scan(&found); err != nil {
+	var found, spaces int
+	if err := tx.QueryRowContext(ctx, `SELECT count(*), count(*) FILTER (WHERE d.space_id IS NOT NULL
+			AND NOT EXISTS (SELECT 1 FROM domain_group_members m WHERE m.group_id = $2 AND m.domain_id = d.id))
+		FROM domains d WHERE d.id = ANY($1)`, ids, id).Scan(&found, &spaces); err != nil {
 		return model.Group{}, err
 	}
 	if found != len(ids) {
 		return model.Group{}, invalid("un des domaines n'existe pas")
+	}
+	if spaces > 0 { // ajouté maintenant : un domaine d'espace déjà dans le groupe peut y rester
+		return model.Group{}, invalid("Un domaine d'espace ne rejoint pas les groupes du site.")
 	}
 	if _, err := tx.ExecContext(ctx, `DELETE FROM domain_group_members WHERE group_id = $1`, id); err != nil {
 		return model.Group{}, err

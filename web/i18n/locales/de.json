@@ -19,7 +19,10 @@
     "stoppedAll": "Sie erhalten an diese Adresse keine Alarme mehr.",
     "stoppedDomain": "Sie erhalten keine Alarme mehr für {name}.",
     "stoppedGroup": "Sie erhalten keine Alarme mehr für die Gruppe {name}.",
-    "title": "E-Mail-Alarme"
+    "title": "E-Mail-Alarme",
+    "receivesAccount": "Die Ausfallalarme der Domänen, die Ihr Konto sieht, werden an {email} gesendet.",
+    "suspendedAll": "Das Abonnement von {email} ist ausgesetzt, weil diese Adresse keinen Zugriff auf die abonnierten Domänen hat. Es wird kein Alarm an sie gesendet. Ein Administrator der Website kann den Versand zulassen.",
+    "suspendedSome": "Ein Teil Ihrer Abonnements ist ausgesetzt, weil diese Adresse nicht auf alle abonnierten Domänen Zugriff hat. Ein Administrator der Website kann den Versand der fehlenden Alarme zulassen."
   },
   "about": {
     "contactP": "Um eine Frage zu stellen, eine fragwürdige Messung zu melden oder eine Verbesserung vorzuschlagen, eröffnen Sie ein Ticket auf {repo}. Wenn Sie für eine überwachte Website verantwortlich sind, können Sie dort auch die Einstellung der Überwachung beantragen.",
@@ -410,7 +413,8 @@
       "urlsFlags": "Ausfallalarme aktiv für {down}, Verlangsamungsalarme für {slow}",
       "urlsFlagsNone": "keine aktive URL",
       "urlsFlagsNoneOf": "keine",
-      "urlsFlagsOn": "{k} URLs von {n}"
+      "urlsFlagsOn": "{k} URLs von {n}",
+      "subscribersSuspended": ", {n} ausgesetzt"
     },
     "form": {
       "add": "Hinzufügen",
@@ -711,7 +715,7 @@
       "subscribeAll": "Eine Adresse für alle Domänen abonnieren",
       "subscribeGroup": "Eine Adresse für eine Gruppe abonnieren",
       "subscribers": "Abonnenten",
-      "subscribersIntro": "Jeder Besucher kann die Ausfallalarme einer Domäne auf ihrer Seite abonnieren. Die Alarme werden nach Bestätigung der E-Mail-Adresse gesendet. Jede Nachricht enthält einen Abmeldelink.",
+      "subscribersIntro": "Jeder Besucher kann die Ausfallalarme einer Domäne auf ihrer Seite abonnieren. Im Modus „Privat“ kann dies nur ein Konto, mit der eigenen Adresse und für die Domänen, die es sieht. Die Alarme werden nach Bestätigung der E-Mail-Adresse gesendet. Jede Nachricht enthält einen Abmeldelink.",
       "test": "Test-E-Mail senden",
       "testNote": "Der Test verwendet die Werte im Formular, auch wenn sie nicht gespeichert sind.",
       "testSend": "Senden",
@@ -719,7 +723,8 @@
       "timezone": "Zeitzone",
       "timezoneNote": "Die Uhrzeiten in den E-Mails verwenden diese Zeitzone. Standardwert: Europe/Paris.",
       "title": "E-Mail-Alarme",
-      "unreadable": "Das gespeicherte Passwort wurde mit einem anderen SECRETS_KEY verschlüsselt und kann nicht entschlüsselt werden. Geben Sie es erneut ein und speichern Sie die Einstellungen."
+      "unreadable": "Das gespeicherte Passwort wurde mit einem anderen SECRETS_KEY verschlüsselt und kann nicht entschlüsselt werden. Geben Sie es erneut ein und speichern Sie die Einstellungen.",
+      "passwordAgain": "Sie haben Server, Port oder Benutzername geändert. Das gespeicherte Passwort kann nicht wiederverwendet werden, geben Sie das Passwort für diese Konfiguration ein."
     },
     "nav": {
       "dashboard": "Dashboard",
@@ -757,7 +762,8 @@
       "testOk": "Proxy erreichbar",
       "testing": "Test läuft …",
       "url": "Adresse",
-      "user": "Benutzer"
+      "user": "Benutzer",
+      "passwordAgain": "Sie haben die Adresse oder den Benutzer geändert. Das gespeicherte Passwort kann nicht wiederverwendet werden, geben Sie das Passwort für diese Konfiguration ein."
     },
     "settings": {
       "current": "Aktuelle Einstellung",
@@ -1042,7 +1048,17 @@
   "adx": {
     "abonnes": {
       "subscribeAddress": "Eine Adresse abonnieren",
-      "removeAsk": "Adresse {email} entfernen?"
+      "removeAsk": "Adresse {email} entfernen?",
+      "suspended": "ausgesetzt",
+      "allLimited": "alle Domänen, die das zugehörige Konto sieht",
+      "authorize": "Zulassen …",
+      "authorizeAsk": "An {email} alle Alarme der Abonnements senden, auch für Domänen, die diese Adresse auf der Website nicht sehen darf?",
+      "authorizeConfirm": "Zulassen",
+      "authorizeDone": "Die Abonnements von {email} sind zugelassen.",
+      "revoke": "Zulassung aufheben …",
+      "revokeAsk": "Die Zulassung für {email} aufheben? Die Abonnements für Domänen, die diese Adresse nicht sehen darf, werden ausgesetzt.",
+      "revokeConfirm": "Zulassung aufheben",
+      "revokeDone": "Die Zulassung für {email} ist aufgehoben."
     },
     "acces": {
       "cookie": "Sitzungs-Cookie",
@@ -1959,6 +1975,10 @@
       "3": {
         "term": "Entfernen",
         "text": "Löscht das Abonnement, ohne die Person zu benachrichtigen. Sie kann erneut abonnieren."
+      },
+      "4": {
+        "term": "Ausgesetzt",
+        "text": "Ein ausgesetztes Abonnement sendet keinen Alarm, weil die Adresse die abonnierte Domäne oder Gruppe nicht oder nicht mehr sehen darf. Es läuft weiter, sobald dieses Recht zurückkehrt. „Zulassen“ stellt den Versand an diese Adresse wieder her, ohne ihr Zugriff auf die Website zu geben."
       }
     },
     "affichages": {
@@ -2351,7 +2371,7 @@
     "mail": {
       "0": {
         "term": "Konfiguration",
-        "text": "Geben Sie SMTP-Server, Port, Benutzername, Passwort und Absender ein. Das Passwort wird in der Datenbank mit SECRETS_KEY verschlüsselt und nach dem Speichern nicht mehr angezeigt. Lassen Sie dieses Feld leer, um das aktuelle Passwort beizubehalten. Für ein OVH-Postfach MX Plan oder ein in einem Hosting enthaltenes Postfach verwenden Sie ssl0.ovh.net auf Port 465. Für Email Pro verwenden Sie den in Ihrem OVH-Kundenbereich angegebenen Server (zum Beispiel pro1.mail.ovh.net) auf Port 587."
+        "text": "Geben Sie SMTP-Server, Port, Benutzername, Passwort und Absender ein. Das Passwort wird in der Datenbank mit SECRETS_KEY verschlüsselt und nach dem Speichern nicht mehr angezeigt. Lassen Sie dieses Feld leer, um das aktuelle Passwort beizubehalten. Wenn Sie Server, Port oder Benutzername ändern, müssen Sie es erneut eingeben. Für ein OVH-Postfach MX Plan oder ein in einem Hosting enthaltenes Postfach verwenden Sie ssl0.ovh.net auf Port 465. Für Email Pro verwenden Sie den in Ihrem OVH-Kundenbereich angegebenen Server (zum Beispiel pro1.mail.ovh.net) auf Port 587."
       },
       "1": {
         "term": "Einstellungen löschen",
@@ -2412,7 +2432,7 @@
       },
       "1": {
         "term": "Adresse",
-        "text": "http://Host:Port oder https://Host:Port. Zugangsdaten gehören nicht in die Adresse: Sie haben eigene Felder. Das Passwort ist in der Datenbank verschlüsselt (SECRETS_KEY) und wird nie wieder angezeigt; ein leeres Feld behält es bei."
+        "text": "http://Host:Port oder https://Host:Port. Zugangsdaten gehören nicht in die Adresse: Sie haben eigene Felder. Das Passwort ist in der Datenbank verschlüsselt (SECRETS_KEY) und wird nie wieder angezeigt; ein leeres Feld behält es bei. Wenn Sie die Adresse oder den Benutzer ändern, müssen Sie es erneut eingeben."
       },
       "2": {
         "term": "Ausnahmen",

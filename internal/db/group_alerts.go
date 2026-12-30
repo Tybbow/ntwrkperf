@@ -34,8 +34,25 @@ type GroupAlertView struct {
 	URLs         URLAlerts         `json:"urls"`
 	OpenIncident string            `json:"open_incident"` // "", "down" ou "slow"
 	Channels     []AlertRecipient  `json:"channels"`      // les connecteurs qui suivent ce groupe
-	Subscribers  int               `json:"subscribers"`   // abonnés confirmés à ce groupe
-	Pending      int               `json:"pending"`       // abonnés à ce groupe, pas encore confirmés
+	SubscriberCount
+}
+
+// SubscriberCount : les abonnés d'un groupe, ou de tout le site. Un abonné suspendu ne reçoit rien : il n'est compté que là.
+type SubscriberCount struct {
+	Subscribers int `json:"subscribers"`         // confirmés
+	Pending     int `json:"pending"`             // pas encore confirmés
+	Suspended   int `json:"suspended,omitempty"` // l'adresse n'a pas, ou plus, le droit de suivre ce groupe
+}
+
+func (c *SubscriberCount) add(confirmed, suspended bool) {
+	switch {
+	case suspended:
+		c.Suspended++
+	case confirmed:
+		c.Subscribers++
+	default:
+		c.Pending++
+	}
 }
 
 // GroupAlertsOverview : tout ce qu'il faut pour lire les alertes de tous les groupes.
@@ -43,9 +60,8 @@ type GroupAlertsOverview struct {
 	Groups []GroupAlertView `json:"groups"`
 	// Everyone : ce qui reçoit les alertes de tous les groupes (et de tous les domaines) : connecteurs et abonnés « tous les domaines ».
 	Everyone struct {
-		Channels    []AlertRecipient `json:"channels"`
-		Subscribers int              `json:"subscribers"`
-		Pending     int              `json:"pending"`
+		Channels []AlertRecipient `json:"channels"`
+		SubscriberCount
 	} `json:"everyone"`
 	Ungrouped URLAlerts `json:"ungrouped"` // les domaines qui ne sont dans aucun groupe
 }
@@ -126,26 +142,20 @@ func (s *Store) GroupAlertsOverview(ctx context.Context) (GroupAlertsOverview, e
 	}
 	rows.Close()
 
-	// Les abonnés : à un groupe, et à tous les domaines.
-	rows, err = s.DB.QueryContext(ctx, `SELECT sg.group_id, COUNT(*) FILTER (WHERE s.confirmed_at IS NOT NULL),
-			COUNT(*) FILTER (WHERE s.confirmed_at IS NULL)
-		FROM subscriber_groups sg JOIN subscribers s ON s.id = sg.subscriber_id GROUP BY sg.group_id`)
+	// Les abonnés : à un groupe, et à tous les domaines, avec leurs droits du moment.
+	subs, err := s.MarkedSubscribers(ctx)
 	if err != nil {
 		return out, err
 	}
-	for rows.Next() {
-		var id model.ID
-		var ok, pending int
-		if err := rows.Scan(&id, &ok, &pending); err != nil {
-			rows.Close()
-			return out, err
+	for _, sub := range subs {
+		for _, g := range sub.Groups {
+			if i, ok := pos[g.ID]; ok {
+				out.Groups[i].add(sub.Confirmed, g.Suspended)
+			}
 		}
-		if i, found := pos[id]; found {
-			out.Groups[i].Subscribers, out.Groups[i].Pending = ok, pending
+		if sub.AllDomains {
+			out.Everyone.add(sub.Confirmed, sub.AllSuspended)
 		}
 	}
-	rows.Close()
-	err = s.DB.QueryRowContext(ctx, `SELECT COUNT(*) FILTER (WHERE confirmed_at IS NOT NULL), COUNT(*) FILTER (WHERE confirmed_at IS NULL)
-		FROM subscribers WHERE all_domains`).Scan(&out.Everyone.Subscribers, &out.Everyone.Pending)
-	return out, err
+	return out, nil
 }

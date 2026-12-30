@@ -22,7 +22,14 @@ Un `PUT` remplace le réglage entier.
 
 La réponse d’un `GET` contient aussi des champs de lecture, comme `source`, `active`, `password_set` ou `secrets_key`. Retirez-les, car un champ inconnu est refusé avec « requête invalide ».
 
-Un secret déjà enregistré n’est jamais renvoyé. Pour les e-mails et le proxy, il reste en place si `password` est absent et si `user` est rempli.
+Un secret déjà enregistré n’est jamais renvoyé. Pour les e-mails et le proxy, il reste en place si `password` est absent et si la configuration désigne le même compte.
+
+| Réglage | Champs qui désignent le compte |
+|---|---|
+| Proxy | `url` (protocole, hôte et port) et `user` |
+| E-mails | `host`, `port` et `user` |
+
+Si l’un de ces champs change, envoyez aussi `password`. Sans lui, l’enregistrement et le test répondent 400, avant toute connexion, et les réglages enregistrés ne changent pas. Sans `user`, le mot de passe enregistré est effacé.
 
 Les réglages s’appliquent sans redémarrage.
 
@@ -120,7 +127,7 @@ curl -s -X PUT "$NTWRKPERF_URL/api/settings/proxy" \
 }
 ```
 
-Le code 400 signale une adresse absente avec `enabled` à `true`, une adresse sans `http://` ou `https://`, ou une valeur trop longue. Voir [Configurer un proxy de sortie](../proxy-sortie/fr.md).
+Le code 400 signale une adresse absente avec `enabled` à `true`, une adresse sans `http://` ou `https://`, une valeur trop longue, ou un mot de passe à envoyer de nouveau. Voir [Configurer un proxy de sortie](../proxy-sortie/fr.md).
 
 ```operation
 delete-api-settings-proxy
@@ -212,6 +219,8 @@ curl -s -X PUT "$NTWRKPERF_URL/api/settings/mail" \
 | « expéditeur invalide : … » | Corrigez l’adresse de `from`, ou de `user` si `from` est absent |
 | « fuseau horaire inconnu (exemple : Europe/Paris) » | Donnez un nom de la base des fuseaux horaires |
 | « port SMTP invalide : … » | Donnez un port de 1 à 65535 |
+| « Le mot de passe enregistré appartient à un autre serveur… » | Ajoutez `password`, car `host`, `port` ou `user` a changé |
+| « Le mot de passe enregistré est illisible… » | Ajoutez `password`, car la valeur de `SECRETS_KEY` a changé |
 
 ```operation
 delete-api-settings-mail
@@ -246,7 +255,7 @@ curl -s -X POST "$NTWRKPERF_URL/api/settings/mail/test" \
 
 | Code | Cause | Que faire |
 |---|---|---|
-| 400 | L’envoi n’est pas configuré, l’adresse est invalide ou la limite de 30 e-mails par heure est atteinte | Suivez le message renvoyé |
+| 400 | L’envoi n’est pas configuré, l’adresse est invalide, le mot de passe est à envoyer de nouveau ou la limite de 30 e-mails par heure est atteinte | Suivez le message renvoyé |
 | 502 | Le serveur SMTP a refusé l’envoi | Le message reprend sa réponse. Voir [Configurer l’envoi des e-mails](../envoi-email/fr.md). |
 
 Chaque appel réussi envoie un nouvel e-mail.

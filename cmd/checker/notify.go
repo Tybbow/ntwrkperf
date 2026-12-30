@@ -179,12 +179,33 @@ func notifyOnce(ctx context.Context, store *db.Store, cfg mail.Config) error {
 			logging.Trace(ctx, "", "notify.skipped", "Rien de nouveau pour cet abonné", "subscriber_id", sub.ID, "reason", "not_subscribed_or_delivered")
 			continue
 		}
+		// Les droits se relisent ici, juste avant l'envoi : un abonnement n'est pas une permission, et elle a pu être retirée.
+		rights, err := store.SubscriberRights(ctx, sub.Email)
+		if err != nil { // sans connaître ses droits, rien ne part : on réessaie au passage suivant
+			failed, retry, lastErr = failed+1, true, err
+			continue
+		}
+		o, heldO := allowed(o, func(n db.Notice) bool { return rights.Domain(sub, n.DomainID) })
+		r, heldR := allowed(r, func(n db.Notice) bool { return rights.Domain(sub, n.DomainID) })
+		c, heldC := allowed(c, func(x db.CertNotice) bool { return rights.Domain(sub, x.DomainID) })
+		if len(heldO)+len(heldR)+len(heldC) > 0 {
+			logging.Info(ctx, "", "notify.withheld", "alerte retenue : l'adresse n'a pas le droit de suivre ce domaine", "subscriber_id", sub.ID,
+				"reason", "not_authorized", "incident_ids", idList(noticeIDs(append(slices.Clone(heldO), heldR...))), "certificates", len(heldC))
+			// Retenue n'est pas retardée : elle ne partira pas plus tard, même si le droit revient.
+			delivered = deliveries(delivered, sub.ID, db.DeliveryOpen, heldO, noticeID)
+			delivered = deliveries(delivered, sub.ID, db.DeliveryResolve, heldR, noticeID)
+			delivered = deliveries(delivered, sub.ID, db.DeliveryCert, heldC, certID)
+		}
+		if len(o) == 0 && len(r) == 0 && len(c) == 0 {
+			continue
+		}
 		delivery := []any{"delivery_id", logging.NewID(), "subscriber_id", sub.ID, "channel_type", "mail",
 			"incident_ids", idList(noticeIDs(append(slices.Clone(o), r...))), "certificates", len(c)}
 		logging.Trace(ctx, "", "notify.delivery_started", "Envoi d'un mail d'alerte", delivery...)
 		sc := cfg
 		sc.Lang = i18n.Pick(sub.Language, cfg.Lang) // la langue choisie à l'abonnement, sinon celle du site
-		msg := composeAlert(sc, sub, o, r, c, last, mass, len(down), active)
+		// Le nombre de domaines en panne sur tout le site ne se dit qu'à qui voit tout le site.
+		msg := composeAlert(sc, rights.Visible(sub), o, r, c, last, mass && rights.Everything(sub), len(down), active)
 		start := time.Now()
 		if err := cfg.Send(ctx, msg); err != nil {
 			failed++
@@ -255,6 +276,18 @@ func notDelivered[T any](done map[db.Delivery]bool, sub model.ID, kind string, i
 		}
 	}
 	return out
+}
+
+// allowed sépare ce que l'abonné a le droit de recevoir de ce qui est retenu.
+func allowed[T any](items []T, right func(T) bool) (mine, held []T) {
+	for _, x := range items {
+		if right(x) {
+			mine = append(mine, x)
+		} else {
+			held = append(held, x)
+		}
+	}
+	return mine, held
 }
 
 // deliveries ajoute à list les envois de ces événements à cet abonné.

@@ -1,16 +1,21 @@
 <script setup lang="ts">
 // Formulaire d'abonnement aux alertes par mail : un domaine (page d'un domaine), un groupe ou tous les domaines (espace
-// d'administration).
+// d'administration : admin, l'abonnement vaut alors autorisation).
 // L'adresse ne reçoit rien tant qu'elle n'a pas cliqué sur le lien de confirmation envoyé par mail.
+// ownOnly : ces alertes ne sont pas publiques, un compte n'y abonne que son adresse (l'API refuse les autres), sauf un administrateur.
 
-const props = defineProps<{ domainId?: string; domainName?: string; groupId?: string; groupName?: string; all?: boolean; label: string }>()
+const props = defineProps<{ domainId?: string; domainName?: string; groupId?: string; groupName?: string; all?: boolean; label: string; admin?: boolean; ownOnly?: boolean }>()
 const emit = defineEmits<{ done: [] }>()
 
 const { site } = useSite()
 const { t, locale } = useI18n()
-const ready = computed(() => !!site.value?.alerts)
+const { api } = useAdmin()
+const { user } = useUser()
+const ready = computed(() => props.admin || !!site.value?.alerts)
 
+const ownEmail = computed(() => (props.ownOnly && user.value && !user.value.admin ? user.value.email : ''))
 const email = ref('')
+watch(ownEmail, (own) => { email.value = own }, { immediate: true })
 const sending = ref(false)
 const message = ref('')
 const failed = ref(false)
@@ -21,12 +26,12 @@ async function submit() {
   message.value = ''
   failed.value = false
   try {
-    const r = await $fetch<{ status: string; email: string }>('/api/subscriptions', {
-      method: 'POST', body: { email: email.value.trim(), domain_id: props.domainId, group_id: props.groupId, all: !!props.all, language: locale.value },
-    })
+    const call = { method: 'POST' as const, body: { email: email.value.trim(), domain_id: props.domainId, group_id: props.groupId, all: !!props.all, language: locale.value } }
+    type Answer = { status: string; email: string }
+    const r = props.admin ? await api<Answer>('subscriptions', call) : await $fetch<Answer>('/api/subscriptions', call)
     const key = ({ pending: 'sub.pending', pending_recent: 'sub.pendingRecent', already: 'sub.already', subscribed: 'sub.subscribed' } as Record<string, string>)[r.status]
     message.value = key ? t(key, { email: r.email, what: what.value }) : t('sub.saved')
-    email.value = ''
+    email.value = ownEmail.value
     emit('done')
   } catch (e) {
     failed.value = true
@@ -44,7 +49,7 @@ async function submit() {
       <div class="sub-row">
         <input
           :id="`sub-${domainId ?? groupId ?? 'all'}`" v-model="email" type="email" class="input" required autocomplete="email"
-          :placeholder="t('sub.placeholder')"
+          :placeholder="t('sub.placeholder')" :readonly="!!ownEmail"
         >
         <button type="submit" class="btn" :disabled="sending || !email.trim()">{{ sending ? t('sub.sending') : t('sub.button') }}</button>
       </div>

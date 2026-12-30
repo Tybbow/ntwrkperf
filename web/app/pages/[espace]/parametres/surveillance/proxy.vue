@@ -19,6 +19,9 @@ function load(d: ProxySettings) {
 }
 watch(data, (d) => { if (d) load(d) }, { immediate: true })
 const dirty = computed(() => JSON.stringify(form) !== stored.value)
+// Le mot de passe enregistré ne vaut que pour son proxy et son utilisateur : ailleurs, il est à saisir, avant un essai aussi.
+const otherAccount = computed(() => !!data.value?.password_set && !!form.user.trim() && !sameProxyAccount(form, data.value))
+const passwordField = ref<HTMLInputElement | null>(null)
 
 const DISPLAYS = [
   { value: 'detailed', label: L.detailed, note: L.detailedNote },
@@ -59,6 +62,7 @@ async function reset() {
   }
 }
 async function test() {
+  if (passwordField.value && !passwordField.value.reportValidity()) return
   testing.value = true
   try {
     const r = await api<{ ok: boolean; message: string; connect_ms?: number; proxy_ms?: number }>('settings/proxy/test', { method: 'POST', body: { config: { ...form } } })
@@ -105,7 +109,8 @@ async function test() {
           <div class="sp-row">
             <label class="sp-label" for="px-pass">{{ L.password }}</label>
             <div class="sp-value">
-              <input id="px-pass" v-model="form.password" type="password" class="input" autocomplete="new-password" :placeholder="data.password_set ? L.keep : ''" :disabled="!form.user">
+              <input id="px-pass" ref="passwordField" v-model="form.password" type="password" class="input" autocomplete="new-password" :placeholder="data.password_set && !otherAccount ? L.keep : ''" :disabled="!form.user" :required="otherAccount || !!data.error" :aria-describedby="otherAccount ? 'px-pass-note' : undefined">
+              <span v-if="otherAccount" id="px-pass-note" class="sp-note sp-warn">{{ L.passwordAgain }}</span>
             </div>
           </div>
           <div class="sp-row">

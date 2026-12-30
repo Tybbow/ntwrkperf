@@ -53,6 +53,7 @@ Un groupe comprend toujours les domaines de ses sous-groupes. Cette règle vaut 
 | « un groupe porte déjà ce nom » | Choisissez un autre nom ou utilisez le groupe existant. |
 | « trois niveaux de groupes au plus » | Rangez le groupe plus haut dans l’arborescence. |
 | « un groupe ne peut pas aller dans l’un de ses sous-groupes » | Déplacez d’abord le sous-groupe au premier niveau. |
+| « Un domaine d’espace ne rejoint pas les groupes du site. » | Le domaine appartient à l’espace d’un compte. Pour le surveiller dans un groupe, ajoutez son URL depuis l’administration. |
 
 ## Utiliser un groupe
 

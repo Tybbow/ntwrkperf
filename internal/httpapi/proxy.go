@@ -126,23 +126,17 @@ func (s *Server) proxySettings(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, out)
 }
 
-// keepProxyPassword : un mot de passe laissé vide reste celui qui est enregistré.
-func (s *Server) keepProxyPassword(ctx context.Context, in *db.ProxyInput) {
-	if in.Password == "" && in.User != "" {
-		if cur, found, err := s.store.LoadProxy(ctx); err == nil && found {
-			in.Password = cur.Password
-		}
-	}
-}
-
-// putProxy : PUT /api/settings/proxy.
+// putProxy : PUT /api/settings/proxy. Un mot de passe laissé vide reste celui du même compte (voir db.KeepProxyPassword).
 func (s *Server) putProxy(w http.ResponseWriter, r *http.Request) {
 	in := db.ProxyInput{Display: db.ProxyOne}
 	if !decodeBody(w, r, &in) {
 		return
 	}
-	s.keepProxyPassword(r.Context(), &in)
-	if err := s.store.SaveProxy(r.Context(), in); err != nil {
+	err := s.store.KeepProxyPassword(r.Context(), &in)
+	if err == nil {
+		err = s.store.SaveProxy(r.Context(), in)
+	}
+	if err != nil {
 		dbErr(w, err)
 		return
 	}
@@ -180,7 +174,10 @@ func (s *Server) testProxy(w http.ResponseWriter, r *http.Request) {
 	use := cur
 	if in.Config != nil {
 		use = *in.Config
-		s.keepProxyPassword(r.Context(), &use)
+		if err := s.store.KeepProxyPassword(r.Context(), &use); err != nil { // refusé avant toute connexion
+			dbErr(w, err)
+			return
+		}
 	}
 	use.Enabled = true
 	cfg, err := db.ProxyConfig(use)

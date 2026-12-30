@@ -101,6 +101,7 @@ routes:
   PUT /api/monitors/{id}/alert: { cat: administrative, visiteur: non, compte: non, personnelle: non, installation: oui }
   GET /api/maintenance/next: { cat: administrative, visiteur: non, compte: non, personnelle: non, installation: oui }
   GET /api/subscribers: { cat: administrative, visiteur: non, compte: non, personnelle: non, installation: oui }
+  PATCH /api/subscribers/{id}: { cat: administrative, visiteur: non, compte: non, personnelle: non, installation: oui }
   DELETE /api/subscribers/{id}: { cat: administrative, visiteur: non, compte: non, personnelle: non, installation: oui }
   GET /api/settings/logs: { cat: administrative, visiteur: non, compte: non, personnelle: non, installation: oui }
   PUT /api/settings/logs: { cat: administrative, visiteur: non, compte: non, personnelle: non, installation: oui }

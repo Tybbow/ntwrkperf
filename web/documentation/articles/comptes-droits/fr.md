@@ -73,4 +73,4 @@ Dans « Comptes », choisissez « Supprimer » puis confirmez.
 > [!WARNING]
 > La suppression efface l’espace personnel du compte, avec ses URL, leurs mesures et leurs incidents. Exportez d’abord ce que vous voulez garder.
 
-Les clés d’API du compte cessent de fonctionner. Supprimer un groupe d’utilisateurs ne supprime aucun compte, mais retire les accès donnés par ce groupe.
+Les clés d’API du compte cessent de fonctionner. En mode Privé, les abonnements de son adresse aux alertes sont suspendus. Supprimer un groupe d’utilisateurs ne supprime aucun compte, mais retire les accès donnés par ce groupe.

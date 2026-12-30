@@ -69,10 +69,10 @@ func TestMailSettingsAPI(t *testing.T) {
 	if code != 200 || out["source"] != "database" || out["host"] != "smtp.base.example" || out["password_set"] != true || out["from"] != "n@exemple.com" {
 		t.Fatalf("PUT : %d %v", code, out)
 	}
-	// Mot de passe vide à la modification : conservé.
-	code, out = call("PUT", "/api/settings/mail", `{"host":"smtp.base.example","port":465,"user":"n@exemple.com","password":"","from":"n@exemple.com"}`)
+	// Mot de passe vide à la modification : conservé pour le même compte d'envoi (voir saved_password_test.go pour les autres).
+	code, out = call("PUT", "/api/settings/mail", `{"host":"smtp.base.example","port":587,"user":"n@exemple.com","password":"","from":"Suivi <n@exemple.com>"}`)
 	cfg, _, _ := store.MailConfig(ctx, env)
-	if code != 200 || cfg.Password != "TOPSECRET" || cfg.Port != 465 {
+	if code != 200 || cfg.Password != "TOPSECRET" || cfg.FromName != "Suivi" {
 		t.Fatalf("mot de passe non conservé : %d %v %+v", code, out, cfg)
 	}
 	// Valeur invalide : refusée avec un message.

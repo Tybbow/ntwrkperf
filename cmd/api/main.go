@@ -106,6 +106,8 @@ func main() {
 		probe.SetDNSServer(addr)
 	}
 
+	api.ReviewSubscribers(context.Background()) // après une mise à jour, dit si des abonnements sont suspendus
+
 	srv := &http.Server{
 		Addr:              *addr,
 		Handler:           api.Handler(),

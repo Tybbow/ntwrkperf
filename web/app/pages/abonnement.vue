@@ -65,6 +65,9 @@ async function setMailLang(e: Event) {
   }
 }
 const followed = (s: Subscriber) => [...s.domains.map(d => d.name), ...(s.groups ?? []).map(g => t('abo.groupWord', { name: g.name }))].join(', ')
+// L'API ne rend pas le nom de ce que l'adresse n'a pas le droit de suivre : elle dit seulement qu'il en manque (suspended).
+const everything = computed(() => !!sub.value?.all_domains && !sub.value.all_suspended)
+const nothing = computed(() => !!sub.value?.suspended && !everything.value && !followed(sub.value))
 </script>
 
 <template>
@@ -78,8 +81,15 @@ const followed = (s: Subscriber) => [...s.domains.map(d => d.name), ...(s.groups
       <p class="muted">{{ t('abo.goneHelp') }}</p>
     </div>
     <div v-else-if="sub" class="card">
-      <template v-if="!sub.confirmed">
-        <i18n-t :keypath="sub.all_domains ? 'abo.confirmAll' : 'abo.confirmSome'" tag="p">
+      <template v-if="nothing">
+        <p v-if="message && !failed" class="done" role="status">{{ message }}</p>
+        <i18n-t keypath="abo.suspendedAll" tag="p"><template #email><strong>{{ sub.email }}</strong></template></i18n-t>
+        <div class="actions">
+          <button type="button" class="btn danger" :disabled="busy" @click="act('unsubscribe', undefined, t('abo.stoppedAll'))">{{ t('abo.stopAll') }}</button>
+        </div>
+      </template>
+      <template v-else-if="!sub.confirmed">
+        <i18n-t :keypath="everything ? 'abo.confirmAll' : 'abo.confirmSome'" tag="p">
           <template #email><strong>{{ sub.email }}</strong></template>
           <template #list>{{ followed(sub) }}</template>
         </i18n-t>
@@ -90,10 +100,11 @@ const followed = (s: Subscriber) => [...s.domains.map(d => d.name), ...(s.groups
       </template>
       <template v-else>
         <p v-if="message && !failed" class="done" role="status">{{ message }}</p>
-        <i18n-t :keypath="sub.all_domains ? 'abo.receivesAll' : sub.groups?.length ? 'abo.receivesMixed' : 'abo.receivesDomains'" tag="p">
+        <i18n-t :keypath="sub.all_limited ? 'abo.receivesAccount' : everything ? 'abo.receivesAll' : sub.groups?.length ? 'abo.receivesMixed' : 'abo.receivesDomains'" tag="p">
           <template #email><strong>{{ sub.email }}</strong></template>
         </i18n-t>
-        <ul v-if="!sub.all_domains" class="domains">
+        <p v-if="sub.suspended && !sub.all_limited" class="muted">{{ t('abo.suspendedSome') }}</p>
+        <ul v-if="!everything" class="domains">
           <li v-for="d in sub.domains" :key="d.id">
             <span>{{ d.name }}</span>
             <button type="button" class="btn" :disabled="busy" @click="act('unsubscribe', d.id, t('abo.stoppedDomain', { name: d.name }))">{{ t('abo.stop') }}</button>

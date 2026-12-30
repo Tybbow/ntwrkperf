@@ -19,7 +19,10 @@
     "stoppedAll": "Ya no recibirá alertas en esta dirección.",
     "stoppedDomain": "Ya no recibirá las alertas de {name}.",
     "stoppedGroup": "Ya no recibirá las alertas del grupo {name}.",
-    "title": "Alertas por correo"
+    "title": "Alertas por correo",
+    "receivesAccount": "Las alertas de caída de los dominios que ve su cuenta se envían a {email}.",
+    "suspendedAll": "La suscripción de {email} está suspendida, porque esta dirección no tiene acceso a los dominios que sigue. No se le envía ninguna alerta. Un administrador del sitio puede autorizar el envío.",
+    "suspendedSome": "Una parte de sus suscripciones está suspendida, porque esta dirección no tiene acceso a todos los dominios que sigue. Un administrador del sitio puede autorizar el envío de las alertas que faltan."
   },
   "about": {
     "contactP": "Para hacer una pregunta, señalar una medición que le parezca incorrecta o proponer una mejora, abra una incidencia en {repo}. Si es responsable de un sitio supervisado, también puede solicitar allí que se deje de supervisar.",
@@ -410,7 +413,8 @@
       "urlsFlags": "alertas de caída activas en {down}, alertas de lentitud en {slow}",
       "urlsFlagsNone": "ninguna URL activa",
       "urlsFlagsNoneOf": "ninguna",
-      "urlsFlagsOn": "{k} URL de {n}"
+      "urlsFlagsOn": "{k} URL de {n}",
+      "subscribersSuspended": ", {n} suspendido | , {n} suspendidos"
     },
     "form": {
       "add": "Añadir",
@@ -711,7 +715,7 @@
       "subscribeAll": "Suscribir una dirección a todos los dominios",
       "subscribeGroup": "Suscribir una dirección a un grupo",
       "subscribers": "Suscriptores",
-      "subscribersIntro": "Cualquier visitante puede suscribirse a las alertas de caída desde la página de un dominio. Las alertas se envían después de confirmar la dirección de correo. Cada mensaje incluye un enlace para darse de baja.",
+      "subscribersIntro": "Cualquier visitante puede suscribirse a las alertas de caída desde la página de un dominio. En modo Privado, solo puede hacerlo una cuenta, con su propia dirección y para los dominios que ve. Las alertas se envían después de confirmar la dirección de correo. Cada mensaje incluye un enlace para darse de baja.",
       "test": "Enviar un correo de prueba",
       "testNote": "La prueba usa los valores del formulario, aunque no estén guardados.",
       "testSend": "Enviar",
@@ -719,7 +723,8 @@
       "timezone": "Zona horaria",
       "timezoneNote": "Las horas de los correos usan esta zona horaria. El valor por defecto es Europe/Paris.",
       "title": "Alertas por correo",
-      "unreadable": "La contraseña guardada se cifró con otra SECRETS_KEY y no se puede descifrar. Vuelva a introducirla y guarde los ajustes."
+      "unreadable": "La contraseña guardada se cifró con otra SECRETS_KEY y no se puede descifrar. Vuelva a introducirla y guarde los ajustes.",
+      "passwordAgain": "Ha cambiado el servidor, el puerto o el identificador. La contraseña guardada no se puede reutilizar, introduzca la de esta configuración."
     },
     "nav": {
       "dashboard": "Panel",
@@ -757,7 +762,8 @@
       "testOk": "Proxy accesible",
       "testing": "Probando…",
       "url": "Dirección",
-      "user": "Usuario"
+      "user": "Usuario",
+      "passwordAgain": "Ha cambiado la dirección o el usuario. La contraseña guardada no se puede reutilizar, introduzca la de esta configuración."
     },
     "settings": {
       "current": "Ajuste actual",
@@ -1042,7 +1048,17 @@
   "adx": {
     "abonnes": {
       "subscribeAddress": "Suscribir una dirección",
-      "removeAsk": "¿Quitar la dirección {email}?"
+      "removeAsk": "¿Quitar la dirección {email}?",
+      "suspended": "suspendida",
+      "allLimited": "todos los dominios que ve su cuenta",
+      "authorize": "Autorizar…",
+      "authorizeAsk": "¿Enviar a {email} todas las alertas de sus suscripciones, incluidas las de los dominios que esta dirección no puede ver en el sitio?",
+      "authorizeConfirm": "Autorizar",
+      "authorizeDone": "Las suscripciones de {email} están autorizadas.",
+      "revoke": "Retirar la autorización…",
+      "revokeAsk": "¿Retirar la autorización concedida a {email}? Se suspenderán sus suscripciones a los dominios que esta dirección no puede ver.",
+      "revokeConfirm": "Retirar la autorización",
+      "revokeDone": "Se ha retirado la autorización concedida a {email}."
     },
     "acces": {
       "cookie": "Cookie de sesión",
@@ -1959,6 +1975,10 @@
       "3": {
         "term": "Quitar",
         "text": "Elimina la suscripción sin avisar a la persona. Puede volver a suscribirse."
+      },
+      "4": {
+        "term": "Suspendida",
+        "text": "Una suscripción suspendida no envía ninguna alerta, porque la dirección no puede, o ya no puede, ver el dominio o el grupo que sigue. Se reanuda si recupera ese derecho. «Autorizar» restablece los envíos a esta dirección sin darle acceso al sitio."
       }
     },
     "affichages": {
@@ -2351,7 +2371,7 @@
     "mail": {
       "0": {
         "term": "Configuración",
-        "text": "Indique el servidor SMTP, el puerto, el usuario, la contraseña y el remitente. La contraseña se cifra en la base de datos con SECRETS_KEY y se oculta una vez guardada. Deje este campo vacío para conservar la contraseña actual. Para un buzón OVH MX Plan o incluido en un alojamiento, use ssl0.ovh.net en el puerto 465. Para Email Pro, use el servidor indicado en su área de cliente de OVH (por ejemplo pro1.mail.ovh.net) en el puerto 587."
+        "text": "Indique el servidor SMTP, el puerto, el usuario, la contraseña y el remitente. La contraseña se cifra en la base de datos con SECRETS_KEY y se oculta una vez guardada. Deje este campo vacío para conservar la contraseña actual. Debe introducirla de nuevo si cambia el servidor, el puerto o el usuario. Para un buzón OVH MX Plan o incluido en un alojamiento, use ssl0.ovh.net en el puerto 465. Para Email Pro, use el servidor indicado en su área de cliente de OVH (por ejemplo pro1.mail.ovh.net) en el puerto 587."
       },
       "1": {
         "term": "Borrar los ajustes",
@@ -2412,7 +2432,7 @@
       },
       "1": {
         "term": "Dirección",
-        "text": "http://host:puerto o https://host:puerto. Las credenciales no van en la dirección: tienen sus propios campos. La contraseña se cifra en la base de datos (SECRETS_KEY) y no se vuelve a mostrar; un campo vacío la conserva."
+        "text": "http://host:puerto o https://host:puerto. Las credenciales no van en la dirección: tienen sus propios campos. La contraseña se cifra en la base de datos (SECRETS_KEY) y no se vuelve a mostrar; un campo vacío la conserva. Debe introducirla de nuevo si cambia la dirección o el usuario."
       },
       "2": {
         "term": "Exclusiones",

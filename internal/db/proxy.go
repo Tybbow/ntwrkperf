@@ -92,7 +92,33 @@ func ProxyConfig(in ProxyInput) (*proxy.Config, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &proxy.Config{Enabled: true, URL: u, User: in.User, Password: in.Password, NoProxy: in.NoProxy}, nil
+	return &proxy.Config{Enabled: true, URL: u, User: strings.TrimSpace(in.User), Password: in.Password, NoProxy: in.NoProxy}, nil
+}
+
+// KeepProxyPassword complète des réglages saisis sans mot de passe avec celui qui est enregistré, seulement s'ils désignent le même
+// compte (proxy.SameAccount). Sinon les réglages sont refusés : un mot de passe n'est jamais présenté à un autre proxy que le sien. Une
+// adresse vide ne désigne aucun proxy : rien n'est repris.
+func (s *Store) KeepProxyPassword(ctx context.Context, in *ProxyInput) error {
+	if in.Password != "" || strings.TrimSpace(in.User) == "" || strings.TrimSpace(in.URL) == "" {
+		return nil
+	}
+	u, err := proxy.Parse(in.URL)
+	if err != nil {
+		return invalid(err.Error())
+	}
+	cur, found, err := s.LoadProxy(ctx)
+	switch {
+	case err != nil && found:
+		return invalid("Le mot de passe enregistré est illisible. Saisissez-le de nouveau.")
+	case err != nil || cur.Password == "":
+		return err
+	}
+	saved, _ := proxy.Parse(cur.URL)
+	if !(proxy.Config{URL: u, User: strings.TrimSpace(in.User)}).SameAccount(proxy.Config{URL: saved, User: cur.User}) {
+		return invalid("Le mot de passe enregistré appartient à un autre proxy ou à un autre identifiant. Saisissez celui de cette configuration.")
+	}
+	in.Password = cur.Password
+	return nil
 }
 
 // SyncProxy applique les réglages enregistrés au paquet proxy. Sur une erreur de lecture, les réglages en vigueur ne

@@ -29,7 +29,7 @@ const PUBLIC_READS = /^(overview|site|domains|domains\/(series|stats)|domains\/[
 const ADMIN_READS = /^(subscribers|users|user-groups|settings\/(accounts|mail|dns|defaults|traces|alerts|retention|proxy|logs|platform)|groups\/alerts|logs\/preview|logs\/download|admin\/(stats|dashboard|system|tables|platform)|credentials|channels|maintenance\/next|monitors\/[0-9A-Za-z]{10}\/maintenance)$/
 const WRITES: Record<string, { public?: RegExp; admin: RegExp }> = {
   POST: { public: /^(subscriptions|subscription\/(confirm|unsubscribe|language))$/, admin: /^(probe|favicon|groups|groups\/dependencies|users|users\/[0-9A-Za-z]{10}\/invite|user-groups|monitors|monitors\/alerts|credentials|channels|channels\/test|monitors\/[0-9A-Za-z]{10}\/poll|monitors\/[0-9A-Za-z]{10}\/maintenance(\/preview|\/[0-9A-Za-z]{10}\/(suspend|resume|stop))?|settings\/(mail|proxy)\/test)$/ },
-  PATCH: { admin: /^((monitors|credentials|channels|groups|groups\/dependencies|users|user-groups)\/[0-9A-Za-z]{10}|monitors\/[0-9A-Za-z]{10}\/maintenance\/[0-9A-Za-z]{10}(\/occurrences\/\d{1,12})?)$/ },
+  PATCH: { admin: /^((monitors|subscribers|credentials|channels|groups|groups\/dependencies|users|user-groups)\/[0-9A-Za-z]{10}|monitors\/[0-9A-Za-z]{10}\/maintenance\/[0-9A-Za-z]{10}(\/occurrences\/\d{1,12})?)$/ },
   PUT: { admin: /^(settings\/(accounts|site|dns|defaults|traces|mail|alerts|retention|proxy|logs|platform)|groups\/[0-9A-Za-z]{10}\/(domains|alerts|parent)|monitors\/[0-9A-Za-z]{10}\/alert)$/ },
   DELETE: { admin: /^((monitors|domains|subscribers|credentials|channels|groups|groups\/dependencies|users|user-groups)\/[0-9A-Za-z]{10}|monitors\/[0-9A-Za-z]{10}\/maintenance\/[0-9A-Za-z]{10}|settings\/(defaults|mail|alerts|retention|proxy|logs))$/ },
 }

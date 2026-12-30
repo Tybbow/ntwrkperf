@@ -26,6 +26,12 @@ type Config struct {
 	NoProxy  string // hôtes qui n'y passent pas (voir Excluded)
 }
 
+// SameAccount : les deux réglages désignent-ils le même compte sur le même proxy ? Même protocole, même hôte, même port et même
+// identifiant. Un mot de passe enregistré ne sert que pour ce compte.
+func (c Config) SameAccount(o Config) bool {
+	return c.URL != nil && o.URL != nil && c.URL.Scheme == o.URL.Scheme && strings.EqualFold(c.URL.Host, o.URL.Host) && c.User == o.User
+}
+
 var current atomic.Pointer[Config]
 
 // Set applique les réglages de l'administration ; nil rend la main aux variables d'environnement. Lu et écrit de plusieurs

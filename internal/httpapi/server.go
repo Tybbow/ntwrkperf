@@ -45,6 +45,8 @@ type Server struct {
 	modePrivate bool      // le site est-il en mode privé (relu au plus toutes les 3 secondes)
 	modeKnown   bool      // le mode a été lu au moins une fois
 
+	review reviewState // abonnements par mail suspendus (voir subscriber_review.go)
+
 	pollMu   sync.Mutex
 	lastPoll map[model.ID]time.Time // dernier « Interroger maintenant » de chaque URL
 
@@ -136,6 +138,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/subscription/unsubscribe", s.unsubscribe)
 	mux.HandleFunc("POST /api/subscription/language", s.setSubscriptionLanguage)
 	mux.HandleFunc("GET /api/subscribers", s.listSubscribers)
+	mux.HandleFunc("PATCH /api/subscribers/{id}", s.patchSubscriber)
 	mux.HandleFunc("DELETE /api/subscribers/{id}", s.deleteSubscriber)
 	mux.HandleFunc("GET /api/settings/logs", s.logSettings)
 	mux.HandleFunc("PUT /api/settings/logs", s.putLogs)
@@ -225,7 +228,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("PATCH /api/user-groups/{id}", s.patchUserGroup)
 	mux.HandleFunc("DELETE /api/user-groups/{id}", s.deleteUserGroup)
 
-	return s.telemetryMW(s.accessLog(mux, s.cors(s.auth(s.identify(mux)))))
+	return s.telemetryMW(s.accessLog(mux, s.cors(s.auth(s.identify(s.reviewRights(mux))))))
 }
 
 // ---------- middlewares ----------

@@ -56,17 +56,17 @@ func (s *Store) mailConfig(ctx context.Context, env mail.Config) (cfg mail.Confi
 	}
 	var rec mailRecord
 	if err := json.Unmarshal([]byte(raw), &rec); err != nil {
-		return env, false, err
+		return env, true, err
 	}
 	in := rec.MailInput
 	if rec.Sealed != "" {
 		sealed, err := base64.StdEncoding.DecodeString(rec.Sealed)
 		if err != nil {
-			return env, false, err
+			return env, true, err
 		}
 		plain, err := s.Secrets.Open(sealed)
 		if err != nil {
-			return env, false, err
+			return env, true, err
 		}
 		in.Password = string(plain)
 	}
@@ -75,6 +75,30 @@ func (s *Store) mailConfig(ctx context.Context, env mail.Config) (cfg mail.Confi
 	}
 	cfg, err = mail.New(mail.Input(in))
 	return cfg, true, err
+}
+
+// KeepMailPassword complète des réglages saisis sans mot de passe avec celui qui est en vigueur, seulement s'ils désignent le même
+// compte d'envoi (mail.SameAccount). Sinon les réglages sont refusés : un mot de passe n'est jamais présenté à un autre serveur que le
+// sien. Sans serveur, rien n'est repris.
+func (s *Store) KeepMailPassword(ctx context.Context, env mail.Config, in *MailInput) error {
+	if in.Password != "" || strings.TrimSpace(in.User) == "" || strings.TrimSpace(in.Host) == "" {
+		return nil
+	}
+	cfg, err := mail.New(mail.Input(*in))
+	if err != nil {
+		return invalid(err.Error())
+	}
+	cur, found, err := s.MailConfig(ctx, env)
+	switch {
+	case err != nil && found:
+		return invalid("Le mot de passe enregistré est illisible. Saisissez-le de nouveau.")
+	case err != nil || cur.Password == "":
+		return err
+	case !cfg.SameAccount(cur):
+		return invalid("Le mot de passe enregistré appartient à un autre serveur, un autre port ou un autre identifiant. Saisissez celui de cette configuration.")
+	}
+	in.Password = cur.Password
+	return nil
 }
 
 // ImportLegacyMail copie une seule fois les anciennes variables SMTP_* (legacy, ok) dans les réglages de

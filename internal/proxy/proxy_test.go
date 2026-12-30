@@ -27,6 +27,37 @@ func TestParse(t *testing.T) {
 	}
 }
 
+// Le compte d'un mot de passe enregistré : protocole, hôte, port et identifiant. Le port par défaut et la casse ne le changent pas.
+func TestSameAccount(t *testing.T) {
+	account := func(raw, user string) Config {
+		u, err := Parse(raw)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return Config{URL: u, User: user}
+	}
+	saved := account("http://proxy.example", "ana")
+	for _, c := range []struct {
+		raw, user string
+		want      bool
+	}{
+		{"http://proxy.example", "ana", true},
+		{"HTTP://Proxy.Example:80/", "ana", true},
+		{"http://proxy.example:3128", "ana", false},
+		{"https://proxy.example:80", "ana", false},
+		{"http://autre.proxy.example", "ana", false},
+		{"http://proxy.example", "Ana", false},
+		{"http://proxy.example", "", false},
+	} {
+		if got := account(c.raw, c.user).SameAccount(saved); got != c.want {
+			t.Errorf("%s (%s) : %v, attendu %v", c.raw, c.user, got, c.want)
+		}
+	}
+	if (Config{User: "ana"}).SameAccount(Config{User: "ana"}) {
+		t.Error("sans adresse, aucun compte")
+	}
+}
+
 func TestExcluded(t *testing.T) {
 	list := "wiki.entreprise.fr, .interne.example\n10.0.0.0/8 192.168.1.5 ; autre.org"
 	for host, want := range map[string]bool{

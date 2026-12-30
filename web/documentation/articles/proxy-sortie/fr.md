@@ -22,7 +22,7 @@ Ce réglage est nécessaire quand le serveur ntwrkperf n’accède pas directeme
 5. Renseignez au besoin « Hôtes exclus ».
 6. Choisissez « Tester le proxy », puis enregistrez.
 
-Le réglage s’applique en moins de dix secondes, sans redémarrage. Le mot de passe est chiffré et n’est jamais réaffiché. Pour le conserver lors d’une modification, laissez le champ vide.
+Le réglage s’applique en moins de dix secondes, sans redémarrage. Le mot de passe est chiffré et n’est jamais réaffiché. Pour le conserver lors d’une modification, laissez le champ vide. Si vous modifiez l’adresse ou l’utilisateur, saisissez-le de nouveau, y compris pour un test.
 
 ## Exclure des hôtes
 

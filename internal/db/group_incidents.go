@@ -109,14 +109,15 @@ type GroupSet struct {
 }
 
 // AlertGroups : tous les groupes, avec leur parent, leurs domaines et les URL actives de ceux-ci. Tous, et pas seulement ceux
-// qui alertent : l'état d'un sous-groupe compte pour son parent même quand ses propres alertes sont coupées.
+// qui alertent : l'état d'un sous-groupe compte pour son parent même quand ses propres alertes sont coupées. Le domaine privé d'un
+// espace n'y compte pas : l'incident d'un groupe nomme ses domaines, et tous ceux qui voient le groupe le lisent.
 func (s *Store) AlertGroups(ctx context.Context) ([]GroupSet, error) {
 	rows, err := s.DB.QueryContext(ctx, `SELECT g.id, COALESCE(g.parent_id, 0), g.name, g.alert_down, g.alert_slow, g.down_domain_rule, g.down_group_rule,
 			g.slow_domain_rule, g.slow_group_rule, d.id, COALESCE(d.name, ''), m.id, m.failure_threshold, m.max_total_ms,
 			m.max_dns_ms, m.max_connect_ms, m.max_tls_ms, m.max_ttfb_ms, m.max_download_ms
 		FROM domain_groups g
 		LEFT JOIN domain_group_members gm ON gm.group_id = g.id
-		LEFT JOIN domains d ON d.id = gm.domain_id
+		LEFT JOIN domains d ON d.id = gm.domain_id AND `+openDomain+`
 		LEFT JOIN monitors m ON m.domain_id = d.id AND m.enabled
 		ORDER BY lower(g.name), g.id, d.name, d.id, m.id`)
 	if err != nil {

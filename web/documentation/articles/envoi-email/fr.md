@@ -23,7 +23,7 @@ ntwrkperf envoie ses e-mails par un serveur SMTP que vous renseignez dans l’ad
 | Serveur SMTP | Le nom du serveur, sans le port |
 | Port | 465 pour un chiffrement dès la connexion, 587 pour STARTTLS |
 | Identifiant | Le plus souvent l’adresse e-mail complète. Vide pour un relais interne sans authentification. |
-| Mot de passe | Chiffré à l’enregistrement et jamais réaffiché. Laissez le champ vide pour conserver l’actuel. |
+| Mot de passe | Chiffré à l’enregistrement et jamais réaffiché. Laissez le champ vide pour conserver l’actuel. Il est à saisir de nouveau si vous modifiez le serveur, le port ou l’identifiant, y compris pour un test. |
 | Expéditeur | `supervision@boutique.example` ou `ntwrkperf <supervision@boutique.example>`. Si le champ est vide, l’identifiant est utilisé. |
 | Adresse de l’interface | L’adresse publique du site, utilisée dans les liens. Si le champ est vide, ntwrkperf utilise `PUBLIC_URL`. |
 | Fuseau horaire | Le fuseau des heures écrites dans les e-mails, `Europe/Paris` par défaut |

@@ -187,6 +187,13 @@ CREATE TABLE IF NOT EXISTS subscriber_groups (
 );
 CREATE INDEX IF NOT EXISTS idx_subscriber_groups_group ON subscriber_groups(group_id);
 
+-- Ce qu'un administrateur a autorisé pour une adresse, par abonnement. Un abonnement n'est pas une permission : à chaque envoi,
+-- les droits du moment décident (voir db/subscriber_rights.go). Ces colonnes ne servent que là où l'adresse n'a pas de droit à
+-- elle : une adresse sans compte en mode privé, par exemple. Les abonnements d'avant ces colonnes n'ont aucune autorisation.
+ALTER TABLE subscribers       ADD COLUMN IF NOT EXISTS all_granted BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE subscriptions     ADD COLUMN IF NOT EXISTS granted     BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE subscriber_groups ADD COLUMN IF NOT EXISTS granted     BOOLEAN NOT NULL DEFAULT false;
+
 -- Icône (favicon) d'un domaine, pour la vue « Favicons ». À part de domains : la liste des domaines, lue toutes les
 -- 30 s, ne touche jamais aux images. Une ligne sans image (data NULL) signifie « recherchée, rien trouvé ».
 CREATE TABLE IF NOT EXISTS domain_icons (

@@ -118,14 +118,14 @@ func (s *Store) RecordAccountDeliveries(ctx context.Context, uid model.ID, opens
 
 // userDomains : les domaines des espaces d'un compte et des groupes ouverts à ses groupes d'utilisateurs (sous-requête, $1 : le compte).
 const userDomains = `(SELECT d2.id FROM domains d2 JOIN user_group_members um ON um.user_group_id = d2.space_id WHERE um.user_id = $1
-	UNION SELECT dgm.domain_id FROM domain_group_all_members dgm JOIN user_group_access a ON a.group_id = dgm.group_id
-	JOIN user_group_members um ON um.user_group_id = a.user_group_id WHERE um.user_id = $1)`
+	UNION SELECT d.id FROM domain_group_all_members dgm JOIN domains d ON d.id = dgm.domain_id AND ` + openDomain + `
+	JOIN user_group_access a ON a.group_id = dgm.group_id JOIN user_group_members um ON um.user_group_id = a.user_group_id WHERE um.user_id = $1)`
 
 // publicSite : le site n'est pas en mode privé (sous-requête). Hors mode privé, tout ce qui est public se lit sans compte.
 const publicSite = `NOT EXISTS (SELECT 1 FROM app_settings ps WHERE ps.key = 'private' AND ps.value = 'true')`
 
-// publicDomain : le domaine d (alias d) se lit sans compte : un domaine du site, ou d'un espace rendu public.
-const publicDomain = `(d.space_id IS NULL OR d.is_public) AND ` + publicSite
+// publicDomain : le domaine d (alias d) se lit sans compte.
+const publicDomain = openDomain + ` AND ` + publicSite
 
 // AccountCerts : les alertes de certificat (names faux) ou de nom de domaine (names vrai) que ce compte n'a pas encore reçues.
 func (s *Store) AccountCerts(ctx context.Context, uid model.ID, names bool) ([]CertNotice, error) {

@@ -29,6 +29,7 @@ Ouvrez « Paramètres > Notifications > Abonnés » et cherchez l’adresse.
 | Absente | Abonnez-la à tous les domaines ou à un groupe. |
 | « en attente de confirmation » | La personne doit ouvrir le lien reçu. Si elle ne l’a plus, renouvelez la demande après 10 minutes. |
 | « confirmé » | Vérifiez que « Domaines et groupes suivis » contient le domaine en panne. |
+| Domaine ou groupe suivi de « (suspendu) » | L’adresse n’a pas le droit de le suivre. Ouvrez l’accès à son compte, ou choisissez « Autoriser… ». Voir [Droits d’une adresse](../abonnement-email/fr.md#droits-d-une-adresse). |
 
 Un abonnement à un groupe annonce les incidents du groupe entier, selon ses règles, et non chaque URL de ses domaines. Voir [Règles ET / OU et alertes d’un groupe](../regles-et-ou/fr.md).
 

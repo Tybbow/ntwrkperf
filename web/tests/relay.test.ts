@@ -126,6 +126,15 @@ test('alertes par groupe : destinataires et abonnés réservés à l\'administra
   assert.equal(allowed('GET', 'groups/alerts', 'admin'), true)
 })
 
+test('abonnés : seule l\'administration les lit, les autorise et les retire', () => {
+  for (const [method, path] of [['GET', 'subscribers'], ['PATCH', `subscribers/${MON}`], ['DELETE', `subscribers/${MON}`]] as const) {
+    for (const access of ['none', 'public', 'user'] as const) assert.equal(allowed(method, path, access), false, `${access} ${method} ${path}`)
+    assert.equal(allowed(method, path, 'admin'), true, `${method} ${path}`)
+  }
+  assert.equal(allowed('PATCH', 'subscribers/12', 'admin'), false) // un nombre n'est pas un identifiant
+  assert.equal(allowed('POST', 'subscriptions', 'admin'), true) // l'administration abonne une adresse par son propre relais
+})
+
 test('les comptes et leurs groupes sont réservés à l\'administration', () => {
   const ID = 'AbCdEfGhIj'
   for (const [method, path] of [

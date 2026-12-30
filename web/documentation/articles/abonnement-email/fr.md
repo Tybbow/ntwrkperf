@@ -25,6 +25,19 @@ L’adresse ne reçoit aucune alerte avant cette confirmation. Si l’e-mail n�
 
 L’abonnement à tous les domaines comprend aussi les groupes et les domaines ajoutés plus tard. Celui d’un groupe porte sur les incidents du groupe entier, selon ses [règles ET / OU](../regles-et-ou/fr.md).
 
+## Droits d’une adresse
+
+ntwrkperf vérifie les droits de l’adresse juste avant chaque envoi.
+
+| Mode du site | Ce qu’une adresse peut suivre |
+|---|---|
+| Interne ou Public | Les domaines du site et les groupes, avec ou sans compte |
+| Privé | Les domaines et les groupes que voit son compte. Une adresse sans compte actif ne reçoit rien. |
+
+Quand un droit est retiré, l’abonnement correspondant est suspendu. Il reste enregistré, n’envoie aucune alerte et reprend si le droit revient. Les alertes retenues pendant la suspension ne sont pas envoyées ensuite.
+
+Un administrateur peut autoriser une adresse sans compte, par exemple celle d’une équipe d’astreinte. Il l’abonne lui-même depuis « Paramètres > Notifications > Abonnés », ou y choisit « Autoriser… » sur un abonnement suspendu. « Retirer l’autorisation… » suspend de nouveau les envois.
+
 ## Alertes envoyées
 
 | Événement | Condition |

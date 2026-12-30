@@ -19,7 +19,10 @@
     "stoppedAll": "Deixará de receber alertas neste endereço.",
     "stoppedDomain": "Deixará de receber os alertas de {name}.",
     "stoppedGroup": "Deixará de receber os alertas do grupo {name}.",
-    "title": "Alertas por e-mail"
+    "title": "Alertas por e-mail",
+    "receivesAccount": "Os alertas de falha dos domínios que a sua conta vê são enviados para {email}.",
+    "suspendedAll": "A subscrição de {email} está suspensa, porque este endereço não tem acesso aos domínios que segue. Não lhe é enviado nenhum alerta. Um administrador do site pode autorizar o envio.",
+    "suspendedSome": "Uma parte das suas subscrições está suspensa, porque este endereço não tem acesso a todos os domínios que segue. Um administrador do site pode autorizar o envio dos alertas em falta."
   },
   "about": {
     "contactP": "Para colocar uma questão, assinalar uma medição que lhe pareça incorreta ou propor uma melhoria, abra um pedido em {repo}. Se for responsável por um site monitorizado, também pode pedir aí que deixe de ser monitorizado.",
@@ -410,7 +413,8 @@
       "urlsFlags": "alertas de falha ativos em {down}, alertas de lentidão em {slow}",
       "urlsFlagsNone": "nenhum URL ativo",
       "urlsFlagsNoneOf": "nenhum",
-      "urlsFlagsOn": "{k} URLs em {n}"
+      "urlsFlagsOn": "{k} URLs em {n}",
+      "subscribersSuspended": ", {n} suspenso | , {n} suspensos"
     },
     "form": {
       "add": "Adicionar",
@@ -711,7 +715,7 @@
       "subscribeAll": "Subscrever um endereço a todos os domínios",
       "subscribeGroup": "Subscrever um endereço a um grupo",
       "subscribers": "Subscritores",
-      "subscribersIntro": "Qualquer visitante pode subscrever os alertas de falha a partir da página de um domínio. Os alertas são enviados após a confirmação do endereço de e-mail. Cada mensagem contém uma ligação para cancelar a subscrição.",
+      "subscribersIntro": "Qualquer visitante pode subscrever os alertas de falha a partir da página de um domínio. No modo Privado, só uma conta o pode fazer, com o seu próprio endereço e para os domínios que vê. Os alertas são enviados após a confirmação do endereço de e-mail. Cada mensagem contém uma ligação para cancelar a subscrição.",
       "test": "Enviar um e-mail de teste",
       "testNote": "O teste usa os valores do formulário, mesmo que não estejam guardados.",
       "testSend": "Enviar",
@@ -719,7 +723,8 @@
       "timezone": "Fuso horário",
       "timezoneNote": "As horas dos e-mails usam este fuso horário. O valor predefinido é Europe/Paris.",
       "title": "Alertas por e-mail",
-      "unreadable": "A palavra-passe guardada foi cifrada com outra SECRETS_KEY e não pode ser decifrada. Introduza-a novamente e guarde as definições."
+      "unreadable": "A palavra-passe guardada foi cifrada com outra SECRETS_KEY e não pode ser decifrada. Introduza-a novamente e guarde as definições.",
+      "passwordAgain": "Alterou o servidor, a porta ou o identificador. A palavra-passe guardada não pode ser reutilizada, introduza a desta configuração."
     },
     "nav": {
       "dashboard": "Painel",
@@ -757,7 +762,8 @@
       "testOk": "Proxy acessível",
       "testing": "A testar…",
       "url": "Endereço",
-      "user": "Utilizador"
+      "user": "Utilizador",
+      "passwordAgain": "Alterou o endereço ou o utilizador. A palavra-passe guardada não pode ser reutilizada, introduza a desta configuração."
     },
     "settings": {
       "current": "Definição atual",
@@ -1042,7 +1048,17 @@
   "adx": {
     "abonnes": {
       "subscribeAddress": "Subscrever um endereço",
-      "removeAsk": "Retirar o endereço {email}?"
+      "removeAsk": "Retirar o endereço {email}?",
+      "suspended": "suspensa",
+      "allLimited": "todos os domínios que a sua conta vê",
+      "authorize": "Autorizar…",
+      "authorizeAsk": "Enviar para {email} todos os alertas das suas subscrições, incluindo os dos domínios que este endereço não pode ver no site?",
+      "authorizeConfirm": "Autorizar",
+      "authorizeDone": "As subscrições de {email} estão autorizadas.",
+      "revoke": "Retirar a autorização…",
+      "revokeAsk": "Retirar a autorização concedida a {email}? As suas subscrições dos domínios que este endereço não pode ver serão suspensas.",
+      "revokeConfirm": "Retirar a autorização",
+      "revokeDone": "A autorização concedida a {email} foi retirada."
     },
     "acces": {
       "cookie": "Cookie de sessão",
@@ -1959,6 +1975,10 @@
       "3": {
         "term": "Retirar",
         "text": "Elimina a subscrição sem avisar a pessoa. Pode voltar a subscrever."
+      },
+      "4": {
+        "term": "Suspensa",
+        "text": "Uma subscrição suspensa não envia nenhum alerta, porque o endereço não pode, ou já não pode, ver o domínio ou o grupo que segue. É retomada se esse direito voltar. «Autorizar» restabelece os envios para este endereço sem lhe dar acesso ao site."
       }
     },
     "affichages": {
@@ -2351,7 +2371,7 @@
     "mail": {
       "0": {
         "term": "Configuração",
-        "text": "Indique o servidor SMTP, a porta, o utilizador, a palavra-passe e o remetente. A palavra-passe é cifrada na base de dados com SECRETS_KEY e ocultada após a gravação. Deixe este campo vazio para manter a palavra-passe atual. Para uma caixa OVH MX Plan ou incluída num alojamento, utilize ssl0.ovh.net na porta 465. Para Email Pro, utilize o servidor indicado na sua área de cliente OVH (por exemplo pro1.mail.ovh.net) na porta 587."
+        "text": "Indique o servidor SMTP, a porta, o utilizador, a palavra-passe e o remetente. A palavra-passe é cifrada na base de dados com SECRETS_KEY e ocultada após a gravação. Deixe este campo vazio para manter a palavra-passe atual. Tem de a introduzir novamente se alterar o servidor, a porta ou o utilizador. Para uma caixa OVH MX Plan ou incluída num alojamento, utilize ssl0.ovh.net na porta 465. Para Email Pro, utilize o servidor indicado na sua área de cliente OVH (por exemplo pro1.mail.ovh.net) na porta 587."
       },
       "1": {
         "term": "Apagar as definições",
@@ -2412,7 +2432,7 @@
       },
       "1": {
         "term": "Endereço",
-        "text": "http://anfitrião:porta ou https://anfitrião:porta. As credenciais não vão no endereço: têm os seus próprios campos. A palavra-passe é cifrada na base de dados (SECRETS_KEY) e nunca mais é apresentada; um campo vazio mantém-na."
+        "text": "http://anfitrião:porta ou https://anfitrião:porta. As credenciais não vão no endereço: têm os seus próprios campos. A palavra-passe é cifrada na base de dados (SECRETS_KEY) e nunca mais é apresentada; um campo vazio mantém-na. Tem de a introduzir novamente se alterar o endereço ou o utilizador."
       },
       "2": {
         "term": "Exclusões",

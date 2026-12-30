@@ -19,7 +19,10 @@
     "stoppedAll": "You will no longer receive alerts at this address.",
     "stoppedDomain": "You will no longer receive the alerts for {name}.",
     "stoppedGroup": "You will no longer receive the alerts for the group {name}.",
-    "title": "Email alerts"
+    "title": "Email alerts",
+    "receivesAccount": "Outage alerts for the domains your account can see are sent to {email}.",
+    "suspendedAll": "The subscription of {email} is suspended, because this address does not have access to the domains it follows. No alert is sent to it. An administrator of the site can authorize the emails.",
+    "suspendedSome": "Some of your subscriptions are suspended, because this address does not have access to all the domains it follows. An administrator of the site can authorize the missing alerts."
   },
   "about": {
     "contactP": "To ask a question, report a measurement that seems wrong or suggest an improvement, open a ticket on {repo}. If you are responsible for a monitored site, you can also ask there for its monitoring to be stopped.",
@@ -410,7 +413,8 @@
       "urlsFlags": "outage alerts on for {down}, slowness alerts for {slow}",
       "urlsFlagsNone": "no active URL",
       "urlsFlagsNoneOf": "none",
-      "urlsFlagsOn": "{k} URLs out of {n}"
+      "urlsFlagsOn": "{k} URLs out of {n}",
+      "subscribersSuspended": ", {n} suspended"
     },
     "form": {
       "add": "Add",
@@ -711,7 +715,7 @@
       "subscribeAll": "Subscribe an address to all domains",
       "subscribeGroup": "Subscribe an address to a group",
       "subscribers": "Subscribers",
-      "subscribersIntro": "Any visitor can subscribe to outage alerts from a domain’s page. Alerts are sent once the email address has been confirmed. Every message contains an unsubscribe link.",
+      "subscribersIntro": "Any visitor can subscribe to outage alerts from a domain’s page. In Private mode, only an account can, with its own address and for the domains it sees. Alerts are sent once the email address has been confirmed. Every message contains an unsubscribe link.",
       "test": "Send a test email",
       "testNote": "The test uses the values in the form, even if unsaved.",
       "testSend": "Send",
@@ -719,7 +723,8 @@
       "timezone": "Time zone",
       "timezoneNote": "Times in emails use this time zone. The default is Europe/Paris.",
       "title": "Email alerts",
-      "unreadable": "The saved password was encrypted with a different SECRETS_KEY and cannot be decrypted. Enter it again and save the settings."
+      "unreadable": "The saved password was encrypted with a different SECRETS_KEY and cannot be decrypted. Enter it again and save the settings.",
+      "passwordAgain": "You have changed the server, port or login. The saved password cannot be reused, enter the one for this configuration."
     },
     "nav": {
       "dashboard": "Dashboard",
@@ -757,7 +762,8 @@
       "testOk": "Proxy reachable",
       "testing": "Testing…",
       "url": "Address",
-      "user": "User"
+      "user": "User",
+      "passwordAgain": "You have changed the address or the user. The saved password cannot be reused, enter the one for this configuration."
     },
     "settings": {
       "current": "Current setting",
@@ -1042,7 +1048,17 @@
   "adx": {
     "abonnes": {
       "subscribeAddress": "Subscribe an address",
-      "removeAsk": "Remove the address {email}?"
+      "removeAsk": "Remove the address {email}?",
+      "suspended": "suspended",
+      "allLimited": "all domains its account can see",
+      "authorize": "Authorize…",
+      "authorizeAsk": "Send {email} all the alerts of its subscriptions, including those of domains this address is not allowed to see on the site?",
+      "authorizeConfirm": "Authorize",
+      "authorizeDone": "The subscriptions of {email} are authorized.",
+      "revoke": "Withdraw authorization…",
+      "revokeAsk": "Withdraw the authorization given to {email}? Its subscriptions to domains this address is not allowed to see will be suspended.",
+      "revokeConfirm": "Withdraw authorization",
+      "revokeDone": "The authorization given to {email} has been withdrawn."
     },
     "acces": {
       "cookie": "Session cookie",
@@ -1959,6 +1975,10 @@
       "3": {
         "term": "Remove",
         "text": "Deletes the subscription without warning the person. They can subscribe again."
+      },
+      "4": {
+        "term": "Suspended",
+        "text": "A suspended subscription sends no alert, because the address is not, or no longer, allowed to see the domain or group it follows. It resumes if that right returns. “Authorize” restores the emails to this address without giving it access to the site."
       }
     },
     "affichages": {
@@ -2351,7 +2371,7 @@
     "mail": {
       "0": {
         "term": "Configuration",
-        "text": "Enter the SMTP server, port, username, password and sender. The password is encrypted in the database with SECRETS_KEY and hidden once saved. Leave this field empty to keep the current password. For an OVH MX Plan mailbox or one included with a hosting plan, use ssl0.ovh.net on port 465. For Email Pro, use the server shown in your OVH customer area (for example pro1.mail.ovh.net) on port 587."
+        "text": "Enter the SMTP server, port, username, password and sender. The password is encrypted in the database with SECRETS_KEY and hidden once saved. Leave this field empty to keep the current password. You must enter it again if you change the server, port or username. For an OVH MX Plan mailbox or one included with a hosting plan, use ssl0.ovh.net on port 465. For Email Pro, use the server shown in your OVH customer area (for example pro1.mail.ovh.net) on port 587."
       },
       "1": {
         "term": "Clear settings",
@@ -2412,7 +2432,7 @@
       },
       "1": {
         "term": "Address",
-        "text": "http://host:port or https://host:port. Credentials do not go in the address: they have their own fields. The password is encrypted in the database (SECRETS_KEY) and is never shown again; an empty field keeps it."
+        "text": "http://host:port or https://host:port. Credentials do not go in the address: they have their own fields. The password is encrypted in the database (SECRETS_KEY) and is never shown again; an empty field keeps it. You must enter it again if you change the address or the user."
       },
       "2": {
         "term": "Exclusions",

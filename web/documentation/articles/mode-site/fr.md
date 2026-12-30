@@ -42,6 +42,8 @@ Avant d’ouvrir le site, remplacez le contenu des pages légales par le vôtre.
 
 Un visiteur non connecté ne voit que les pages de connexion, d’inscription et d’invitation, ainsi que les pages ouvertes par les liens des e-mails d’alerte. Chaque compte voit les domaines de son espace et ceux des groupes ouverts à ses groupes d’utilisateurs. Un domaine du site qui n’appartient à aucun groupe n’est visible que des administrateurs.
 
+Les alertes par e-mail suivent les mêmes droits. Une adresse sans compte ne reçoit plus rien, sauf autorisation d’un administrateur. Après le changement de mode, ouvrez « Paramètres > Notifications > Abonnés » pour voir les abonnements suspendus et autoriser ceux que vous voulez garder.
+
 Ce mode demande les comptes. S’il n’est pas proposé, définissez `PASSWORD_PEPPER` dans le fichier `.env`, puis redémarrez l’API. Voir [Comptes, droits et groupes d’utilisateurs](../comptes-droits/fr.md).
 
 En mode Privé, un script doit envoyer une clé d’API, même pour lire. Voir [S’authentifier avec une clé d’API](../api-authentification/fr.md).

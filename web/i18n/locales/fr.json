@@ -19,7 +19,10 @@
     "stoppedAll": "Vous ne recevrez plus d’alertes à cette adresse.",
     "stoppedDomain": "Vous ne recevrez plus les alertes de {name}.",
     "stoppedGroup": "Vous ne recevrez plus les alertes du groupe {name}.",
-    "title": "Alertes par e-mail"
+    "title": "Alertes par e-mail",
+    "receivesAccount": "Les alertes de panne des domaines que voit votre compte sont envoyées à {email}.",
+    "suspendedAll": "L’abonnement de {email} est suspendu, car cette adresse n’a pas accès aux domaines suivis. Aucune alerte ne lui est envoyée. Un administrateur du site peut autoriser l’envoi.",
+    "suspendedSome": "Une partie de vos abonnements est suspendue, car cette adresse n’a pas accès à tous les domaines suivis. Un administrateur du site peut autoriser l’envoi des alertes manquantes."
   },
   "about": {
     "contactP": "Pour poser une question, signaler une mesure qui vous semble incorrecte ou proposer une amélioration, ouvrez un ticket sur {repo}. Si vous êtes responsable d’un site surveillé, vous pouvez également y demander l’arrêt de sa surveillance.",
@@ -410,7 +413,8 @@
       "urlsFlags": "alertes de panne activées pour {down}, alertes de lenteur pour {slow}",
       "urlsFlagsNone": "aucune URL active",
       "urlsFlagsNoneOf": "aucune",
-      "urlsFlagsOn": "{k} URL sur {n}"
+      "urlsFlagsOn": "{k} URL sur {n}",
+      "subscribersSuspended": ", {n} suspendu | , {n} suspendus"
     },
     "form": {
       "add": "Ajouter",
@@ -711,7 +715,7 @@
       "subscribeAll": "Abonner une adresse à tous les domaines",
       "subscribeGroup": "Abonner une adresse à un groupe",
       "subscribers": "Abonnés",
-      "subscribersIntro": "Chaque visiteur peut s’abonner aux alertes de panne depuis la fiche d’un domaine. Les alertes sont envoyées après confirmation de l’adresse e-mail. Chaque message contient un lien de désabonnement.",
+      "subscribersIntro": "Chaque visiteur peut s’abonner aux alertes de panne depuis la fiche d’un domaine. En mode Privé, seul un compte le peut, avec sa propre adresse et pour les domaines qu’il voit. Les alertes sont envoyées après confirmation de l’adresse e-mail. Chaque message contient un lien de désabonnement.",
       "test": "Envoyer un e-mail de test",
       "testNote": "Le test utilise les valeurs du formulaire, même non enregistrées.",
       "testSend": "Envoyer",
@@ -719,7 +723,8 @@
       "timezone": "Fuseau horaire",
       "timezoneNote": "Les horaires des e-mails utilisent ce fuseau. La valeur par défaut est Europe/Paris.",
       "title": "Alertes par e-mail",
-      "unreadable": "Impossible de déchiffrer le mot de passe enregistré avec une autre clé SECRETS_KEY. Saisissez-le à nouveau et enregistrez les paramètres."
+      "unreadable": "Impossible de déchiffrer le mot de passe enregistré avec une autre clé SECRETS_KEY. Saisissez-le à nouveau et enregistrez les paramètres.",
+      "passwordAgain": "Vous avez modifié le serveur, le port ou l’identifiant. Le mot de passe enregistré ne peut pas être réutilisé, saisissez celui de cette configuration."
     },
     "nav": {
       "dashboard": "Tableau de bord",
@@ -757,7 +762,8 @@
       "testOk": "Proxy joignable",
       "testing": "Essai…",
       "url": "Adresse",
-      "user": "Utilisateur"
+      "user": "Utilisateur",
+      "passwordAgain": "Vous avez modifié l’adresse ou l’utilisateur. Le mot de passe enregistré ne peut pas être réutilisé, saisissez celui de cette configuration."
     },
     "settings": {
       "current": "Réglage actuel",
@@ -1042,7 +1048,17 @@
   "adx": {
     "abonnes": {
       "subscribeAddress": "Abonner une adresse",
-      "removeAsk": "Retirer l’adresse {email} ?"
+      "removeAsk": "Retirer l’adresse {email} ?",
+      "suspended": "suspendu",
+      "allLimited": "tous les domaines que voit son compte",
+      "authorize": "Autoriser…",
+      "authorizeAsk": "Envoyer à {email} toutes les alertes de ses abonnements, y compris celles des domaines que cette adresse n’a pas le droit de voir sur le site ?",
+      "authorizeConfirm": "Autoriser",
+      "authorizeDone": "Les abonnements de {email} sont autorisés.",
+      "revoke": "Retirer l’autorisation…",
+      "revokeAsk": "Retirer l’autorisation donnée à {email} ? Ses abonnements aux domaines que cette adresse n’a pas le droit de voir seront suspendus.",
+      "revokeConfirm": "Retirer l’autorisation",
+      "revokeDone": "L’autorisation donnée à {email} est retirée."
     },
     "acces": {
       "cookie": "Cookie de session",
@@ -1959,6 +1975,10 @@
       "3": {
         "term": "Retirer",
         "text": "Supprime l’abonnement sans prévenir la personne. Elle peut se réabonner."
+      },
+      "4": {
+        "term": "Suspendu",
+        "text": "Un abonnement suspendu n’envoie aucune alerte, car l’adresse n’a pas ou n’a plus le droit de voir le domaine ou le groupe suivi. Il reprend si ce droit revient. « Autoriser » rétablit les envois vers cette adresse sans lui ouvrir l’accès au site."
       }
     },
     "affichages": {
@@ -2351,7 +2371,7 @@
     "mail": {
       "0": {
         "term": "Configuration",
-        "text": "Renseignez le serveur SMTP, le port, l’identifiant, le mot de passe et l’expéditeur. Le mot de passe est chiffré en base avec SECRETS_KEY et masqué après enregistrement. Laissez ce champ vide pour conserver le mot de passe actuel. Pour une boîte OVH MX Plan ou incluse dans un hébergement, utilisez ssl0.ovh.net sur le port 465. Pour Email Pro, utilisez le serveur indiqué dans votre espace client OVH (par exemple pro1.mail.ovh.net) sur le port 587."
+        "text": "Renseignez le serveur SMTP, le port, l’identifiant, le mot de passe et l’expéditeur. Le mot de passe est chiffré en base avec SECRETS_KEY et masqué après enregistrement. Laissez ce champ vide pour conserver le mot de passe actuel. Il est à saisir de nouveau si vous modifiez le serveur, le port ou l’identifiant. Pour une boîte OVH MX Plan ou incluse dans un hébergement, utilisez ssl0.ovh.net sur le port 465. Pour Email Pro, utilisez le serveur indiqué dans votre espace client OVH (par exemple pro1.mail.ovh.net) sur le port 587."
       },
       "1": {
         "term": "Effacer les réglages",
@@ -2412,7 +2432,7 @@
       },
       "1": {
         "term": "Adresse",
-        "text": "http://hôte:port ou https://hôte:port. Les identifiants ne se mettent pas dans l’adresse : ils ont leurs propres champs. Le mot de passe est chiffré dans la base (SECRETS_KEY) et n’est jamais réaffiché : un champ laissé vide le conserve."
+        "text": "http://hôte:port ou https://hôte:port. Les identifiants ne se mettent pas dans l’adresse : ils ont leurs propres champs. Le mot de passe est chiffré dans la base (SECRETS_KEY) et n’est jamais réaffiché : un champ laissé vide le conserve. Il est à saisir de nouveau si vous modifiez l’adresse ou l’utilisateur."
       },
       "2": {
         "term": "Exclusions",

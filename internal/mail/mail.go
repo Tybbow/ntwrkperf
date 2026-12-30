@@ -121,6 +121,12 @@ func Legacy() (in Input, ok bool, err error) {
 	return in, true, nil
 }
 
+// SameAccount : les deux réglages désignent-ils le même compte d'envoi ? Même serveur, même port (qui décide du chiffrement : TLS dès
+// la connexion sur 465, STARTTLS ailleurs) et même identifiant. Un mot de passe enregistré ne sert que pour ce compte.
+func (c Config) SameAccount(o Config) bool {
+	return strings.EqualFold(c.Host, o.Host) && c.Port == o.Port && c.User == o.User
+}
+
 // Configured dit si les mails peuvent partir : serveur et expéditeur connus.
 func (c Config) Configured() bool { return c.Host != "" && c.From != "" }
 

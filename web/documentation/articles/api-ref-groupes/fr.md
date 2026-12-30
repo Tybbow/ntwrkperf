@@ -130,7 +130,7 @@ curl -s "$NTWRKPERF_URL/api/groups/alerts" -H "X-API-Key: $API_KEY"
 }
 ```
 
-`everyone` regroupe les connecteurs et les abonnés de tous les domaines. `pending` compte les abonnements qui attendent leur confirmation. `alert_down` et `alert_slow` comptent les URL dont l’alerte est active.
+`everyone` regroupe les connecteurs et les abonnés de tous les domaines. `pending` compte les abonnements qui attendent leur confirmation. `suspended` compte ceux qui n’envoient rien, faute de droit, et n’apparaît que s’il y en a. `alert_down` et `alert_slow` comptent les URL dont l’alerte est active.
 
 ```operation
 post-api-groups
@@ -202,7 +202,7 @@ curl -s -X PUT "$NTWRKPERF_URL/api/groups/6dHs3KpNz8/domains" \
   -d '{"domain_ids": ["FAz5q3b9Sx"]}'
 ```
 
-L’API répond 400 si l’un des domaines n’existe pas. La liste actuelle reste alors inchangée.
+L’API répond 400 si l’un des domaines n’existe pas, ou si vous ajoutez le domaine d’un espace. La liste actuelle reste alors inchangée.
 
 ```operation
 put-api-groups-id-alerts

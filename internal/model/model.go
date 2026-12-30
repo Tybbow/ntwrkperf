@@ -238,12 +238,21 @@ type Subscriber struct {
 	Language   string      `json:"language"` // langue de ses mails ("" : celle du site)
 	CreatedAt  time.Time   `json:"created_at"`
 	Token      string      `json:"-"`
+
+	// Ses droits du moment (voir db.SubscriberRights), relus à chaque demande et jamais enregistrés.
+	AllGranted   bool `json:"-"`                       // un administrateur a autorisé « tous les domaines » pour cette adresse
+	AllLimited   bool `json:"all_limited,omitempty"`   // « tous les domaines » se limite à ceux que voit le compte de l'adresse
+	AllSuspended bool `json:"all_suspended,omitempty"` // « tous les domaines » n'envoie rien : l'adresse n'a pas de compte actif
+	Suspended    bool `json:"suspended,omitempty"`     // au moins un abonnement qu'elle n'a pas, ou plus, le droit de suivre en entier
+	Authorized   bool `json:"authorized,omitempty"`    // au moins un abonnement ne tient qu'à l'autorisation d'un administrateur
 }
 
 // DomainRef : un domaine désigné par son identifiant et son nom.
 type DomainRef struct {
-	ID   ID     `json:"id"`
-	Name string `json:"name"`
+	ID        ID     `json:"id"`
+	Name      string `json:"name"`
+	Granted   bool   `json:"-"`                   // abonné : autorisé par un administrateur
+	Suspended bool   `json:"suspended,omitempty"` // abonné : l'adresse n'a pas, ou plus, le droit de le suivre
 }
 
 // Stats agrège les checks d'un monitor sur une période.
@@ -429,8 +438,10 @@ type GroupIncident struct {
 
 // GroupRef : un groupe désigné par son identifiant et son nom.
 type GroupRef struct {
-	ID   ID     `json:"id"`
-	Name string `json:"name"`
+	ID        ID     `json:"id"`
+	Name      string `json:"name"`
+	Granted   bool   `json:"-"`                   // comme pour DomainRef
+	Suspended bool   `json:"suspended,omitempty"` // comme pour DomainRef
 }
 
 // CountBucket : une tranche réduite à ses comptes. C'est tout ce qu'il faut aux barres d'historique, et la réponse est

@@ -7,7 +7,7 @@ import type { Bars } from '~/components/MultiLineChart.vue'
 const { t } = useI18n()
 const route = useRoute()
 const localePath = useLocalePath()
-const { home } = useSite()
+const { home, isPrivate } = useSite()
 // Identifiant : 10 chiffres ou lettres ; tout autre texte donne une page introuvable.
 const id = computed(() => String(route.params.id ?? '').match(/^[0-9A-Za-z]{10}$/)?.[0] ?? '0000000000')
 const { range, label: rangeLabel, carry } = useRange()
@@ -160,7 +160,7 @@ const bars = computed<Bars>(() => {
           <span>{{ t('dp.title', { name: domain.name }) }}</span>
         </h1>
         <p class="muted sub"><span v-for="l in sublines" :key="l" class="line">{{ l }}</span></p>
-        <SubscribeForm :domain-id="domain.id" :domain-name="domain.name" :label="t('dp.subscribeLabel')" class="subscribe" />
+        <SubscribeForm :domain-id="domain.id" :domain-name="domain.name" :label="t('dp.subscribeLabel')" :own-only="isPrivate || (!!domain.space_id && !domain.is_public)" class="subscribe" />
       </header>
 
       <!-- Le certificat du domaine : un bouton visible (le petit cadenas du titre passait inaperçu). Rien sans https inspecté. -->

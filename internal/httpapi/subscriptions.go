@@ -88,6 +88,58 @@ func (s *Server) send(ctx context.Context, cfg mail.Config, m mail.Message, test
 	return nil
 }
 
+// maySubscribe : l'auteur de la demande peut-il abonner cette adresse à cette cible ? Une alerte donne des noms, des adresses et des
+// causes de panne : il faut voir la cible, et une cible qui n'est pas publique ne se suit qu'avec l'adresse de son propre compte. Un
+// administrateur abonne qui il veut (voir db.GrantSubscription). Écrit la réponse d'erreur sinon.
+func (s *Server) maySubscribe(w http.ResponseWriter, r *http.Request, email string, t db.SubscriptionTarget) bool {
+	ctx, a := r.Context(), actorOf(r)
+	if a.admin() {
+		return true
+	}
+	refuse := func(status int, msg string) bool {
+		attrs := []any{"http_status", status, "reason", "not_authorized"}
+		switch {
+		case t.GroupID != 0:
+			attrs = append(attrs, "group_id", t.GroupID)
+		case t.DomainID != 0:
+			attrs = append(attrs, "domain_id", t.DomainID)
+		}
+		if a.user != nil {
+			logging.Info(ctx, "", "subscription.refused", "abonnement refusé", append(attrs, "account_id", a.user.ID)...)
+		} else { // sans compte, n'importe qui répète la demande : elle ne remplit pas le journal
+			logging.Debug(ctx, "", "subscription.refused", "abonnement refusé", attrs...)
+		}
+		writeErr(w, status, msg)
+		return false
+	}
+	open := !s.privateMode(ctx)
+	switch {
+	case t.All && !open:
+		return refuse(http.StatusForbidden, "en mode Privé, seul un administrateur abonne une adresse à tous les domaines")
+	case t.All:
+		return true
+	case t.GroupID > 0:
+		if !a.perimeter.GroupsAll && !a.perimeter.Groups[t.GroupID] {
+			return refuse(http.StatusNotFound, "introuvable")
+		}
+	default:
+		if !a.perimeter.Read[t.DomainID] {
+			return refuse(http.StatusNotFound, "introuvable") // on ne dit pas qu'il existe
+		}
+		if open {
+			var err error
+			if open, err = s.store.DomainOpen(ctx, t.DomainID); err != nil {
+				dbErr(w, err)
+				return false
+			}
+		}
+	}
+	if !open && (a.user == nil || a.user.Email != email) {
+		return refuse(http.StatusForbidden, "ces alertes ne sont pas publiques : vous ne pouvez y abonner que l'adresse de votre compte")
+	}
+	return true
+}
+
 // subscribe : POST /api/subscriptions {email, domain_id}, {email, group_id} ou {email, all: true}.
 func (s *Server) subscribe(w http.ResponseWriter, r *http.Request) {
 	var in struct {
@@ -113,15 +165,34 @@ func (s *Server) subscribe(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "domain_id, group_id ou all requis")
 		return
 	}
+	target := db.SubscriptionTarget{All: in.All}
+	switch {
+	case in.All:
+	case in.GroupID > 0:
+		target.GroupID = in.GroupID
+	default:
+		target.DomainID = in.DomainID
+	}
+	if !s.maySubscribe(w, r, email, target) {
+		return
+	}
 	var res db.Subscription
-	if in.GroupID > 0 && !in.All {
-		res, err = s.store.SubscribeGroup(r.Context(), email, in.GroupID, mail.Token())
+	if target.GroupID > 0 {
+		res, err = s.store.SubscribeGroup(r.Context(), email, target.GroupID, mail.Token())
 	} else {
-		res, err = s.store.Subscribe(r.Context(), email, in.DomainID, in.All, mail.Token())
+		res, err = s.store.Subscribe(r.Context(), email, target.DomainID, target.All, mail.Token())
 	}
 	if err != nil {
 		dbErr(w, err)
 		return
+	}
+	if actorOf(r).admin() {
+		resumed, err := s.store.GrantSubscription(r.Context(), res.Subscriber, target)
+		if err != nil {
+			dbErr(w, err)
+			return
+		}
+		res.Added = res.Added || resumed
 	}
 	if lang := i18n.Normalize(in.Language); lang != "" {
 		_ = s.store.DefaultSubscriberLanguage(r.Context(), res.Subscriber.ID, lang)
@@ -193,7 +264,20 @@ func (s *Server) getSubscription(w http.ResponseWriter, r *http.Request) {
 		dbErr(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, sub)
+	s.writeOwnSubscription(w, r, sub)
+}
+
+// writeOwnSubscription : l'abonné tel qu'il se voit lui-même par le lien de ses mails, sans le nom de ce qu'il n'a plus le droit de
+// suivre.
+func (s *Server) writeOwnSubscription(w http.ResponseWriter, r *http.Request, sub model.Subscriber) {
+	rights, err := s.store.SubscriberRights(r.Context(), sub.Email)
+	if err != nil {
+		dbErr(w, err)
+		return
+	}
+	own := rights.Visible(sub)
+	own.Authorized = false // la décision d'un administrateur ne regarde que l'administration
+	writeJSON(w, http.StatusOK, own)
 }
 
 // confirmSubscription : POST /api/subscription/confirm {token}.
@@ -265,19 +349,47 @@ func (s *Server) getSubscriptionByToken(w http.ResponseWriter, r *http.Request, 
 		dbErr(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, sub)
+	s.writeOwnSubscription(w, r, sub)
 }
 
+// listSubscribers : GET /api/subscribers : toutes les adresses, avec l'état de chaque abonnement d'après les droits du moment.
 func (s *Server) listSubscribers(w http.ResponseWriter, r *http.Request) {
-	list, err := s.store.ListSubscribers(r.Context())
+	list, err := s.store.MarkedSubscribers(r.Context())
 	if err != nil {
 		dbErr(w, err)
 		return
 	}
-	if list == nil {
-		list = []model.Subscriber{}
-	}
 	writeJSON(w, http.StatusOK, list)
+}
+
+// patchSubscriber : PATCH /api/subscribers/{id} {authorized} : autorise les abonnements suspendus d'une adresse, ou retire les
+// autorisations qu'elle a reçues. Aucun abonnement n'est supprimé.
+func (s *Server) patchSubscriber(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathID(w, r)
+	if !ok {
+		return
+	}
+	var in struct {
+		Authorized *bool `json:"authorized"`
+	}
+	if !decodeBody(w, r, &in) {
+		return
+	}
+	if in.Authorized == nil {
+		writeErr(w, http.StatusBadRequest, "authorized requis (true ou false)")
+		return
+	}
+	sub, n, err := s.store.AuthorizeSubscriber(r.Context(), id, *in.Authorized)
+	if err != nil {
+		dbErr(w, err)
+		return
+	}
+	event, msg := "subscription.authorized", "abonnements autorisés par un administrateur"
+	if !*in.Authorized {
+		event, msg = "subscription.authorization_removed", "autorisation d'abonnement retirée par un administrateur"
+	}
+	logging.Info(r.Context(), "", event, msg, "subscriber_id", id, "count", n)
+	writeJSON(w, http.StatusOK, sub)
 }
 
 func (s *Server) deleteSubscriber(w http.ResponseWriter, r *http.Request) {

@@ -6,7 +6,7 @@ Fichier produit par `node docs/documentation/matrice.ts` à partir de `web/docum
 - **Pages** : 14 rubriques, 133 articles et la page Rapport, qui garde son adresse. Textes écrits : fr 148, en 0, de 0, es 0, pt 0.
 - **Langues ouvertes** : fr. Les autres gardent l’ancienne page à `/<langue>/documentation`. L’adresse d’un article y mène à la section indiquée dans la colonne « Ancienne section ».
 - **Images** : 7 pages en ont, 36 propositions pour l’étape 3.
-- **Routes** : 145, dont 127 documentées et 18 exclues avec leur raison (publique 32, authentifiee 33, administrative 70, interne 10).
+- **Routes** : 146, dont 128 documentées et 18 exclues avec leur raison (publique 32, authentifiee 33, administrative 71, interne 10).
 
 Colonnes : « Public » indique à qui la page s’adresse, sans exprimer un droit. Les droits de chaque appel sont dans `routes.yaml`.
 « Sources » reprend les préfixes de l’arborescence : `site:` pour l’ancienne page, `admin:` pour ADMIN.md, `install:` pour INSTALL.md.
@@ -559,6 +559,7 @@ Ces deux guides restent dans le dépôt. Les pages du site reprennent leurs suje
 | `PUT /api/monitors/{id}/alert` | administrative | documentée | `api-ref-url`, `#put-api-monitors-id-alert` |
 | `GET /api/maintenance/next` | administrative | documentée | `api-ref-maintenances`, `#get-api-maintenance-next` |
 | `GET /api/subscribers` | administrative | documentée | `api-ref-abonnements`, `#get-api-subscribers` |
+| `PATCH /api/subscribers/{id}` | administrative | documentée | `api-ref-abonnements`, `#patch-api-subscribers-id` |
 | `DELETE /api/subscribers/{id}` | administrative | documentée | `api-ref-abonnements`, `#delete-api-subscribers-id` |
 | `GET /api/settings/logs` | administrative | documentée | `api-ref-donnees`, `#get-api-settings-logs` |
 | `PUT /api/settings/logs` | administrative | documentée | `api-ref-donnees`, `#put-api-settings-logs` |
