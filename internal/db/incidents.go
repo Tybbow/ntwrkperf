@@ -14,7 +14,7 @@ func (s *Store) OpenIncident(ctx context.Context, monitorID model.ID) (*model.In
 	var i model.Incident
 	err := s.DB.QueryRowContext(ctx, `SELECT id, monitor_id, started_at, last_error, kind
 		FROM incidents WHERE monitor_id=$1 AND resolved_at IS NULL`, monitorID).
-		Scan(&i.ID, &i.MonitorID, &i.StartedAt, &i.LastError, &i.Kind)
+		Scan(&i.ID, &i.MonitorID, &i.StartedAt, safeError{&i.LastError}, &i.Kind)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
 	}

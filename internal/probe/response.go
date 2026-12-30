@@ -7,6 +7,8 @@ import (
 	"sort"
 	"strings"
 	"unicode/utf8"
+
+	"monitoring/internal/redact"
 )
 
 // Header : un en-tête de la réponse.
@@ -19,10 +21,11 @@ type Header struct {
 type Response struct {
 	Proto   string   `json:"proto"`   // HTTP/1.1, HTTP/2.0…
 	Title   string   `json:"title"`   // contenu de <title>, vide si la page n'en a pas
-	Headers []Header `json:"headers"` // tous les en-têtes, par ordre alphabétique ; un par valeur (Set-Cookie…)
+	Headers []Header `json:"headers"` // tous les en-têtes, par ordre alphabétique ; un par valeur (Set-Cookie…), voir headerList
 }
 
-// headerList range les en-têtes par nom : une carte Go n'a pas d'ordre, et l'ordre d'origine du serveur est perdu.
+// headerList range les en-têtes par nom : une carte Go n'a pas d'ordre, et l'ordre d'origine du serveur est perdu. Les valeurs qui
+// peuvent porter un secret (cookie du site surveillé, jeton, paramètre d'une adresse) sont masquées.
 func headerList(h http.Header) []Header {
 	names := make([]string, 0, len(h))
 	for k := range h {
@@ -32,7 +35,7 @@ func headerList(h http.Header) []Header {
 	out := []Header{}
 	for _, k := range names {
 		for _, v := range h[k] {
-			out = append(out, Header{Name: k, Value: v})
+			out = append(out, Header{Name: k, Value: redact.Header(k, v)})
 		}
 	}
 	return out
@@ -63,19 +66,6 @@ func (w *capWriter) Write(p []byte) (int, error) {
 		w.buf = append(w.buf, p[:min(room, len(p))]...)
 	}
 	return len(p), nil
-}
-
-// traceHeaders : les en-têtes à garder. La valeur d'un cookie (identifiant de session du site surveillé) n'a rien à
-// faire dans la base : seul son nom est gardé.
-func traceHeaders(h http.Header) []Header {
-	out := headerList(h)
-	for i, x := range out {
-		if strings.EqualFold(x.Name, "Set-Cookie") {
-			name, _, _ := strings.Cut(x.Value, "=")
-			out[i].Value = name + "=(valeur non gardée)"
-		}
-	}
-	return out
 }
 
 var titleTag = regexp.MustCompile(`(?is)<title[^>]*>(.*?)</title>`)

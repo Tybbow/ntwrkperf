@@ -513,7 +513,8 @@
       "urlFixed": "Endereço",
       "urlHost": "Falta o nome do site depois de http(s)://.",
       "urlHttp": "O endereço tem de começar por http:// ou https://.",
-      "urlIncomplete": "Introduza o endereço completo, por exemplo https://exemplo.pt/pagina."
+      "urlIncomplete": "Introduza o endereço completo, por exemplo https://exemplo.pt/pagina.",
+      "redirectsHelp": "Os cabeçalhos, a credencial e o corpo definidos para o URL só são enviados às etapas que têm o mesmo protocolo, o mesmo anfitrião e a mesma porta que o URL."
     },
     "groupAlerts": {
       "channels": "Conectores",
@@ -1903,7 +1904,9 @@
     "slowOverTotal": "Acima do limite: {phases} (o total também é mais lento do que o habitual: {now} em vez de {usual})",
     "slowUsual": "Tempo de resposta invulgar: {now} em vez de {usual}",
     "status": "estado {code}",
-    "statusExpected": "estado {code} (esperado {expected})"
+    "statusExpected": "estado {code} (esperado {expected})",
+    "redirectBody": "redirecionamento {code} para {dest} não seguido. O corpo de um pedido só é enviado para o mesmo protocolo, o mesmo anfitrião e a mesma porta",
+    "masked": "oculto"
   },
   "error": {
     "heading": "Ocorreu um erro",
@@ -2420,7 +2423,7 @@
       },
       "3": {
         "term": "Quem as pode ver",
-        "text": "Tanto no modo público como no interno, qualquer pessoa com acesso ao site pode consultar as páginas guardadas através do botão «Página» da tabela de pedidos. Se uma resposta contiver dados privados, deixe a opção «Guardar a página de cada pedido» desativada. Em caso de falha, a página recebida é guardada na mesma. Os valores dos cookies são excluídos."
+        "text": "Tanto no modo público como no interno, qualquer pessoa com acesso ao site pode consultar as páginas guardadas através do botão «Página» da tabela de pedidos. Se uma resposta contiver dados privados, deixe a opção «Guardar a página de cada pedido» desativada. Em caso de falha, a página recebida é guardada na mesma. Nos cabeçalhos, os valores dos cookies e dos tokens são ocultados."
       }
     },
     "phasesLead": "A decomposição em cinco fases permite identificar a que mais contribui para o tempo de resposta.",

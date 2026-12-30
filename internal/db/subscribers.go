@@ -263,7 +263,7 @@ func (s *Store) PendingNotices(ctx context.Context) ([]Notice, error) {
 	for rows.Next() {
 		var n Notice
 		if err := rows.Scan(&n.IncidentID, &n.MonitorID, &n.MonitorName, &n.URL, &n.DomainID, &n.Domain, &n.Kind,
-			&n.StartedAt, &n.ResolvedAt, &n.LastError, &n.FailureThreshold, &n.OpenPending, &n.ResolvePending,
+			&n.StartedAt, &n.ResolvedAt, safeError{&n.LastError}, &n.FailureThreshold, &n.OpenPending, &n.ResolvePending,
 			&n.AlertDown, &n.AlertSlow, &n.Muted); err != nil {
 			return nil, err
 		}

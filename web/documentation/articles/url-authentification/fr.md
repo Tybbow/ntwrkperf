@@ -47,7 +47,7 @@ Un identifiant encore utilisé ne peut pas être supprimé. Le message cite les 
 
 Les secrets sont chiffrés avec `SECRETS_KEY`. Si cette clé change ou disparaît, ils deviennent illisibles. Le contrôle échoue alors avec « identifiant … illisible » et aucune requête ne part, pour éviter qu’un refus 401 passe pour une panne du site. Remettez l’ancienne clé ou saisissez de nouveau chaque secret.
 
-Si le site redirige vers un autre domaine, l’identifiant n’est pas transmis. Il l’est vers le même nom d’hôte et ses sous-domaines.
+Après une redirection, l’identifiant n’est envoyé que si le protocole, l’hôte et le port restent ceux de l’URL. Un sous-domaine ne le reçoit pas, ni la version `https://` d’une adresse surveillée en `http://`. Voir [Ce que reçoit chaque étape](../redirections-http/fr.md#ce-que-recoit-chaque-etape).
 
 ## Pages protégées par un formulaire
 

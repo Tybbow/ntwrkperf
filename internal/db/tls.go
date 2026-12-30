@@ -117,7 +117,7 @@ func (s *Store) MonitorTLS(ctx context.Context, m model.Monitor) (MonitorTLS, er
 	var raw []byte
 	var at time.Time
 	err := s.DB.QueryRowContext(ctx, `SELECT checked_at, report, last_error FROM tls_reports WHERE host = $1 AND port = $2 AND target_ip = $3`,
-		k.Host, k.Port, k.TargetIP).Scan(&at, &raw, &out.LastError)
+		k.Host, k.Port, k.TargetIP).Scan(&at, &raw, safeError{&out.LastError})
 	switch {
 	case errors.Is(err, sql.ErrNoRows):
 		return out, nil

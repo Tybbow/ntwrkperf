@@ -8,6 +8,8 @@ import (
 	"io"
 	"strconv"
 	"strings"
+
+	"monitoring/internal/redact"
 )
 
 // Une page gardée tient dans un seul bloc compressé en gzip, écrit comme une réponse HTTP :
@@ -53,7 +55,7 @@ func EncodeTrace(t Trace) (data []byte, rawSize int, err error) {
 	return out.Bytes(), rawSize, err
 }
 
-// DecodeTrace relit un bloc écrit par EncodeTrace.
+// DecodeTrace relit un bloc écrit par EncodeTrace. Les en-têtes d'une page gardée avant leur masquage sont masqués ici.
 func DecodeTrace(data []byte, truncated bool) (TraceView, error) {
 	zr, err := gzip.NewReader(bytes.NewReader(data))
 	if err != nil {
@@ -75,7 +77,7 @@ func DecodeTrace(data []byte, truncated bool) (TraceView, error) {
 	}
 	for _, l := range lines[1:] {
 		if name, value, ok := strings.Cut(l, ": "); ok {
-			v.Headers = append(v.Headers, Header{Name: name, Value: value})
+			v.Headers = append(v.Headers, Header{Name: name, Value: redact.Header(name, value)})
 			if strings.EqualFold(name, "Content-Type") {
 				v.ContentType = value
 			}

@@ -379,7 +379,7 @@ func (s *Store) ChannelNotices(ctx context.Context, ch model.Channel) ([]Notice,
 	for rows.Next() {
 		var n Notice
 		if err := rows.Scan(&n.IncidentID, &n.MonitorID, &n.MonitorName, &n.URL, &n.DomainID, &n.Domain, &n.Kind,
-			&n.StartedAt, &n.ResolvedAt, &n.LastError, &n.FailureThreshold, &n.OpenPending, &n.ResolvePending, &n.Muted); err != nil {
+			&n.StartedAt, &n.ResolvedAt, safeError{&n.LastError}, &n.FailureThreshold, &n.OpenPending, &n.ResolvePending, &n.Muted); err != nil {
 			return nil, err
 		}
 		out = append(out, n)

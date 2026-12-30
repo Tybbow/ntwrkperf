@@ -513,7 +513,8 @@
       "urlFixed": "Dirección",
       "urlHost": "Falta el nombre del sitio después de http(s)://.",
       "urlHttp": "La dirección debe empezar por http:// o https://.",
-      "urlIncomplete": "Introduzca la dirección completa, por ejemplo https://ejemplo.es/pagina."
+      "urlIncomplete": "Introduzca la dirección completa, por ejemplo https://ejemplo.es/pagina.",
+      "redirectsHelp": "Las cabeceras, la credencial y el cuerpo definidos para la URL solo se envían a las etapas que tienen el mismo protocolo, el mismo host y el mismo puerto que la URL."
     },
     "groupAlerts": {
       "channels": "Conectores",
@@ -1903,7 +1904,9 @@
     "slowOverTotal": "Por encima del umbral: {phases} (el total también es más lento de lo habitual: {now} en lugar de {usual})",
     "slowUsual": "Tiempo de respuesta inusual: {now} en lugar de {usual}",
     "status": "estado {code}",
-    "statusExpected": "estado {code} (esperado {expected})"
+    "statusExpected": "estado {code} (esperado {expected})",
+    "redirectBody": "redirección {code} hacia {dest} no seguida. El cuerpo de una solicitud solo se envía al mismo protocolo, al mismo host y al mismo puerto",
+    "masked": "oculto"
   },
   "error": {
     "heading": "Se ha producido un error",
@@ -2420,7 +2423,7 @@
       },
       "3": {
         "term": "Quién puede verlas",
-        "text": "Tanto en modo público como interno, cualquier persona con acceso al sitio puede consultar las páginas conservadas con el botón «Página» de la tabla de solicitudes. Si una respuesta contiene datos privados, deje desactivada la opción «Conservar la página de cada solicitud». Ante un fallo, la página recibida se conserva igualmente. Los valores de las cookies se excluyen."
+        "text": "Tanto en modo público como interno, cualquier persona con acceso al sitio puede consultar las páginas conservadas con el botón «Página» de la tabla de solicitudes. Si una respuesta contiene datos privados, deje desactivada la opción «Conservar la página de cada solicitud». Ante un fallo, la página recibida se conserva igualmente. En las cabeceras, los valores de las cookies y de los tokens se ocultan."
       }
     },
     "phasesLead": "El desglose en cinco fases permite identificar la que más contribuye al tiempo de respuesta.",

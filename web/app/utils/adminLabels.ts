@@ -438,6 +438,7 @@ export const adminLabels = {
     get text() { return tr('adm.form.text') },
     get textPlaceholder() { return tr('adm.form.textPlaceholder') },
     get redirects() { return tr('adm.form.redirects') },
+    get redirectsHelp() { return tr('adm.form.redirectsHelp') },
     get maintenance() { return tr('adm.form.maintenance') },
     get maintenancePlaceholder() { return tr('adm.form.maintenancePlaceholder') },
     get maintenanceHelp() { return tr('adm.form.maintenanceHelp') },

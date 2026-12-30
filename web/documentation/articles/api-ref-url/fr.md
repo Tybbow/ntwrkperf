@@ -345,7 +345,7 @@ Requête envoyée :
 | Champ | Type | Défaut | Rôle |
 |---|---|---|---|
 | `method` | texte | `GET` | `GET`, `HEAD`, `POST`, `PUT` ou `PATCH` |
-| `headers` | objet | `{}` | En-têtes ajoutés à la requête |
+| `headers` | objet | `{}` | En-têtes ajoutés à la requête. Après une redirection, voir [Ce que reçoit chaque étape](../redirections-http/fr.md#ce-que-recoit-chaque-etape) |
 | `body` | texte | vide | Corps envoyé avec `POST`, `PUT` ou `PATCH` |
 | `body_type` | texte | vide | Format du corps, `json`, `form` ou `text` |
 | `browser_headers` | booléen | `true` | Envoie les en-têtes d’un navigateur |

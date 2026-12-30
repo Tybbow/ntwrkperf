@@ -35,7 +35,7 @@ La fenêtre « Page reçue » rappelle l’heure, le code, le protocole et la ta
 |---|---|
 | « Aperçu » | La page HTML, sans ses scripts, ses images ni ses feuilles de style externes. Sa présentation diffère donc de celle d’un navigateur. |
 | « Texte » | Le code source reçu, à utiliser pour chercher un texte attendu |
-| « En-têtes » | Les en-têtes de la réponse, avec leur valeur |
+| « En-têtes » | Les en-têtes de la réponse, avec leur valeur ou la mention `[masqué]` |
 
 Une image ou un fichier binaire n’a que l’affichage « En-têtes ». Au-delà de 1 Mio, seul le début de la page est conservé et la fenêtre l’indique.
 
@@ -51,7 +51,7 @@ Pour une validation en échec, cherchez le texte attendu dans l’affichage « T
 
 ## Relire la page avant de la partager
 
-ntwrkperf masque la valeur des cookies, et rien d’autre. Une page d’erreur peut contenir un nom, une adresse e-mail, un jeton, une adresse interne ou des détails sur l’application.
+Dans les en-têtes, ntwrkperf masque les valeurs des cookies, des jetons, des en-têtes d’authentification et des paramètres d’adresse. Le contenu de la page est conservé tel quel. Une page d’erreur peut contenir un nom, une adresse e-mail, un jeton, une adresse interne ou des détails sur l’application.
 
 > [!WARNING]
 > Copiez seulement l’extrait utile et relisez-le avant de l’envoyer. En mode Public ou Interne, toute personne qui ouvre le site peut lire les pages conservées des URL qu’elle voit.

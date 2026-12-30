@@ -140,7 +140,7 @@ Tout autre champ est retiré, et la ligne le signale par `fields_dropped`.
 | Préparation | `http.started` (T), `http.not_sent` (T), `config.credential_unreadable` (E) |
 | DNS | `dns.started`, `dns.completed`, `dns.failed`, `dns.fallback` (T), `dns.fallback_used` (W) |
 | Connexion | `tcp.started` · `connected` · `failed`, `proxy.dial_started` · `connected` · `failed`, `proxy.connect_started` · `connect_completed` · `connect_refused`, `tls.started` · `completed` · `failed`, `proxy.tls_started` · `tls_completed` · `tls_failed` (T) |
-| Requête et réponse | `http.request_sent`, `send_failed`, `first_byte`, `redirect`, `redirect_ignored`, `headers_received`, `completed`, `interrupted`, `failed` (T ; `failed` donne `phase`) |
+| Requête et réponse | `http.request_sent`, `send_failed`, `first_byte`, `redirect`, `redirect_refused`, `redirect_ignored`, `headers_received`, `completed`, `interrupted`, `failed` (T ; `failed` donne `phase`) |
 | Interprétation | `check.evaluated` (T), `proxy.measure_failed` (W), `cert.expiring` (W), `tls.recheck_requested` (T) |
 | Écriture | `db.check.started` · `completed` (T), `db.check.failed` (E), `db.partition.missing` (I), `db.rollup_late.failed` (W), `db.query` (T), `db.query_failed` (T), `db.request_failed` (E) |
 | Page gardée | `trace.stored`, `trace.skipped` (T), `trace.failed` (E) |

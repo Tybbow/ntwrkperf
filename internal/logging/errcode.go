@@ -117,6 +117,8 @@ func TextCode(s string) string {
 	switch {
 	case has("trop de redirections", "too many redirects"):
 		return "too_many_redirects"
+	case has("non suivie : le corps de la requête"):
+		return "redirect_refused"
 	case has("proxy") && has("407", "authentication", "identifiant"):
 		return "proxy_auth"
 	case has("proxy"):

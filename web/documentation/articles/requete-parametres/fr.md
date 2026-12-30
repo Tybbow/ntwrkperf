@@ -45,6 +45,8 @@ Un délai trop court transforme une lenteur en panne. Partez d’une valeur nett
 
 Choisissez « Ajouter un en-tête », puis saisissez son nom et sa valeur. Un en-tête que vous définissez remplace celui que ntwrkperf aurait envoyé.
 
+Après une redirection, vos en-têtes ne sont envoyés qu’avec le même protocole, le même hôte et le même port. Voir [Ce que reçoit chaque étape](../redirections-http/fr.md#ce-que-recoit-chaque-etape).
+
 L’en-tête `Host` change le site demandé au serveur, mais pas l’adresse contactée. Pour viser un serveur précis, utilisez [Imposer une adresse IP de destination](../ip-imposee/fr.md).
 
 Les valeurs saisies ici sont enregistrées telles quelles dans la base et visibles des administrateurs. Pour une clé ou un jeton, créez un identifiant chiffré. Voir [Surveiller une URL protégée](../url-authentification/fr.md).

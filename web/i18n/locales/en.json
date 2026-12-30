@@ -513,7 +513,8 @@
       "urlFixed": "Address",
       "urlHost": "The site name is missing after http(s)://.",
       "urlHttp": "The address must start with http:// or https://.",
-      "urlIncomplete": "Enter the full address, for example https://example.com/page."
+      "urlIncomplete": "Enter the full address, for example https://example.com/page.",
+      "redirectsHelp": "The headers, credential and body set for the URL are only sent to steps that have the same protocol, host and port as the URL."
     },
     "groupAlerts": {
       "channels": "Connectors",
@@ -1903,7 +1904,9 @@
     "slowOverTotal": "Over the threshold: {phases} (the total is also slower than usual: {now} instead of {usual})",
     "slowUsual": "Unusual response time: {now} instead of {usual}",
     "status": "status {code}",
-    "statusExpected": "status {code} (expected {expected})"
+    "statusExpected": "status {code} (expected {expected})",
+    "redirectBody": "redirect {code} to {dest} not followed. A request body is only sent to the same protocol, host and port",
+    "masked": "hidden"
   },
   "error": {
     "heading": "Something went wrong",
@@ -2420,7 +2423,7 @@
       },
       "3": {
         "term": "Who can see them",
-        "text": "In public as in internal mode, anyone with access to the site can view the kept pages through the “Page” button of the request table. If a response contains private data, leave “Keep the page of every request” off. On a failure, the page received is still kept. Cookie values are excluded."
+        "text": "In public as in internal mode, anyone with access to the site can view the kept pages through the “Page” button of the request table. If a response contains private data, leave “Keep the page of every request” off. On a failure, the page received is still kept. In the headers, cookie and token values are hidden."
       }
     },
     "phasesLead": "The breakdown into five phases shows which one contributes most to the response time.",

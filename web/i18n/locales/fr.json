@@ -513,7 +513,8 @@
       "urlFixed": "Adresse",
       "urlHost": "Il manque le nom du site après http(s)://.",
       "urlHttp": "L’adresse doit commencer par http:// ou https://.",
-      "urlIncomplete": "Saisissez l’adresse complète, par exemple https://exemple.fr/page."
+      "urlIncomplete": "Saisissez l’adresse complète, par exemple https://exemple.fr/page.",
+      "redirectsHelp": "Les en-têtes, l’identifiant et le corps définis pour l’URL ne sont envoyés qu’aux étapes qui ont le même protocole, le même hôte et le même port que l’URL."
     },
     "groupAlerts": {
       "channels": "Connecteurs",
@@ -1903,7 +1904,9 @@
     "slowOverTotal": "Au-delà du seuil : {phases} (le total est aussi plus lent que d’habitude : {now} au lieu de {usual})",
     "slowUsual": "Temps de réponse inhabituel : {now} au lieu de {usual}",
     "status": "statut {code}",
-    "statusExpected": "statut {code} (attendu {expected})"
+    "statusExpected": "statut {code} (attendu {expected})",
+    "redirectBody": "redirection {code} vers {dest} non suivie. Le corps d’une requête n’est envoyé qu’avec le même protocole, le même hôte et le même port",
+    "masked": "masqué"
   },
   "error": {
     "heading": "Une erreur est survenue",
@@ -2420,7 +2423,7 @@
       },
       "3": {
         "term": "Qui peut les voir",
-        "text": "En mode public comme en mode interne, toute personne ayant accès au site peut consulter les pages conservées via le bouton « Page » du tableau des requêtes. Si une réponse contient des données privées, laissez l’option « Garder la page de chaque requête » désactivée. En cas d’échec, la page reçue reste néanmoins conservée. Les valeurs des cookies sont exclues."
+        "text": "En mode public comme en mode interne, toute personne ayant accès au site peut consulter les pages conservées via le bouton « Page » du tableau des requêtes. Si une réponse contient des données privées, laissez l’option « Garder la page de chaque requête » désactivée. En cas d’échec, la page reçue reste néanmoins conservée. Dans les en-têtes, les valeurs des cookies et des jetons sont masquées."
       }
     },
     "phasesLead": "Le détail des cinq phases permet d’identifier celle qui contribue le plus au temps de réponse.",

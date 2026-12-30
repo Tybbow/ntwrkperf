@@ -1,6 +1,7 @@
 package db
 
 import (
+	"cmp"
 	"context"
 	"database/sql"
 	"encoding/json"
@@ -452,24 +453,49 @@ func emptyBuckets(from, to time.Time, step time.Duration) []model.Bucket {
 	return out
 }
 
-// ErrorGroups regroupe les échecs identiques d'un monitor depuis `since`.
+// maxErrorGroups : les groupes d'erreurs rendus, les plus fréquents d'abord.
+const maxErrorGroups = 50
+
+// ErrorGroups regroupe les échecs identiques d'un monitor sur [from, to[. Deux anciens messages qui ne diffèrent que par une valeur
+// masquée (voir safeError) forment un seul groupe : le tri et la limite s'appliquent donc après la lecture.
 func (s *Store) ErrorGroups(ctx context.Context, monitorID model.ID, from, to time.Time) ([]model.ErrorGroup, error) {
 	rows, err := s.DB.QueryContext(ctx, `SELECT error, status_code, COUNT(*), MIN(checked_at), MAX(checked_at)
 		FROM checks WHERE monitor_id = $1 AND NOT `+availableSQL("")+` AND checked_at >= $2 AND checked_at < $3
-		GROUP BY error, status_code ORDER BY COUNT(*) DESC, MAX(checked_at) DESC LIMIT 50`, monitorID, from, to)
+		GROUP BY error, status_code`, monitorID, from, to)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	out := []model.ErrorGroup{}
+	type key struct {
+		text string
+		code int
+	}
+	out, at := []model.ErrorGroup{}, map[key]int{}
 	for rows.Next() {
 		var g model.ErrorGroup
-		if err := rows.Scan(&g.Error, &g.StatusCode, &g.Count, &g.First, &g.Last); err != nil {
+		if err := rows.Scan(safeError{&g.Error}, &g.StatusCode, &g.Count, &g.First, &g.Last); err != nil {
 			return nil, err
 		}
-		out = append(out, g)
+		k := key{g.Error, g.StatusCode}
+		i, seen := at[k]
+		if !seen {
+			at[k] = len(out)
+			out = append(out, g)
+			continue
+		}
+		o := &out[i]
+		o.Count += g.Count
+		if g.First.Before(o.First) {
+			o.First = g.First
+		}
+		if g.Last.After(o.Last) {
+			o.Last = g.Last
+		}
 	}
-	return out, rows.Err()
+	slices.SortFunc(out, func(a, b model.ErrorGroup) int {
+		return cmp.Or(cmp.Compare(b.Count, a.Count), b.Last.Compare(a.Last), cmp.Compare(a.Error, b.Error))
+	})
+	return out[:min(len(out), maxErrorGroups)], rows.Err()
 }
 
 // StatusCodes compte les checks d'un monitor par code HTTP (0 : aucune réponse) sur la période.

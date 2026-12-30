@@ -46,7 +46,7 @@ type jsonStep struct {
 }
 
 type jsonCheck struct {
-	src   string
+	path  string // le chemin seul, pour les messages : la valeur attendue n'est lue que par l'administration
 	steps []jsonStep
 	op    string
 	want  any
@@ -55,7 +55,7 @@ type jsonCheck struct {
 var jsonOps = []string{"==", "!=", "<=", ">=", "<", ">"} // les opérateurs de deux caractères d'abord
 
 func parseJSONCheck(line string) (jsonCheck, error) {
-	c := jsonCheck{src: line}
+	c := jsonCheck{path: strings.TrimSpace(line)}
 	bad := func(why string) (jsonCheck, error) {
 		return c, fmt.Errorf("condition JSON invalide « %s » : %s", line, why)
 	}
@@ -94,7 +94,7 @@ scan:
 	if opAt >= 0 {
 		end = opAt
 		path = strings.TrimSpace(line[:end])
-		c.op = op
+		c.path, c.op = path, op
 		lit := strings.TrimSpace(line[opAt+len(op):])
 		if err := json.Unmarshal([]byte(lit), &c.want); err != nil {
 			return bad("la valeur attendue doit être un littéral JSON (\"texte\", 12, true, null)")
@@ -141,21 +141,21 @@ func (c jsonCheck) eval(root any) error {
 		case map[string]any:
 			next, ok := v[st.key]
 			if st.index >= 0 || !ok {
-				return fmt.Errorf("%s : valeur introuvable", c.src)
+				return fmt.Errorf("%s : valeur introuvable", c.path)
 			}
 			cur = next
 		case []any:
 			if st.index < 0 || st.index >= len(v) {
-				return fmt.Errorf("%s : valeur introuvable", c.src)
+				return fmt.Errorf("%s : valeur introuvable", c.path)
 			}
 			cur = v[st.index]
 		default:
-			return fmt.Errorf("%s : valeur introuvable", c.src)
+			return fmt.Errorf("%s : valeur introuvable", c.path)
 		}
 	}
 	if c.op == "" {
 		if cur == nil || cur == false {
-			return fmt.Errorf("%s : valeur absente ou fausse", c.src)
+			return fmt.Errorf("%s : valeur absente ou fausse", c.path)
 		}
 		return nil
 	}
@@ -178,7 +178,7 @@ func (c jsonCheck) eval(root any) error {
 	}
 	if !ok {
 		// La valeur reçue n'est pas citée : le message s'affiche sur les pages publiques, la réponse peut être privée.
-		return fmt.Errorf("%s : condition non remplie", c.src)
+		return fmt.Errorf("%s : condition non remplie", c.path)
 	}
 	return nil
 }

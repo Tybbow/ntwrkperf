@@ -48,7 +48,7 @@ func init() {
 			"points series page window opened resolved certificates sent failed created closed found missing searched deleted " +
 			"monitors domains groups alerts edges next_in_s free_bytes min_bytes fields_dropped lines",
 		kBool: "proxy reused truncated maintenance expected_status follow_redirects forced_ip insecure_tls browser_headers " +
-			"same_site required test from_admin auth",
+			"same_origin required test from_admin auth",
 		kTime: "from_utc to_utc scheduled_at last_beat since next_try",
 		kID:   "monitor_id domain_id group_id incident_id channel_id account_id subscriber_id check_id dependency_id depends_on_id space_id user_id rule_id id occurrence_id series_id replaces_id",
 		kIDs:  "incident_ids monitor_ids domain_ids",

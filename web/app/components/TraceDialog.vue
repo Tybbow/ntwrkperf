@@ -83,7 +83,7 @@ const outside = (e: MouseEvent) => { if (e.target === dialog.value) emit('close'
         <table class="grid-table">
           <thead><tr><th scope="col">{{ tl('trace.colHeader') }}</th><th scope="col">{{ tl('trace.colValue') }}</th></tr></thead>
           <tbody>
-            <tr v-for="(h, i) in view.headers" :key="i"><th scope="row" class="hname">{{ h.name }}</th><td class="hval">{{ h.value }}</td></tr>
+            <tr v-for="(h, i) in view.headers" :key="i"><th scope="row" class="hname">{{ h.name }}</th><td class="hval">{{ maskedText(h.value) }}</td></tr>
           </tbody>
         </table>
         <p v-if="!isText" class="muted note">{{ tl('trace.notText') }}</p>

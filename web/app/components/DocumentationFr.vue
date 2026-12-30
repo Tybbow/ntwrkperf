@@ -511,8 +511,9 @@ const PARAMS = [
           <p>
             Sinon elle échoue, avec un message qui en donne la raison : <code>statut 503</code>, texte attendu
             introuvable, délai dépassé, nom de domaine inconnu, connexion refusée, certificat invalide…
-            Les redirections sont suivies (10 au maximum), sauf si l’option est désactivée : un code 3xx compte
-            alors comme une réponse normale.
+            Les redirections sont suivies, en 10 requêtes au maximum, sauf si l’option est désactivée : un code 3xx compte
+            alors comme une réponse normale. L’identifiant, les en-têtes et le corps définis pour l’URL ne sont envoyés
+            qu’avec le même protocole, le même hôte et le même port.
           </p>
           <p>
             Une requête sans réponse (délai dépassé, connexion qui n’aboutit pas, connexion refusée…) garde les temps

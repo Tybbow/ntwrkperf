@@ -30,7 +30,7 @@ Pour exporter plusieurs URL à la fois, utilisez les scripts de rapport. Voir [P
 | `heure_utc` | Heure de début du contrôle, en UTC |
 | `succes` | `true` si le contrôle a réussi |
 | `code` | Code HTTP reçu, 0 sans réponse |
-| `erreur` | Cause de l’échec |
+| `erreur` | Cause de l’échec, avec la mention `[masqué]` à la place des valeurs des paramètres d’adresse |
 | `dns_ms`, `connexion_ms`, `tls_ms`, `ttfb_ms`, `download_ms` | Durée de chaque phase, en millisecondes |
 | `total_ms` | Durée totale, en millisecondes |
 | `taille_octets` | Taille du corps reçu |

@@ -21,6 +21,7 @@ import (
 	"monitoring/internal/model"
 	"monitoring/internal/netguard"
 	"monitoring/internal/proxy"
+	"monitoring/internal/redact"
 )
 
 // dnsAddr : serveur DNS imposé (« 1.1.1.1:53 »), ou la liste du principal et de ses secours séparés par des virgules ;
@@ -339,7 +340,7 @@ func run(ctx context.Context, m model.Monitor, out *Response, tr *Trace) model.C
 	}
 	req, err := http.NewRequestWithContext(httptrace.WithClientTrace(ctx, trace), method, m.URL, body)
 	if err != nil {
-		chk.Error = err.Error()
+		chk.Error = cleanErr(err)
 		emit("http.not_sent", "Requête impossible à préparer", "err", err)
 		return chk
 	}
@@ -430,21 +431,18 @@ func run(ctx context.Context, m model.Monitor, out *Response, tr *Trace) model.C
 			return http.ErrUseLastResponse
 		}
 	} else {
+		rd := &redirector{m: m}
 		client.CheckRedirect = func(req *http.Request, via []*http.Request) error {
-			if len(via) >= 10 {
-				return errors.New("trop de redirections")
+			err := rd.follow(req, via)
+			if watched {
+				name, msg := "http.redirect", "Redirection suivie"
+				if err != nil {
+					name, msg = "http.redirect_refused", "Redirection refusée"
+				}
+				emit(name, msg, "redirect_index", len(via), "http_status", req.Response.StatusCode,
+					"same_origin", sameOrigin(req.URL, via[0].URL), "scheme", req.URL.Scheme, "err", err)
 			}
-			// Go retire déjà Authorization (basic, bearer) quand la redirection mène à un autre site ; l'en-tête d'un
-			// identifiant de type « header » doit suivre la même règle, sinon le site surveillé pourrait l'envoyer à
-			// n'importe qui. Il revient si la redirection repasse par le site d'origine.
-			if a := m.Auth; a != nil && a.Kind == "header" && !sameSite(req.URL.Hostname(), via[0].URL.Hostname()) {
-				req.Header.Del(a.HeaderName)
-			}
-			if watched && req.Response != nil {
-				emit("http.redirect", "Redirection suivie", "redirect_index", len(via), "http_status", req.Response.StatusCode,
-					"same_site", sameSite(req.URL.Hostname(), via[0].URL.Hostname()), "scheme", req.URL.Scheme)
-			}
-			return nil
+			return err
 		}
 	}
 
@@ -573,7 +571,7 @@ func run(ctx context.Context, m model.Monitor, out *Response, tr *Trace) model.C
 		truncated = moreThanMax()
 	}
 	if tr != nil {
-		tr.Proto, tr.Status, tr.Headers = resp.Proto, resp.StatusCode, traceHeaders(resp.Header)
+		tr.Proto, tr.Status, tr.Headers = resp.Proto, resp.StatusCode, headerList(resp.Header)
 		if kept != nil {
 			tr.Body, tr.Truncated = kept.buf, truncated || kept.n > int64(len(kept.buf))
 		} else {
@@ -629,15 +627,14 @@ func run(ctx context.Context, m model.Monitor, out *Response, tr *Trace) model.C
 	return chk
 }
 
-// sameSite : dest est l'hôte d'origine ou l'un de ses sous-domaines (la règle de Go pour Authorization).
-func sameSite(dest, origin string) bool {
-	dest, origin = strings.ToLower(dest), strings.ToLower(origin)
-	return dest == origin || strings.HasSuffix(dest, "."+origin)
-}
-
+// cleanErr : le message enregistré et affiché. Il se lit sans compte : voir redact.Error pour ce qui en est retiré.
 func cleanErr(err error) string {
-	if errors.Is(err, context.DeadlineExceeded) {
+	var refused *redirectError
+	switch {
+	case errors.Is(err, context.DeadlineExceeded):
 		return "timeout"
+	case errors.As(err, &refused):
+		return refused.text
 	}
 	// Go cite le serveur DNS du système dans ses erreurs (« lookup x on 127.0.0.11:53 »), même quand la question
 	// est partie vers le serveur imposé par DNS_SERVER : on remet le bon.
@@ -645,7 +642,7 @@ func cleanErr(err error) string {
 	if a := primaryDNS(); a != "" && errors.As(err, &dnsErr) && dnsErr.Server != "" {
 		dnsErr.Server = a
 	}
-	return err.Error()
+	return redact.Error(err.Error())
 }
 
 // inMaintenance : la réponse contient le mot de maintenance (sans tenir compte des majuscules). Mot vide : jamais.

@@ -17,6 +17,25 @@ test('causes de lenteur : chaque motif a ses traductions dans les cinq langues',
   assert.match(fr.err.slowUsual, /\{now\}.*\{usual\}/)
 })
 
+test('redirection refusée : le motif reconnaît le texte écrit par la sonde', () => {
+  const go = readFileSync(new URL('../../internal/probe/redirect.go', import.meta.url), 'utf8')
+  const text = go.match(/"(redirection %d vers %s non suivie[^"]+)"/)?.[1]?.replace('%d', '308').replace('%s', 'https://autre.example')
+  const line = src.split('\n').find(l => l.includes("'err.redirectBody'"))
+  const re = new RegExp(line?.match(/\[\/(.+?)\/,/)?.[1] ?? 'motif introuvable')
+  assert.deepEqual(text?.match(re)?.slice(1), ['308', 'https://autre.example'])
+  assert.ok(go.includes('"trop de redirections"') && src.includes('/^trop de redirections$/'))
+})
+
+test('valeur masquée : le mot du serveur est celui que l’interface traduit', () => {
+  const go = readFileSync(new URL('../../internal/redact/redact.go', import.meta.url), 'utf8')
+  const mask = go.match(/const Mask = "([^"]+)"/)?.[1]
+  assert.ok(mask && src.includes(`replaceAll('${mask}'`))
+  for (const lang of ['fr', 'en', 'de', 'es', 'pt']) {
+    const tree = JSON.parse(readFileSync(new URL(`../i18n/locales/${lang}.json`, import.meta.url), 'utf8'))
+    assert.ok(tree.err.masked && tree.err.redirectBody.includes('{code}') && tree.err.redirectBody.includes('{dest}'), lang)
+  }
+})
+
 test('causes de lenteur : les motifs reconnaissent le texte du checker', () => {
   const usual = /^Plus lent que d'habitude : (.+) au lieu de (.+) en général$/
   assert.ok(usual.test("Plus lent que d'habitude : 1,2 s au lieu de 300 ms en général"))

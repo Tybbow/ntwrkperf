@@ -506,8 +506,9 @@ const PARAMS = [
           <p>
             Otherwise it fails, with a message that gives the reason: <code>statut 503</code>, expected text
             not found, timeout, unknown domain name, connection refused, invalid certificate…
-            Redirects are followed (10 at most), unless the option is turned off: a 3xx code then counts
-            as a normal response.
+            Redirects are followed, with 10 requests at most, unless the option is turned off: a 3xx code then counts
+            as a normal response. The credential, headers and body set for the URL are only sent to the same
+            protocol, host and port.
           </p>
           <p>
             A request with no response (timeout, connection that does not complete, connection refused…) keeps the times

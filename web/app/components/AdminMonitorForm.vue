@@ -425,8 +425,9 @@ const totalSlow = computed(() => !result.value ? false : (limitOf('total') ?? In
                 <input v-model="form.maintenance_word" type="text" class="input" :placeholder="L.maintenancePlaceholder" autocomplete="off" maxlength="200">
                 <span class="help">{{ L.maintenanceHelp }}</span>
               </label>
-              <label class="check wide">
-                <input v-model="form.follow_redirects" type="checkbox"> {{ L.redirects }}
+              <label class="check wide home">
+                <input v-model="form.follow_redirects" type="checkbox">
+                <span>{{ L.redirects }}<span v-if="!space" class="help">{{ L.redirectsHelp }}</span></span>
               </label>
               <label v-if="!space" class="check wide home">
                 <input v-model="form.trace_all" type="checkbox" :disabled="isPublic">
@@ -482,7 +483,7 @@ const totalSlow = computed(() => !result.value ? false : (limitOf('total') ?? In
                 <td class="r num">{{ fmtBytes(result.size_bytes) }}</td>
                 <td class="mono nowrap">{{ result.ip || '—' }}</td>
                 <td class="nowrap">{{ result.dns_server ? dnsLabel(result.dns_server) : '—' }}</td>
-                <td :class="result.success ? 'muted' : 'slow'">{{ result.maintenance ? 'Maintenance' : result.success ? 'OK' : result.error }}</td>
+                <td :class="result.success ? 'muted' : 'slow'">{{ result.maintenance ? 'Maintenance' : result.success ? 'OK' : errorText(result.error) }}</td>
               </tr>
             </tbody>
           </table>
@@ -505,7 +506,7 @@ const totalSlow = computed(() => !result.value ? false : (limitOf('total') ?? In
           <thead><tr><th scope="col">{{ L.resultHeaderName }}</th><th scope="col">{{ L.resultHeaderValue }}</th></tr></thead>
           <tbody>
             <tr v-for="(h, i) in result.response.headers" :key="i">
-              <th scope="row" class="hname">{{ h.name }}</th><td class="wrap hval">{{ h.value }}</td>
+              <th scope="row" class="hname">{{ h.name }}</th><td class="wrap hval">{{ maskedText(h.value) }}</td>
             </tr>
           </tbody>
         </table>

@@ -513,7 +513,8 @@
       "urlFixed": "Adresse",
       "urlHost": "Nach http(s):// fehlt der Name der Website.",
       "urlHttp": "Die Adresse muss mit http:// oder https:// beginnen.",
-      "urlIncomplete": "Geben Sie die vollständige Adresse ein, zum Beispiel https://beispiel.de/seite."
+      "urlIncomplete": "Geben Sie die vollständige Adresse ein, zum Beispiel https://beispiel.de/seite.",
+      "redirectsHelp": "Die für die URL festgelegten Header, Zugangsdaten und Anfragetexte werden nur an Schritte gesendet, die dasselbe Protokoll, denselben Host und denselben Port wie die URL haben."
     },
     "groupAlerts": {
       "channels": "Konnektoren",
@@ -1903,7 +1904,9 @@
     "slowOverTotal": "Über dem Schwellenwert: {phases} (die Gesamtzeit ist ebenfalls langsamer als sonst: {now} statt {usual})",
     "slowUsual": "Ungewöhnliche Antwortzeit: {now} statt {usual}",
     "status": "Status {code}",
-    "statusExpected": "Status {code} (erwartet: {expected})"
+    "statusExpected": "Status {code} (erwartet: {expected})",
+    "redirectBody": "der Weiterleitung {code} zu {dest} wurde nicht gefolgt. Ein Anfragetext wird nur an dasselbe Protokoll, denselben Host und denselben Port gesendet",
+    "masked": "verborgen"
   },
   "error": {
     "heading": "Ein Fehler ist aufgetreten",
@@ -2420,7 +2423,7 @@
       },
       "3": {
         "term": "Wer sie sehen kann",
-        "text": "Im öffentlichen wie im internen Modus kann jeder mit Zugriff auf die Website die aufbewahrten Seiten über die Schaltfläche „Seite“ der Anfragetabelle einsehen. Enthält eine Antwort private Daten, lassen Sie „Die Seite jeder Anfrage aufbewahren“ deaktiviert. Bei einem Fehlschlag wird die empfangene Seite dennoch aufbewahrt. Cookie-Werte sind ausgenommen."
+        "text": "Im öffentlichen wie im internen Modus kann jeder mit Zugriff auf die Website die aufbewahrten Seiten über die Schaltfläche „Seite“ der Anfragetabelle einsehen. Enthält eine Antwort private Daten, lassen Sie „Die Seite jeder Anfrage aufbewahren“ deaktiviert. Bei einem Fehlschlag wird die empfangene Seite dennoch aufbewahrt. In den Headern werden Cookie- und Token-Werte verborgen."
       }
     },
     "phasesLead": "Die Aufschlüsselung in fünf Phasen zeigt, welche am meisten zur Antwortzeit beiträgt.",

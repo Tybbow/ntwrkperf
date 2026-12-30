@@ -75,7 +75,7 @@ curl -s "$NTWRKPERF_URL/api/monitors/7ZUayEpVtQ/checks/Bq4nZ8rTy1/trace"
 `body` contient le corps encodé en Base64. Pour le lire, ajoutez `| jq -r .body | base64 -d` à la commande. `truncated` vaut `true` si la page dépassait la taille gardée. L’API répond 404 si aucune page n’est gardée ou si elle a été effacée après la durée de [conservation](../conservation/fr.md#pages-recues).
 
 > [!WARNING]
-> ntwrkperf masque la valeur des cookies, mais pas le reste de la réponse. Relisez une page avant de la partager.
+> Dans les en-têtes, `[masqué]` remplace les valeurs des cookies, des jetons et des paramètres d’adresse. Le corps n’est pas modifié. Relisez une page avant de la partager.
 
 ```operation
 get-api-monitors-id-export
@@ -291,7 +291,7 @@ Les mesures brutes, le contrôle immédiat, l’essai et `last_check` utilisent 
 | `checked_at` | date | Début du contrôle |
 | `success` | booléen | `true` si la réponse remplit toutes les conditions de l’URL |
 | `status_code` | nombre | Code HTTP reçu, `0` sans réponse |
-| `error` | texte, absent sinon | Cause de l’échec |
+| `error` | texte, absent sinon | Cause de l’échec. Si elle cite une adresse, `[masqué]` remplace les valeurs de ses paramètres |
 | `dns_ms`, `connect_ms`, `proxy_ms`, `tls_ms`, `ttfb_ms`, `download_ms` | nombre | Durée de chaque [phase](../requete-phases/fr.md), en millisecondes |
 | `total_ms` | nombre | Durée totale, en millisecondes |
 | `size_bytes` | nombre | Taille du corps reçu, en octets |

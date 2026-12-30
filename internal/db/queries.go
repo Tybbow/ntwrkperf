@@ -182,7 +182,7 @@ const checkCols = `id, monitor_id, checked_at, success, status_code, error, dns_
 
 func scanCheck(sc interface{ Scan(...any) error }) (model.Check, error) {
 	var c model.Check
-	err := sc.Scan(&c.ID, &c.MonitorID, &c.CheckedAt, &c.Success, &c.StatusCode, &c.Error, &c.DNSMs,
+	err := sc.Scan(&c.ID, &c.MonitorID, &c.CheckedAt, &c.Success, &c.StatusCode, safeError{&c.Error}, &c.DNSMs,
 		&c.ConnectMs, &c.TLSMs, &c.TTFBMs, &c.DownloadMs, &c.TotalMs, &c.SizeBytes, &c.TLSExpiry, &c.IP, &c.DNSServer, &c.Maintenance, &c.ProxyMs, &c.ViaProxy, &c.PlannedID)
 	return c, err
 }
@@ -463,7 +463,7 @@ func (s *Store) ListIncidents(ctx context.Context, status string, monitorID, dom
 	for rows.Next() {
 		var i model.Incident
 		if err := rows.Scan(&i.ID, &i.MonitorID, &i.MonitorName, &i.URL, &i.Domain, &i.DomainID,
-			&i.StartedAt, &i.ResolvedAt, &i.LastError, &i.Kind); err != nil {
+			&i.StartedAt, &i.ResolvedAt, safeError{&i.LastError}, &i.Kind); err != nil {
 			return nil, err
 		}
 		out = append(out, i)

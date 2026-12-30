@@ -11,6 +11,7 @@ const PATTERNS: Array<[RegExp, (m: RegExpMatchArray) => [string, Record<string, 
   [/^réponse JSON tronquée \(max_body_bytes trop petit\) : conditions JSON impossibles à vérifier$/, () => ['err.jsonTruncated']],
   [/^la réponse n'est pas du JSON valide$/, () => ['err.jsonInvalid']],
   [/^trop de redirections$/, () => ['err.redirects']],
+  [/^redirection (\d+) vers (\S+) non suivie : le corps de la requête .+$/, m => ['err.redirectBody', { code: m[1], dest: m[2] }]],
   [/^lecture du body: (.+)$/, m => ['err.bodyRead', { reason: m[1] }]],
   [/^proxy : le proxy refuse les identifiants \(407\) : .+$/, () => ['err.proxy407']],
   [/^proxy : le proxy interdit cette destination \(403\) : .+$/, () => ['err.proxy403']],
@@ -34,12 +35,17 @@ function phaseList(v: string): string {
   return v.split(', ').map(n => (byName[n] ? tr(`phase.${byName[n]}.label`) : n)).join(', ')
 }
 
+/** Une valeur retirée parce qu'elle peut porter un secret est écrite « [masqué] » par le serveur (internal/redact). */
+export function maskedText(s: string): string {
+  return s.replaceAll('[masqué]', `[${tr('err.masked')}]`)
+}
+
 /** Le message d'erreur d'une mesure, dans la langue de la page (tel quel s'il n'est pas reconnu). */
 export function errorText(error: string | null | undefined): string {
   if (!error) return ''
   for (const [re, make] of PATTERNS) {
     const m = error.match(re)
-    if (m) { const [key, named] = make(m); return tr(key, named) }
+    if (m) { const [key, named] = make(m); return maskedText(tr(key, named)) }
   }
-  return error
+  return maskedText(error)
 }

@@ -48,7 +48,7 @@ La page renvoyée par le serveur est conservée après un échec ou une maintena
 La durée des contrôles réussis se règle dans « Paramètres > Données > Pages gardées », de 1 à 720 heures. Seul le premier Mio de chaque page est conservé, compressé.
 
 > [!WARNING]
-> En mode Public ou Interne, toute personne qui ouvre le site peut lire les pages conservées. Seules les valeurs des cookies sont masquées. N’activez pas cette option pour une réponse qui contient des données privées.
+> En mode Public ou Interne, toute personne qui ouvre le site peut lire les pages conservées. Seules des valeurs d’en-têtes sont masquées, comme les cookies et les jetons. N’activez pas cette option pour une réponse qui contient des données privées.
 
 ## Effets sur les périodes longues
 
