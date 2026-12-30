@@ -112,7 +112,7 @@ if ($problemes.Count -gt 0) { exit 1 }   # code 1 : utilisable par une tâche pl
     introEn: 'Fetches all the requests of a period in a single call (replace the identifier, visible in the address of the URL page). The API walks through the database: the script has nothing to paginate.',
     code: {
       curl: String.raw`BASE=http://localhost:3000
-ID=34
+ID=7ZUayEpVtQ
 PERIODE=yesterday   # 24h, yesterday (hier) ou week (semaine en cours)
 curl -s "$BASE/api/monitors/$ID/export?range=$PERIODE&tz=Europe/Paris" -o requetes.csv
 echo "$(($(wc -l < requetes.csv) - 1)) requêtes écrites dans requetes.csv"
@@ -122,7 +122,7 @@ import urllib.parse
 import urllib.request
 
 BASE = "http://localhost:3000"
-MONITOR_ID = 34
+MONITOR_ID = "7ZUayEpVtQ"
 PERIODE = "yesterday"   # 24h, yesterday (hier) ou week (semaine en cours)
 
 url = f"{BASE}/api/monitors/{MONITOR_ID}/export?" + urllib.parse.urlencode({"range": PERIODE, "tz": "Europe/Paris"})
@@ -133,7 +133,7 @@ with open("requetes.csv", encoding="utf-8") as fichier:
     print(f"{sum(1 for _ in fichier) - 1} requêtes écrites dans requetes.csv")
 `,
       powershell: String.raw`$base = "http://localhost:3000"
-$id = 34
+$id = "7ZUayEpVtQ"
 $periode = "yesterday"   # 24h, yesterday (hier) ou week (semaine en cours)
 
 Invoke-WebRequest "$base/api/monitors/$id/export?range=$periode&tz=Europe/Paris" -OutFile requetes.csv

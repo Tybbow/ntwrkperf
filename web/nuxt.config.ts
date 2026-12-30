@@ -16,6 +16,9 @@ export default defineNuxtConfig({
     detectBrowserLanguage: false,
   },
   devtools: { enabled: false },
+  // Le serveur est lancé sans --enable-source-maps : ces fichiers ne lui servent pas, et la documentation les rendait coûteux en
+  // mémoire pendant la construction (docs/documentation/passation.md).
+  $production: { sourcemap: { server: false } },
   css: ['~/assets/css/main.css'],
   vite: {
     optimizeDeps: {

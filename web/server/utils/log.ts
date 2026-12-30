@@ -22,7 +22,7 @@ const FIELDS: Record<string, RegExp> = {
 }
 
 // Les segments d'adresse du site. Tout autre segment est remplacé : {id} pour un identifiant, {x} pour le reste.
-const SEGMENTS = new Set(('_api _nuxt a-propos abonnement accept acces account accounts adresse affichages admin alert alertes alertes-groupes alerts api ' +
+const SEGMENTS = new Set(('_api _nuxt a-propos abonnement accept acces account accounts adresse affichages admin alert alertes alertes-groupes alerts ancienne-version api ' +
   'auth abonnes base callback cgu channels checks cles codes comptes compte confidentialite confirm connecteurs connexion credentials ' +
   'dashboard de defaults dependencies dns documentation domaines domains donnees download en errors es export favicon favicon.ico ' +
   'favicon.svg ajouter fr groupes groupes-utilisateurs groups icon identifiants incidents ingest inscription invitation invite journaux langue ' +

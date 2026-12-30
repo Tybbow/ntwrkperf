@@ -25,13 +25,13 @@ Every request is broken down phase by phase (**DNS, TCP connection, TLS, server 
 - **Readable.** URLs are grouped by domain or by group, with five views: list, grid, honeycomb, favicons and map.
 - **Protected.** Anyone can look. Adding, changing or deleting a URL goes through an administration area (secret address and password).
 - **Internal or public.** One setting chooses the home page: the domain list (a company tool) or a presentation page for the web.
-- **Lightweight.** A Go checker and API, PostgreSQL, a Nuxt interface. Everything starts with Docker Compose.
+- **Lightweight.** A Go collection service and API, PostgreSQL, a Nuxt interface. Everything starts with Docker Compose.
 
 ## Features
 
 **Measuring**
 
-- HTTP and HTTPS probes (`GET`, `HEAD`, `POST`, `PUT`, `PATCH`): editable headers, JSON, form or text body, forced IP (like `curl --resolve`, with the right `Host` and certificate name), forced IPv4 or IPv6, ignorable certificate errors for an internal server, authentication through encrypted credentials (Basic, Bearer, header).
+- HTTP and HTTPS checks (`GET`, `HEAD`, `POST`, `PUT`, `PATCH`): editable headers, JSON, form or text body, forced IP (like `curl --resolve`, with the right `Host` and certificate name), forced IPv4 or IPv6, ignorable certificate errors for an internal server, authentication through encrypted credentials (Basic, Bearer, header).
 - Success checked on: maximum delay, expected HTTP codes (any 2xx/3xx by default, or a list, a class or a range: `200,204`, `2xx`, `200-299`), expected or forbidden text, regular expression, JSON conditions (`$.status == "ok"`) and expected response headers. Expected text lets you monitor a database, for example, through a page that connects to it and replies "OK".
 - Requests look like a browser (Chrome, HTTP/2) to avoid 403 or 429 rejections from some sites.
 - Choice of DNS server (Cloudflare, Google, the host's own resolver for internal names, or an IP address), with up to two fallback servers.
@@ -55,7 +55,7 @@ Every request is broken down phase by phase (**DNS, TCP connection, TLS, server 
 - Certificate and domain name expiry: an alert at the orange then the red threshold (30 and 7 days by default).
 - By email (confirmed subscription, one email per domain when several URLs go down together, the step where the request got stuck, a warning when a large share of domains goes down at once) and to connectors (signed webhook, Slack, Discord, Teams, Telegram, ntfy).
 - Maintenance: a word to enter in "Expected response". If the response contains it, no incident and no alert.
-- Reliability: a guard ignores failures when the checker's own network is down, and the API warns if the checker stops or loses its network.
+- Reliability: a guard ignores failures when the collection service's own network is down, and the API warns if the collection service stops or loses its network.
 
 **Data**
 
@@ -137,8 +137,8 @@ To take over the code (path of a measurement, sensitive rules and their tests, v
 ## Limitations of this version
 
 - **A single administration password.** The administration area opens with `ADMIN_PASSWORD`. Accounts, which are optional, give rights per domain group and per space (see [ADMIN.md](ADMIN.md#english)). Outside Private mode, anyone who can reach the site can look at it. On the Internet, put it behind HTTPS (see [INSTALL.md](INSTALL.md#english)).
-- **HTTP and HTTPS probes only**: no ping, raw TCP or direct database checks.
-- **A single measuring point**: every request leaves from the checker's machine.
+- **HTTP and HTTPS checks only**: no ping, raw TCP or direct database checks.
+- **A single measuring point**: every request leaves from the machine that runs the collection service.
 - **Very dense raw data**: at one request every 10 seconds, 30 days of raw data make 259,000 points. They take about twenty seconds to load and the chart responds several seconds late. Averaged mode stays smooth over every period.
 
 ## License

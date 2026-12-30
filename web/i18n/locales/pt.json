@@ -261,7 +261,7 @@
       "name": "Nome",
       "namePlaceholder": "Equipa de infraestrutura",
       "never": "nenhum envio",
-      "noKey": "SECRETS_KEY não está definida no ficheiro .env: os conectores não podem ser guardados. Adicione-a (openssl rand -base64 32) e reinicie a API e o checker.",
+      "noKey": "SECRETS_KEY não está definida no ficheiro .env: os conectores não podem ser guardados. Adicione-a (openssl rand -base64 32) e reinicie a API e o serviço de recolha.",
       "password": "Palavra-passe",
       "paused": "desativado",
       "pickDomains": "Escolha pelo menos um domínio ou grupo.",
@@ -354,7 +354,7 @@
       },
       "name": "Nome",
       "namePlaceholder": "API interna produção",
-      "noKey": "SECRETS_KEY não está definida no ficheiro .env: as credenciais não podem ser guardadas. Adicione-a (openssl rand -base64 32) e reinicie a API e o checker.",
+      "noKey": "SECRETS_KEY não está definida no ficheiro .env: as credenciais não podem ser guardadas. Adicione-a (openssl rand -base64 32) e reinicie a API e o serviço de recolha.",
       "remove": "Eliminar",
       "removeConfirm": "Eliminar",
       "save": "Guardar",
@@ -1108,7 +1108,7 @@
       "certNote": "Para os URL com alertas de falha ativos, é enviado um alerta no limiar laranja e outro no limiar vermelho. Os envios recomeçam após a renovação.",
       "certWarnLabel": "Avisar quando um certificado se aproxima do fim",
       "certificates": "Certificados",
-      "checkerNet": "Rede do checker",
+      "checkerNet": "Rede do serviço de recolha",
       "daysLeft": "dias restantes",
       "domainNote": "Para os domínios com pelo menos um URL com alertas de falha ativos, o ntwrkperf consulta diariamente o registo público através de RDAP. Só é transmitido o nome de domínio. Algumas extensões não publicam a data de expiração.",
       "domainWarnLabel": "Assinalar a expiração próxima de um nome de domínio",
@@ -1119,7 +1119,7 @@
       "example": "Para um URL que responde habitualmente em 200 ms com picos de 300 ms, o limiar de lentidão é ultrapassado acima de {limit} ms.",
       "expiryAlert": "Alerta de expiração",
       "guard": "Salvaguarda",
-      "guardLabel": "Não contar as falhas quando a rede do checker está interrompida",
+      "guardLabel": "Não contar as falhas quando a rede do serviço de recolha está interrompida",
       "guardNote": "Após uma falha, o serviço de recolha verifica o seu acesso à Internet. Se a ligação estiver interrompida, o resultado é posto de lado e não é gerado nenhum incidente nem alerta. Aparece uma interrupção no gráfico. Esta proteção só é ativada depois de os endereços de teste terem respondido uma vez. Num servidor sem acesso à Internet, as falhas continuam a ser contadas.",
       "intro": "Defina as restantes condições de alerta. As opções «Falha» e «Lentidão» de cada URL definem-se na lista de URL.",
       "minGap": "Diferença mínima",
@@ -1381,7 +1381,7 @@
     },
     "version": {
       "active": "Ativo",
-      "checkerTitle": "Verificador de medições",
+      "checkerTitle": "Serviço de recolha",
       "engine": "Motor (Go)",
       "fastest": "Frequência mais rápida",
       "install": "Instalação",
@@ -1391,12 +1391,12 @@
       "networkDown": "O serviço está ativo, mas a sua ligação de rede está interrompida. As verificações em falha são postas de lado.",
       "networkDownRow": "Rede interrompida",
       "noMeasure": "Nenhuma medição nas últimas 24 h.",
-      "noNews": "Nenhuma medição nova: consulte os registos do serviço checker (docker compose logs checker).",
+      "noNews": "Nenhuma medição nova: consulte os registos do serviço de recolha (docker compose logs checker).",
       "noUrl": "Nenhum URL ativo. A recolha está em espera.",
       "releaseNotes": "Notas da versão",
       "started": "Arrancou {ago}.",
       "state": "Estado",
-      "stopped": "O checker deixou de responder: consulte os registos do serviço checker (docker compose logs checker).",
+      "stopped": "O serviço de recolha deixou de responder: consulte os seus registos (docker compose logs checker).",
       "title": "Versão e estado",
       "version": "Versão"
     },
@@ -1406,10 +1406,10 @@
       "states": "Estado dos componentes",
       "age": "Dados atualizados há {age}",
       "collection": "Recolha das medições",
-      "noTelemetry": "O checker ainda não publica o seu estado: está parado ou a sua versão é anterior à 2.4.1.",
+      "noTelemetry": "O serviço de recolha ainda não publica o seu estado: está parado ou a sua versão é anterior à 2.4.1.",
       "nothingExpected": "Nenhuma medição esperada: nenhum URL está ativo.",
       "window": "Período",
-      "sinceBoot": "desde o arranque do checker, {ago}",
+      "sinceBoot": "desde o arranque do serviço de recolha, {ago}",
       "fromTo": "de {from} a {to}",
       "coverage": "Cobertura da recolha",
       "coverageNote": "A cobertura é a proporção de janelas terminadas para as quais foi guardado um resultado. Um erro HTTP, um tempo limite excedido ou uma falha DNS conta logo que o resultado é guardado. A disponibilidade do site é calculada separadamente.",
@@ -1419,7 +1419,7 @@
         "missed": "Perdidas (nunca iniciadas)",
         "started": "Iniciadas",
         "persisted": "Resultado guardado",
-        "ignored": "Postas de lado (rede do checker)",
+        "ignored": "Postas de lado (rede do serviço de recolha)",
         "suspended": "Suspensas (manutenção)",
         "writeFailed": "Escrita perdida",
         "cancelled": "Abandonadas (alteração, paragem)",
@@ -1435,11 +1435,11 @@
       "lastSync": "última releitura da lista de URL {ago}",
       "manual": "Medições a pedido",
       "manualNote": "As verificações executadas com «Consultar agora» desde o arranque da API são contadas separadamente das verificações agendadas.",
-      "network": "Rede da sonda",
+      "network": "Rede do serviço de recolha",
       "guard": "Proteção de rede",
       "guardOff": "desligada nas definições",
       "guardInactive": "inativa (os endereços de teste nunca responderam)",
-      "guardDown": "rede do checker interrompida",
+      "guardDown": "rede do serviço de recolha interrompida",
       "guardUp": "ligação de rede do serviço de recolha operacional",
       "transitions": "nenhuma alternância desde o arranque | uma alternância desde o arranque | {n} alternâncias desde o arranque",
       "lastRecovery": "último restabelecimento {ago}",
@@ -1488,7 +1488,7 @@
         "tls": "Inspeções TLS"
       },
       "sending": "Envios",
-      "noSending": "Nenhum envio desde o arranque do checker.",
+      "noSending": "Nenhum envio desde o arranque do serviço de recolha.",
       "channel": "Canal",
       "sent": "Passagens bem-sucedidas",
       "failed": "Passagens falhadas",
@@ -1535,7 +1535,7 @@
         "targets": "Falhas dos sites medidos",
         "apiP95": "Duração dos pedidos da API (p95)",
         "api5xx": "Erros 5xx da API",
-        "rss": "Memória do checker"
+        "rss": "Memória do serviço de recolha"
       },
       "trendNote": "A curva apresenta um ponto a cada {step}. As amostras são guardadas durante 14 dias. Cada reinício repõe os contadores a zero e interrompe a curva. Número de arranques no período: {n}.",
       "events": "Cronologia",
@@ -1547,7 +1547,7 @@
         "observe": "Apenas cronologia (por omissão)",
         "notify": "Avisar os alertas do sistema"
       },
-      "alertNote": "Um episódio abre após 5 minutos de degradação e fecha após um minuto no estado normal. No máximo uma mensagem na abertura e outra no fecho, enviadas para os endereços e conectores dos alertas do sistema. A paragem do checker e a interrupção da sua rede já têm mensagens próprias.",
+      "alertNote": "Um episódio abre após 5 minutos de degradação e fecha após um minuto no estado normal. No máximo uma mensagem na abertura e outra no fecho, enviadas para os endereços e conectores dos alertas do sistema. A paragem do serviço de recolha e a interrupção da sua rede já têm mensagens próprias.",
       "minutes": "{n} min",
       "delivered": "mensagem enviada",
       "notDelivered": "mensagem não enviada",
@@ -1559,7 +1559,7 @@
         "stale": "Dados desatualizados"
       },
       "comp": {
-        "checker": "Checker",
+        "checker": "Serviço de recolha",
         "collection": "Recolha",
         "database": "Base de dados",
         "tasks": "Tarefas de fundo",
@@ -1575,7 +1575,7 @@
         "late_heartbeat": "O último sinal de atividade do serviço de recolha foi há {seconds} s. O intervalo esperado é de 15 s.",
         "old_checker": "O serviço de recolha não publica o seu estado detalhado (versão anterior à 2.4.1).",
         "network_down": "A ligação de rede do serviço de recolha está interrompida. As verificações em falha durante a interrupção são postas de lado.",
-        "checker_state": "Este estado depende dos dados publicados pelo serviço de recolha (ver a linha «Checker»).",
+        "checker_state": "Este estado depende dos dados publicados pelo serviço de recolha (ver a linha «Serviço de recolha»).",
         "nothing_expected": "Nenhuma medição esperada: nenhum URL está ativo.",
         "no_slots": "O serviço de recolha continua a enviar sinais de atividade, mas nenhuma verificação começou há {minutes} min.",
         "write_failed": "Nenhum resultado perdido. | Não foi possível guardar um resultado na base de dados. | Não foi possível guardar {count} resultados na base de dados.",
@@ -1628,9 +1628,9 @@
     }
   },
   "banner": {
-    "network": "A rede do serviço de medição está interrompida: as verificações em falha são postas de lado até ao seu restabelecimento.",
+    "network": "A rede do serviço de recolha está interrompida: as verificações em falha são postas de lado até ao seu restabelecimento.",
     "seeStatus": "Ver o estado",
-    "stopped": "As medições estão interrompidas: o serviço de medição deixou de responder. Os números apresentados já não estão atualizados."
+    "stopped": "As medições estão interrompidas: o serviço de recolha deixou de responder. Os números apresentados já não estão atualizados."
   },
   "bell": {
     "empty": "Ainda sem notificações.",
@@ -1683,6 +1683,41 @@
   },
   "doc": {
     "englishOnly": "Esta página só existe em francês e inglês. É mostrada a versão em inglês."
+  },
+  "docs": {
+    "access": {
+      "administration": "os administradores",
+      "api": "os utilizadores da API",
+      "compte": "os titulares de uma conta",
+      "serveur": "os responsáveis pelo servidor",
+      "visiteur": "todos os leitores"
+    },
+    "articles": "Artigos",
+    "breadcrumb": "Trilho de navegação",
+    "checked": "Verificado na versão {v}",
+    "close": "Fechar",
+    "contents": "Índice",
+    "for": "Para",
+    "keys": "Setas para escolher, Enter para abrir, Esc para fechar",
+    "linkCopied": "Ligação copiada",
+    "near": "Nenhuma página contém todas estas palavras. Estas são as mais próximas.",
+    "next": "Página seguinte",
+    "none": "Sem resultados para «{q}».",
+    "noneHelp": "Verifique a ortografia ou tente uma palavra mais geral. Também pode percorrer as secções.",
+    "notFound": "Página não encontrada",
+    "notFoundText": "Este endereço não corresponde a nenhuma página da documentação. Pesquise um tema ou abra uma secção.",
+    "onThisPage": "Nesta página",
+    "operationsOf": "Operações de «{t}»",
+    "pagesOf": "Páginas de «{t}»",
+    "prev": "Página anterior",
+    "results": "{n} resultado | {n} resultados",
+    "resultsLimited": "{n} resultados, são mostrados os {m} mais próximos",
+    "search": "Pesquisar na documentação",
+    "searchShort": "Pesquisar",
+    "sections": "Secções",
+    "seeAlso": "Ver também",
+    "start": "Por onde começar",
+    "tasks": "Tarefas frequentes"
   },
   "dom": {
     "allGroups": "Todos os grupos",
@@ -2396,8 +2431,8 @@
         "text": "As duas durações continuam disponíveis qualquer que seja a apresentação, incluindo para as medições anteriores. «Detalhada» separa a ligação ao proxy da sua resposta. «Proxy» agrupa as duas durações numa única fase. «Nenhuma» inclui-as na fase Ligação."
       },
       "6": {
-        "term": "Rede do checker",
-        "text": "Atrás de um proxy, a salvaguarda «falha da minha rede» testa o próprio proxy em vez de endereços públicos: um proxy inacessível é assinalado como uma interrupção da rede do checker, e as verificações em falha são então postas de lado."
+        "term": "Rede do serviço de recolha",
+        "text": "Atrás de um proxy, a salvaguarda «falha da minha rede» testa o próprio proxy em vez de endereços públicos: um proxy inacessível é assinalado como uma interrupção da rede do serviço de recolha, e as verificações em falha são então postas de lado."
       },
       "7": {
         "term": "Testar",
@@ -2448,7 +2483,7 @@
         "text": "O número da versão instalada. As novidades estão no CHANGELOG do repositório."
       },
       "1": {
-        "term": "Verificador de medições",
+        "term": "Serviço de recolha",
         "text": "O serviço de recolha (checker) envia um sinal de atividade a cada 15 segundos. Está ativo enquanto esse sinal chega e é considerado parado após 3 minutos sem sinal. Uma versão que ainda não envia sinal é avaliada pela sua última medição: ativa se tiver menos do triplo do intervalo de verificação mais curto (60 segundos no mínimo)."
       },
       "2": {
@@ -2789,7 +2824,7 @@
       },
       "alertes": {
         "label": "Alertas",
-        "summary": "Lentidões, certificados, nomes de domínio, rede do checker"
+        "summary": "Lentidões, certificados, nomes de domínio, rede do serviço de recolha"
       },
       "connecteurs": {
         "label": "Conectores",
@@ -2896,7 +2931,7 @@
     "baselineText": "{p50} (7 dias, {n} pedidos): lenta acima de {after}{extra}",
     "cert": "Certificado",
     "certExpires": "expira em {date} ({n} d)",
-    "checkerDue": "Estava prevista uma verificação a cada {n} s: verifique se o serviço checker está em execução.",
+    "checkerDue": "Estava prevista uma verificação a cada {n} s: verifique se o serviço de recolha está em execução.",
     "codeAll": "Todos",
     "codeAllHint": "Todos os pedidos",
     "codeCount": "{n} pedido | {n} pedidos",

@@ -261,7 +261,7 @@
       "name": "Nombre",
       "namePlaceholder": "Equipo de infraestructura",
       "never": "ningún envío",
-      "noKey": "SECRETS_KEY no está definida en el archivo .env: no se pueden guardar los conectores. Añádala (openssl rand -base64 32) y reinicie la API y el checker.",
+      "noKey": "SECRETS_KEY no está definida en el archivo .env: no se pueden guardar los conectores. Añádala (openssl rand -base64 32) y reinicie la API y el servicio de recogida.",
       "password": "Contraseña",
       "paused": "desactivado",
       "pickDomains": "Elija al menos un dominio o un grupo.",
@@ -354,7 +354,7 @@
       },
       "name": "Nombre",
       "namePlaceholder": "API interna producción",
-      "noKey": "SECRETS_KEY no está definida en el archivo .env: no se pueden guardar las credenciales. Añádala (openssl rand -base64 32) y reinicie la API y el checker.",
+      "noKey": "SECRETS_KEY no está definida en el archivo .env: no se pueden guardar las credenciales. Añádala (openssl rand -base64 32) y reinicie la API y el servicio de recogida.",
       "remove": "Eliminar",
       "removeConfirm": "Eliminar",
       "save": "Guardar",
@@ -1108,7 +1108,7 @@
       "certNote": "Para las URL con alertas de caída activas, se envía una alerta en el umbral naranja y otra en el umbral rojo. Los envíos se reanudan tras la renovación.",
       "certWarnLabel": "Avisar cuando un certificado se acerca a su fin",
       "certificates": "Certificados",
-      "checkerNet": "Red del checker",
+      "checkerNet": "Red del servicio de recogida",
       "daysLeft": "días restantes",
       "domainNote": "Para los dominios con al menos una URL con alertas de caída activas, ntwrkperf consulta cada día el registro público mediante RDAP. Solo se transmite el nombre de dominio. Algunas extensiones no publican la fecha de caducidad.",
       "domainWarnLabel": "Avisar de la próxima caducidad de un nombre de dominio",
@@ -1119,7 +1119,7 @@
       "example": "Para una URL que responde habitualmente en 200 ms con picos de 300 ms, el umbral de lentitud se supera por encima de {limit} ms.",
       "expiryAlert": "Alerta de caducidad",
       "guard": "Salvaguarda",
-      "guardLabel": "No contar las caídas cuando la red del checker está interrumpida",
+      "guardLabel": "No contar las caídas cuando la red del servicio de recogida está interrumpida",
       "guardNote": "Tras un fallo, el servicio de recogida comprueba su acceso a Internet. Si la conexión está interrumpida, el resultado se descarta y no se genera ningún incidente ni alerta. Aparece un hueco en la gráfica. Esta protección solo se activa cuando las direcciones de prueba han respondido una vez. En un servidor sin acceso a Internet, los fallos se siguen contando.",
       "intro": "Defina las demás condiciones de alerta. Las opciones «Caída» y «Lentitud» de cada URL se ajustan en la lista de URL.",
       "minGap": "Diferencia mínima",
@@ -1381,7 +1381,7 @@
     },
     "version": {
       "active": "Activo",
-      "checkerTitle": "Verificador de mediciones",
+      "checkerTitle": "Servicio de recogida",
       "engine": "Motor (Go)",
       "fastest": "Frecuencia más rápida",
       "install": "Instalación",
@@ -1391,12 +1391,12 @@
       "networkDown": "El servicio está activo, pero su conexión de red está interrumpida. Las comprobaciones con fallo se descartan.",
       "networkDownRow": "Red interrumpida",
       "noMeasure": "Ninguna medición en las últimas 24 h.",
-      "noNews": "Ninguna medición nueva: consulte los registros del servicio checker (docker compose logs checker).",
+      "noNews": "Ninguna medición nueva: consulte los registros del servicio de recogida (docker compose logs checker).",
       "noUrl": "Ninguna URL activa. La recogida está en espera.",
       "releaseNotes": "Notas de la versión",
       "started": "Arrancó {ago}.",
       "state": "Estado",
-      "stopped": "El checker ya no responde: consulte los registros del servicio checker (docker compose logs checker).",
+      "stopped": "El servicio de recogida ya no responde: consulte sus registros (docker compose logs checker).",
       "title": "Versión y estado",
       "version": "Versión"
     },
@@ -1406,10 +1406,10 @@
       "states": "Estado de los componentes",
       "age": "Datos actualizados hace {age}",
       "collection": "Recogida de mediciones",
-      "noTelemetry": "El checker aún no publica su estado: está detenido o su versión es anterior a la 2.4.1.",
+      "noTelemetry": "El servicio de recogida aún no publica su estado: está detenido o su versión es anterior a la 2.4.1.",
       "nothingExpected": "No se espera ninguna medición: ninguna URL está activa.",
       "window": "Período",
-      "sinceBoot": "desde el arranque del checker, {ago}",
+      "sinceBoot": "desde el arranque del servicio de recogida, {ago}",
       "fromTo": "del {from} al {to}",
       "coverage": "Cobertura de la recogida",
       "coverageNote": "La cobertura es la proporción de franjas terminadas para las que se ha guardado un resultado. Un error HTTP, un tiempo de espera agotado o un fallo DNS cuenta en cuanto se guarda el resultado. La disponibilidad del sitio se calcula por separado.",
@@ -1419,7 +1419,7 @@
         "missed": "Perdidas (nunca iniciadas)",
         "started": "Iniciadas",
         "persisted": "Resultado guardado",
-        "ignored": "Descartadas (red del checker)",
+        "ignored": "Descartadas (red del servicio de recogida)",
         "suspended": "Suspendidos (mantenimiento)",
         "writeFailed": "Escritura perdida",
         "cancelled": "Abandonadas (cambio, parada)",
@@ -1435,11 +1435,11 @@
       "lastSync": "última recarga de la lista de URL {ago}",
       "manual": "Mediciones bajo demanda",
       "manualNote": "Las comprobaciones lanzadas con «Consultar ahora» desde el arranque de la API se cuentan aparte de las comprobaciones programadas.",
-      "network": "Red de la sonda",
+      "network": "Red del servicio de recogida",
       "guard": "Protección de red",
       "guardOff": "desactivada en los ajustes",
       "guardInactive": "inactiva (las direcciones de prueba nunca respondieron)",
-      "guardDown": "red del checker interrumpida",
+      "guardDown": "red del servicio de recogida interrumpida",
       "guardUp": "conexión de red del servicio de recogida operativa",
       "transitions": "ningún cambio desde el arranque | un cambio desde el arranque | {n} cambios desde el arranque",
       "lastRecovery": "último restablecimiento {ago}",
@@ -1488,7 +1488,7 @@
         "tls": "Inspecciones TLS"
       },
       "sending": "Envíos",
-      "noSending": "Ningún envío desde el arranque del checker.",
+      "noSending": "Ningún envío desde el arranque del servicio de recogida.",
       "channel": "Canal",
       "sent": "Pasadas correctas",
       "failed": "Pasadas fallidas",
@@ -1535,7 +1535,7 @@
         "targets": "Fallos de los sitios medidos",
         "apiP95": "Duración de las solicitudes de la API (p95)",
         "api5xx": "Errores 5xx de la API",
-        "rss": "Memoria del checker"
+        "rss": "Memoria del servicio de recogida"
       },
       "trendNote": "La curva muestra un punto cada {step}. Las muestras se conservan 14 días. Cada reinicio pone los contadores a cero e interrumpe la curva. Número de arranques en el período: {n}.",
       "events": "Cronología",
@@ -1547,7 +1547,7 @@
         "observe": "Solo cronología (por defecto)",
         "notify": "Avisar a las alertas del sistema"
       },
-      "alertNote": "Un episodio se abre tras 5 minutos de degradación y se cierra tras un minuto en estado normal. Como máximo un mensaje al abrirse y otro al cerrarse, enviados a las direcciones y conectores de las alertas del sistema. La parada del checker y la interrupción de su red ya tienen sus propios mensajes.",
+      "alertNote": "Un episodio se abre tras 5 minutos de degradación y se cierra tras un minuto en estado normal. Como máximo un mensaje al abrirse y otro al cerrarse, enviados a las direcciones y conectores de las alertas del sistema. La parada del servicio de recogida y la interrupción de su red ya tienen sus propios mensajes.",
       "minutes": "{n} min",
       "delivered": "mensaje enviado",
       "notDelivered": "mensaje no enviado",
@@ -1559,7 +1559,7 @@
         "stale": "Datos caducados"
       },
       "comp": {
-        "checker": "Checker",
+        "checker": "Servicio de recogida",
         "collection": "Recogida",
         "database": "Base de datos",
         "tasks": "Tareas de fondo",
@@ -1575,7 +1575,7 @@
         "late_heartbeat": "La última señal de actividad del servicio de recogida es de hace {seconds} s. El intervalo esperado es de 15 s.",
         "old_checker": "El servicio de recogida no publica su estado detallado (versión anterior a la 2.4.1).",
         "network_down": "La conexión de red del servicio de recogida está interrumpida. Las comprobaciones con fallo durante la interrupción se descartan.",
-        "checker_state": "Este estado depende de los datos publicados por el servicio de recogida (consulte la línea «Checker»).",
+        "checker_state": "Este estado depende de los datos publicados por el servicio de recogida (consulte la línea «Servicio de recogida»).",
         "nothing_expected": "No se espera ninguna medición: ninguna URL está activa.",
         "no_slots": "El servicio de recogida sigue enviando señales de actividad, pero ninguna comprobación ha empezado desde hace {minutes} min.",
         "write_failed": "Ningún resultado perdido. | No se ha podido guardar un resultado en la base de datos. | No se han podido guardar {count} resultados en la base de datos.",
@@ -1628,9 +1628,9 @@
     }
   },
   "banner": {
-    "network": "La red del servicio de medición está interrumpida: las comprobaciones con fallo se descartan hasta que se restablezca.",
+    "network": "La red del servicio de recogida está interrumpida: las comprobaciones con fallo se descartan hasta que se restablezca.",
     "seeStatus": "Ver el estado",
-    "stopped": "Las mediciones están interrumpidas: el servicio de medición ya no responde. Las cifras mostradas no están actualizadas."
+    "stopped": "Las mediciones están interrumpidas: el servicio de recogida ya no responde. Las cifras mostradas no están actualizadas."
   },
   "bell": {
     "empty": "Todavía no hay notificaciones.",
@@ -1683,6 +1683,41 @@
   },
   "doc": {
     "englishOnly": "Esta página solo existe en francés e inglés. Se muestra la versión en inglés."
+  },
+  "docs": {
+    "access": {
+      "administration": "los administradores",
+      "api": "los usuarios de la API",
+      "compte": "los titulares de una cuenta",
+      "serveur": "los responsables del servidor",
+      "visiteur": "todos los lectores"
+    },
+    "articles": "Artículos",
+    "breadcrumb": "Ruta de navegación",
+    "checked": "Verificado en la versión {v}",
+    "close": "Cerrar",
+    "contents": "Índice",
+    "for": "Para",
+    "keys": "Flechas para elegir, Intro para abrir, Esc para cerrar",
+    "linkCopied": "Enlace copiado",
+    "near": "Ninguna página contiene todas estas palabras. Estas son las más cercanas.",
+    "next": "Página siguiente",
+    "none": "Sin resultados para «{q}».",
+    "noneHelp": "Compruebe la ortografía o pruebe una palabra más general. También puede recorrer las secciones.",
+    "notFound": "Página no encontrada",
+    "notFoundText": "Esta dirección no corresponde a ninguna página de la documentación. Busque un tema o abra una sección.",
+    "onThisPage": "En esta página",
+    "operationsOf": "Operaciones de «{t}»",
+    "pagesOf": "Páginas de «{t}»",
+    "prev": "Página anterior",
+    "results": "{n} resultado | {n} resultados",
+    "resultsLimited": "{n} resultados, se muestran los {m} más cercanos",
+    "search": "Buscar en la documentación",
+    "searchShort": "Buscar",
+    "sections": "Secciones",
+    "seeAlso": "Véase también",
+    "start": "Por dónde empezar",
+    "tasks": "Tareas frecuentes"
   },
   "dom": {
     "allGroups": "Todos los grupos",
@@ -2396,8 +2431,8 @@
         "text": "Las dos duraciones siguen disponibles sea cual sea la visualización, también para las mediciones anteriores. «Detallada» separa la conexión al proxy de su respuesta. «Proxy» agrupa las dos duraciones en una sola fase. «Ninguna» las incluye en la fase Conexión."
       },
       "6": {
-        "term": "Red del checker",
-        "text": "Detrás de un proxy, la salvaguarda «caída de mi red» prueba el propio proxy en lugar de direcciones públicas: un proxy inaccesible se notifica como una interrupción de la red del checker, y las comprobaciones con fallo se descartan."
+        "term": "Red del servicio de recogida",
+        "text": "Detrás de un proxy, la salvaguarda «caída de mi red» prueba el propio proxy en lugar de direcciones públicas: un proxy inaccesible se notifica como una interrupción de la red del servicio de recogida, y las comprobaciones con fallo se descartan."
       },
       "7": {
         "term": "Probar",
@@ -2448,7 +2483,7 @@
         "text": "El número de la versión instalada. Las novedades están en el CHANGELOG del repositorio."
       },
       "1": {
-        "term": "Verificador de mediciones",
+        "term": "Servicio de recogida",
         "text": "El servicio de recogida (checker) envía una señal de actividad cada 15 segundos. Está activo mientras llega esa señal y se considera detenido tras 3 minutos sin señal. Una versión que todavía no envía señal se evalúa por su última medición: activa si tiene menos de tres veces el intervalo de comprobación más corto (60 segundos como mínimo)."
       },
       "2": {
@@ -2789,7 +2824,7 @@
       },
       "alertes": {
         "label": "Alertas",
-        "summary": "Lentitudes, certificados, nombres de dominio, red del checker"
+        "summary": "Lentitudes, certificados, nombres de dominio, red del servicio de recogida"
       },
       "connecteurs": {
         "label": "Conectores",
@@ -2896,7 +2931,7 @@
     "baselineText": "{p50} (7 días, {n} solicitudes): lenta por encima de {after}{extra}",
     "cert": "Certificado",
     "certExpires": "caduca el {date} ({n} d)",
-    "checkerDue": "Había una comprobación prevista cada {n} s: compruebe que el servicio checker está en ejecución.",
+    "checkerDue": "Había una comprobación prevista cada {n} s: compruebe que el servicio de recogida está en ejecución.",
     "codeAll": "Todos",
     "codeAllHint": "Todas las solicitudes",
     "codeCount": "{n} solicitud | {n} solicitudes",

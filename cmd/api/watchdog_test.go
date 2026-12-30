@@ -187,7 +187,7 @@ func TestWatchCheckerNetwork(t *testing.T) {
 	// Interrompu depuis 3 minutes : un mail par adresse et un message par connecteur, une seule fois.
 	beat(now.Add(10*time.Minute), at(7*time.Minute))
 	watch(now.Add(10*time.Minute), out.outbox())
-	if len(out.mails) != 2 || len(out.channels) != 1 || out.channels[0].Status != "network_down" || !strings.Contains(out.mails[0].Subject, "réseau du checker est interrompu") {
+	if len(out.mails) != 2 || len(out.channels) != 1 || out.channels[0].Status != "network_down" || !strings.Contains(out.mails[0].Subject, "réseau du service de collecte est interrompu") {
 		t.Fatalf("interruption : %d mails, %d messages %+v", len(out.mails), len(out.channels), out.channels)
 	}
 	watch(now.Add(10*time.Minute+30*time.Second), out.outbox())

@@ -1,0 +1,162 @@
+# Recherche de la documentation en français : « ce que la personne tape | page attendue ». Une seule des pages citées suffit.
+# Elle doit figurer dans les trois premières réponses (documentation.test.ts).
+
+# Demandes citées pendant la conception
+Chute de performance | cas-lenteur
+Dégradation des performances | cas-lenteur
+Site lent | cas-lenteur
+Temps de réponse élevé | cas-lenteur cas-ttfb
+Serveur lent | cas-lenteur cas-ttfb cas-repartiteur
+Perte de disponibilité | disponibilite incident-cycle
+Site inaccessible | premier-controle incident-cycle
+Erreur de certificat | cas-tls certificat-tls
+Import en masse | url-import-csv
+Bulk import | url-import-csv
+Export Power BI | rapport-powerbi rapport
+Récupérer mes données | export-csv rapport
+bulk | url-import-csv api-masse
+batch | url-import-csv api-masse
+ajout en masse | url-import-csv
+import CSV | url-import-csv
+import en lot | url-import-csv
+ajouter 100 URL | url-import-csv
+409 | cas-409 api-erreurs
+CONNECT | proxy-connect
+temps proxy | proxy-connect
+p95 | p95
+trou dans les mesures | cas-mesures-absentes
+certficat expiré | certificat-tls cas-tls
+/api/monitors/7ZUayEpVtQ/poll | api-ref-url
+
+# Mots d’une personne qui ne connaît pas ceux de ntwrkperf
+mon site rame | cas-lenteur
+latence qui augmente | cas-lenteur
+la page met longtemps à charger | cas-lenteur
+coupure de service | incident-cycle disponibilite
+le site ne répond plus | premier-controle incident-cycle
+certificat expiré | certificats-domaines cas-tls certificat-tls
+recevoir un mail en cas de panne | abonnement-email
+alerte slack | connecteurs
+ajouter plusieurs sites d'un coup | url-import-csv
+supprimer un site | url-modifier domaines-notions
+arrêter la surveillance pendant des travaux | maintenance-planifier
+faux positifs | seuils alertes-systeme cas-maintenance-200
+trop d'alertes | seuils abonnement-email alertes-plusieurs-url
+changer la fréquence | url-modifier valeurs-defaut url-ajouter
+combien de temps les données sont gardées | conservation
+sauvegarder la base | sauvegarde
+mettre à jour docker | mettre-a-jour
+clé api | api-authentification api-cle-personnelle
+erreur 403 | cas-403 api-erreurs
+taux de disponibilité du mois | disponibilite rapport-generer rapport
+pourquoi le graphique est coupé | cas-mesures-absentes donnees-brutes absence-donnees
+différence entre moyenne et médiane | moyennes
+temps du premier octet | phase-ttfb cas-ttfb
+inviter un collègue | comptes-droits espaces
+load balancer | cas-repartiteur ip-imposee
+derrière un proxy d'entreprise | proxy-sortie proxy-connect cas-proxy
+certifcat expiré | certificats-domaines cas-tls certificat-tls
+mainteance | maintenance-planifier maintenances maintenance-effets maintenance-detectee
+p99 | p95
+keep-alive | phase-tcp
+baisse de vitesse | cas-lenteur
+ralentissement soudain | cas-lenteur cas-intermittent
+le serveur met du temps à répondre | cas-lenteur cas-ttfb phase-ttfb
+pics de latence le soir | cas-intermittent cas-lenteur
+site hors ligne | premier-controle etats-url incident-cycle disponibilite
+le site est tombé | premier-controle incident-cycle
+interruption de service | incident-cycle disponibilite maintenance-planifier
+problème ssl | cas-tls certificat-tls
+renouveler le certificat | certificats-domaines certificat-tls mettre-en-ligne
+charger une liste d'adresses depuis excel | url-import-csv
+ajouter 200 sites | url-import-csv url-ajouter
+télécharger les résultats dans excel | export-csv
+rapport mensuel pour la direction | rapport rapport-generer
+automatiser le rapport tous les matins | rapport-cron rapport-windows
+être prévenu par sms | connecteurs abonnement-email
+ne plus recevoir d'alertes | abonnement-email alertes-plusieurs-url
+couper les notifications la nuit | maintenance-planifier abonnement-email alertes-plusieurs-url seuils
+je n'ai pas reçu le mail | cas-emails
+donner accès à un client | comptes-droits espaces
+changer le mot de passe administrateur | acces-admin
+où est hébergée la sonde | point-mesure
+quel serveur dns est utilisé | dns-serveur phase-dns
+le nom de domaine n'est pas résolu | cas-dns phase-dns
+tester un seul serveur derrière le répartiteur | cas-repartiteur ip-imposee
+vérifier qu'un texte est présent dans la page | reponse-valider
+surveiller une page avec identifiant et mot de passe | url-authentification
+regrouper des sites par client | groupes-creer
+que veut dire p95 | p95
+pourquoi ce n'est pas 100 % | disponibilite
+écart avec un autre outil | cas-comparaison
+logs | journaux
+libérer de l'espace disque | conservation base-donnees journaux
+installer sur un vps | installer-docker prerequis mettre-en-ligne
+restaurer une sauvegarde | sauvegarde
+limite d'appels api | api-erreurs
+créer un ticket automatiquement | tickets
+désactiver une url | url-modifier
+la courbe s'arrête | cas-mesures-absentes absence-donnees cas-collecte donnees-brutes
+traduire le site | langue-site
+se connecter avec google | inscription compte-creer
+disponiblité | disponibilite
+abonement | abonnement-email
+
+# Référence de l’API : un réglage, un identifiant ou une clé
+tester le proxy | proxy-sortie
+tester le serveur de messagerie | envoi-email
+tester le proxy par l’API | api-ref-reseau
+changer le serveur DNS avec l’API | api-ref-reseau
+api smtp | api-ref-reseau
+api réglages | api-ref-plateforme api-ref-surveillance api-ref-donnees
+changer le mode du site par l’API | api-ref-plateforme
+limite d’URL par espace avec l’API | api-ref-plateforme api-ref-comptes espaces
+niveau de log par api | api-ref-donnees
+modifier la rétention avec l’api | api-ref-donnees
+conservation des données | conservation
+valeurs par défaut API | api-ref-surveillance
+credentials | api-ref-identifiants
+identifiants api | api-ref-identifiants
+clé d’api | api-authentification
+clé api | api-authentification
+comptes | comptes-droits
+alertes | abonnement-email connecteurs
+
+# Messages affichés par l’application, copiés tels quels
+statut 500 (attendu 2xx ou 3xx) | premier-controle reponse-valider
+statut 404 | premier-controle reponse-valider
+statut 403 | cas-403
+statut 429 | cas-403
+texte attendu introuvable dans la réponse : Bienvenue | reponse-valider
+texte interdit présent dans la réponse | reponse-valider
+la réponse n’est pas du JSON valide | reponse-valider
+expression régulière sans correspondance dans la réponse | reponse-valider
+en-tête attendu absent : X-Cache | reponse-valider
+trop de redirections | redirections-http
+proxy : authentification refusée (407). Vérifiez le nom d’utilisateur et le mot de passe | proxy-sortie proxy-connect cas-proxy
+proxy : impossible de joindre la destination (502) | proxy-sortie proxy-connect cas-proxy
+Temps de réponse inhabituel : 1,2 s au lieu de 300 ms | cas-lenteur seuils incident-cycle
+Au-delà du seuil : Connexion, TTFB | seuils cas-lenteur
+dial tcp: lookup boutique.example on 8.8.8.8:53: no such host | cas-dns phase-dns
+dial tcp 192.0.2.10:443: connect: connection refused | phase-tcp premier-controle
+dial tcp 192.0.2.10:443: i/o timeout | phase-tcp premier-controle cas-lenteur
+context deadline exceeded (Client.Timeout exceeded while awaiting headers) | premier-controle cas-ttfb cas-lenteur requete-parametres
+tls: failed to verify certificate: x509: certificate has expired or is not yet valid | cas-tls certificats-domaines certificat-tls
+x509: certificate signed by unknown authority | cas-tls certificat-tls
+remote error: tls: handshake failure | cas-tls
+read: connection reset by peer | premier-controle phase-tcp cas-tls
+adresse interne ou réservée : refusée pour une URL de compte | espaces url-ajouter
+Cette URL est déjà surveillée : « Accueil » | cas-409
+Ce domaine a déjà une page d'accueil | cas-409 page-accueil
+Service momentanément indisponible | api-erreurs diagnostic-plateforme
+Trop de requêtes : réessayez dans un instant. | api-erreurs cas-403
+Accès réservé : clé d'API requise (en-tête X-API-Key). | api-authentification api-erreurs
+Clé d'API invalide. | api-authentification api-erreurs api-cle-personnelle
+Session expirée : reconnectez-vous. | compte-creer api-erreurs acces-admin comptes-droits
+Une maintenance ne peut pas commencer dans le passé. | maintenance-planifier
+trop de mails envoyés cette heure-ci : réessayez plus tard | cas-emails envoi-email abonnement-email
+les alertes par mail ne sont pas configurées sur ce serveur | envoi-email cas-emails abonnement-email
+Cet espace a atteint son plafond de 10 URL. | espaces
+Une URL d'espace se mesure en GET ou HEAD. | espaces
+Les mesures sont interrompues : le service de collecte ne répond plus. | cas-collecte
+Le réseau du service de collecte est interrompu | cas-collecte alertes-systeme

@@ -1,0 +1,2089 @@
+# Arborescence de la documentation : le menu, les adresses, la recherche et la liste des opérations de l'API en sont tirés.
+# Le texte d'une page est dans articles/<id>/<langue>.md. L'identifiant (id) ne change jamais, même quand l'adresse change.
+#
+# langues   : langues où la documentation remplace l'ancienne page. Chaque page doit y avoir son texte.
+# fr, en    : titre | adresse (après /<langue>/documentation/). Une fois publiée, une adresse ne change plus.
+# acces     : à qui la page s'adresse (visiteur, compte, administration, api, serveur). N'exprime aucun droit : ils sont dans routes.yaml.
+# operations: appels de l'API décrits par la page. session_requise : à l'adresse du site, seule la session d'un compte convient.
+# sources   : d'où vient le contenu. site:<section>/<sujet> (ancienne page), admin: (ADMIN.md), install: (INSTALL.md), readme:, code:…
+# lien      : page du site qui garde sa propre adresse. Elle figure dans le menu, articles/<id> ne contient que sa description. ancres : ses sections.
+# alias     : mots de la recherche propres à la page. Ceux de plusieurs pages sont dans « synonymes », à la fin.
+langues: [fr]
+
+rubriques:
+  - id: premiers-pas
+    fr: Premiers pas | premiers-pas
+    en: Getting started | getting-started
+    accueil: [decouvrir, url-ajouter, premier-controle]
+    parcours: [decouvrir, compte-creer, url-ajouter, premier-controle]
+    pages:
+      - id: decouvrir
+        fr: Découvrir ntwrkperf | decouvrir-ntwrkperf
+        en: Discover ntwrkperf | discover-ntwrkperf
+        acces: visiteur
+        sources:
+          - site:fonctionnement/(intro)
+          - site:fonctionnement/Checker
+          - site:fonctionnement/Base de données
+          - site:fonctionnement/API
+          - site:fonctionnement/Interface
+          - readme:Pourquoi cet outil
+          - readme:Limites de cette version
+        alias: [présentation, à quoi sert ntwrkperf, architecture, checker, limites, uptime]
+        voir: [visiter, url-ajouter, requete-phases]
+      - id: visiter
+        fr: Présentation de l’interface | presentation-de-l-interface
+        en: Find your way around | find-your-way-around
+        acces: visiteur
+        sources:
+          - site:fonctionnement/Les pages
+          - site:fonctionnement/Domaine
+          - site:fonctionnement/URL
+          - site:fonctionnement/Incidents
+          - site:fonctionnement/Rapport
+          - site:fonctionnement/Administration
+          - site:fonctionnement/Période et actualisation
+          - site:fonctionnement/Liens directs
+        alias: [période, actualisation, mis à jour il y a, lien direct, filtre, navigation, 24 heures, 30 jours, partager un lien, prise en main, tour of the interface, share a link]
+        voir: [affichages, graphique-latence, premier-controle]
+      - id: compte-creer
+        fr: Créer un compte | creer-un-compte
+        en: Create an account | create-an-account
+        acces: visiteur
+        sources: ['admin:Espaces personnels', 'admin:Inscription libre, Google et Microsoft']
+        alias: [inscription, s’inscrire, connexion, se connecter, invitation, mot de passe, mon compte, mes url, sign up, log in, register]
+        voir: [espaces, abonnement-email, api-authentification]
+      - id: premier-controle
+        fr: Interpréter les résultats d’un contrôle | interpreter-les-resultats-d-un-controle
+        en: Read a first check | read-a-first-check
+        acces: visiteur
+        sources:
+          - site:requete/Également relevé
+          - site:requete/Code HTTP
+          - site:requete/Taille
+          - site:requete/Adresse IP
+          - site:requete/Serveur DNS
+          - site:reussite/(intro)
+        alias: [résultat, code HTTP, bloqué ici, adresse IP, statut, échec, site inaccessible, site en panne, ne répond pas, erreur de connexion, website down, unreachable, failed check, délai dépassé, context deadline exceeded, connection reset by peer, message d’erreur, error message]
+        voir: [requete-phases, etats-url, reponse-valider]
+  - id: installation-mises-a-jour
+    fr: Installation et mises à jour | installation-et-mises-a-jour
+    en: Installation and updates | installation-and-updates
+    accueil: [installer-docker, mettre-en-ligne, mettre-a-jour]
+    parcours: [prerequis, installer-docker, mode-site, mettre-en-ligne]
+    pages:
+      - id: prerequis
+        fr: Prérequis | prerequis
+        en: Requirements | requirements
+        acces: serveur
+        sources: ['install:Installation']
+        alias: [configuration requise, mémoire, ports, espace disque, matériel, serveur nécessaire, system requirements, hardware]
+        voir: [installer-docker, base-donnees]
+      - id: installer-docker
+        fr: Installer avec Docker Compose | installer-avec-docker-compose
+        en: Install with Docker Compose | install-with-docker-compose
+        acces: serveur
+        sources:
+          - install:1. Récupérer le code
+          - install:2. Créer le fichier de configuration
+          - install:3. Démarrer
+          - install:4. Ajouter une première URL
+        alias: [docker, installation, install.sh, install.ps1, démarrer, déployer, VPS, serveur dédié, deploy, self-host]
+        voir: [variables-env, url-ajouter, mettre-en-ligne]
+      - id: variables-env
+        fr: Variables du fichier .env | variables-env
+        en: .env variables | env-variables
+        acces: serveur
+        sources: ['install:Réglages du fichier .env', 'site:administration/(intro)']
+        alias:
+          - API_KEY
+          - ADMIN_PATH
+          - ADMIN_PASSWORD
+          - SECRETS_KEY
+          - PASSWORD_PEPPER
+          - POSTGRES_PASSWORD
+          - PUBLIC_URL
+          - DNS_SERVER
+          - configuration
+        voir: [installer-docker, dns-serveur, base-donnees]
+      - id: mode-site
+        fr: Choisir le mode du site | choisir-le-mode-du-site
+        en: Choose the site mode | choose-the-site-mode
+        acces: administration
+        sources:
+          - site:administration/Mode du site
+          - site:administration/Interne
+          - site:administration/Public
+          - site:administration/Site public
+          - admin:Public ou interne
+        alias: [interne, public, privé, robots.txt, sitemap.xml, référencement, PUBLIC_URL]
+        voir: [mettre-en-ligne, affichages, langue-site]
+      - id: mettre-en-ligne
+        fr: Mettre le site en ligne avec HTTPS | mettre-en-ligne-https
+        en: Put the site online with HTTPS | go-online-with-https
+        acces: serveur
+        sources: ['install:5. Mettre en ligne (facultatif)', 'site:administration/Mettre le site en ligne']
+        alias: [nginx, caddy, certbot, reverse proxy, WEB_HOST, internet, publier le site, HTTPS, Let’s Encrypt, public access]
+        voir: [mode-site, acces-admin, variables-env]
+      - id: mettre-a-jour
+        fr: Mettre à jour ntwrkperf | mettre-a-jour
+        en: Update ntwrkperf | update
+        acces: serveur
+        sources: ['install:Mettre à jour']
+        alias: [git pull, nouvelle version, migration, git stash, conflit, upgrade, update docker, changer de version]
+        voir: [sauvegarde, versions, sante]
+  - id: domaines-et-url
+    fr: Domaines et URL | domaines-et-url
+    en: Domains and URLs | domains-and-urls
+    accueil: [url-ajouter, reponse-valider, url-import-csv]
+    pages:
+      - id: url-ajouter
+        fr: Ajouter une URL | ajouter-une-url
+        en: Add a URL | add-a-url
+        acces: administration
+        sources: ['site:gestion/Ajouter', 'site:gestion/(intro)', 'interface:adm.form']
+        alias: [ajouter un site, nouvelle url, première url, surveiller un site, créer, monitor a website, new URL]
+        voir: [premier-controle, reponse-valider, url-import-csv]
+      - id: url-modifier
+        fr: Modifier, mettre en pause ou supprimer une URL | modifier-une-url
+        en: Edit, pause or delete a URL | edit-a-url
+        acces: administration
+        sources: ['site:gestion/Modifier', 'site:gestion/Mettre en pause', 'site:gestion/Supprimer']
+        alias: [éditer, suspendre, reprendre, effacer, interroger maintenant, changer l’adresse, désactiver, arrêter la surveillance, fréquence, supprimer un site, pause monitoring, disable, remove a site]
+        voir: [url-ajouter, seuils, maintenance-planifier]
+      - id: domaines-notions
+        fr: Comprendre les domaines et les URL | comprendre-domaines-et-url
+        en: Understand domains and URLs | understand-domains-and-urls
+        acces: visiteur
+        sources: ['site:fonctionnement/Domaines et URL']
+        alias: [sous-domaine, www, nom d’hôte, doublon]
+        voir: [url-ajouter, page-accueil, groupes-creer]
+      - id: page-accueil
+        fr: Page d’accueil et icône d’un domaine | page-d-accueil-et-icone
+        en: Home page and icon of a domain | home-page-and-icon
+        acces: administration
+        sources: ['site:gestion/Page d’accueil', 'site:gestion/Icône du domaine']
+        alias: [favicon, icône, logo, accueil du domaine]
+        voir: [disponibilite, url-ajouter, affichages]
+      - groupe: Régler le contrôle
+        en: Check settings
+        pages:
+          - id: requete-parametres
+            fr: Méthode, délai, en-têtes et corps | methode-delai-en-tetes-corps
+            en: Method, timeout, headers and body | method-timeout-headers-body
+            acces: administration
+            sources: ['interface:adm.form.request', 'site:api/Écriture']
+            alias: [GET, POST, HEAD, timeout, User-Agent, JSON]
+            voir: [reponse-valider, url-authentification, cas-403]
+          - id: reponse-valider
+            fr: Valider la réponse | valider-la-reponse
+            en: Validate the response | validate-the-response
+            acces: administration
+            sources: ['site:reussite/(intro)', 'interface:adm.form.expected']
+            alias: [codes acceptés, texte attendu, mot attendu, contenu de la page, JSONPath, expression régulière, redirection, '200', faux positif, expected text, content check]
+            voir: [url-ajouter, maintenance-detectee, premier-controle]
+          - id: url-authentification
+            fr: Surveiller une URL protégée | surveiller-une-url-protegee
+            en: Monitor a protected URL | monitor-a-protected-url
+            acces: administration
+            sources: ['site:administration/Surveillance', 'interface:adm.form.credential']
+            alias: [Basic, Bearer, jeton, authentification, identifiant, mot de passe, page protégée, login, SECRETS_KEY, password-protected page]
+            voir: [requete-parametres, variables-env]
+          - id: ip-imposee
+            fr: Imposer une adresse IP de destination | imposer-une-adresse-ip
+            en: Contact a specific IP address | contact-a-specific-ip-address
+            acces: administration
+            sources: ['interface:adm.form.targetIpHelp']
+            alias: [IP imposée, curl --resolve, SNI, Host, IPv6, répartiteur de charge, load balancer, serveur précis, backend]
+            voir: [phase-dns, certificat-tls, requete-parametres]
+          - id: valeurs-defaut
+            fr: Valeurs par défaut des nouvelles URL | valeurs-par-defaut
+            en: Defaults for new URLs | defaults-for-new-urls
+            acces: administration
+            sources: ['site:administration/Surveillance', 'code:PUT /api/settings/defaults']
+            alias: [fréquence par défaut, délai par défaut, réglages par défaut, changer la fréquence, intervalle, default interval]
+            voir: [url-ajouter, api-masse]
+      - groupe: Agir sur plusieurs URL
+        en: Work on several URLs
+        pages:
+          - id: url-import-csv
+            fr: Importer des URL depuis un fichier CSV | importer-des-url-csv
+            en: Import URLs from a CSV file | import-urls-from-csv
+            acces: api
+            sources: ['code:POST /api/monitors', 'site:api/Écriture']
+            alias: [bulk, bulk import, import en masse, import csv, ajouter 100 url, ajouter plusieurs url, liste d’url, liste de sites, importer, tableur, excel, add many URLs, URL list]
+            voir: [api-masse, valeurs-defaut, alertes-plusieurs-url]
+          - id: alertes-plusieurs-url
+            fr: Régler les alertes de plusieurs URL | alertes-de-plusieurs-url
+            en: Set alerts for several URLs | set-alerts-for-several-urls
+            acces: administration
+            sources: ['site:incidents/(intro)', 'code:POST /api/monitors/alerts']
+            alias: [bulk, actions en masse, panne, lenteur, tout cocher, trop d’alertes, couper les alertes, too many alerts, mute alerts]
+            voir: [seuils, api-masse, incident-cycle]
+  - id: groupes-et-visualisation
+    fr: Groupes et visualisation | groupes-et-visualisation
+    en: Groups and views | groups-and-views
+    accueil: [groupes-creer, affichages, carte]
+    pages:
+      - id: groupes-creer
+        fr: Créer un groupe et des sous-groupes | creer-un-groupe
+        en: Create a group and subgroups | create-a-group
+        acces: administration
+        sources: ['site:administration/Groupes', 'admin:Groupes', 'admin:Sous-groupes']
+        alias: [groupe, sous-groupe, production, clients, ranger, classer, regrouper, équipe, organise domains]
+        voir: [regles-et-ou, affichages, comptes-droits]
+      - id: regles-et-ou
+        fr: Règles ET / OU et alertes d’un groupe | regles-et-ou
+        en: AND / OR rules and group alerts | and-or-rules
+        acces: administration
+        sources: ['admin:Alertes d''un groupe']
+        alias: [ET, OU, règle, alerte de groupe, incident de groupe]
+        voir: [groupes-creer, incident-cycle, connecteurs]
+      - id: dependances
+        fr: Dépendances entre groupes | dependances-entre-groupes
+        en: Dependencies between groups | dependencies-between-groups
+        acces: administration
+        sources: ['admin:Dépendances entre groupes']
+        alias: [dépendance, impact, risque lié, flèche]
+        voir: [carte, groupes-creer]
+      - id: affichages
+        fr: Liste, grille, ruche et favicons | affichages
+        en: List, grid, honeycomb and favicons | views
+        acces: visiteur
+        sources: ['site:fonctionnement/Domaines', 'admin:Affichages', 'admin:Affichage par groupe']
+        alias: [vue, ruche, grille, favicons, tri, pages]
+        voir: [carte, etats-url, visiter]
+      - id: carte
+        fr: Lire la carte | lire-la-carte
+        en: Read the map | read-the-map
+        acces: visiteur
+        sources: ['site:fonctionnement/Domaines', 'admin:Dépendances entre groupes']
+        alias: [carte, arbre, pourquoi cet état, version texte, branche]
+        voir: [etats-url, regles-et-ou, dependances]
+      - id: etats-url
+        fr: États d’une URL, d’un domaine et d’un groupe | etats
+        en: States of a URL, a domain and a group | states
+        acces: visiteur
+        sources: ['site:etats/(intro)']
+        alias: [en ligne, hors ligne, lent, en échec, sans données, en pause, couleur, vert, orange, rouge, violet, status colours, offline]
+        voir: [incident-cycle, carte, historique]
+  - id: metrologie-http
+    fr: Métrologie HTTP | metrologie-http
+    en: HTTP timing | http-timing
+    accueil: [requete-phases, proxy-connect, phase-ttfb]
+    pages:
+      - id: requete-phases
+        fr: Une requête, phase par phase | requete-phase-par-phase
+        en: A request, phase by phase | a-request-phase-by-phase
+        acces: visiteur
+        sources: ['site:requete/(intro)']
+        alias: [phases, cascade, latence, temps de réponse, temps total]
+        voir: [phase-ttfb, proxy-connect, cas-lenteur, point-mesure, duree-totale]
+      - id: phase-dns
+        fr: Résolution DNS | resolution-dns
+        en: DNS resolution | dns-resolution
+        acces: visiteur
+        sources: ['site:requete/(intro)', 'site:donnees/(intro)']
+        alias: [DNS, résolveur, nom de domaine, 1.1.1.1, nom introuvable, name resolution]
+        voir: [dns-serveur, ip-imposee, phase-tcp]
+      - id: phase-tcp
+        fr: Connexion TCP | connexion-tcp
+        en: TCP connection | tcp-connection
+        acces: visiteur
+        sources: ['site:requete/(intro)']
+        alias: [TCP, SYN, connexion, distance réseau, connexion neuve, connexion réutilisée, keep-alive, reused connection, new connection, connexion refusée, connection refused, i/o timeout, dial tcp]
+        voir: [phase-dns, proxy-connect, phase-tls]
+      - id: proxy-connect
+        fr: Connexion au proxy et méthode HTTP CONNECT | connexion-au-proxy-et-methode-connect
+        en: Proxy and the CONNECT request | proxy-and-connect
+        acces: visiteur
+        sources: ['site:requete/(intro)', 'admin:Proxy']
+        alias: [CONNECT, temps proxy, tunnel, phase proxy, '407']
+        voir: [proxy-sortie, requete-phases, seuils]
+      - id: phase-tls
+        fr: Négociation TLS | negociation-tls
+        en: TLS handshake | tls-handshake
+        acces: visiteur
+        sources: ['site:requete/(intro)']
+        alias: [TLS, SSL, chiffrement, handshake, HTTPS, encryption]
+        voir: [certificat-tls, phase-ttfb]
+      - id: phase-ttfb
+        fr: Attente du premier octet | attente-du-premier-octet
+        en: Time to first byte | time-to-first-byte
+        acces: visiteur
+        sources: ['site:requete/(intro)']
+        alias: [TTFB, premier octet, temps serveur, temps de traitement, waiting time, server time]
+        voir: [cas-lenteur, requete-phases, seuils]
+      - id: phase-telechargement
+        fr: Téléchargement et taille de la réponse | telechargement
+        en: Download and response size | download-and-response-size
+        acces: visiteur
+        sources: ['site:requete/(intro)', 'site:requete/Taille', 'site:indicateurs/Taille de la réponse']
+        alias: [download, débit, taille, octets, 10 Mio, bande passante, page lourde, bandwidth]
+        voir: [requete-phases, reponse-valider]
+      - id: certificat-tls
+        fr: Certificat et configuration TLS | certificat-et-configuration-tls
+        en: Certificate and TLS configuration | certificate-and-tls-configuration
+        acces: visiteur
+        sources: ['site:requete/Certificat', 'site:requete/Certificat et TLS']
+        alias: [cadenas, certificat, expiration, chaîne, SHA-256, TLS 1.3, Let’s Encrypt, autorité, émetteur, certificate chain, issuer]
+        voir: [certificats-domaines, phase-tls]
+      - groupe: Conditions de mesure
+        en: Measurement conditions
+        pages:
+          - id: point-mesure
+            fr: Choisir le point de mesure | choisir-le-point-de-mesure
+            en: Choose a probe location | choose-a-probe-location
+            acces: visiteur
+            sources: ['site:requete/(intro)', 'admin:Proxy', 'site:administration/Surveillance']
+            alias: [emplacement, d’où partent les contrôles, sonde, serveur de mesure, autre pays, agence distante, trajet réseau, vantage point, region]
+            voir: [requete-phases, proxy-sortie]
+          - id: versions-http
+            fr: HTTP/1.1 et HTTP/2 | http-1-1-et-http-2
+            en: HTTP versions | http-versions
+            acces: visiteur
+            sources: ['site:requete/(intro)', 'site:reussite/(intro)', 'interface:adm.form.browserHeadersHelp']
+            alias: [HTTP/2, HTTP/1.1, HTTP/3, ALPN, h2, protocole négocié, protocol version]
+            voir: [phase-tls, cas-403]
+          - id: redirections-http
+            fr: Suivre les redirections HTTP | suivre-les-redirections-http
+            en: Follow HTTP redirects | follow-http-redirects
+            acces: visiteur
+            sources: ['interface:adm.form.request', 'site:api/Écriture', 'site:requete/(intro)']
+            alias: ['301', '302', '307', '308', redirection, chaîne de redirections, Location, redirect chain]
+            voir: [requete-parametres, duree-totale]
+          - id: famille-ip
+            fr: Résolution IPv4 et IPv6 | resolution-ipv4-et-ipv6
+            en: IPv4 and IPv6 resolution | ipv4-and-ipv6-resolution
+            acces: visiteur
+            sources: ['site:requete/(intro)', 'site:donnees/(intro)', 'interface:adm.form.targetIpHelp']
+            alias: [IPv4, IPv6, enregistrement A, enregistrement AAAA, double pile, dual stack, AAAA record]
+            voir: [phase-dns, ip-imposee]
+      - groupe: Interprétation des durées
+        en: Interpreting timings
+        pages:
+          - id: duree-totale
+            fr: Comprendre la durée totale | comprendre-la-duree-totale
+            en: Understand total duration | understand-total-duration
+            acces: visiteur
+            sources: ['site:requete/(intro)']
+            alias: [temps total, somme des phases, chronométrage, durée d’une requête, total time, sum of phases]
+            voir: [requete-phases, phase-ttfb]
+          - id: precision-mesures
+            fr: Unités, précision et arrondis | unites-precision-et-arrondis
+            en: Units precision and rounding | units-precision-and-rounding
+            acces: visiteur
+            sources: ['site:requete/(intro)', 'site:graphiques/Données brutes']
+            alias: [milliseconde, microseconde, arrondi, 0 ms, durée nulle, décimale, zero duration]
+            voir: [duree-totale, donnees-brutes]
+          - id: limites-sondage
+            fr: Ce qu’un contrôle périodique peut détecter | ce-qu-un-controle-periodique-peut-detecter
+            en: Limits of periodic checks | limits-of-periodic-checks
+            acces: visiteur
+            sources:
+              - admin:Santé de la plateforme
+              - site:indicateurs/Disponibilité observée
+              - site:indicateurs/(intro)
+              - site:indicateurs/Disponibilité
+            alias: [panne courte, coupure brève, micro-coupure, intervalle, entre deux contrôles, panne non détectée, short outage, missed outage, polling interval]
+            voir: [couverture, disponibilite]
+  - id: indicateurs-et-graphiques
+    fr: Indicateurs et graphiques | indicateurs-et-graphiques
+    en: Metrics and charts | metrics-and-charts
+    accueil: [p95, disponibilite, graphique-latence]
+    pages:
+      - id: disponibilite
+        fr: Disponibilité | disponibilite
+        en: Availability | availability
+        acces: visiteur
+        sources:
+          - site:indicateurs/(intro)
+          - site:indicateurs/Disponibilité
+          - site:indicateurs/Disponibilité observée
+          - site:indicateurs/Indisponibilité
+          - site:indicateurs/Échecs
+        alias: [uptime, taux de disponibilité, SLA, pourcentage, échecs, perte de disponibilité, baisse de disponibilité, indisponibilité, '99,9 %', '100 %', uptime percentage, downtime]
+        voir: [couverture, page-accueil, maintenance-effets, limites-sondage, absence-donnees]
+      - id: couverture
+        fr: Couverture des mesures | couverture-des-mesures
+        en: Measurement coverage | measurement-coverage
+        acces: administration
+        sources: ['admin:Santé de la plateforme', 'site:indicateurs/Disponibilité observée']
+        alias: [couverture, contrôles manqués, créneaux, complétude]
+        voir: [cas-mesures-absentes, sante, disponibilite]
+      - id: p95
+        fr: Comprendre le p95 | comprendre-le-p95
+        en: Understand the p95 | understand-the-p95
+        acces: visiteur
+        sources: ['site:indicateurs/p95', 'site:indicateurs/p99', 'site:indicateurs/Minimum, maximum']
+        alias: [p95, p99, percentile, 95e percentile, 99e percentile, centile, minimum, maximum, faible effectif, peu de mesures, 99th percentile]
+        voir: [moyennes, agregats, cas-lenteur, population-latences]
+      - id: moyennes
+        fr: Moyenne, médiane et moyenne tronquée | moyenne-mediane-moyenne-tronquee
+        en: Average, median and trimmed mean | average-median-trimmed-mean
+        acces: visiteur
+        sources: ['site:indicateurs/Médiane', 'site:indicateurs/Moyenne', 'site:indicateurs/Moyenne tronquée']
+        alias: [moyenne, médiane, p50, moyenne tronquée, pic isolé, mean, average, median]
+        voir: [p95, agregats]
+      - id: agregats
+        fr: Agrégats et valeurs estimées | agregats-et-valeurs-estimees
+        en: Aggregates and estimated values | aggregates-and-estimated-values
+        acces: visiteur
+        sources: ['site:indicateurs/Valeurs estimées (≈)', 'site:indicateurs/Période de calcul', 'site:donnees/(intro)']
+        alias: [agrégat, résumé, estimation, ≈, période de calcul]
+        voir: [conservation, p95]
+      - id: graphique-latence
+        fr: Lire le graphique de latence | lire-le-graphique-de-latence
+        en: Read the latency chart | read-the-latency-chart
+        acces: visiteur
+        sources:
+          - site:graphiques/(intro)
+          - site:graphiques/Tranches
+          - site:graphiques/Minimum, Moyenne, Maximum
+          - site:graphiques/p95 et moyenne tronquée
+          - site:graphiques/Zoom vertical
+          - site:graphiques/Survol
+          - site:graphiques/Légende
+          - site:graphiques/Ligne orange
+        alias: [courbe, graphique, tranche, seuil, légende, infobulle]
+        voir: [donnees-brutes, zoom-selection, requete-phases]
+      - id: donnees-brutes
+        fr: Afficher les données brutes | afficher-les-donnees-brutes
+        en: Show raw data | show-raw-data
+        acces: visiteur
+        sources: ['site:graphiques/Données brutes']
+        alias: [raw, données brutes, point par requête]
+        voir: [graphique-latence, zoom-selection, cas-mesures-absentes]
+      - id: zoom-selection
+        fr: Zoom et navigation temporelle | zoom-et-navigation-temporelle
+        en: Zoom into a period | zoom-into-a-period
+        acces: visiteur
+        sources:
+          - site:graphiques/Agrandir une période
+          - site:graphiques/Déplacer et étirer la plage
+          - site:graphiques/Statistiques de la sélection
+        alias: [zoom, sélection, agrandir, réinitialiser le zoom]
+        voir: [graphique-latence, donnees-brutes]
+      - id: historique
+        fr: Barres d’historique | barres-d-historique
+        en: History bars | history-bars
+        acces: visiteur
+        sources: ['site:etats/Barres d’historique']
+        alias: [historique, barres, vert, rouge, violet, frise, timeline]
+        voir: [etats-url, cas-mesures-absentes]
+      - groupe: Interpréter les statistiques
+        en: Interpret statistics
+        pages:
+          - id: population-latences
+            fr: Quelles mesures entrent dans les calculs ? | quelles-mesures-entrent-dans-les-calculs
+            en: Which samples count | which-samples-count
+            acces: visiteur
+            sources: ['site:indicateurs/p95', 'site:indicateurs/p99', 'site:indicateurs/Minimum, maximum', 'site:incidents/Maintenance planifiée']
+            alias: [mesures retenues, contrôles exclus, échecs exclus, effectif, nombre de mesures, sample size, excluded checks]
+            voir: [p95, maintenance-effets]
+          - id: extremes
+            fr: Lire les valeurs minimales et maximales | lire-les-valeurs-minimales-et-maximales
+            en: Read minimum and maximum values | read-minimum-and-maximum-values
+            acces: visiteur
+            sources: ['site:indicateurs/Valeurs estimées (≈)', 'site:indicateurs/Période de calcul', 'site:donnees/(intro)', 'site:requete/(intro)']
+            alias: [minimum, maximum, min, max, pire temps, requête la plus lente, valeur extrême, slowest request, worst case]
+            voir: [agregats, duree-totale]
+          - id: absence-donnees
+            fr: Interpréter une période sans données | interpreter-une-periode-sans-donnees
+            en: Interpret missing data | interpret-missing-data
+            acces: visiteur
+            sources:
+              - admin:Santé de la plateforme
+              - site:indicateurs/Disponibilité observée
+              - site:graphiques/Données brutes
+              - site:fonctionnement/Période et actualisation
+            alias: [trou, lacune, période vide, sans données, aucune mesure, données manquantes, missing data, gap, no data]
+            voir: [couverture, cas-mesures-absentes]
+  - id: incidents-et-alertes
+    fr: Incidents et alertes | incidents-et-alertes
+    en: Incidents and alerts | incidents-and-alerts
+    accueil: [incident-cycle, abonnement-email, connecteurs]
+    pages:
+      - id: incident-cycle
+        fr: Ouverture et fermeture d’un incident | ouverture-et-fermeture-d-un-incident
+        en: How an incident opens and closes | how-an-incident-opens-and-closes
+        acces: visiteur
+        sources: ['site:incidents/(intro)', 'site:incidents/Panne', 'site:incidents/Lenteur']
+        alias: [incident, panne, coupure, interruption de service, lenteur, contrôles consécutifs, rétablissement, site en panne, outage, recovery]
+        voir: [seuils, abonnement-email, etats-url]
+      - id: seuils
+        fr: Régler les seuils de lenteur | regler-les-seuils-de-lenteur
+        en: Set slowness thresholds | set-slowness-thresholds
+        acces: administration
+        sources: ['site:incidents/Lenteur', 'site:administration/Notifications', 'admin:Alertes']
+        alias: [seuil, sensibilité, temps habituel, faux positif, fausse alerte, trop d’alertes, limite, false positive, too many alerts, sensitivity, au-delà du seuil, temps de réponse inhabituel]
+        voir: [incident-cycle, cas-lenteur, alertes-plusieurs-url]
+      - id: notifications-site
+        fr: Centre de notifications | centre-de-notifications
+        en: Notifications on the site | notifications-on-the-site
+        acces: visiteur
+        sources: ['site:incidents/(intro)']
+        alias: [cloche, notification, marquer comme lu]
+        voir: [incident-cycle, abonnement-email]
+      - id: abonnement-email
+        fr: S’abonner aux alertes par e-mail | s-abonner-aux-alertes
+        en: Subscribe to email alerts | subscribe-to-email-alerts
+        acces: visiteur
+        sources: ['site:mails/(intro)', 'site:mails/S’abonner', 'admin:Mails et abonnés']
+        alias: [abonnement, e-mail, mail, alerte, être prévenu, recevoir une alerte, désabonnement, se désinscrire, ne plus recevoir, mes abonnements, unsubscribe, get notified]
+        voir: [envoi-email, cas-emails, connecteurs]
+      - id: envoi-email
+        fr: Configurer l’envoi des e-mails | configurer-l-envoi-des-e-mails
+        en: Set up email sending | set-up-email-sending
+        acces: administration
+        sources: ['site:mails/Configurer l’envoi', 'install:6. Alertes par mail (facultatif)']
+        alias: [SMTP, STARTTLS, port 587, e-mail de test, expéditeur, serveur de messagerie, mail server]
+        voir: [abonnement-email, cas-emails, variables-env]
+      - id: connecteurs
+        fr: Envoyer les alertes vers Slack, Teams ou un autre service | connecteurs
+        en: Send alerts to Slack, Teams or another service | connectors
+        acces: administration
+        sources: ['admin:Connecteurs']
+        alias: [Slack, Teams, Discord, Telegram, ntfy, canal, notification, message instantané, téléphone, mobile, push, chat]
+        voir: [webhook, tickets, alertes-systeme]
+      - id: webhook
+        fr: Recevoir les alertes sur un webhook | webhook
+        en: Receive alerts on a webhook | webhook
+        acces: administration
+        sources: ['admin:Connecteurs']
+        alias: [webhook, signature, HMAC, JSON, intégration]
+        voir: [connecteurs, api-premier-appel]
+      - id: tickets
+        fr: Créer des tickets Jira ou ServiceNow | tickets-jira-servicenow
+        en: Create Jira or ServiceNow tickets | jira-servicenow-tickets
+        acces: administration
+        sources: ['admin:Connecteurs']
+        alias: [Jira, ServiceNow, ticket, ITSM]
+        voir: [connecteurs, incident-cycle]
+      - id: certificats-domaines
+        fr: Expiration des certificats et des noms de domaine | expiration-des-certificats-et-domaines
+        en: Certificate and domain name expiry | certificate-and-domain-expiry
+        acces: administration
+        sources: ['admin:Alertes', 'site:mails/(intro)']
+        alias: [certificat expiré, certificat bientôt expiré, RDAP, renouvellement, renouveler, nom de domaine, expiration, whois, expired certificate, renewal]
+        voir: [certificat-tls, abonnement-email]
+      - id: alertes-systeme
+        fr: Alertes du système et panne du réseau de mesure | alertes-du-systeme
+        en: System alerts and measurement network outage | system-alerts
+        acces: administration
+        sources: ['admin:Fiabilité de la surveillance', 'admin:Alertes internes']
+        alias: [garde-fou, checker arrêté, battement, panne générale, réseau]
+        voir: [cas-collecte, sante, connecteurs]
+  - id: maintenances
+    fr: Maintenances | maintenances
+    en: Maintenance | maintenance
+    accueil: [maintenance-planifier, maintenance-effets]
+    pages:
+      - id: maintenance-planifier
+        fr: Planifier une maintenance | planifier-une-maintenance
+        en: Schedule maintenance | schedule-maintenance
+        acces: administration
+        sources: ['site:gestion/Maintenance', 'admin:Maintenance planifiée']
+        alias: [intervention, plage, récurrence, fuseau horaire, occurrence, travaux, couper les alertes, suspendre la surveillance, downtime window, planned work, ne peut pas commencer dans le passé, fuseau horaire inconnu, cette heure n’existe pas]
+        voir: [maintenance-effets, url-modifier, api-ref-maintenances]
+      - id: maintenance-detectee
+        fr: Détecter une page de maintenance | detecter-une-page-de-maintenance
+        en: Detect a maintenance page | detect-a-maintenance-page
+        acces: administration
+        sources: ['site:incidents/Maintenance', 'site:indicateurs/Maintenance']
+        alias: [mot de maintenance, page de maintenance, '503', travaux en cours, maintenance page]
+        voir: [maintenance-effets, reponse-valider, cas-maintenance-200]
+      - id: maintenance-effets
+        fr: Effets sur les mesures et les alertes | effets-d-une-maintenance
+        en: Effects on measurements and alerts | effects-of-maintenance
+        acces: visiteur
+        sources: ['site:incidents/Maintenance planifiée', 'site:indicateurs/Maintenance planifiée', 'site:graphiques/Maintenance']
+        alias: [violet, disponibilité pendant une maintenance, alertes coupées]
+        voir: [maintenance-planifier, maintenance-detectee, disponibilite]
+  - id: rapports-et-donnees
+    fr: Rapports et données | rapports-et-donnees
+    en: Reports and data | reports-and-data
+    accueil: [export-csv, rapport, conservation]
+    pages:
+      - id: export-csv
+        fr: Exporter les mesures en CSV | exporter-en-csv
+        en: Export measurements as CSV | export-as-csv
+        acces: visiteur
+        sources: ['site:gestion/Exporter', 'code:GET /api/monitors/{id}/export']
+        alias: [export, csv, tableur, excel, colonnes, télécharger les mesures, récupérer mes données, télécharger mes données, extraire, historique, download data]
+        voir: [rapport, api-ref-mesures, conservation]
+      - id: rapport
+        fr: Rapport de disponibilité et Power BI | rapport
+        en: Availability report and Power BI | rapport
+        lien: /rapport
+        ancres: [pourquoi, donnees, scripts, fichiers, planifier, powerbi]
+        acces: visiteur
+        sources: ['page:Rapport']
+        alias: [Power BI, export Power BI, rapport mensuel, script, planifier un rapport, mois précédent, rapport SLA, monthly report]
+        voir: [export-csv, api-recettes, rapport-generer, rapport-powershell, rapport-python, rapport-powerbi]
+      - id: conservation
+        fr: Conservation des mesures et des pages reçues | conservation-des-donnees
+        en: Retention of measurements and received pages | data-retention
+        acces: administration
+        sources: ['site:donnees/(intro)', 'site:administration/Données', 'admin:Conservation des données']
+        alias: [rétention, purge, 40 jours, durée, espace disque, pages gardées, combien de temps, historique conservé, data retention, how long]
+        voir: [agregats, base-donnees]
+      - groupe: Préparer et exécuter un rapport
+        en: Prepare and run reports
+        pages:
+          - id: rapport-generer
+            fr: Produire un rapport de disponibilité | produire-un-rapport-de-disponibilite
+            en: Generate an availability report | generate-an-availability-report
+            acces: visiteur
+            sources: ['page:Rapport', 'code:web/app/assets/scripts/rapport_ntwrkperf.py', 'code:web/app/assets/scripts/rapport_ntwrkperf.ps1']
+            alias: [rapport mensuel, rapport de la veille, mois précédent, rapport SLA, bilan, direction, monthly report, daily report]
+            voir: [rapport, rapport-config, rapport-fichiers, rapport-powershell, rapport-python]
+          - id: rapport-config
+            fr: Configurer le fichier config.ini | configurer-le-fichier-config-ini
+            en: Configure config.ini | configure-config-ini
+            acces: visiteur
+            sources: ['page:Rapport', 'code:web/app/assets/scripts/rapport_ntwrkperf.py', 'code:web/app/assets/scripts/rapport_ntwrkperf.ps1']
+            alias: [config.ini, configuration du rapport, paramètres du script, adresse du serveur, clé, script settings]
+            voir: [rapport-filtre, api-cle-personnelle]
+          - id: rapport-filtre
+            fr: Limiter le périmètre du rapport | limiter-le-perimetre-du-rapport
+            en: Filter report data | filter-report-data
+            acces: visiteur
+            sources: ['page:Rapport', 'code:web/app/assets/scripts/rapport_ntwrkperf.py', 'code:web/app/assets/scripts/rapport_ntwrkperf.ps1']
+            alias: [domainIds, urlIds, filtrer, sélection de domaines, certains domaines, un seul client, selected domains]
+            voir: [rapport-config, rapport-fichiers]
+          - id: rapport-powershell
+            fr: Exécuter le rapport avec PowerShell | executer-le-rapport-avec-powershell
+            en: Run reports with PowerShell | run-reports-with-powershell
+            acces: visiteur
+            sources: ['page:Rapport', 'code:web/app/assets/scripts/rapport_ntwrkperf.py', 'code:web/app/assets/scripts/rapport_ntwrkperf.ps1']
+            alias: [PowerShell, rapport_ntwrkperf.ps1, Windows, ps1, progression, code de sortie]
+            voir: [rapport-config, rapport-windows]
+          - id: rapport-python
+            fr: Exécuter le rapport avec Python | executer-le-rapport-avec-python
+            en: Run reports with Python | run-reports-with-python
+            acces: visiteur
+            sources: ['page:Rapport', 'code:web/app/assets/scripts/rapport_ntwrkperf.py', 'code:web/app/assets/scripts/rapport_ntwrkperf.ps1']
+            alias: [Python, rapport_ntwrkperf.py, mode silencieux, résumé JSON, code de sortie, exit code, quiet mode]
+            voir: [rapport-config, rapport-cron]
+      - groupe: Exploiter et automatiser les exports
+        en: Use and automate exports
+        pages:
+          - id: rapport-fichiers
+            fr: Comprendre les dossiers et les fichiers CSV | comprendre-les-dossiers-et-les-fichiers-csv
+            en: Understand report folders and CSV files | understand-report-folders-and-csv-files
+            acces: visiteur
+            sources: ['page:Rapport', 'code:web/app/assets/scripts/rapport_ntwrkperf.py', 'code:web/app/assets/scripts/rapport_ntwrkperf.ps1']
+            alias: [manifeste, colonnes, url_id, domaine_id, disponibilite.csv, mesures.csv, un dossier par domaine, CSV columns, manifest]
+            voir: [export-csv, rapport-powerbi]
+          - id: rapport-powerbi
+            fr: Importer les rapports dans Power BI | importer-les-rapports-dans-power-bi
+            en: Import reports into Power BI | import-reports-into-power-bi
+            acces: visiteur
+            sources: ['page:Rapport', 'code:web/app/assets/scripts/rapport_ntwrkperf.py', 'code:web/app/assets/scripts/rapport_ntwrkperf.ps1']
+            alias: [Power BI, export Power BI, exporter vers Power BI, Power Query, DAX, relations, tableau de bord Power BI, load into Power BI]
+            voir: [rapport-fichiers, population-latences]
+          - id: rapport-windows
+            fr: Planifier un rapport sous Windows | planifier-un-rapport-sous-windows
+            en: Schedule reports on Windows | schedule-reports-on-windows
+            acces: serveur
+            sources: ['page:Rapport', 'code:web/app/assets/scripts/rapport_ntwrkperf.py', 'code:web/app/assets/scripts/rapport_ntwrkperf.ps1']
+            alias: [planificateur de tâches, tâche planifiée, automatiser un rapport, tous les jours, Task Scheduler, scheduled report]
+            voir: [rapport-powershell, rapport-reprise]
+          - id: rapport-cron
+            fr: Planifier un rapport avec cron | planifier-un-rapport-avec-cron
+            en: Schedule reports with cron | schedule-reports-with-cron
+            acces: serveur
+            sources: ['page:Rapport', 'code:web/app/assets/scripts/rapport_ntwrkperf.py', 'code:web/app/assets/scripts/rapport_ntwrkperf.ps1']
+            alias: [cron, crontab, Linux, tâche planifiée, automatiser un rapport, tous les jours, scheduled report]
+            voir: [rapport-python, rapport-reprise]
+          - id: rapport-reprise
+            fr: Archiver les exports et reprendre après un échec | archiver-les-exports-et-reprendre-apres-un-echec
+            en: Archive exports and recover from failures | archive-exports-and-recover-from-failures
+            acces: visiteur
+            sources: ['page:Rapport', 'code:web/app/assets/scripts/rapport_ntwrkperf.py', 'code:web/app/assets/scripts/rapport_ntwrkperf.ps1']
+            alias: [_secours, export incomplet, relancer, doublons, archive, échec du rapport, retry, incomplete export]
+            voir: [rapport-fichiers, conservation]
+  - id: comptes-et-administration
+    fr: Comptes et administration | comptes-et-administration
+    en: Accounts and administration | accounts-and-administration
+    accueil: [acces-admin, comptes-droits, reglages]
+    pages:
+      - id: acces-admin
+        fr: Accéder à l’espace d’administration | ouvrir-l-administration
+        en: Open the administration area | open-the-administration-area
+        acces: administration
+        sources:
+          - site:administration/Adresse secrète
+          - site:administration/Connexion
+          - site:administration/Accès et sécurité
+          - admin:Accès et sécurité
+        alias: [adresse secrète, ADMIN_PASSWORD, connexion, mot de passe, session, mot de passe administrateur, admin password, admin login]
+        voir: [variables-env, reglages, comptes-droits]
+      - id: reglages
+        fr: Paramètres d’administration | parametres-d-administration
+        en: Find a setting | find-a-setting
+        acces: administration
+        sources: ['admin:Ce que contient l''administration']
+        alias: [paramètres, réglage, configuration, option]
+        voir: [acces-admin, valeurs-defaut, mode-site]
+      - id: tableau-bord
+        fr: Lire le tableau de bord | lire-le-tableau-de-bord
+        en: Read the dashboard | read-the-dashboard
+        acces: administration
+        sources: ['site:administration/Contenu', 'admin:Tableau de bord']
+        alias: [tableau de bord, accueil de l’administration]
+        voir: [sante, incident-cycle]
+      - id: comptes-droits
+        fr: Comptes, droits et groupes d’utilisateurs | comptes-et-droits
+        en: Accounts, rights and user groups | accounts-and-rights
+        acces: administration
+        sources: ['admin:Comptes']
+        alias: [utilisateur, droits, rôle, permission, invitation, inviter, donner accès, collègue, client, invite a user, give access]
+        voir: [espaces, inscription, groupes-creer]
+      - id: espaces
+        fr: Espaces personnels et « Mes URL » | espaces-personnels
+        en: Personal spaces and “My URLs” | personal-spaces
+        acces: compte
+        sources: ['site:gestion/(intro)', 'admin:Espaces personnels']
+        alias: [mes url, espace, privé, partage, limite de 10 URL, inviter, équipe, membre, share, teammate, adresse interne ou réservée, plafond d’URL, URL d’espace]
+        voir: [compte-creer, comptes-droits, url-ajouter]
+      - id: inscription
+        fr: Inscription libre, Google et Microsoft | inscription-google-microsoft
+        en: Open sign-up, Google and Microsoft | sign-up-google-microsoft
+        acces: administration
+        sources: ['admin:Inscription libre, Google et Microsoft']
+        alias: [OIDC, OAuth, SSO, Google, Microsoft, Entra ID, inscription ouverte, single sign-on]
+        voir: [comptes-droits, compte-creer]
+      - id: langue-site
+        fr: Langue du site et des e-mails | langue-du-site
+        en: Site and email language | site-language
+        acces: administration
+        sources: ['site:administration/Langues', 'admin:Langues']
+        alias: [langue, traduction, traduire, français, anglais, allemand, espagnol, portugais, translate, change language]
+        voir: [mode-site, abonnement-email]
+  - id: exploitation
+    fr: Exploitation | exploitation
+    en: Operations | operations
+    accueil: [sante, journaux, sauvegarde]
+    pages:
+      - id: sante
+        fr: Santé de la plateforme | sante-de-la-plateforme
+        en: Platform health | platform-health
+        acces: administration
+        sources: ['admin:Santé de la plateforme', 'admin:Version et état', 'site:administration/Exploitation']
+        alias: [santé, checker, battement, version, /health, état des composants]
+        voir: [metriques, diagnostic-plateforme, couverture]
+      - id: metriques
+        fr: Métriques et seuils de la plateforme | metriques-et-seuils
+        en: Platform metrics and thresholds | platform-metrics
+        acces: administration
+        sources: ['admin:Dictionnaire des métriques', 'admin:Seuils']
+        alias: [métrique, seuil, dictionnaire, retard, écritures perdues]
+        voir: [sante, diagnostic-plateforme]
+      - id: journaux
+        fr: Journaux et archive pour le support | journaux
+        en: Logs and support archive | logs
+        acces: administration
+        sources: ['admin:Journaux', 'install:Journaux']
+        alias: [logs, log, trace, débogage, run_id, support, anonymiser, fichiers de log, debug]
+        voir: [sante, diagnostic-plateforme]
+      - id: base-donnees
+        fr: Stockage et ressources PostgreSQL | base-de-donnees
+        en: Database memory and size | database
+        acces: serveur
+        sources: ['install:Mémoire de PostgreSQL']
+        alias: [PostgreSQL, DB_MEMORY, shared_buffers, tables, lenteur des pages, taille de la base, espace disque, database size]
+        voir: [conservation, sauvegarde]
+      - id: sauvegarde
+        fr: Sauvegarder et restaurer | sauvegarder-et-restaurer
+        en: Back up and restore | back-up-and-restore
+        acces: serveur
+        sources: ['install:Sauvegarder', 'install:Restaurer']
+        alias: [sauvegarde, sauvegarder, restauration, pg_dump, importer une sauvegarde, copie, backup, restore, changer de serveur]
+        voir: [mettre-a-jour, variables-env]
+      - id: proxy-sortie
+        fr: Configurer un proxy de sortie | configurer-un-proxy
+        en: Set up an outbound proxy | set-up-a-proxy
+        acces: administration
+        sources: ['admin:Proxy', 'site:administration/Surveillance']
+        alias: [proxy, HTTP_PROXY, NO_PROXY, hôtes exclus, temps proxy, proxy d’entreprise, pare-feu, corporate proxy]
+        voir: [proxy-connect, dns-serveur]
+      - id: dns-serveur
+        fr: Choisir le serveur DNS | choisir-le-serveur-dns
+        en: Choose the DNS server | choose-the-dns-server
+        acces: administration
+        sources: ['site:donnees/(intro)', 'site:administration/Surveillance']
+        alias: [DNS_SERVER, cloudflare, google, systeme, DNS interne, résolveur, 8.8.8.8, internal DNS]
+        voir: [phase-dns, variables-env]
+  - id: api-rest
+    fr: API REST | api-rest
+    en: REST API | rest-api
+    accueil: [api-premier-appel, api-masse, api-erreurs]
+    parcours: [api-premier-appel, api-authentification, api-masse, api-erreurs]
+    pages:
+      - id: api-premier-appel
+        fr: Effectuer une première requête API | effectuer-une-premiere-requete-api
+        en: Make a first call | make-a-first-call
+        acces: visiteur
+        sources: ['site:api/(intro)', 'site:api/Adresse', 'site:api/Format', 'site:api/Lecture']
+        alias: [curl, JSON, premier appel, identifiant, adresse de l’api, récupérer les données par script, getting started with the API]
+        voir: [api-authentification, api-periodes, api-ref-url]
+      - id: api-authentification
+        fr: S’authentifier avec une clé d’API | cles-d-api
+        en: Authenticate with an API key | api-keys
+        acces: api
+        sources: ['site:api/Authentification', 'site:api/Clé personnelle', 'admin:Clé d''API et scripts']
+        alias: [X-API-Key, API_KEY, clé api, clé personnelle, jeton, token, '401', API token]
+        voir: [api-premier-appel, api-erreurs, compte-creer, api-cle-personnelle]
+      - id: api-cle-personnelle
+        fr: Créer et révoquer une clé personnelle | creer-et-revoquer-une-cle-personnelle
+        en: Create and revoke a personal API key | create-and-revoke-a-personal-api-key
+        acces: compte
+        sources: ['code:internal/httpapi/actor.go']
+        alias: [clé personnelle, clé api, jeton personnel, token, révoquer, lecture seule, Mon compte, personal token, revoke]
+        voir: [api-authentification, api-premier-appel]
+      - id: api-masse
+        fr: Opérations en masse | operations-en-masse
+        en: Bulk operations | bulk-operations
+        acces: api
+        sources: ['code:POST /api/monitors', 'code:POST /api/monitors/alerts', 'site:api/Écriture']
+        alias: [bulk, en masse, plusieurs url, automatiser, lot, batch, traitement par lot]
+        voir: [url-import-csv, alertes-plusieurs-url, api-erreurs, api-ref-url]
+      - id: api-periodes
+        fr: Choisir une période et parcourir les résultats | periodes-et-pagination
+        en: Choose a period and page through results | periods-and-pagination
+        acces: visiteur
+        sources: ['site:api/Période', 'site:api/Choisir la période', 'site:api/Lecture']
+        alias: [range, tz, from, to, pagination, before_id, last_month]
+        voir: [api-ref-mesures, export-csv]
+      - id: api-erreurs
+        fr: Erreurs et limites de l’API | erreurs-de-l-api
+        en: API errors and limits | api-errors
+        acces: api
+        sources: ['site:api/Erreurs', 'code:web/server/utils/relay.ts']
+        alias: ['400', '401', '403', '404', '405', '409', '429', '503', limite, statusMessage, quota, trop de requêtes, rate limit, service momentanément indisponible, accès réservé, requête invalide, session expirée, clé d’API invalide]
+        voir: [cas-409, api-authentification, api-masse]
+      - id: api-recettes
+        fr: Scripts d’exemple | scripts-d-exemple
+        en: Example scripts | example-scripts
+        acces: api
+        sources: ['site:api/Scripts d’exemple']
+        alias: [Python, PowerShell, curl, jq, exemple, recette]
+        voir: [rapport, api-periodes]
+      - groupe: Référence par ressource
+        en: Reference by resource
+        pages:
+          - id: api-ref-url
+            fr: URL surveillées | api-url-surveillees
+            en: Monitored URLs | api-monitored-urls
+            acces: api
+            sources: ['site:api/Lecture', 'site:api/Écriture', 'site:api/Champs principaux']
+            alias: [API URL, URLs API, monitors, /api/monitors, probe, interval_seconds, alert_enabled]
+            voir: [api-masse, url-ajouter, api-erreurs]
+            operations:
+              - ancre: get-api-monitors
+                fr: Lister les URL
+                en: List URLs
+                methode: GET
+                chemin: /api/monitors
+                cle_personnelle: lecture
+              - ancre: post-api-monitors
+                fr: Ajouter une URL
+                en: Create a monitor
+                methode: POST
+                chemin: /api/monitors
+                cle_personnelle: non
+              - ancre: post-api-probe
+                fr: Tester une URL sans l’enregistrer
+                en: Test a URL without saving it
+                methode: POST
+                chemin: /api/probe
+                cle_personnelle: non
+              - ancre: post-api-favicon
+                fr: Chercher l’icône d’un site
+                en: Find a site icon
+                methode: POST
+                chemin: /api/favicon
+                cle_personnelle: non
+              - ancre: get-api-monitors-id
+                fr: Consulter une URL
+                en: Get a monitor
+                methode: GET
+                chemin: /api/monitors/{id}
+                cle_personnelle: lecture
+              - ancre: get-api-monitors-id-settings
+                fr: Consulter tous les réglages d’une URL
+                en: Get all monitor settings
+                methode: GET
+                chemin: /api/monitors/{id}/settings
+                cle_personnelle: non
+                session_requise: true
+              - ancre: patch-api-monitors-id
+                fr: Modifier une URL
+                en: Update a monitor
+                methode: PATCH
+                chemin: /api/monitors/{id}
+                cle_personnelle: non
+              - ancre: delete-api-monitors-id
+                fr: Supprimer une URL
+                en: Delete a monitor
+                methode: DELETE
+                chemin: /api/monitors/{id}
+                cle_personnelle: non
+              - ancre: post-api-monitors-id-poll
+                fr: Lancer un contrôle
+                en: Run a check
+                methode: POST
+                chemin: /api/monitors/{id}/poll
+                cle_personnelle: non
+              - ancre: get-api-monitors-id-alert
+                fr: Consulter les alertes d’une URL
+                en: Get monitor alerts
+                methode: GET
+                chemin: /api/monitors/{id}/alert
+                cle_personnelle: lecture
+              - ancre: put-api-monitors-id-alert
+                fr: Régler les alertes d’une URL
+                en: Set monitor alerts
+                methode: PUT
+                chemin: /api/monitors/{id}/alert
+                cle_personnelle: non
+              - ancre: post-api-monitors-alerts
+                fr: Configurer plusieurs alertes
+                en: Update alerts in bulk
+                methode: POST
+                chemin: /api/monitors/alerts
+                cle_personnelle: non
+          - id: api-ref-mesures
+            fr: Mesures et exports | api-mesures-et-exports
+            en: Measurements and exports | api-measurements-and-exports
+            acces: visiteur
+            sources: ['site:api/Lecture', 'site:api/Champs principaux']
+            alias: [API mesures, measurements API, stats, series, checks, export, trace]
+            voir: [api-periodes, export-csv]
+            operations:
+              - ancre: get-api-monitors-id-checks
+                fr: Parcourir les mesures brutes
+                en: List raw checks
+                methode: GET
+                chemin: /api/monitors/{id}/checks
+                cle_personnelle: lecture
+              - ancre: get-api-monitors-id-checks-check-trace
+                fr: Lire la trace du contrôle
+                en: Get a check trace
+                methode: GET
+                chemin: /api/monitors/{id}/checks/{check}/trace
+                cle_personnelle: lecture
+              - ancre: get-api-monitors-id-export
+                fr: Exporter les mesures
+                en: Export checks
+                methode: GET
+                chemin: /api/monitors/{id}/export
+                cle_personnelle: lecture
+              - ancre: get-api-monitors-id-stats
+                fr: Consulter les statistiques
+                en: Get statistics
+                methode: GET
+                chemin: /api/monitors/{id}/stats
+                cle_personnelle: lecture
+              - ancre: get-api-monitors-id-series
+                fr: Lire les séries temporelles
+                en: Get time series
+                methode: GET
+                chemin: /api/monitors/{id}/series
+                cle_personnelle: lecture
+              - ancre: get-api-monitors-id-errors
+                fr: Lister les erreurs regroupées
+                en: List grouped errors
+                methode: GET
+                chemin: /api/monitors/{id}/errors
+                cle_personnelle: lecture
+              - ancre: get-api-monitors-id-codes
+                fr: Compter les codes HTTP reçus
+                en: Count received HTTP codes
+                methode: GET
+                chemin: /api/monitors/{id}/codes
+                cle_personnelle: lecture
+              - ancre: get-api-monitors-id-tls
+                fr: Lire l’inspection TLS de l’hôte
+                en: Get the TLS inspection of the host
+                methode: GET
+                chemin: /api/monitors/{id}/tls
+                cle_personnelle: lecture
+          - id: api-ref-domaines
+            fr: Domaines | api-domaines
+            en: Domains | api-domains
+            acces: visiteur
+            sources: ['site:api/Lecture', 'site:api/Champs principaux']
+            alias: [API domaines, domains API, domains, overview, tls_expiry]
+            voir: [domaines-notions, api-ref-groupes]
+            operations:
+              - ancre: get-api-overview
+                fr: Consulter la vue d’ensemble
+                en: Get the overview
+                methode: GET
+                chemin: /api/overview
+                cle_personnelle: lecture
+              - ancre: get-api-domains
+                fr: Lister les domaines
+                en: List domains
+                methode: GET
+                chemin: /api/domains
+                cle_personnelle: lecture
+              - ancre: get-api-domains-stats
+                fr: Lire les statistiques de tous les domaines
+                en: Get statistics for all domains
+                methode: GET
+                chemin: /api/domains/stats
+                cle_personnelle: lecture
+              - ancre: get-api-domains-series
+                fr: Lire l’historique de tous les domaines
+                en: Get history for all domains
+                methode: GET
+                chemin: /api/domains/series
+                cle_personnelle: lecture
+              - ancre: get-api-domains-id
+                fr: Consulter un domaine
+                en: Get a domain
+                methode: GET
+                chemin: /api/domains/{id}
+                cle_personnelle: lecture
+              - ancre: get-api-domains-id-tls
+                fr: Examiner le certificat TLS
+                en: Inspect the TLS certificate
+                methode: GET
+                chemin: /api/domains/{id}/tls
+                cle_personnelle: lecture
+              - ancre: get-api-domains-id-stats
+                fr: Lire les statistiques du domaine
+                en: Get domain statistics
+                methode: GET
+                chemin: /api/domains/{id}/stats
+                cle_personnelle: lecture
+              - ancre: get-api-domains-id-series
+                fr: Lire l’historique d’un domaine
+                en: Get domain history
+                methode: GET
+                chemin: /api/domains/{id}/series
+                cle_personnelle: lecture
+              - ancre: get-api-domains-id-icon
+                fr: Récupérer l’icône d’un domaine
+                en: Get a domain icon
+                methode: GET
+                chemin: /api/domains/{id}/icon
+                cle_personnelle: lecture
+              - ancre: patch-api-domains-id
+                fr: Rendre un domaine public ou privé
+                en: Make a domain public or private
+                methode: PATCH
+                chemin: /api/domains/{id}
+                cle_personnelle: non
+                session_requise: true
+              - ancre: delete-api-domains-id
+                fr: Supprimer un domaine
+                en: Delete a domain
+                methode: DELETE
+                chemin: /api/domains/{id}
+                cle_personnelle: non
+          - id: api-ref-groupes
+            fr: Groupes et dépendances | api-groupes
+            en: Groups and dependencies | api-groups
+            acces: api
+            sources: ['site:api/Lecture', 'site:api/Écriture']
+            alias: [API groupes, groups API, groups, dependencies]
+            voir: [groupes-creer, regles-et-ou]
+            operations:
+              - ancre: get-api-groups
+                fr: Lister les groupes
+                en: List groups
+                methode: GET
+                chemin: /api/groups
+                cle_personnelle: lecture
+              - ancre: get-api-groups-overview
+                fr: Consulter l’état des groupes
+                en: Get group states
+                methode: GET
+                chemin: /api/groups/overview
+                cle_personnelle: lecture
+              - ancre: get-api-groups-series
+                fr: Lire l’historique des groupes
+                en: Get group history
+                methode: GET
+                chemin: /api/groups/series
+                cle_personnelle: lecture
+              - ancre: get-api-groups-alerts
+                fr: Consulter les alertes des groupes
+                en: Get group alerts
+                methode: GET
+                chemin: /api/groups/alerts
+                cle_personnelle: non
+              - ancre: post-api-groups
+                fr: Créer un groupe
+                en: Create a group
+                methode: POST
+                chemin: /api/groups
+                cle_personnelle: non
+              - ancre: patch-api-groups-id
+                fr: Renommer un groupe
+                en: Rename a group
+                methode: PATCH
+                chemin: /api/groups/{id}
+                cle_personnelle: non
+              - ancre: put-api-groups-id-parent
+                fr: Ranger un groupe dans un autre
+                en: Move a group into another
+                methode: PUT
+                chemin: /api/groups/{id}/parent
+                cle_personnelle: non
+              - ancre: put-api-groups-id-domains
+                fr: Choisir les domaines d’un groupe
+                en: Set group domains
+                methode: PUT
+                chemin: /api/groups/{id}/domains
+                cle_personnelle: non
+              - ancre: put-api-groups-id-alerts
+                fr: Régler les alertes d’un groupe
+                en: Set group alerts
+                methode: PUT
+                chemin: /api/groups/{id}/alerts
+                cle_personnelle: non
+              - ancre: delete-api-groups-id
+                fr: Supprimer un groupe
+                en: Delete a group
+                methode: DELETE
+                chemin: /api/groups/{id}
+                cle_personnelle: non
+              - ancre: get-api-groups-dependencies
+                fr: Consulter les dépendances
+                en: List dependencies
+                methode: GET
+                chemin: /api/groups/dependencies
+                cle_personnelle: lecture
+              - ancre: post-api-groups-dependencies
+                fr: Déclarer une dépendance
+                en: Create a dependency
+                methode: POST
+                chemin: /api/groups/dependencies
+                cle_personnelle: non
+              - ancre: patch-api-groups-dependencies-id
+                fr: Modifier une dépendance
+                en: Update a dependency
+                methode: PATCH
+                chemin: /api/groups/dependencies/{id}
+                cle_personnelle: non
+              - ancre: delete-api-groups-dependencies-id
+                fr: Supprimer une dépendance
+                en: Delete a dependency
+                methode: DELETE
+                chemin: /api/groups/dependencies/{id}
+                cle_personnelle: non
+          - id: api-ref-incidents
+            fr: Incidents | api-incidents
+            en: Incidents | api-incidents
+            acces: visiteur
+            sources: ['site:api/Lecture']
+            alias: [API incidents, incidents API, incidents]
+            voir: [incident-cycle, api-periodes]
+            operations:
+              - ancre: get-api-incidents
+                fr: Lister les incidents
+                en: List incidents
+                methode: GET
+                chemin: /api/incidents
+                cle_personnelle: lecture
+              - ancre: get-api-groups-incidents
+                fr: Consulter les incidents des groupes
+                en: List group incidents
+                methode: GET
+                chemin: /api/groups/incidents
+                cle_personnelle: lecture
+          - id: api-ref-maintenances
+            fr: Maintenances | api-maintenances
+            en: Maintenance | api-maintenance
+            acces: api
+            sources: ['site:api/Écriture', 'code:internal/httpapi/maintenance.go']
+            alias: [API maintenances, maintenance API, maintenance, preview, occurrences]
+            voir: [maintenance-planifier, api-ref-url]
+            operations:
+              - ancre: get-api-monitors-id-maintenance
+                fr: Consulter les maintenances
+                en: List maintenance windows
+                methode: GET
+                chemin: /api/monitors/{id}/maintenance
+                cle_personnelle: non
+              - ancre: get-api-maintenance-next
+                fr: Consulter les prochaines maintenances
+                en: List upcoming maintenance windows
+                methode: GET
+                chemin: /api/maintenance/next
+                cle_personnelle: non
+              - ancre: post-api-monitors-id-maintenance-preview
+                fr: Prévisualiser les occurrences
+                en: Preview occurrences
+                methode: POST
+                chemin: /api/monitors/{id}/maintenance/preview
+                cle_personnelle: non
+              - ancre: post-api-monitors-id-maintenance
+                fr: Planifier une maintenance
+                en: Schedule maintenance
+                methode: POST
+                chemin: /api/monitors/{id}/maintenance
+                cle_personnelle: non
+              - ancre: patch-api-monitors-id-maintenance-series
+                fr: Modifier une série
+                en: Update a series
+                methode: PATCH
+                chemin: /api/monitors/{id}/maintenance/{series}
+                cle_personnelle: non
+              - ancre: patch-api-monitors-id-maintenance-series-occurrences-start
+                fr: Modifier ou ignorer une occurrence
+                en: Change or skip an occurrence
+                methode: PATCH
+                chemin: /api/monitors/{id}/maintenance/{series}/occurrences/{start}
+                cle_personnelle: non
+              - ancre: post-api-monitors-id-maintenance-series-suspend
+                fr: Suspendre une série
+                en: Suspend a series
+                methode: POST
+                chemin: /api/monitors/{id}/maintenance/{series}/suspend
+                cle_personnelle: non
+              - ancre: post-api-monitors-id-maintenance-series-resume
+                fr: Reprendre une série
+                en: Resume a series
+                methode: POST
+                chemin: /api/monitors/{id}/maintenance/{series}/resume
+                cle_personnelle: non
+              - ancre: post-api-monitors-id-maintenance-series-stop
+                fr: Terminer une intervention
+                en: End a maintenance
+                methode: POST
+                chemin: /api/monitors/{id}/maintenance/{series}/stop
+                cle_personnelle: non
+              - ancre: delete-api-monitors-id-maintenance-series
+                fr: Annuler une série
+                en: Cancel a series
+                methode: DELETE
+                chemin: /api/monitors/{id}/maintenance/{series}
+                cle_personnelle: non
+          - id: api-ref-abonnements
+            fr: Abonnés et connecteurs | api-abonnes-et-connecteurs
+            en: Subscribers and connectors | api-subscribers-and-connectors
+            acces: api
+            sources: ['site:api/Écriture', 'code:internal/httpapi/channels.go']
+            alias: [API abonnés, subscribers API, subscribers, channels, subscription]
+            voir: [abonnement-email, connecteurs]
+            operations:
+              - ancre: post-api-subscriptions
+                fr: Abonner une adresse e-mail
+                en: Subscribe an email address
+                methode: POST
+                chemin: /api/subscriptions
+                cle_personnelle: non
+              - ancre: get-api-subscription
+                fr: Consulter un abonnement
+                en: Get a subscription
+                methode: GET
+                chemin: /api/subscription
+                cle_personnelle: non
+              - ancre: post-api-subscription-confirm
+                fr: Confirmer un abonnement
+                en: Confirm a subscription
+                methode: POST
+                chemin: /api/subscription/confirm
+                cle_personnelle: non
+              - ancre: post-api-subscription-language
+                fr: Changer la langue des e-mails
+                en: Change the email language
+                methode: POST
+                chemin: /api/subscription/language
+                cle_personnelle: non
+              - ancre: post-api-subscription-unsubscribe
+                fr: Se désabonner
+                en: Unsubscribe
+                methode: POST
+                chemin: /api/subscription/unsubscribe
+                cle_personnelle: non
+              - ancre: get-api-subscribers
+                fr: Lister les abonnés
+                en: List subscribers
+                methode: GET
+                chemin: /api/subscribers
+                cle_personnelle: non
+              - ancre: delete-api-subscribers-id
+                fr: Retirer un abonné
+                en: Remove a subscriber
+                methode: DELETE
+                chemin: /api/subscribers/{id}
+                cle_personnelle: non
+              - ancre: get-api-channels
+                fr: Lister les connecteurs
+                en: List connectors
+                methode: GET
+                chemin: /api/channels
+                cle_personnelle: non
+              - ancre: post-api-channels
+                fr: Créer un connecteur
+                en: Create a connector
+                methode: POST
+                chemin: /api/channels
+                cle_personnelle: non
+              - ancre: post-api-channels-test
+                fr: Tester un connecteur
+                en: Test a connector
+                methode: POST
+                chemin: /api/channels/test
+                cle_personnelle: non
+              - ancre: patch-api-channels-id
+                fr: Modifier un connecteur
+                en: Update a connector
+                methode: PATCH
+                chemin: /api/channels/{id}
+                cle_personnelle: non
+              - ancre: delete-api-channels-id
+                fr: Supprimer un connecteur
+                en: Delete a connector
+                methode: DELETE
+                chemin: /api/channels/{id}
+                cle_personnelle: non
+          - id: api-ref-comptes
+            fr: Comptes et espaces | api-comptes-et-espaces
+            en: Accounts and spaces | api-accounts-and-spaces
+            acces: api
+            sources: ['site:api/Lecture', 'code:internal/httpapi/auth.go']
+            alias: [API comptes, accounts API, users, user-groups, spaces, auth, keys]
+            voir: [comptes-droits, espaces]
+            operations:
+              - ancre: get-api-auth-keys
+                fr: Lister ses clés personnelles
+                en: List personal keys
+                methode: GET
+                chemin: /api/auth/keys
+                cle_personnelle: non
+                session_requise: true
+              - ancre: post-api-auth-keys
+                fr: Créer une clé personnelle
+                en: Create a personal key
+                methode: POST
+                chemin: /api/auth/keys
+                cle_personnelle: non
+                session_requise: true
+              - ancre: delete-api-auth-keys-id
+                fr: Révoquer une clé personnelle
+                en: Revoke a personal key
+                methode: DELETE
+                chemin: /api/auth/keys/{id}
+                cle_personnelle: non
+                session_requise: true
+              - ancre: get-api-spaces
+                fr: Lister ses espaces
+                en: List your spaces
+                methode: GET
+                chemin: /api/spaces
+                cle_personnelle: non
+                session_requise: true
+              - ancre: get-api-spaces-id-members
+                fr: Lister les membres d’un espace
+                en: List space members
+                methode: GET
+                chemin: /api/spaces/{id}/members
+                cle_personnelle: non
+                session_requise: true
+              - ancre: post-api-spaces-id-members
+                fr: Inviter un membre
+                en: Invite a member
+                methode: POST
+                chemin: /api/spaces/{id}/members
+                cle_personnelle: non
+                session_requise: true
+              - ancre: patch-api-spaces-id-members-user
+                fr: Changer le rôle d’un membre
+                en: Change a member’s role
+                methode: PATCH
+                chemin: /api/spaces/{id}/members/{user}
+                cle_personnelle: non
+                session_requise: true
+              - ancre: delete-api-spaces-id-members-user
+                fr: Retirer un membre
+                en: Remove a member
+                methode: DELETE
+                chemin: /api/spaces/{id}/members/{user}
+                cle_personnelle: non
+                session_requise: true
+              - ancre: get-api-users
+                fr: Lister les comptes
+                en: List accounts
+                methode: GET
+                chemin: /api/users
+                cle_personnelle: non
+              - ancre: post-api-users
+                fr: Créer un compte
+                en: Create an account
+                methode: POST
+                chemin: /api/users
+                cle_personnelle: non
+              - ancre: patch-api-users-id
+                fr: Changer les groupes d’un compte
+                en: Change an account’s groups
+                methode: PATCH
+                chemin: /api/users/{id}
+                cle_personnelle: non
+              - ancre: post-api-users-id-invite
+                fr: Renvoyer une invitation
+                en: Resend an invitation
+                methode: POST
+                chemin: /api/users/{id}/invite
+                cle_personnelle: non
+              - ancre: delete-api-users-id
+                fr: Supprimer un compte
+                en: Delete an account
+                methode: DELETE
+                chemin: /api/users/{id}
+                cle_personnelle: non
+              - ancre: get-api-user-groups
+                fr: Lister les groupes d’utilisateurs
+                en: List user groups
+                methode: GET
+                chemin: /api/user-groups
+                cle_personnelle: non
+              - ancre: post-api-user-groups
+                fr: Créer un groupe d’utilisateurs
+                en: Create a user group
+                methode: POST
+                chemin: /api/user-groups
+                cle_personnelle: non
+              - ancre: patch-api-user-groups-id
+                fr: Modifier un groupe d’utilisateurs
+                en: Update a user group
+                methode: PATCH
+                chemin: /api/user-groups/{id}
+                cle_personnelle: non
+              - ancre: delete-api-user-groups-id
+                fr: Supprimer un groupe d’utilisateurs
+                en: Delete a user group
+                methode: DELETE
+                chemin: /api/user-groups/{id}
+                cle_personnelle: non
+          - id: api-ref-plateforme
+            fr: Configuration de la plateforme | api-configuration-de-la-plateforme
+            en: Platform configuration | api-platform-configuration
+            acces: api
+            sources: ['site:api/Lecture', 'site:api/Écriture']
+            alias: [API réglages, settings API, settings, API comptes, API mode du site]
+            voir: [reglages, mode-site, inscription, metriques]
+            operations:
+              - ancre: get-api-site
+                fr: Consulter les réglages du site
+                en: Get site settings
+                methode: GET
+                chemin: /api/site
+                cle_personnelle: lecture
+              - ancre: put-api-settings-site
+                fr: Modifier les réglages du site
+                en: Update site settings
+                methode: PUT
+                chemin: /api/settings/site
+                cle_personnelle: non
+              - ancre: get-api-settings-platform
+                fr: Consulter les alertes internes
+                en: Get internal alerts
+                methode: GET
+                chemin: /api/settings/platform
+                cle_personnelle: non
+              - ancre: put-api-settings-platform
+                fr: Modifier les alertes internes
+                en: Update internal alerts
+                methode: PUT
+                chemin: /api/settings/platform
+                cle_personnelle: non
+              - ancre: get-api-settings-accounts
+                fr: Consulter les réglages des comptes
+                en: Get account settings
+                methode: GET
+                chemin: /api/settings/accounts
+                cle_personnelle: non
+              - ancre: put-api-settings-accounts
+                fr: Modifier les réglages des comptes
+                en: Update account settings
+                methode: PUT
+                chemin: /api/settings/accounts
+                cle_personnelle: non
+          - id: api-ref-reseau
+            fr: Infrastructure réseau et messagerie | api-infrastructure-reseau-et-messagerie
+            en: Network and email infrastructure | api-network-and-email
+            acces: api
+            sources: ['site:api/Lecture', 'site:api/Écriture']
+            alias: [API réglages, settings API, settings, API DNS, API proxy, API SMTP]
+            voir: [dns-serveur, proxy-sortie, envoi-email]
+            operations:
+              - ancre: get-api-settings-dns
+                fr: Consulter le serveur DNS
+                en: Get the DNS server
+                methode: GET
+                chemin: /api/settings/dns
+                cle_personnelle: non
+              - ancre: put-api-settings-dns
+                fr: Modifier le serveur DNS
+                en: Update the DNS server
+                methode: PUT
+                chemin: /api/settings/dns
+                cle_personnelle: non
+              - ancre: get-api-settings-proxy
+                fr: Consulter les réglages du proxy
+                en: Get proxy settings
+                methode: GET
+                chemin: /api/settings/proxy
+                cle_personnelle: non
+              - ancre: put-api-settings-proxy
+                fr: Modifier les réglages du proxy
+                en: Update proxy settings
+                methode: PUT
+                chemin: /api/settings/proxy
+                cle_personnelle: non
+              - ancre: delete-api-settings-proxy
+                fr: Effacer les réglages du proxy
+                en: Clear proxy settings
+                methode: DELETE
+                chemin: /api/settings/proxy
+                cle_personnelle: non
+              - ancre: post-api-settings-proxy-test
+                fr: Tester le proxy
+                en: Test the proxy
+                methode: POST
+                chemin: /api/settings/proxy/test
+                cle_personnelle: non
+              - ancre: get-api-settings-mail
+                fr: Consulter les réglages des e-mails
+                en: Get email settings
+                methode: GET
+                chemin: /api/settings/mail
+                cle_personnelle: non
+              - ancre: put-api-settings-mail
+                fr: Modifier les réglages des e-mails
+                en: Update email settings
+                methode: PUT
+                chemin: /api/settings/mail
+                cle_personnelle: non
+              - ancre: delete-api-settings-mail
+                fr: Effacer les réglages des e-mails
+                en: Clear email settings
+                methode: DELETE
+                chemin: /api/settings/mail
+                cle_personnelle: non
+              - ancre: post-api-settings-mail-test
+                fr: Envoyer un e-mail de test
+                en: Send a test email
+                methode: POST
+                chemin: /api/settings/mail/test
+                cle_personnelle: non
+          - id: api-ref-donnees
+            fr: Exploitation et conservation des données | api-exploitation-et-conservation-des-donnees
+            en: Operations and data retention | api-operations-and-data-retention
+            acces: api
+            sources: ['site:api/Lecture', 'site:api/Écriture']
+            alias: [API réglages, settings API, settings, API journaux, API rétention]
+            voir: [journaux, conservation, base-donnees]
+            operations:
+              - ancre: get-api-settings-logs
+                fr: Consulter les réglages des journaux
+                en: Get log settings
+                methode: GET
+                chemin: /api/settings/logs
+                cle_personnelle: non
+              - ancre: put-api-settings-logs
+                fr: Modifier les réglages des journaux
+                en: Update log settings
+                methode: PUT
+                chemin: /api/settings/logs
+                cle_personnelle: non
+              - ancre: delete-api-settings-logs
+                fr: Réinitialiser les réglages des journaux
+                en: Reset log settings
+                methode: DELETE
+                chemin: /api/settings/logs
+                cle_personnelle: non
+              - ancre: get-api-settings-traces
+                fr: Consulter la conservation des pages
+                en: Get page retention
+                methode: GET
+                chemin: /api/settings/traces
+                cle_personnelle: non
+              - ancre: put-api-settings-traces
+                fr: Modifier la conservation des pages
+                en: Update page retention
+                methode: PUT
+                chemin: /api/settings/traces
+                cle_personnelle: non
+              - ancre: get-api-settings-retention
+                fr: Consulter la conservation des mesures
+                en: Get measurement retention
+                methode: GET
+                chemin: /api/settings/retention
+                cle_personnelle: non
+              - ancre: put-api-settings-retention
+                fr: Modifier la conservation des mesures
+                en: Update measurement retention
+                methode: PUT
+                chemin: /api/settings/retention
+                cle_personnelle: non
+              - ancre: delete-api-settings-retention
+                fr: Réinitialiser la conservation des mesures
+                en: Reset measurement retention
+                methode: DELETE
+                chemin: /api/settings/retention
+                cle_personnelle: non
+          - id: api-ref-surveillance
+            fr: Paramètres de surveillance | api-parametres-de-surveillance
+            en: Monitoring settings | api-monitoring-settings
+            acces: api
+            sources: ['site:api/Lecture', 'site:api/Écriture']
+            alias: [API réglages, settings API, settings, defaults, API alertes]
+            voir: [valeurs-defaut, seuils, alertes-systeme]
+            operations:
+              - ancre: get-api-settings-defaults
+                fr: Consulter les valeurs par défaut
+                en: Get defaults
+                methode: GET
+                chemin: /api/settings/defaults
+                cle_personnelle: non
+              - ancre: put-api-settings-defaults
+                fr: Modifier les valeurs par défaut
+                en: Update defaults
+                methode: PUT
+                chemin: /api/settings/defaults
+                cle_personnelle: non
+              - ancre: delete-api-settings-defaults
+                fr: Réinitialiser les valeurs par défaut
+                en: Reset defaults
+                methode: DELETE
+                chemin: /api/settings/defaults
+                cle_personnelle: non
+              - ancre: get-api-settings-alerts
+                fr: Consulter les réglages d’alerte communs
+                en: Get shared alert settings
+                methode: GET
+                chemin: /api/settings/alerts
+                cle_personnelle: non
+              - ancre: put-api-settings-alerts
+                fr: Modifier les réglages d’alerte communs
+                en: Update shared alert settings
+                methode: PUT
+                chemin: /api/settings/alerts
+                cle_personnelle: non
+              - ancre: delete-api-settings-alerts
+                fr: Réinitialiser les réglages d’alerte communs
+                en: Reset shared alert settings
+                methode: DELETE
+                chemin: /api/settings/alerts
+                cle_personnelle: non
+          - id: api-ref-identifiants
+            fr: Identifiants d’authentification | api-identifiants-d-authentification
+            en: Authentication credentials | api-authentication-credentials
+            acces: api
+            sources: ['site:api/Lecture', 'site:api/Écriture']
+            alias: [API identifiants, credentials API, credentials]
+            voir: [url-authentification, api-authentification, api-cle-personnelle]
+            operations:
+              - ancre: get-api-credentials
+                fr: Lister les identifiants
+                en: List credentials
+                methode: GET
+                chemin: /api/credentials
+                cle_personnelle: non
+              - ancre: post-api-credentials
+                fr: Créer un identifiant
+                en: Create a credential
+                methode: POST
+                chemin: /api/credentials
+                cle_personnelle: non
+              - ancre: patch-api-credentials-id
+                fr: Modifier un identifiant
+                en: Update a credential
+                methode: PATCH
+                chemin: /api/credentials/{id}
+                cle_personnelle: non
+              - ancre: delete-api-credentials-id
+                fr: Supprimer un identifiant
+                en: Delete a credential
+                methode: DELETE
+                chemin: /api/credentials/{id}
+                cle_personnelle: non
+          - id: api-ref-exploitation
+            fr: Santé, statistiques et journaux | api-sante-statistiques-et-journaux
+            en: Health, statistics and logs | api-health-statistics-and-logs
+            acces: api
+            sources: ['site:api/Lecture', 'admin:Santé de la plateforme']
+            alias: [API exploitation, health API, health, admin, logs, platform]
+            voir: [sante, journaux]
+            operations:
+              - ancre: get-health
+                fr: Vérifier que l’API répond
+                en: Check that the API responds
+                methode: GET
+                chemin: /health
+                cle_personnelle: non
+              - ancre: get-api-admin-platform
+                fr: Vérifier la santé de la plateforme
+                en: Check platform health
+                methode: GET
+                chemin: /api/admin/platform
+                cle_personnelle: non
+              - ancre: get-api-admin-system
+                fr: Consulter la version et le dernier signal
+                en: Get the version and last signal
+                methode: GET
+                chemin: /api/admin/system
+                cle_personnelle: non
+              - ancre: get-api-admin-stats
+                fr: Consulter les statistiques de l’installation
+                en: Get installation statistics
+                methode: GET
+                chemin: /api/admin/stats
+                cle_personnelle: non
+              - ancre: get-api-admin-tables
+                fr: Consulter la taille des tables
+                en: Get table sizes
+                methode: GET
+                chemin: /api/admin/tables
+                cle_personnelle: non
+              - ancre: get-api-logs-preview
+                fr: Lire les dernières lignes des journaux
+                en: Get the latest log lines
+                methode: GET
+                chemin: /api/logs/preview
+                cle_personnelle: non
+              - ancre: get-api-logs-download
+                fr: Télécharger les journaux
+                en: Download logs
+                methode: GET
+                chemin: /api/logs/download
+                cle_personnelle: non
+  - id: cas-pratiques
+    fr: Cas pratiques et dépannage | cas-pratiques-et-depannage
+    en: Practical cases and troubleshooting | troubleshooting
+    accueil: [cas-lenteur, cas-mesures-absentes, cas-403]
+    pages:
+      - groupe: Réseau et performances
+        en: Network and performance
+        pages:
+          - id: cas-lenteur
+            fr: Analyser une lenteur | analyser-une-lenteur
+            en: Investigate slowness | investigate-slowness
+            acces: visiteur
+            sources: ['site:requete/(intro)', 'site:indicateurs/p95', 'site:graphiques/(intro)']
+            alias: [lent, lenteur, site lent, temps de réponse, temps de réponse élevé, ralentissement, chute de performance, dégradation des performances, long à charger, diagnostic, slow website, performance drop, plus lent que d’habitude, temps de réponse inhabituel]
+            voir: [requete-phases, p95, seuils, cas-proxy, cas-repartiteur, cas-ttfb]
+          - id: cas-repartiteur
+            fr: Identifier un serveur lent derrière un répartiteur | identifier-un-serveur-lent-derriere-un-repartiteur
+            en: Identify a slow backend server | identify-a-slow-backend-server
+            acces: administration
+            sources: ['interface:adm.form.targetIpHelp', 'site:requete/(intro)', 'site:indicateurs/p95', 'site:graphiques/(intro)']
+            alias: [répartiteur de charge, load balancer, équilibrage de charge, backend, ferme de serveurs, un seul serveur, reverse proxy, one server]
+            voir: [ip-imposee, cas-lenteur]
+          - id: cas-proxy
+            fr: Comparer un accès direct et un accès par proxy | comparer-un-acces-direct-et-un-acces-par-proxy
+            en: Compare direct and proxied requests | compare-direct-and-proxied-requests
+            acces: administration
+            sources: ['site:requete/(intro)', 'admin:Proxy', 'site:administration/Surveillance']
+            alias: [proxy, accès direct, sans proxy, CONNECT, proxy d’entreprise, lenteur du proxy, direct access, slow proxy]
+            voir: [proxy-connect, proxy-sortie]
+          - id: cas-dns
+            fr: Analyser un délai de résolution DNS | analyser-un-delai-de-resolution-dns
+            en: Investigate slow DNS resolution | investigate-slow-dns-resolution
+            acces: visiteur
+            sources: ['site:requete/(intro)', 'site:donnees/(intro)', 'site:administration/Surveillance']
+            alias: [DNS lent, résolution lente, nom introuvable, nom non résolu, problème DNS, slow DNS, name not resolved, no such host, server misbehaving, dial tcp lookup]
+            voir: [phase-dns, dns-serveur]
+          - id: cas-tls
+            fr: Diagnostiquer un échec de négociation TLS | diagnostiquer-un-echec-de-negociation-tls
+            en: Diagnose TLS handshake failures | diagnose-tls-handshake-failures
+            acces: visiteur
+            sources: ['site:requete/(intro)', 'site:requete/Certificat', 'site:requete/Certificat et TLS']
+            alias: [erreur de certificat, certificat invalide, certificat expiré, certificat refusé, erreur SSL, erreur TLS, problème SSL, autorité inconnue, certificate error, SSL error, handshake failed, x509, certificate has expired, certificate signed by unknown authority, handshake failure]
+            voir: [phase-tls, certificat-tls]
+          - id: cas-ip
+            fr: Comparer les performances en IPv4 et IPv6 | comparer-les-performances-en-ipv4-et-ipv6
+            en: Compare IPv4 and IPv6 performance | compare-ipv4-and-ipv6-performance
+            acces: visiteur
+            sources: ['site:requete/(intro)', 'site:donnees/(intro)', 'interface:adm.form.targetIpHelp']
+            alias: [IPv6 lent, IPv4 plus rapide, comparer IPv4 et IPv6, double pile, IPv6 slower]
+            voir: [famille-ip, ip-imposee]
+          - id: cas-ttfb
+            fr: Expliquer un délai élevé avant le premier octet | expliquer-un-delai-eleve-avant-le-premier-octet
+            en: Investigate high TTFB | investigate-high-ttfb
+            acces: visiteur
+            sources: ['site:requete/(intro)', 'interface:adm.form.targetIpHelp', 'site:indicateurs/p95', 'site:graphiques/(intro)']
+            alias: [TTFB élevé, serveur lent, serveur long à répondre, temps de réponse élevé, application lente, traitement long, slow server, slow backend, timeout exceeded while awaiting headers]
+            voir: [phase-ttfb, cas-repartiteur]
+          - id: cas-intermittent
+            fr: Analyser une lenteur intermittente | analyser-une-lenteur-intermittente
+            en: Investigate intermittent latency | investigate-intermittent-latency
+            acces: visiteur
+            sources:
+              - site:graphiques/Agrandir une période
+              - site:graphiques/Déplacer et étirer la plage
+              - site:graphiques/Statistiques de la sélection
+              - admin:Santé de la plateforme
+            alias: [pic, pics de latence, lenteur ponctuelle, lenteur aléatoire, par moments, de temps en temps, instable, spike, intermittent, random slowness]
+            voir: [zoom-selection, limites-sondage]
+          - id: cas-comparaison
+            fr: Pourquoi deux outils donnent-ils des résultats différents ? | pourquoi-deux-outils-donnent-ils-des-resultats-differents
+            en: Compare results across monitoring tools | compare-results-across-monitoring-tools
+            acces: visiteur
+            sources: ['site:requete/(intro)', 'admin:Proxy', 'site:administration/Surveillance', 'site:graphiques/Données brutes']
+            alias: [résultats différents, autre outil, écart de mesure, navigateur, curl, autre supervision, different results, other tool]
+            voir: [point-mesure, precision-mesures]
+      - groupe: Réponses HTTP
+        en: HTTP responses
+        pages:
+          - id: cas-403
+            fr: Diagnostiquer les erreurs HTTP 403 et 429 | erreur-403-ou-429
+            en: A site answers 403 or 429 | error-403-or-429
+            acces: administration
+            sources: ['site:reussite/(intro)', 'interface:adm.form.browserHeadersHelp']
+            alias: ['403', '429', accès refusé, anti-robot, bloqué, captcha, pare-feu applicatif, WAF, forbidden, access denied]
+            voir: [requete-parametres, reponse-valider]
+          - id: cas-409
+            fr: L’ajout d’une URL est refusé | ajout-d-une-url-refuse
+            en: Adding a URL is refused | adding-a-url-is-refused
+            acces: administration
+            sources: ['site:fonctionnement/Domaines et URL', 'site:gestion/Page d’accueil', 'code:internal/httpapi/monitors.go']
+            alias: ['409', déjà surveillée, doublon, conflit, refusé, url existe déjà, already monitored, duplicate]
+            voir: [domaines-notions, api-erreurs, page-accueil]
+          - id: cas-maintenance-200
+            fr: Reconnaître une page de maintenance qui renvoie HTTP 200 | reconnaitre-une-page-de-maintenance-qui-renvoie-http-200
+            en: Detect maintenance pages returning HTTP 200 | detect-maintenance-pages-returning-http-200
+            acces: visiteur
+            sources: ['site:incidents/Maintenance', 'site:indicateurs/Maintenance', 'site:reussite/(intro)', 'interface:adm.form.expected']
+            alias: [page de maintenance, code 200 pendant une maintenance, faux positif, travaux, maintenance page, false positive]
+            voir: [maintenance-detectee, reponse-valider]
+          - id: cas-page
+            fr: Examiner une réponse HTTP enregistrée | examiner-une-reponse-http-enregistree
+            en: Inspect a saved HTTP response | inspect-a-saved-http-response
+            acces: visiteur
+            sources: ['site:donnees/(intro)', 'site:administration/Données', 'admin:Conservation des données', 'site:reussite/(intro)']
+            alias: [page reçue, contenu de la réponse, page d’erreur, trace, capture, corps de la réponse, saved page, response body]
+            voir: [conservation, reponse-valider]
+      - groupe: Collecte et notifications
+        en: Collection and notifications
+        pages:
+          - id: cas-mesures-absentes
+            fr: Mesures absentes ou graphique interrompu | mesures-absentes
+            en: Missing measurements or broken chart | missing-measurements
+            acces: visiteur
+            sources: ['site:graphiques/Données brutes', 'site:fonctionnement/Période et actualisation', 'admin:Fiabilité de la surveillance']
+            alias: [trou dans les mesures, trou, absence de données, aucune donnée, sans données, courbe interrompue, graphique coupé, mesures manquantes, missing data, broken chart]
+            voir: [couverture, cas-collecte, maintenance-effets]
+          - id: cas-collecte
+            fr: La collecte est interrompue | collecte-interrompue
+            en: Collection has stopped | collection-has-stopped
+            acces: administration
+            sources: ['site:fonctionnement/Période et actualisation', 'admin:Fiabilité de la surveillance']
+            alias: [bandeau rouge, mesures interrompues, checker arrêté, plus de mesures, service de mesure, collecte arrêtée, collector stopped]
+            voir: [alertes-systeme, diagnostic-plateforme, sante]
+          - id: cas-emails
+            fr: Les e-mails d’alerte n’arrivent pas | e-mails-non-recus
+            en: Alert emails do not arrive | alert-emails-not-received
+            acces: administration
+            sources: ['site:mails/Configurer l’envoi', 'site:mails/S’abonner']
+            alias: [e-mail non reçu, mail non reçu, pas d’alerte, SMTP, spam, courrier indésirable, email not received, alerts not working]
+            voir: [envoi-email, abonnement-email, incident-cycle]
+          - id: diagnostic-plateforme
+            fr: Diagnostiquer la plateforme | diagnostiquer-la-plateforme
+            en: Diagnose the platform | diagnose-the-platform
+            acces: serveur
+            sources: ['admin:Guide de diagnostic']
+            alias: [dégradé, inconnu, données périmées, docker compose logs, base lente]
+            voir: [sante, journaux, metriques]
+  - id: glossaire-et-versions
+    fr: Glossaire et versions | glossaire-et-versions
+    en: Glossary and versions | glossary-and-versions
+    accueil: [glossaire, versions]
+    pages:
+      - id: glossaire
+        fr: Glossaire | glossaire
+        en: Glossary | glossary
+        acces: visiteur
+        sources: ['glossaire:docs/glossaire.md']
+        alias: [définition, vocabulaire, terme, lexique]
+        voir: [requete-phases, etats-url]
+      - id: versions
+        fr: Notes de version | notes-de-version
+        en: Release notes | release-notes
+        acces: visiteur
+        sources: ['changelog:CHANGELOG.md']
+        alias: [changelog, nouveautés, version, évolutions]
+        voir: [mettre-a-jour]
+raccourcis:
+  - page: url-ajouter
+    fr: Ajouter une URL
+    en: Add a URL
+  - page: cas-lenteur
+    fr: Analyser une lenteur
+    en: Investigate slowness
+  - page: url-import-csv
+    fr: Importer des URL en masse
+    en: Import URLs in bulk
+  - page: installer-docker
+    fr: Installer avec Docker Compose
+    en: Install with Docker Compose
+anciens_liens:
+  fonctionnement: decouvrir
+  etats: etats-url
+  requete: requete-phases
+  reussite: reponse-valider
+  indicateurs: indicateurs-et-graphiques
+  graphiques: graphique-latence
+  incidents: incidents-et-alertes
+  mails: abonnement-email
+  gestion: domaines-et-url
+  administration: comptes-et-administration
+  api: api-rest
+  donnees: conservation
+intentions:
+  - requetes: [importer des données, importer données, importer, import, import de données]
+    fr: Que souhaitez-vous importer ?
+    en: What would you like to import?
+    choix:
+      - page: url-import-csv
+        fr: Une liste d’URL à surveiller
+        en: A list of URLs to monitor
+      - page: rapport
+        ancre: powerbi
+        fr: Des mesures dans Power BI ou un tableur
+        en: Measurements into Power BI or a spreadsheet
+      - page: sauvegarde
+        fr: Une sauvegarde de la base de données
+        en: A database backup
+      - page: api-masse
+        fr: Peut-on importer un historique de mesures ?
+        en: Can I import historical measurements?
+  - requetes: ['409', erreur 409, code 409, http 409]
+    fr: Où avez-vous rencontré l’erreur 409 ?
+    en: Where did you see error 409?
+    choix:
+      - page: cas-409
+        fr: En ajoutant une URL dans l’interface
+        en: When adding a URL in the interface
+      - page: api-erreurs
+        ancre: codes-renvoyes
+        fr: En appelant l’API
+        en: When calling the API
+  - requetes: [bulk, en masse, actions en masse, opérations en masse]
+    fr: Quelle action souhaitez-vous répéter ?
+    en: Which action would you like to repeat?
+    choix:
+      - page: url-import-csv
+        fr: Ajouter plusieurs URL
+        en: Add several URLs
+      - page: alertes-plusieurs-url
+        fr: Régler les alertes de plusieurs URL
+        en: Set alerts for several URLs
+      - page: api-masse
+        fr: Automatiser une opération avec l’API
+        en: Automate an operation with the API
+  - requetes:
+      - site inaccessible
+      - site en panne
+      - site hors ligne
+      - le site ne répond plus
+      - website down
+    fr: Que voyez-vous dans ntwrkperf ?
+    en: What do you see in ntwrkperf?
+    choix:
+      - page: premier-controle
+        fr: Un contrôle en échec, avec un code ou un message
+        en: A failed check, with a code or a message
+      - page: cas-dns
+        fr: Un échec pendant la résolution DNS
+        en: A failure during DNS resolution
+      - page: cas-tls
+        fr: Un échec pendant la négociation TLS
+        en: A failure during TLS negotiation
+      - page: cas-403
+        fr: Une réponse HTTP 403 ou 429
+        en: An HTTP 403 or 429 response
+      - page: cas-collecte
+        fr: Toutes les mesures interrompues en même temps
+        en: All measurements interrupted at the same time
+      - page: diagnostic-plateforme
+        fr: Rien, le site ntwrkperf ne s’affiche plus
+        en: Nothing, the ntwrkperf site no longer opens
+  - requetes:
+      - récupérer mes données
+      - exporter mes données
+      - télécharger mes données
+      - download my data
+    fr: Sous quelle forme souhaitez-vous récupérer vos données ?
+    en: In which form would you like your data?
+    choix:
+      - page: export-csv
+        fr: Un fichier CSV pour un tableur
+        en: A CSV file for a spreadsheet
+      - page: rapport
+        fr: Un rapport de disponibilité ou Power BI
+        en: An availability report or Power BI
+      - page: api-premier-appel
+        fr: Des mesures lues par un script, avec l’API
+        en: Measurements read by a script, with the API
+      - page: sauvegarde
+        fr: Une copie complète de la base de données
+        en: A full copy of the database
+
+# Chaque ligne réunit des expressions que les lecteurs emploient l’une pour l’autre, en français et en anglais. Une demande qui en
+# contient une trouve aussi les pages qui emploient les autres. Les mots propres à une seule page restent dans son champ alias.
+synonymes:
+  # performances
+  - [lent, lenteur, ralentissement, rame, latence élevée, temps de réponse élevé, chute de performance, baisse de performance, perte de performance, dégradation des performances, baisse de vitesse, perte de vitesse, long à répondre, long à charger, slow, slowness, high latency, high response time, performance drop]
+  - [performance, temps de réponse, latence, rapidité, vitesse, response time, latency]
+  - [pic, lenteur ponctuelle, par moments, de temps en temps, intermittent, spike]
+  - [premier octet, TTFB, temps serveur, first byte, server time]
+  # pannes et disponibilité
+  - [panne, en panne, coupure, interruption, hors service, hors ligne, inaccessible, injoignable, indisponible, ne répond pas, ne répond plus, ne fonctionne plus, tombé, down, outage, offline, unreachable, not responding]
+  - [disponibilité, taux de disponibilité, SLA, uptime, availability]
+  - [erreur, échec, problème, ne marche pas, error, failure, failed]
+  - [bloqué, refusé, accès refusé, interdit, blocked, denied, forbidden]
+  - [données manquantes, données absentes, mesures absentes, mesures manquantes, sans données, aucune donnée, trou, missing data, no data, gap]
+  # alertes
+  - [alerte, notification, avertissement, être prévenu, être averti, alert]
+  - [e-mail, email, mail, courriel]
+  - [fausse alerte, faux positif, false alarm, false positive]
+  # certificats et réseau
+  - [certificat, certificate]
+  - [TLS, SSL]
+  - [expiration, expiré, périmé, renouveler, renouvellement, expired, expiry, renewal]
+  - [répartiteur, répartiteur de charge, équilibreur de charge, équilibrage de charge, load balancer]
+  - [nom de domaine, domain name]
+  - [nom introuvable, nom non résolu, name not resolved, résolution DNS, name resolution]
+  # actions
+  - [en masse, en lot, par lot, bulk, batch]
+  - [importer, import]
+  - [exporter, export, télécharger, récupérer, extraire, download]
+  - [ajouter, créer, nouveau, add, create, new]
+  - [modifier, changer, éditer, change, edit]
+  - [supprimer, effacer, retirer, enlever, suppression, delete, remove]
+  - [mettre en pause, pause, suspendre, désactiver, arrêter, disable, stop]
+  - [surveiller, superviser, surveillance, supervision, monitor, monitoring]
+  - [regrouper, grouper, ranger, classer, groupe, group]
+  - [planifier, programmer, automatiser, tâche planifiée, tous les jours, chaque jour, schedule, scheduled]
+  - [inviter, donner accès, invite, give access]
+  - [installer, installation, déployer, install, deploy]
+  - [mettre à jour, mise à jour, nouvelle version, new version, update, upgrade]
+  - [sauvegarder, sauvegarde, copie de sécurité, backup, back up]
+  - [restaurer, restauration, restore]
+  # notions
+  - [site, site web, site internet, website]
+  - [fréquence, intervalle, périodicité, frequency, interval]
+  - [conservation, rétention, conserver, garder]
+  - [tableur, excel, CSV, spreadsheet]
+  - [rapport, bilan, report]
+  - [graphique, courbe, chart, graph]
+  - [moyenne, average, mean]
+  - [percentile, centile]
+  - [maintenance, travaux, intervention]
+  - [journaux, journal, logs, log]
+  - [clé d’API, clé API, jeton, API key, API token, token]
+  - [mot de passe, password]
+  - [icône, favicon, logo, icon]
+  - [langue, traduction, traduire, language, translation]
+  - [utilisateur, collègue, membre, user, teammate]

@@ -31,7 +31,7 @@ const STATES = [
   { status: 'up', rule: 'The last request succeeded.' },
   { status: 'degraded', rule: 'The last N requests succeeded, but each went over at least one time threshold. N is set per URL (3 by default).' },
   { status: 'down', rule: 'The last request failed. A single failure is enough for this state. The incident itself waits for N failures in a row.' },
-  { status: 'nodata', rule: 'No request for more than twice the frequency, plus the maximum delay, plus 30 s. The checker has probably stopped.' },
+  { status: 'nodata', rule: 'No request for more than twice the frequency, plus the maximum delay, plus 30 s. The collection service has probably stopped.' },
   { status: 'maintenance', rule: 'A scheduled maintenance is in progress, or the last response contains the maintenance word of the URL. The URL’s alerts are suspended.' },
   { status: 'paused', rule: 'The URL was paused: no request is sent any more.' },
 ] as const
@@ -51,7 +51,7 @@ const RANGES_DOC = [
 ]
 
 const READS = [
-  { path: '/api/overview', params: '', role: 'Overview: number of domains and URLs, overall state, open incidents, 24 h availability, and checker (empty when all is well, stopped when the checker has sent no heartbeat for 3 minutes, network when its network is interrupted).' },
+  { path: '/api/overview', params: '', role: 'Overview: number of domains and URLs, overall state, open incidents, 24 h availability, and checker (empty when all is well, stopped when the collection service has sent no heartbeat for 3 minutes, network when its network is interrupted).' },
   { path: '/api/domains', params: '', role: 'All domains with state, counters (up, slow, failing…), 24 h availability and p95, tls_expiry (the certificate closest to its end) and domain_expiry (the end of the domain name, read from the RDAP directory, null if unknown).' },
   { path: '/api/domains/{id}', params: '', role: 'One domain and the list of its URLs (urls field).' },
   { path: '/api/domains/{id}/icon', params: '', role: 'The domain icon image (favicon). Returns 404 if it has none. The domain icon_v field is 0 without an icon, otherwise a number that changes with the image: adding it to the address (?v=) renews the browser cache.' },
@@ -83,13 +83,13 @@ const READS = [
   { path: '/api/site', params: '', role: 'The site mode (presentation: true in public mode, private: true in private mode), the default language (language), the number of domains, URLs and recorded requests, alerts (email subscription is available), views (the displays offered) and default_view (the default one).' },
   { path: '/api/settings/mail', params: '', role: 'API key required. Mail sending settings: configured or not, origin (database, or no settings), server, port, user, sender, interface address, time zone, password_set. Never the password.' },
   { path: '/api/subscribers', params: '', role: 'API key required. The addresses subscribed to alerts, confirmed or not, with their domains.' },
-  { path: '/api/admin/system', params: '', role: 'API key required. Installed version, Go version, presence of SECRETS_KEY and of the mail configuration (never the values), and checker: the last checker heartbeat (at, started, network_down_since), null if it never started.' },
+  { path: '/api/admin/system', params: '', role: 'API key required. Installed version, Go version, presence of SECRETS_KEY and of the mail configuration (never the values), and checker: the last heartbeat of the collection service (at, started, network_down_since), null if it never started.' },
   { path: '/api/admin/tables', params: '', role: 'API key required. The size of each database table (name, rows, bytes, partitions), from largest to smallest. The raw measurements (checks) count as a single table, with the number of its daily partitions.' },
-  { path: '/api/admin/platform', params: 'window (1h, 24h, 7d, 14d)', role: 'API key required. Platform health: the state of each component (components: checker, collection, database, tasks, notifications, api, with state normal, degraded, stopped, unknown or stale, reason, hint, age_seconds), the checker\'s last state (checker: slots, result categories, histograms, tasks, sending, network, connections, resources), the window of the last 5 minutes (checker_window: coverage, reconciled), the API\'s state, the database (ping_ms, partitions), trends and the timeline (events). alert_mode: the internal alerts setting (GET and PUT /api/settings/platform). See ADMIN.md, “Platform health”.' },
+  { path: '/api/admin/platform', params: 'window (1h, 24h, 7d, 14d)', role: 'API key required. Platform health: the state of each component (components: checker, collection, database, tasks, notifications, api, with state normal, degraded, stopped, unknown or stale, reason, hint, age_seconds), the collection service\'s last state (checker: slots, result categories, histograms, tasks, sending, network, connections, resources), the window of the last 5 minutes (checker_window: coverage, reconciled), the API\'s state, the database (ping_ms, partitions), trends and the timeline (events). alert_mode: the internal alerts setting (GET and PUT /api/settings/platform). See ADMIN.md, “Platform health”.' },
   { path: '/api/settings/logs', params: '', role: 'API key required. The log settings (config: level, files, max_size_mb, max_files, min_free_unit, min_free), their original values (defaults), stored, and the state of the files (status: dir, files, total_bytes, free_bytes, low, lost: lines not written since the API started).' },
   { path: '/api/settings/proxy', params: '', role: 'API key required. The outgoing proxy: enabled, url, user, no_proxy (excluded hosts), display (detailed, proxy or none: what the proxy times show), password_set, and active (the administration proxy applies). Never the password.' },
   { path: '/api/settings/dns', params: '', role: 'API key required. The DNS server in force: value (systeme, cloudflare, google or an IP, or a comma-separated list with up to two backups), source (interface or env), env (DNS_SERVER from .env), address (address queried).' },
-  { path: '/api/settings/alerts', params: '', role: 'API key required. Common alert settings: cert_alerts, cert_warn_days (orange), cert_crit_days (red), baseline_factor (slowness sensitivity), baseline_floor_ms (minimum gap), domain_alerts, domain_warn_days, domain_crit_days (domain name), network_guard and network_targets (checker network safeguard), system_email (addresses warned when the checker stops), stored. The certificate thresholds are also in GET /api/site.' },
+  { path: '/api/settings/alerts', params: '', role: 'API key required. Common alert settings: cert_alerts, cert_warn_days (orange), cert_crit_days (red), baseline_factor (slowness sensitivity), baseline_floor_ms (minimum gap), domain_alerts, domain_warn_days, domain_crit_days (domain name), network_guard and network_targets (collection service network safeguard), system_email (addresses warned when the collection service stops), stored. The certificate thresholds are also in GET /api/site.' },
   { path: '/api/settings/retention', params: '', role: 'API key required. Retention of measurements, in days: raw_days (raw measurements, 40 by default), hourly_days (hourly summaries, 183), daily_days (daily summaries, 0: no limit), the original values (defaults), stored, and usage: rows, bytes and oldest date of each level (raw, hourly, daily).' },
   { path: '/api/settings/traces', params: '', role: 'API key required. How long the kept pages of successful requests are kept (keep_hours, from 1 to 720), its original value, the space used (bytes) and their number (count).' },
   { path: '/api/settings/defaults', params: '', role: 'API key required. The default values when adding a URL (frequency, timeout, redirects, browser headers, alerts). The stored field is false until something is saved.' },
@@ -203,7 +203,7 @@ const PARAMS = [
             Four services work together.
           </p>
           <dl class="defs">
-            <dt>Checker</dt>
+            <dt>Collection service</dt>
             <dd>Sends the requests at the frequency of each URL, measures the phases, records the result and opens or closes incidents.</dd>
             <dt>Database</dt>
             <dd>PostgreSQL. Keeps every request for 40 days (adjustable), then summaries by hour and by day.</dd>
@@ -320,7 +320,7 @@ const PARAMS = [
             <dd>
               Indicators, latency by phase, last request, configuration (with the countdown to the next
               poll), errors, response size and request log, with CSV export (see Managing URLs, Export). If the next poll is late
-              beyond the maximum delay, the page says so: the checker may have stopped.
+              beyond the maximum delay, the page says so: the collection service may have stopped.
             </dd>
             <dt>Incidents</dt>
             <dd>Outages and slowness, filterable by state, by domain and by period.</dd>
@@ -351,7 +351,7 @@ const PARAMS = [
             the refresh. Clicking again restarts it.
           </p>
           <p>
-            A banner at the top of the pages warns when the figures are no longer up to date: in red when the checker
+            A banner at the top of the pages warns when the figures are no longer up to date: in red when the collection service
             has sent no news for 3 minutes (measurements are interrupted), in amber when its network is
             interrupted. It disappears by itself when everything is back to normal.
           </p>
@@ -479,7 +479,7 @@ const PARAMS = [
             <dt>Certificate</dt><dd>Expiry date of the HTTPS certificate. Shown in orange then red under thresholds adjustable in the administration (30 and 7 days by default).</dd>
             <dt>Certificate and TLS</dt>
             <dd>
-              Once a day, and as soon as a check sees a certificate with another fingerprint, the checker inspects the host of each
+              Once a day, and as soon as a check sees a certificate with another fingerprint, the collection service inspects the host of each
               https URL, by the same path as the check (DNS, forced IP, proxy): a few TLS handshakes, no HTTP request. A padlock
               next to the domain name (list, grid, domain page, map) and on a URL page sums it up: red if the certificate fails or
               is under the red threshold, yellow for a real weakness (TLS 1.0 or 1.1, RC4, 3DES, weak key or signature) or under
@@ -552,7 +552,7 @@ const PARAMS = [
             </dd>
             <dt>Observed availability</dt>
             <dd>
-              The probe makes point-in-time checks: availability rests on the checks carried out, and an outage between two
+              The collection service makes point-in-time checks: availability rests on the checks carried out, and an outage between two
               checks can go unnoticed. Example: two checks succeeded, at 10:00 and at 10:01. A restart between 10:00:20 and
               10:00:28 was not seen: the observed success rate is 100% over these two checks, and the state of the service
               between them remains unknown. A higher frequency reduces these blind spots without proving absolute
@@ -780,7 +780,7 @@ const PARAMS = [
             threshold (30 and 7 days by default), based on the end date published by the registry (RDAP). The same alerts
             also go to the connectors (webhook, Slack, Discord, Teams, Telegram, ntfy, or a Jira or ServiceNow ticket per incident), set in
             Settings > Notifications > Connectors. Finally, the “System alerts” addresses are warned when the
-            checker stops or its network is interrupted for more than 2 minutes, then when they return.
+            collection service stops or its network is interrupted for more than 2 minutes, then when they return.
           </p>
           <p>
             When at least 5 domains, and at least half of the domains followed, go down at the same time, the email
@@ -847,7 +847,7 @@ const PARAMS = [
               version was introduced, the pages named “Accueil” were taken over, and failing that the page at the root of the site.
             </dd>
             <dt>Change</dt>
-            <dd>“Change” button of the URL list: name, domain icon, polling frequency and maximum delay, expected text, redirects followed or not, alerts on or off, number of checks and thresholds. A frequency change is picked up by the checker in under a minute.</dd>
+            <dd>“Change” button of the URL list: name, domain icon, polling frequency and maximum delay, expected text, redirects followed or not, alerts on or off, number of checks and thresholds. A frequency change is picked up by the collection service in under a minute.</dd>
             <dt>Domain icon</dt>
             <dd>
               The favicon is looked for on the site as soon as a URL is added: home page tags, web app
@@ -951,8 +951,8 @@ API_KEY=une-cle-longue                # for scripts (X-API-Key header)</code></p
             </dd>
             <dt>Notifications</dt>
             <dd>
-              Alerts (slowness sensitivity, certificates, domain names, checker network safeguard, addresses
-              warned when the checker stops), mail sending (SMTP server and test email), connectors (webhook,
+              Alerts (slowness sensitivity, certificates, domain names, collection service network safeguard, addresses
+              warned when the collection service stops), mail sending (SMTP server and test email), connectors (webhook,
               Slack, Discord, Teams, Telegram, ntfy, and Jira and ServiceNow tickets) and subscribers.
             </dd>
             <dt>Public site</dt>
@@ -1070,8 +1070,8 @@ API_KEY=une-cle-longue                # for scripts (X-API-Key header)</code></p
             (<code>/checks</code>). For incidents, a period keeps those that were active during that time,
             including an incident that started earlier and is still open.
           </p>
-          <pre class="inline-code" tabindex="0"><code>{{ origin }}/api/monitors/34/stats?range=yesterday&amp;tz=Europe/Paris
-{{ origin }}/api/monitors/34/checks?range=week&amp;tz=Europe/Paris&amp;limit=1000
+          <pre class="inline-code" tabindex="0"><code>{{ origin }}/api/monitors/7ZUayEpVtQ/stats?range=yesterday&amp;tz=Europe/Paris
+{{ origin }}/api/monitors/7ZUayEpVtQ/checks?range=week&amp;tz=Europe/Paris&amp;limit=1000
 {{ origin }}/api/incidents?range=yesterday&amp;tz=Europe/Paris</code></pre>
 
           <h3>Reading</h3>
@@ -1166,7 +1166,7 @@ API_KEY=une-cle-longue                # for scripts (X-API-Key header)</code></p
             <code>DNS_SERVER</code> variable (<code>.env</code> file), or in Settings > Monitoring > DNS resolution. A comma-separated
             list adds up to two backup servers (<code>systeme,cloudflare</code>): they are used only
             if the main one does not answer (error, or nothing after 3 seconds), never for a name that does not exist,
-            and each request records the server that answered. It applies to the checker as to the “Test” button:
+            and each request records the server that answered. It applies to the collection service as to the “Test” button:
           </p>
           <ul>
             <li><code>cloudflare</code> (1.1.1.1, default) or <code>google</code> (8.8.8.8): public DNS.</li>

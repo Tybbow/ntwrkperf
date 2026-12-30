@@ -261,7 +261,7 @@
       "name": "Name",
       "namePlaceholder": "Infra team",
       "never": "no delivery",
-      "noKey": "SECRETS_KEY is not set in the .env file: connectors cannot be saved. Add it (openssl rand -base64 32), then restart the API and the checker.",
+      "noKey": "SECRETS_KEY is not set in the .env file: connectors cannot be saved. Add it (openssl rand -base64 32), then restart the API and the collection service.",
       "password": "Password",
       "paused": "disabled",
       "pickDomains": "Choose at least one domain or group.",
@@ -354,7 +354,7 @@
       },
       "name": "Name",
       "namePlaceholder": "Internal API prod",
-      "noKey": "SECRETS_KEY is not set in the .env file: credentials cannot be saved. Add it (openssl rand -base64 32), then restart the API and the checker.",
+      "noKey": "SECRETS_KEY is not set in the .env file: credentials cannot be saved. Add it (openssl rand -base64 32), then restart the API and the collection service.",
       "remove": "Delete",
       "removeConfirm": "Delete",
       "save": "Save",
@@ -1108,7 +1108,7 @@
       "certNote": "For URLs whose outage alerts are on, an alert is sent at the orange threshold, then at the red threshold. Alerts start again after renewal.",
       "certWarnLabel": "Warn when a certificate is nearing its end",
       "certificates": "Certificates",
-      "checkerNet": "Checker network",
+      "checkerNet": "Collection service network",
       "daysLeft": "days left",
       "domainNote": "For domains with at least one URL whose outage alerts are on, ntwrkperf queries the public registry over RDAP every day. Only the domain name is sent. Some extensions do not publish the expiry date.",
       "domainWarnLabel": "Report the upcoming expiry of a domain name",
@@ -1119,7 +1119,7 @@
       "example": "For a URL that usually responds in 200 ms with peaks at 300 ms, the slowness threshold is exceeded above {limit} ms.",
       "expiryAlert": "Expiry alert",
       "guard": "Safeguard",
-      "guardLabel": "Do not count outages while the checker’s network is down",
+      "guardLabel": "Do not count outages while the collection service’s network is down",
       "guardNote": "After a failure, the collection service checks its Internet access. If the connection is down, the result is set aside and no incident or alert is triggered. A gap appears in the chart. This safeguard only activates after the test addresses have responded once. On a server without Internet access, failures are still counted.",
       "intro": "Set the other alert conditions. For each URL, the “Outage” and “Slowness” options are set in the URL list.",
       "minGap": "Minimum gap",
@@ -1381,7 +1381,7 @@
     },
     "version": {
       "active": "Active",
-      "checkerTitle": "Measurement checker",
+      "checkerTitle": "Collection service",
       "engine": "Engine (Go)",
       "fastest": "Fastest frequency",
       "install": "Installation",
@@ -1391,12 +1391,12 @@
       "networkDown": "The service is running, but its network connection is down. Failed checks are set aside.",
       "networkDownRow": "Network interrupted",
       "noMeasure": "No measurement over the last 24 h.",
-      "noNews": "No new measurement: check the logs of the checker service (docker compose logs checker).",
+      "noNews": "No new measurement: check the logs of the collection service (docker compose logs checker).",
       "noUrl": "No active URL. Collection is waiting.",
       "releaseNotes": "Release notes",
       "started": "Started {ago}.",
       "state": "Status",
-      "stopped": "The checker is no longer responding: check the logs of the checker service (docker compose logs checker).",
+      "stopped": "The collection service is no longer responding: check its logs (docker compose logs checker).",
       "title": "Version and status",
       "version": "Version"
     },
@@ -1406,10 +1406,10 @@
       "states": "Component states",
       "age": "Data updated {age} ago",
       "collection": "Measurement collection",
-      "noTelemetry": "The checker is not publishing its status yet: it is stopped, or its version is older than 2.4.1.",
+      "noTelemetry": "The collection service is not publishing its status yet: it is stopped, or its version is older than 2.4.1.",
       "nothingExpected": "No measurement expected: no URL is active.",
       "window": "Period",
-      "sinceBoot": "since the checker started, {ago}",
+      "sinceBoot": "since the collection service started, {ago}",
       "fromTo": "from {from} to {to}",
       "coverage": "Collection coverage",
       "coverageNote": "Coverage is the share of completed slots for which a result was saved. An HTTP error, a timeout or a DNS failure counts as soon as the result is saved. Site availability is calculated separately.",
@@ -1419,7 +1419,7 @@
         "missed": "Missed (never started)",
         "started": "Started",
         "persisted": "Result saved",
-        "ignored": "Set aside (checker network)",
+        "ignored": "Set aside (collection service network)",
         "suspended": "Suspended (maintenance)",
         "writeFailed": "Write lost",
         "cancelled": "Abandoned (change, shutdown)",
@@ -1435,11 +1435,11 @@
       "lastSync": "URL list last reloaded {ago}",
       "manual": "On-demand measurements",
       "manualNote": "Checks run with “Poll now” since the API started are counted separately from scheduled checks.",
-      "network": "Probe network",
+      "network": "Collection service network",
       "guard": "Network guard",
       "guardOff": "turned off in the settings",
       "guardInactive": "inactive (the test addresses never answered)",
-      "guardDown": "checker network interrupted",
+      "guardDown": "collection service network interrupted",
       "guardUp": "collection service network connection up",
       "transitions": "no switch since start-up | one switch since start-up | {n} switches since start-up",
       "lastRecovery": "last recovery {ago}",
@@ -1488,7 +1488,7 @@
         "tls": "TLS inspections"
       },
       "sending": "Sending",
-      "noSending": "Nothing sent since the checker started.",
+      "noSending": "Nothing sent since the collection service started.",
       "channel": "Channel",
       "sent": "Successful runs",
       "failed": "Failed runs",
@@ -1535,7 +1535,7 @@
         "targets": "Failures of the measured sites",
         "apiP95": "API request duration (p95)",
         "api5xx": "API 5xx errors",
-        "rss": "Checker memory"
+        "rss": "Collection service memory"
       },
       "trendNote": "The chart shows one point every {step}. Samples are kept for 14 days. Each restart resets the counters and breaks the chart. Number of start-ups in the period: {n}.",
       "events": "Timeline",
@@ -1547,7 +1547,7 @@
         "observe": "Timeline only (default)",
         "notify": "Notify the system alerts"
       },
-      "alertNote": "An episode opens after 5 minutes of degradation and closes after one minute in the normal state. At most one message when it opens and one when it closes, sent to the system alert addresses and connectors. A stopped checker and an interrupted checker network already have their own messages.",
+      "alertNote": "An episode opens after 5 minutes of degradation and closes after one minute in the normal state. At most one message when it opens and one when it closes, sent to the system alert addresses and connectors. A stopped collection service and an interruption of its network already have their own messages.",
       "minutes": "{n} min",
       "delivered": "message sent",
       "notDelivered": "message not sent",
@@ -1559,7 +1559,7 @@
         "stale": "Stale data"
       },
       "comp": {
-        "checker": "Checker",
+        "checker": "Collection service",
         "collection": "Collection",
         "database": "Database",
         "tasks": "Background tasks",
@@ -1575,7 +1575,7 @@
         "late_heartbeat": "The collection service’s last heartbeat was {seconds} s ago. The expected interval is 15 s.",
         "old_checker": "The collection service does not publish its detailed status (version older than 2.4.1).",
         "network_down": "The collection service’s network connection is down. Checks that fail during the interruption are set aside.",
-        "checker_state": "This status depends on the data published by the collection service (see the “Checker” line).",
+        "checker_state": "This status depends on the data published by the collection service (see the “Collection service” line).",
         "nothing_expected": "No measurement expected: no URL is active.",
         "no_slots": "The collection service is still sending heartbeats, but no check has started for {minutes} min.",
         "write_failed": "No result lost. | One result could not be saved to the database. | {count} results could not be saved to the database.",
@@ -1628,9 +1628,9 @@
     }
   },
   "banner": {
-    "network": "The measurement service’s network is down: failed checks are set aside until it is restored.",
+    "network": "The collection service’s network is down: failed checks are set aside until it is restored.",
     "seeStatus": "View status",
-    "stopped": "Measurements have stopped: the measurement service is no longer responding. The figures shown are out of date."
+    "stopped": "Measurements have stopped: the collection service is no longer responding. The figures shown are out of date."
   },
   "bell": {
     "empty": "No notifications yet.",
@@ -1683,6 +1683,41 @@
   },
   "doc": {
     "englishOnly": "This page only exists in French and English. The English version is shown."
+  },
+  "docs": {
+    "access": {
+      "administration": "administrators",
+      "api": "API users",
+      "compte": "account holders",
+      "serveur": "server operators",
+      "visiteur": "all readers"
+    },
+    "articles": "Articles",
+    "breadcrumb": "Breadcrumb",
+    "checked": "Checked against version {v}",
+    "close": "Close",
+    "contents": "Contents",
+    "for": "For",
+    "keys": "Arrows to choose, Enter to open, Esc to close",
+    "linkCopied": "Link copied",
+    "near": "No page contains all these words. Here are the closest ones.",
+    "next": "Next page",
+    "none": "No results for “{q}”.",
+    "noneHelp": "Check the spelling or try a more general word. You can also browse the sections.",
+    "notFound": "Page not found",
+    "notFoundText": "This address does not match any documentation page. Search for a topic or open a section.",
+    "onThisPage": "On this page",
+    "operationsOf": "Operations of “{t}”",
+    "pagesOf": "Pages in “{t}”",
+    "prev": "Previous page",
+    "results": "{n} result | {n} results",
+    "resultsLimited": "{n} results, showing the {m} closest",
+    "search": "Search the documentation",
+    "searchShort": "Search",
+    "sections": "Sections",
+    "seeAlso": "See also",
+    "start": "Where to start",
+    "tasks": "Common tasks"
   },
   "dom": {
     "allGroups": "All groups",
@@ -2396,8 +2431,8 @@
         "text": "Both durations remain available whatever the display mode, including for past measurements. “Detailed” separates the proxy connection from its response. “Proxy” combines both durations in a single phase. “None” includes them in the Connection phase."
       },
       "6": {
-        "term": "Checker network",
-        "text": "Behind a proxy, the “my network is down” safeguard tests the proxy itself instead of public addresses: an unreachable proxy is reported as an interruption of the checker’s network, and failed checks are then set aside."
+        "term": "Collection service network",
+        "text": "Behind a proxy, the “my network is down” safeguard tests the proxy itself instead of public addresses: an unreachable proxy is reported as an interruption of the collection service’s network, and failed checks are then set aside."
       },
       "7": {
         "term": "Test",
@@ -2448,7 +2483,7 @@
         "text": "The installed version number. What is new is in the repository’s CHANGELOG."
       },
       "1": {
-        "term": "Measurement checker",
+        "term": "Collection service",
         "text": "The collection service (checker) sends a heartbeat every 15 seconds. It is active while the heartbeat arrives, and counts as stopped with no heartbeat for 3 minutes. A version that does not send a heartbeat yet is judged on its last measurement: active if it is younger than three times the shortest check interval (60 seconds at least)."
       },
       "2": {
@@ -2789,7 +2824,7 @@
       },
       "alertes": {
         "label": "Alerts",
-        "summary": "Slowness, certificates, domain names, checker network"
+        "summary": "Slowness, certificates, domain names, collection service network"
       },
       "connecteurs": {
         "label": "Connectors",
@@ -2896,7 +2931,7 @@
     "baselineText": "{p50} (7 days, {n} requests): slow beyond {after}{extra}",
     "cert": "Certificate",
     "certExpires": "expires on {date} ({n} d)",
-    "checkerDue": "A check was scheduled every {n} s: check that the checker service is running.",
+    "checkerDue": "A check was scheduled every {n} s: check that the collection service is running.",
     "codeAll": "All",
     "codeAllHint": "All requests",
     "codeCount": "{n} request | {n} requests",

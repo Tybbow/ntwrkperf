@@ -20,13 +20,14 @@ export default defineEventHandler(async (event) => {
 - Optional user accounts with rights per domain group, private mode, personal spaces, Google and Microsoft sign-in.
 - Platform health page, configurable logs, outbound proxy, adjustable data retention.
 
-It only checks HTTP and HTTPS (no ping or raw TCP), from a single measuring point: the server running the checker.
+It only checks HTTP and HTTPS (no ping or raw TCP), from a single measuring point: the server running the collection service.
 
 This site is a live demonstration. The interface is available in French, English, German, Spanish and Portuguese (the language is the first part of the address: /fr/, /en/, /de/, /es/, /pt/). Documentation and the Report page are written in French and English.
 
 ## Documentation
 
 - [Documentation](${base}/en/documentation): how a request is measured, states, indicators, charts, thresholds and incidents, managing URLs, the administration area, and the API.
+- [Full guide in French](${base}/fr/documentation): one page per subject, from installation to troubleshooting, with a reference of every API operation, its rights and its responses.
 - [Report](${base}/en/rapport): Python and PowerShell scripts that read the API and write CSV files, with a Power BI model proposal.
 - [About](${base}/en/a-propos): what the tool is and who it is for.
 

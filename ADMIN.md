@@ -127,7 +127,7 @@ Chaque URL a deux cases dans **URL surveillées** : **Panne** (l'URL ne répond 
 
 - **Panne** : un incident s'ouvre après N échecs de suite (3 par défaut) et se ferme à la première réussite.
 - **Lenteur** : au-delà des seuils réglés sur l'URL, phase par phase. Sans seuil Total, l'URL est comparée à son temps habituel : médiane et écart de ses requêtes réussies des 7 derniers jours, recalculés chaque heure, sans alerte avant 24 h de mesures. Dans **Paramètres > Notifications > Alertes**, la *sensibilité* (3 écarts habituels par défaut) et l'*écart minimal* (300 ms) règlent le déclenchement.
-- **Certificat** : une alerte quand il passe sous le seuil orange, une sous le seuil rouge (30 et 7 jours par défaut). Les mêmes seuils colorent la date dans l'interface. Un certificat renouvelé repart de zéro. Le checker inspecte aussi chaque hôte https une fois par jour (et dès que la mesure voit un autre certificat) : la chaîne, la version et la suite négociées, ce que le serveur accepte encore (TLS 1.0, RC4, 3DES, CBC, échange RSA) et les défauts du certificat. Un cadenas vert, jaune ou rouge à côté du nom de chaque domaine le résume, et un clic ouvre le détail. Un certificat qui **change d'autorité** (Let's Encrypt → une autre) envoie une alerte de certificat ; un renouvellement par la même autorité est seulement noté.
+- **Certificat** : une alerte quand il passe sous le seuil orange, une sous le seuil rouge (30 et 7 jours par défaut). Les mêmes seuils colorent la date dans l'interface. Un certificat renouvelé repart de zéro. Le service de collecte (conteneur `checker`) inspecte aussi chaque hôte https une fois par jour (et dès que la mesure voit un autre certificat) : la chaîne, la version et la suite négociées, ce que le serveur accepte encore (TLS 1.0, RC4, 3DES, CBC, échange RSA) et les défauts du certificat. Un cadenas vert, jaune ou rouge à côté du nom de chaque domaine le résume, et un clic ouvre le détail. Un certificat qui **change d'autorité** (Let's Encrypt → une autre) envoie une alerte de certificat ; un renouvellement par la même autorité est seulement noté.
 - **Nom de domaine** : une alerte quand le nom de domaine approche de sa fin (30 et 7 jours par défaut). La date est lue une fois par jour dans l'annuaire public du registre (RDAP). Seul le nom du domaine lui est envoyé. Certaines extensions ne publient pas cette date. Elle s'affiche sur la page du domaine.
 - **Maintenance** : dans « Réponse attendue » du formulaire d'une URL, un mot qui apparaît dans la page de maintenance. Si la réponse le contient, quel que soit le code, il n'y a ni incident ni alerte, et la page reçue est gardée. Ses durées ne comptent dans aucune moyenne ni aucun p95 (elle répond vite et ne dit rien de la vitesse du site) ; elle reste comptée dans la disponibilité. Le graphique de latence dessine tout de même ses phases, pour ne pas laisser de trou : quand une tranche n'a pas d'autre mesure, et toujours en données brutes.
 
@@ -183,19 +183,19 @@ Derrière un proxy, le DNS mesuré est celui du nom du proxy et l'adresse notée
 | Proxy (défaut) | une seule phase Proxy : sa connexion et sa réponse ensemble |
 | Aucun | tout est dans la phase Connexion, comme sans proxy |
 
-Le garde-fou « panne de mon réseau » teste le proxy lui-même au lieu d'adresses publiques : un proxy injoignable est annoncé comme une interruption du réseau du checker, et les mesures en échec sont alors ignorées. Le seuil de connexion d'une URL compte la connexion et la réponse du proxy.
+Le garde-fou « panne de mon réseau » teste le proxy lui-même au lieu d'adresses publiques : un proxy injoignable est annoncé comme une interruption du réseau du service de collecte, et les mesures en échec sont alors ignorées. Le seuil de connexion d'une URL compte la connexion et la réponse du proxy.
 
 ### Fiabilité de la surveillance
 
-- **Garde-fou « panne de mon réseau »** : quand une mesure échoue, le checker vérifie qu'il atteint encore Internet (connexion TCP vers 1.1.1.1, 8.8.8.8 et 9.9.9.9, ou vos adresses). S'il n'y arrive plus, c'est sa connexion qui est tombée, pas vos sites : la mesure est ignorée, sans incident ni alerte. Il ne s'active que si ces adresses ont déjà répondu une fois, donc une installation sans accès à Internet garde toutes ses alertes. Pour des sites internes, mettez l'adresse de votre passerelle.
-- **Battement du checker** : le checker écrit un battement toutes les 15 secondes. Sans nouvelle depuis 3 minutes, l'API prévient, puis une seconde fois quand il reprend.
-- **Réseau du checker** : si son réseau reste interrompu plus de 2 minutes, l'API prévient aussi, puis au retour avec la durée de la coupure.
+- **Garde-fou « panne de mon réseau »** : quand une mesure échoue, le service de collecte vérifie qu'il atteint encore Internet (connexion TCP vers 1.1.1.1, 8.8.8.8 et 9.9.9.9, ou vos adresses). S'il n'y arrive plus, c'est sa connexion qui est tombée, pas vos sites : la mesure est ignorée, sans incident ni alerte. Il ne s'active que si ces adresses ont déjà répondu une fois, donc une installation sans accès à Internet garde toutes ses alertes. Pour des sites internes, mettez l'adresse de votre passerelle.
+- **Battement du service de collecte** : le service de collecte écrit un battement toutes les 15 secondes. Sans nouvelle depuis 3 minutes, l'API prévient, puis une seconde fois quand il reprend.
+- **Réseau du service de collecte** : si son réseau reste interrompu plus de 2 minutes, l'API prévient aussi, puis au retour avec la durée de la coupure.
 
-Ces messages partent vers les adresses « Alertes du système » (**Paramètres > Notifications > Alertes**, 5 au plus) et vers les connecteurs qui suivent tous les domaines. Un bandeau en haut du site le signale aussi, et **Paramètres > Exploitation > Version et état** montre l'état du checker. Le détail (collecte, base, tâches, envois) est dans **Santé de la plateforme**, ci-dessous.
+Ces messages partent vers les adresses « Alertes du système » (**Paramètres > Notifications > Alertes**, 5 au plus) et vers les connecteurs qui suivent tous les domaines. Un bandeau en haut du site le signale aussi, et **Paramètres > Exploitation > Version et état** montre l'état du service de collecte. Le détail (collecte, base, tâches, envois) est dans **Santé de la plateforme**, ci-dessous.
 
 ### Santé de la plateforme
 
-**Paramètres > Exploitation > Santé de la plateforme** indique si ntwrkperf fonctionne : le checker est-il en cours d'exécution, produit-il à temps les mesures attendues, et où apparaît un retard ou une perte ? En haut, l'état de chaque composant puis, sur trois lignes distinctes et seulement quand elles existent, la raison de l'état, l'âge des données sur lesquelles il repose et une recommandation de vérification. En dessous : le parcours des créneaux, le réseau de la sonde, la base, les tâches de fond, les envois, l'API et le serveur web, les ressources de chaque processus, les tendances et la chronologie. Les données affichées sont actualisées toutes les 15 secondes.
+**Paramètres > Exploitation > Santé de la plateforme** indique si ntwrkperf fonctionne : le service de collecte est-il en cours d'exécution, produit-il à temps les mesures attendues, et où apparaît un retard ou une perte ? En haut, l'état de chaque composant puis, sur trois lignes distinctes et seulement quand elles existent, la raison de l'état, l'âge des données sur lesquelles il repose et une recommandation de vérification. En dessous : le parcours des créneaux, le réseau du service de collecte, la base, les tâches de fond, les envois, l'API et le serveur web, les ressources de chaque processus, les tendances et la chronologie. Les données affichées sont actualisées toutes les 15 secondes.
 
 **Repérer une anomalie de la plateforme.**
 
@@ -206,32 +206,32 @@ Ces messages partent vers les adresses « Alertes du système » (**Paramètres 
 
 ![Santé de la plateforme : état des composants, puis la collecte des mesures](docs/captures/sante.png)
 
-**États.** *Normal*, *dégradé*, *arrêté*, *inconnu* (rien ne permet de conclure : par exemple la base est injoignable, donc le battement est illisible, et le checker n'est pas pour autant déclaré arrêté) et *données périmées* (le dernier état publié est trop vieux pour décrire le présent, sans l'être assez pour conclure à un arrêt). Sans URL active, la collecte affiche « aucune mesure attendue ».
+**États.** *Normal*, *dégradé*, *arrêté*, *inconnu* (rien ne permet de conclure : par exemple la base est injoignable, donc le battement est illisible, et le service de collecte n'est pas pour autant déclaré arrêté) et *données périmées* (le dernier état publié est trop vieux pour décrire le présent, sans l'être assez pour conclure à un arrêt). Sans URL active, la collecte affiche « aucune mesure attendue ».
 
-**Comment c'est mesuré.** Chaque processus (checker, API, serveur web) tient ses compteurs en mémoire : des opérations atomiques sur le chemin d'une mesure (170 à 260 ns, aucune allocation), jamais d'écriture ni d'appel réseau par mesure. Le checker publie son état avec chaque battement (toutes les 15 s, dans le même réglage qu'avant), et chaque processus en garde un échantillon toutes les 5 minutes (table `platform_samples`). Les changements d'état (démarrage, écritures en échec puis rétablies, tâche en échec, réseau interrompu…) vont dans la chronologie (table `platform_events`). Les compteurs repartent de zéro à chaque démarrage : chaque état porte la génération de son processus, et deux états de générations différentes ne se soustraient jamais (ni taux négatif, ni double comptage). Les durées viennent de l'horloge monotone, les dates sont en UTC. Aucune URL, adresse, nom de canal ni message d'erreur n'est publié : des catégories fermées et des nombres.
+**Comment c'est mesuré.** Chaque processus (service de collecte, API, serveur web) tient ses compteurs en mémoire : des opérations atomiques sur le chemin d'une mesure (170 à 260 ns, aucune allocation), jamais d'écriture ni d'appel réseau par mesure. Le service de collecte publie son état avec chaque battement (toutes les 15 s, dans le même réglage qu'avant), et chaque processus en garde un échantillon toutes les 5 minutes (table `platform_samples`). Les changements d'état (démarrage, écritures en échec puis rétablies, tâche en échec, réseau interrompu…) vont dans la chronologie (table `platform_events`). Les compteurs repartent de zéro à chaque démarrage : chaque état porte la génération de son processus, et deux états de générations différentes ne se soustraient jamais (ni taux négatif, ni double comptage). Les durées viennent de l'horloge monotone, les dates sont en UTC. Aucune URL, adresse, nom de canal ni message d'erreur n'est publié : des catégories fermées et des nombres.
 
-**Le parcours d'un créneau.** Une URL active a un créneau par intervalle, à partir de sa première mesure, comme le minuteur du planificateur (le planning n'est pas changé). Les comptes se rapprochent toujours : *attendus = manqués + démarrés*, et *démarrés = en cours + enregistrés + écartés + écritures perdues + abandonnés*. La page le vérifie. Exemple, sur 100 créneaux : 3 manqués, 97 démarrés dont 2 écartés (réseau du checker), 1 écriture perdue et 94 résultats enregistrés, parmi lesquels 5 échecs HTTP : la couverture de la collecte est de 94 %. Les 5 échecs sont l'état des sites, pas de la collecte, et ne la baissent pas.
+**Le parcours d'un créneau.** Une URL active a un créneau par intervalle, à partir de sa première mesure, comme le minuteur du planificateur (le planning n'est pas changé). Les comptes se rapprochent toujours : *attendus = manqués + démarrés*, et *démarrés = en cours + enregistrés + écartés + écritures perdues + abandonnés*. La page le vérifie. Exemple, sur 100 créneaux : 3 manqués, 97 démarrés dont 2 écartés (réseau du service de collecte), 1 écriture perdue et 94 résultats enregistrés, parmi lesquels 5 échecs HTTP : la couverture de la collecte est de 94 %. Les 5 échecs sont l'état des sites, pas de la collecte, et ne la baissent pas.
 
 #### Dictionnaire des métriques
 
 | Signal | Définition | Unité, type | Producteur | Au redémarrage, inconnu |
 |---|---|---|---|---|
-| Créneaux attendus | Créneaux échus d'une URL active (hors pause) | nombre, compteur | checker, au démarrage de chaque mesure | repart de 0 |
-| Créneaux manqués | Jamais démarrés : la mesure précédente débordait sur eux (le minuteur perd alors des tops) | nombre, compteur | checker | repart de 0 |
-| Démarrés, en cours | Mesures démarrées ; démarrées et pas encore finies | nombre, compteur ; jauge | checker | repart de 0 |
-| Enregistrés | Résultat écrit en base (un 503 est un contrôle réalisé) | nombre, compteur | checker, après l'écriture | repart de 0 |
-| Écartés | Échec ignoré : le réseau du checker était interrompu | nombre, compteur | checker | repart de 0 |
-| Écritures perdues | Résultat perdu : l'écriture a échoué (aucun incident n'est ouvert) | nombre, compteur | checker | repart de 0 |
-| Abandonnés | Mesure interrompue par une modification ou une pause de l'URL, ou par l'arrêt du checker | nombre, compteur | checker | repart de 0 |
-| Catégories de résultat | ok, maintenance, http (réponse non attendue), timeout, dns, connect, tls, proxy, other | nombre, compteurs | checker, à l'écriture | repart de 0 |
-| Retard au démarrage | Écart entre l'échéance d'un créneau et le démarrage de sa mesure | ms, histogramme | checker (horloge monotone) | vide sans mesure |
-| Durée d'une mesure | De la requête à son résultat | ms, histogramme | checker | vide sans mesure |
-| Écriture d'un résultat | Durée de l'enregistrement en base | ms, histogramme | checker | vide sans écriture |
-| Dernier résultat, dernière relecture | Dernière écriture réussie ; dernière relecture des URL | date UTC | checker | vide jusqu'au premier |
-| Tâches de fond | Par tâche (cumuls, purge, partitions, temps habituel, mails, connecteurs, icônes, échéances, TLS) : passages, échecs, dernière réussite, durée, rythme prévu | nombre, date, ms | checker | « non suivie » si la tâche ne dit pas ses erreurs |
-| Envois | Par type de canal (mail, slack, webhook…) : passages réussis, en échec, canaux en attente d'un essai et premier échec du plus ancien | nombre, jauge, date | checker | repart de 0 |
-| Réseau de la sonde | Garde-fou (actif, interrompu, depuis quand), bascules, dernier retour, résolutions par un DNS de secours | état, nombre, date | checker | repart de 0 |
-| Connexions à la base | Ouvertes, utilisées, attentes et temps d'attente d'une connexion libre | nombre, ms (cumul) | checker, API | repart de 0 |
+| Créneaux attendus | Créneaux échus d'une URL active (hors pause) | nombre, compteur | service de collecte, au démarrage de chaque mesure | repart de 0 |
+| Créneaux manqués | Jamais démarrés : la mesure précédente débordait sur eux (le minuteur perd alors des tops) | nombre, compteur | service de collecte | repart de 0 |
+| Démarrés, en cours | Mesures démarrées ; démarrées et pas encore finies | nombre, compteur ; jauge | service de collecte | repart de 0 |
+| Enregistrés | Résultat écrit en base (un 503 est un contrôle réalisé) | nombre, compteur | service de collecte, après l'écriture | repart de 0 |
+| Écartés | Échec ignoré : le réseau du service de collecte était interrompu | nombre, compteur | service de collecte | repart de 0 |
+| Écritures perdues | Résultat perdu : l'écriture a échoué (aucun incident n'est ouvert) | nombre, compteur | service de collecte | repart de 0 |
+| Abandonnés | Mesure interrompue par une modification ou une pause de l'URL, ou par l'arrêt du service de collecte | nombre, compteur | service de collecte | repart de 0 |
+| Catégories de résultat | ok, maintenance, http (réponse non attendue), timeout, dns, connect, tls, proxy, other | nombre, compteurs | service de collecte, à l'écriture | repart de 0 |
+| Retard au démarrage | Écart entre l'échéance d'un créneau et le démarrage de sa mesure | ms, histogramme | service de collecte (horloge monotone) | vide sans mesure |
+| Durée d'une mesure | De la requête à son résultat | ms, histogramme | service de collecte | vide sans mesure |
+| Écriture d'un résultat | Durée de l'enregistrement en base | ms, histogramme | service de collecte | vide sans écriture |
+| Dernier résultat, dernière relecture | Dernière écriture réussie ; dernière relecture des URL | date UTC | service de collecte | vide jusqu'au premier |
+| Tâches de fond | Par tâche (cumuls, purge, partitions, temps habituel, mails, connecteurs, icônes, échéances, TLS) : passages, échecs, dernière réussite, durée, rythme prévu | nombre, date, ms | service de collecte | « non suivie » si la tâche ne dit pas ses erreurs |
+| Envois | Par type de canal (mail, slack, webhook…) : passages réussis, en échec, canaux en attente d'un essai et premier échec du plus ancien | nombre, jauge, date | service de collecte | repart de 0 |
+| Réseau du service de collecte | Garde-fou (actif, interrompu, depuis quand), bascules, dernier retour, résolutions par un DNS de secours | état, nombre, date | service de collecte | repart de 0 |
+| Connexions à la base | Ouvertes, utilisées, attentes et temps d'attente d'une connexion libre | nombre, ms (cumul) | service de collecte, API | repart de 0 |
 | Aller-retour PostgreSQL | Ping de l'API vers la base, à chaque lecture de la page | ms, jauge | API | « injoignable » |
 | Partitions | Nombre de partitions de mesures et dernier jour couvert | nombre, date | API | — |
 | Requêtes de l'API | Par groupe de routes (premier segment du chemin, liste fermée) : nombre, 4xx, 5xx, délais dépassés, durée | nombre, ms | API | repart de 0 |
@@ -245,7 +245,7 @@ Une valeur absente n'est jamais un zéro : un quantile sans observation est vide
 
 | Composant | Dégradé ou arrêté quand… | Pourquoi ce seuil |
 |---|---|---|
-| Checker | battement de plus de 45 s : données périmées ; plus de 3 min : arrêté | trois battements manqués ; 3 min est le seuil historique du watchdog |
+| Service de collecte | battement de plus de 45 s : données périmées ; plus de 3 min : arrêté | trois battements manqués ; 3 min est le seuil historique du watchdog |
 | Collecte | battement présent mais aucune mesure démarrée depuis deux intervalles et une minute ; une écriture perdue ; couverture sous 90 % (10 créneaux au moins) ; retard p95 au-delà de 10 s ou de la moitié de l'intervalle le plus court ; aucun résultat depuis deux intervalles et une minute | une mesure peut tomber juste après la fenêtre ; une écriture perdue est une donnée perdue ; 90 % laisse passer un incident réseau bref |
 | Base | aller-retour au-delà de 500 ms ; partition du jour absente ; écriture p95 au-delà d'une seconde ; plus d'une seconde d'attente d'une connexion | une écriture normale prend quelques millisecondes |
 | Tâches de fond | dernier passage en échec ; aucune réussite depuis deux rythmes et 15 min ; en cours depuis aussi longtemps | une tâche horaire peut glisser d'un passage sans alerte |
@@ -254,30 +254,30 @@ Une valeur absente n'est jamais un zéro : un quantile sans observation est vide
 
 #### Alertes internes
 
-Réglage en bas de la page : **ne rien faire**, **noter dans la chronologie seulement** (par défaut) ou **prévenir les alertes du système**. Un épisode regroupe tous les symptômes : il s'ouvre après 5 minutes de dégradation (durée minimale) et se ferme après deux évaluations normales de suite, soit une minute (hystérésis). En mode « prévenir », un message au plus à l'ouverture et un au retour, aux adresses et connecteurs des alertes du système, jamais en boucle : si un canal est lui-même en panne, l'envoi n'est pas retenté. Le checker arrêté et son réseau interrompu gardent leurs propres messages et ne sont pas comptés une seconde fois ; un état inconnu ne déclenche rien. Une panne de la collecte n'ouvre aucun incident sur les sites : un résultat non écrit n'est jamais compté comme un échec.
+Réglage en bas de la page : **ne rien faire**, **noter dans la chronologie seulement** (par défaut) ou **prévenir les alertes du système**. Un épisode regroupe tous les symptômes : il s'ouvre après 5 minutes de dégradation (durée minimale) et se ferme après deux évaluations normales de suite, soit une minute (hystérésis). En mode « prévenir », un message au plus à l'ouverture et un au retour, aux adresses et connecteurs des alertes du système, jamais en boucle : si un canal est lui-même en panne, l'envoi n'est pas retenté. Le service de collecte arrêté et son réseau interrompu gardent leurs propres messages et ne sont pas comptés une seconde fois ; un état inconnu ne déclenche rien. Une panne de la collecte n'ouvre aucun incident sur les sites : un résultat non écrit n'est jamais compté comme un échec.
 
 #### Guide de diagnostic
 
-- **Checker arrêté** : `docker compose ps`, puis `docker compose logs --tail=100 checker` (erreur fatale, redémarrages en boucle). Relancez avec `docker compose up -d checker`.
-- **Données périmées** : le checker bat en retard ; voyez ses ressources (processeur, mémoire, limites du conteneur) et la base (aller-retour).
-- **Inconnu** : la base est injoignable. `docker compose ps db`, `docker compose logs db`, espace disque (`df -h`). Le checker continue peut-être de mesurer, mais n'écrit plus : ses écritures perdues apparaîtront au retour de la base.
-- **Collecte, aucune mesure démarrée** : le planificateur est bloqué alors que le battement continue. Journaux du checker, puis redémarrage.
+- **Service de collecte arrêté** : `docker compose ps`, puis `docker compose logs --tail=100 checker` (erreur fatale, redémarrages en boucle). Relancez avec `docker compose up -d checker`.
+- **Données périmées** : le service de collecte bat en retard ; voyez ses ressources (processeur, mémoire, limites du conteneur) et la base (aller-retour).
+- **Inconnu** : la base est injoignable. `docker compose ps db`, `docker compose logs db`, espace disque (`df -h`). Le service de collecte continue peut-être de mesurer, mais n'écrit plus : ses écritures perdues apparaîtront au retour de la base.
+- **Collecte, aucune mesure démarrée** : le planificateur est bloqué alors que le battement continue. Journaux du service de collecte, puis redémarrage.
 - **Collecte, créneaux manqués** : des mesures durent plus que leur intervalle (délai maximum trop long, site lent). Allongez l'intervalle ou raccourcissez le délai de ces URL.
 - **Collecte, écritures perdues** : la base refuse ou tarde (voir Base). Les mesures de cette période sont absentes des graphiques.
-- **Collecte, retard** : le checker est surchargé (beaucoup d'URL rapides, processeur limité).
+- **Collecte, retard** : le service de collecte est surchargé (beaucoup d'URL rapides, processeur limité).
 - **Base lente, attentes de connexion** : requêtes lourdes en cours (cumuls, purge à l'heure pile), disque, ou trop de requêtes simultanées.
-- **Partition du jour absente** : la tâche « Partitions » échoue ; journaux du checker (droits de création de table).
-- **Tâche en échec ou en retard** : journaux du checker, filtrés sur la tâche ; « Cumuls » et « Purge » doivent réussir chaque heure.
+- **Partition du jour absente** : la tâche « Partitions » échoue ; journaux du service de collecte (droits de création de table).
+- **Tâche en échec ou en retard** : journaux du service de collecte, filtrés sur la tâche ; « Cumuls » et « Purge » doivent réussir chaque heure.
 - **Canal en échec** : **Paramètres > Notifications > Connecteurs**, bouton Tester (adresse, jeton, sortie réseau).
 - **API, erreurs 5xx ou délais** : `docker compose logs api`, en cherchant « requête en erreur ».
 
 **Ce qu'il faut surveiller de l'extérieur.** Si toute l'installation est arrêtée (machine, Docker, base), plus rien ne peut le signaler de l'intérieur. Faites interroger `GET /health` de l'API (qui vérifie aussi PostgreSQL) par un outil extérieur, depuis une autre machine.
 
-**Volume et coût.** Un échantillon par processus toutes les 5 minutes, environ 5 Ko de JSON (2 Ko une fois compressé par PostgreSQL) : 288 par jour et par processus, environ 1,5 Mo par jour pour le checker et l'API, gardés 14 jours (environ 20 Mo au plus), plus quelques événements par jour gardés 30 jours. La résolution de 5 minutes suffit aux tendances de 1 heure à 14 jours ; l'état présent vient du battement (15 s) et de l'API (en direct). Mesuré sur une même charge locale (200 URL toutes les 5 s, 180 s, base de test), avant et après : même débit (7 360 contrôles), temps processeur 9,1 s puis 8,9 s (écart dans le bruit de mesure), mémoire résidente maximale 30,1 Mo puis 30,7 Mo, autant d'écritures du battement (12). Par mesure : 170 à 260 ns, sans allocation ; par publication : environ 30 µs. Limites de l'essai : une seule machine, des cibles locales rapides (20 ms) sans latence réseau réelle, une exécution par version.
+**Volume et coût.** Un échantillon par processus toutes les 5 minutes, environ 5 Ko de JSON (2 Ko une fois compressé par PostgreSQL) : 288 par jour et par processus, environ 1,5 Mo par jour pour le service de collecte et l'API, gardés 14 jours (environ 20 Mo au plus), plus quelques événements par jour gardés 30 jours. La résolution de 5 minutes suffit aux tendances de 1 heure à 14 jours ; l'état présent vient du battement (15 s) et de l'API (en direct). Mesuré sur une même charge locale (200 URL toutes les 5 s, 180 s, base de test), avant et après : même débit (7 360 contrôles), temps processeur 9,1 s puis 8,9 s (écart dans le bruit de mesure), mémoire résidente maximale 30,1 Mo puis 30,7 Mo, autant d'écritures du battement (12). Par mesure : 170 à 260 ns, sans allocation ; par publication : environ 30 µs. Limites de l'essai : une seule machine, des cibles locales rapides (20 ms) sans latence réseau réelle, une exécution par version.
 
 **Retour arrière.** Les deux tables `platform_samples` et `platform_events` sont nouvelles et rien d'autre n'en dépend : revenir à la version précédente les laisse en place sans gêne (`DROP TABLE platform_samples, platform_events` pour les retirer). Le battement garde ses champs d'avant ; l'état détaillé s'y ajoute (champ `telemetry`), qu'une version antérieure ignore.
 
-API : `GET /api/admin/platform?window=1h|24h|7d|14d` (administration) rend l'état des composants, le détail du checker et de l'API, les tendances et la chronologie ; `GET/PUT /api/settings/platform` {alert_mode: off | observe | notify}. `GET /health`, `/api/admin/stats`, `/system` et `/tables` gardent leur forme.
+API : `GET /api/admin/platform?window=1h|24h|7d|14d` (administration) rend l'état des composants, le détail du service de collecte et de l'API, les tendances et la chronologie ; `GET/PUT /api/settings/platform` {alert_mode: off | observe | notify}. `GET /health`, `/api/admin/stats`, `/system` et `/tables` gardent leur forme.
 
 ### Journaux
 
@@ -286,7 +286,7 @@ API : `GET /api/admin/platform?window=1h|24h|7d|14d` (administration) rend l'ét
 - **Niveau**, chacun contenant les précédents : *Aucun*, *Erreurs* (erreurs internes des services ; une cible qui répond 503 n'en est pas une), *Avertissements* (anomalies : DNS de secours, purge suspendue, incident ouvert, connexion refusée à l'administration, espace disque bas), *Informations* (par défaut : démarrages, réglages modifiés, incidents, alertes), *Débogage* (une synthèse par contrôle et par appel applicatif, avec durées et état de l'enregistrement) et *Trace* (chaque étape : DNS, connexion, TLS, réponse, écriture en base, décision d'incident, envois). *Trace* vaut pour toute la plateforme, sans filtre, et reste actif après un redémarrage : comptez environ 15 lignes et 3,4 Ko par contrôle.
 - **Suivre un contrôle** : toutes ses lignes portent le même `run_id` et `seq` donne leur rang ; une URL se retrouve par son `monitor_id` (celui de l'adresse de sa page), un incident et ses envois par `incident_id`. Voir [docs/journalisation.md](docs/journalisation.md) : événements, champs, exemples, volumes et limites.
 - **Ce qui n'est jamais écrit**, quel que soit le niveau : URL, adresses IP, noms de domaine, noms saisis, adresses e-mail, en-têtes, secrets, contenu de page, texte libre des erreurs. Seuls des champs prévus sortent.
-- **Services** : `api`, `worker` (le checker), `web` (le serveur web de l'interface) et `bdd` (les événements de la base de données vus par ces services : cumuls, purges, partitions). Les journaux internes de PostgreSQL ne se règlent pas d'ici (`docker compose logs db`).
+- **Services** : `api`, `worker` (le service de collecte), `web` (le serveur web de l'interface) et `bdd` (les événements de la base de données vus par ces services : cumuls, purges, partitions). Les journaux internes de PostgreSQL ne se règlent pas d'ici (`docker compose logs db`).
 - **Fichiers** : un seul fichier (`ntwrkperf.log`) ou un fichier par service (`api.log`, `worker.log`, `web.log`, `bdd.log`), dans le dossier `LOG_DIR` (volume Docker `logs`). Chaque ligne reste aussi sur la sortie des conteneurs (`docker compose logs`).
 - **Rotation** : taille d'un fichier (10 Mio par défaut) et nombre de fichiers gardés (5, le fichier courant compris). Un fichier plein devient `.log.1`, le précédent `.log.2`… et le plus ancien disparaît. Plusieurs services peuvent écrire dans le même fichier : la rotation est protégée par un verrou.
 - **Espace libre minimum** (10 % par défaut, ou en Go) : en dessous, les plus vieux fichiers tournés sont supprimés. S'il en manque encore, les fichiers ne reçoivent plus rien jusqu'au retour de l'espace (les conteneurs continuent d'écrire sur leur sortie).
@@ -309,10 +309,10 @@ Le dossier des journaux demande la variable `LOG_DIR` et un volume, déjà dans 
 
 - *Objectif* : vérifier après une mise à jour que la bonne version tourne et que le service de collecte mesure.
 - *Droits* : l'administration.
-- *Étapes* : ouvrez **Paramètres**, carte **Exploitation**, puis **Version et état**. Comparez la version au numéro attendu, puis lisez l'état du **Vérificateur de mesures**.
+- *Étapes* : ouvrez **Paramètres**, carte **Exploitation**, puis **Version et état**. Comparez la version au numéro attendu, puis lisez l'état du **Service de collecte**.
 - *Résultat attendu* : l'état *Actif*, un dernier signal de présence récent (le service en envoie un toutes les 15 secondes) et une dernière mesure récente. Sans signal depuis 3 minutes, le service est considéré arrêté : `docker compose logs checker`.
 
-![Version et état : la version installée et le vérificateur de mesures](docs/captures/version.png)
+![Version et état : la version installée et le service de collecte](docs/captures/version.png)
 
 ### Conservation des données
 
@@ -328,7 +328,7 @@ Les mesures brutes sont rangées dans une table par jour (partitions PostgreSQL)
 
 Depuis la 2.5.0, une heure terminée et déjà résumée se lit aussi dans son résumé quand il donne exactement le même résultat que ses mesures brutes : les historiques des listes et des groupes (des comptes, qui s'additionnent) et l'export par heure d'une URL. C'est ce qui rend ces lectures sur 7 et 30 jours bien plus rapides. Le p95 d'une tranche de plusieurs heures (fiche d'une URL, page d'un domaine) se calcule toujours sur les mesures brutes : il ne se déduit pas des p95 de chaque heure. Chaque résumé garde les seuils de lenteur avec lesquels il a été calculé : après un changement de seuil, les historiques se relisent dans les mesures brutes jusqu'au calcul de l'heure suivante, qui refait les résumés concernés. Une mesure enregistrée plus de 5 minutes après la fin de son heure (normalement impossible) marque son heure et son jour : les historiques de cette heure se lisent alors dans les mesures brutes jusqu'au passage horaire suivant, qui refait les résumés concernés (table `rollup_dirty`, 2.5.1). Une modification faite à la main dans la base (tables `checks`, `checks_hourly`, `checks_daily`) n'est pas suivie : les historiques des heures touchées peuvent alors différer des mesures brutes.
 
-**Mise à jour vers la 2.5.0 et retour arrière.** Les résumés gagnent une colonne (`limits`) et passent en version 5 : ceux dont les mesures brutes existent encore sont recalculés une fois, au premier passage horaire du checker (mesuré à 4 secondes pour 460 000 mesures ; compter environ 10 secondes par million). Tant que ce calcul n'est pas fait, tout se lit dans les mesures brutes, comme avant. Une version antérieure démarre sur la base mise à jour : elle ignore la colonne `limits` et la table `rollup_dirty` (2.5.1), refait ses propres résumés en version 4, et la 2.5.x les refera en version 5 si on y revient.
+**Mise à jour vers la 2.5.0 et retour arrière.** Les résumés gagnent une colonne (`limits`) et passent en version 5 : ceux dont les mesures brutes existent encore sont recalculés une fois, au premier passage horaire du service de collecte (mesuré à 4 secondes pour 460 000 mesures ; compter environ 10 secondes par million). Tant que ce calcul n'est pas fait, tout se lit dans les mesures brutes, comme avant. Une version antérieure démarre sur la base mise à jour : elle ignore la colonne `limits` et la table `rollup_dirty` (2.5.1), refait ses propres résumés en version 4, et la 2.5.x les refera en version 5 si on y revient.
 
 **Pages gardées** : une requête en échec garde la page reçue. Avec la case « Garder la page de chaque requête » d'une URL, les requêtes réussies gardent aussi la leur, 48 heures par défaut (de 1 heure à 30 jours, dans **Paramètres > Données > Pages gardées**). Le bouton « Page » du journal des requêtes les affiche, pour tous les visiteurs.
 
@@ -528,7 +528,7 @@ Each URL has two checkboxes in **Monitored URLs**: **Outage** and **Slowness**. 
 
 - **Outage**: an incident opens after N failures in a row (3 by default) and closes on the first success.
 - **Slowness**: beyond the thresholds set on the URL, phase by phase. With no Total threshold, the URL is compared to its usual time: median and spread of its successful requests over the last 7 days, recomputed every hour, with no alert before 24 hours of measurements. In **Settings > Notifications > Alerts**, the *sensitivity* (3 usual spreads by default) and the *minimum gap* (300 ms) tune the trigger.
-- **Certificate**: one alert when it goes under the orange threshold, one under the red threshold (30 and 7 days by default). The same thresholds colour the date in the interface. A renewed certificate starts over. The checker also inspects each https host once a day (and as soon as the check sees another certificate): the chain, the negotiated version and suite, what the server still accepts (TLS 1.0, RC4, 3DES, CBC, RSA exchange) and the certificate's defects. A green, yellow or red padlock next to each domain name sums it up, and a click opens the details. A certificate that **changes authority** (Let's Encrypt → another) sends a certificate alert; a renewal by the same authority is only recorded.
+- **Certificate**: one alert when it goes under the orange threshold, one under the red threshold (30 and 7 days by default). The same thresholds colour the date in the interface. A renewed certificate starts over. The collection service (`checker` container) also inspects each https host once a day (and as soon as the check sees another certificate): the chain, the negotiated version and suite, what the server still accepts (TLS 1.0, RC4, 3DES, CBC, RSA exchange) and the certificate's defects. A green, yellow or red padlock next to each domain name sums it up, and a click opens the details. A certificate that **changes authority** (Let's Encrypt → another) sends a certificate alert; a renewal by the same authority is only recorded.
 - **Domain name**: one alert when the domain name approaches its end (30 and 7 days by default). The date is read once a day from the registry's public directory (RDAP). Only the domain name is sent to it. Some extensions do not publish this date. It shows on the domain page.
 - **Maintenance**: in the URL form's "Expected response", a word that appears on the maintenance page. If the response contains it, whatever the status code, there is no incident and no alert, and the received page is kept. Its timings count in no average or p95 (it answers fast and says nothing about the speed of the site); it still counts in availability. The latency chart still draws its phases, so as not to leave a gap: when a slice has no other measurement, and always in raw data.
 
@@ -584,19 +584,19 @@ Behind a proxy, the measured DNS is that of the proxy's name and the recorded ad
 | Proxy (default) | a single Proxy phase: its connection and answer together |
 | None | everything in the Connection phase, as without a proxy |
 
-The "my network is down" safeguard tests the proxy itself instead of public addresses: an unreachable proxy is announced as an interruption of the checker's network, and failed measurements are then ignored. A URL's connection threshold counts the connection and the proxy's answer.
+The "my network is down" safeguard tests the proxy itself instead of public addresses: an unreachable proxy is announced as an interruption of the collection service's network, and failed measurements are then ignored. A URL's connection threshold counts the connection and the proxy's answer.
 
 ### Monitoring reliability
 
-- **"My network is down" guard**: when a measurement fails, the checker checks that it can still reach the Internet (a TCP connection to 1.1.1.1, 8.8.8.8 and 9.9.9.9, or your own addresses). If it cannot, its own connection is down, not your sites: the measurement is ignored, with no incident or alert. It only applies once those addresses have answered at least once, so an installation without Internet access keeps all its alerts. For internal sites, enter your gateway's address.
-- **Checker heartbeat**: the checker writes a heartbeat every 15 seconds. With no news for 3 minutes, the API warns, then once more when it resumes.
-- **Checker network**: if its network stays down for more than 2 minutes, the API warns too, then again when it is back, with the outage duration.
+- **"My network is down" guard**: when a measurement fails, the collection service checks that it can still reach the Internet (a TCP connection to 1.1.1.1, 8.8.8.8 and 9.9.9.9, or your own addresses). If it cannot, its own connection is down, not your sites: the measurement is ignored, with no incident or alert. It only applies once those addresses have answered at least once, so an installation without Internet access keeps all its alerts. For internal sites, enter your gateway's address.
+- **Collection service heartbeat**: the collection service writes a heartbeat every 15 seconds. With no news for 3 minutes, the API warns, then once more when it resumes.
+- **Collection service network**: if its network stays down for more than 2 minutes, the API warns too, then again when it is back, with the outage duration.
 
-These messages go to the "System alerts" addresses (**Settings > Notifications > Alerts**, 5 at most) and to the connectors that follow every domain. A banner at the top of the site shows it as well, and **Settings > Operations > Version and status** shows the checker's state. The details (collection, database, tasks, sending) are in **Platform health**, below.
+These messages go to the "System alerts" addresses (**Settings > Notifications > Alerts**, 5 at most) and to the connectors that follow every domain. A banner at the top of the site shows it as well, and **Settings > Operations > Version and status** shows the collection service's state. The details (collection, database, tasks, sending) are in **Platform health**, below.
 
 ### Platform health
 
-**Settings > Operations > Platform health** tells whether ntwrkperf is working: is the checker running, does it produce the expected measurements on time, and where is a delay or a loss? At the top, the state of each component then, on three separate lines and only when they exist, the reason for the state, the age of the data it rests on and a recommended check. Below: the path of the slots, the probe network, the database, background tasks, sending, the API and the web server, each process's resources, trends and the timeline. The page refreshes every 15 seconds.
+**Settings > Operations > Platform health** tells whether ntwrkperf is working: is the collection service running, does it produce the expected measurements on time, and where is a delay or a loss? At the top, the state of each component then, on three separate lines and only when they exist, the reason for the state, the age of the data it rests on and a recommended check. Below: the path of the slots, the collection service's network, the database, background tasks, sending, the API and the web server, each process's resources, trends and the timeline. The page refreshes every 15 seconds.
 
 **Spotting a platform anomaly.**
 
@@ -607,32 +607,32 @@ These messages go to the "System alerts" addresses (**Settings > Notifications >
 
 ![Platform health: component states, then measurement collection](docs/captures/en/sante.png)
 
-**States.** *Normal*, *degraded*, *stopped*, *unknown* (nothing allows a conclusion: for example the database is unreachable, so the heartbeat cannot be read, and the checker is not declared stopped for all that) and *stale data* (the last published state is too old to describe the present, without being old enough to conclude it has stopped). With no active URL, collection shows "no measurement expected".
+**States.** *Normal*, *degraded*, *stopped*, *unknown* (nothing allows a conclusion: for example the database is unreachable, so the heartbeat cannot be read, and the collection service is not declared stopped for all that) and *stale data* (the last published state is too old to describe the present, without being old enough to conclude it has stopped). With no active URL, collection shows "no measurement expected".
 
-**How it is measured.** Each process (checker, API, web server) keeps its counters in memory: atomic operations on the path of a measurement (170 to 260 ns, no allocation), never a write or a network call per measurement. The checker publishes its state with each heartbeat (every 15 s, in the same setting as before), and each process keeps a sample every 5 minutes (table `platform_samples`). State changes (start, failing then restored writes, failing task, interrupted network…) go into the timeline (table `platform_events`). Counters start again from zero at each start: each state carries its process's generation, and two states of different generations are never subtracted (no negative rate, no double counting). Durations come from the monotonic clock, dates are in UTC. No URL, address, channel name or error message is published: closed categories and numbers.
+**How it is measured.** Each process (collection service, API, web server) keeps its counters in memory: atomic operations on the path of a measurement (170 to 260 ns, no allocation), never a write or a network call per measurement. The collection service publishes its state with each heartbeat (every 15 s, in the same setting as before), and each process keeps a sample every 5 minutes (table `platform_samples`). State changes (start, failing then restored writes, failing task, interrupted network…) go into the timeline (table `platform_events`). Counters start again from zero at each start: each state carries its process's generation, and two states of different generations are never subtracted (no negative rate, no double counting). Durations come from the monotonic clock, dates are in UTC. No URL, address, channel name or error message is published: closed categories and numbers.
 
-**The path of a slot.** An active URL has one slot per interval, from its first measurement, like the scheduler's timer (the schedule is not changed). The counts always reconcile: *expected = missed + started*, and *started = in progress + saved + set aside + lost writes + abandoned*. The page checks it. Example, over 100 slots: 3 missed, 97 started of which 2 set aside (checker network), 1 lost write and 94 saved results, among them 5 HTTP failures: the collection coverage is 94%. The 5 failures are the state of the sites, not of the collection, and do not lower it.
+**The path of a slot.** An active URL has one slot per interval, from its first measurement, like the scheduler's timer (the schedule is not changed). The counts always reconcile: *expected = missed + started*, and *started = in progress + saved + set aside + lost writes + abandoned*. The page checks it. Example, over 100 slots: 3 missed, 97 started of which 2 set aside (collection service network), 1 lost write and 94 saved results, among them 5 HTTP failures: the collection coverage is 94%. The 5 failures are the state of the sites, not of the collection, and do not lower it.
 
 #### Metrics dictionary
 
 | Signal | Definition | Unit, type | Producer | On restart, unknown |
 |---|---|---|---|---|
-| Expected slots | Due slots of an active URL (not paused) | number, counter | checker, at the start of each measurement | back to 0 |
-| Missed slots | Never started: the previous measurement overran them (the timer then drops ticks) | number, counter | checker | back to 0 |
-| Started, in progress | Started measurements; started and not yet finished | number, counter; gauge | checker | back to 0 |
-| Saved | Result written to the database (a 503 is a check carried out) | number, counter | checker, after the write | back to 0 |
-| Set aside | Failure ignored: the checker's network was interrupted | number, counter | checker | back to 0 |
-| Lost writes | Result lost: the write failed (no incident is opened) | number, counter | checker | back to 0 |
-| Abandoned | Measurement interrupted by a change or pause of the URL, or by the checker stopping | number, counter | checker | back to 0 |
-| Result categories | ok, maintenance, http (unexpected response), timeout, dns, connect, tls, proxy, other | number, counters | checker, at the write | back to 0 |
-| Start delay | Gap between a slot's due time and the start of its measurement | ms, histogram | checker (monotonic clock) | empty without measurement |
-| Measurement duration | From the request to its result | ms, histogram | checker | empty without measurement |
-| Writing a result | Time to save it in the database | ms, histogram | checker | empty without write |
-| Last result, last reload | Last successful write; last reload of the URLs | UTC date | checker | empty until the first |
-| Background tasks | Per task (summaries, purge, partitions, usual time, emails, connectors, icons, expiry, TLS): runs, failures, last success, duration, planned rhythm | number, date, ms | checker | "not tracked" if the task does not report its errors |
-| Sending | Per channel type (mail, slack, webhook…): successful and failed runs, channels waiting for a retry and first failure of the oldest one | number, gauge, date | checker | back to 0 |
-| Probe network | Guard (active, interrupted, since when), switches, last recovery, resolutions by a fallback DNS | state, number, date | checker | back to 0 |
-| Database connections | Open, in use, waits and waiting time for a free connection | number, ms (cumulative) | checker, API | back to 0 |
+| Expected slots | Due slots of an active URL (not paused) | number, counter | collection service, at the start of each measurement | back to 0 |
+| Missed slots | Never started: the previous measurement overran them (the timer then drops ticks) | number, counter | collection service | back to 0 |
+| Started, in progress | Started measurements; started and not yet finished | number, counter; gauge | collection service | back to 0 |
+| Saved | Result written to the database (a 503 is a check carried out) | number, counter | collection service, after the write | back to 0 |
+| Set aside | Failure ignored: the collection service's network was interrupted | number, counter | collection service | back to 0 |
+| Lost writes | Result lost: the write failed (no incident is opened) | number, counter | collection service | back to 0 |
+| Abandoned | Measurement interrupted by a change or pause of the URL, or by the collection service stopping | number, counter | collection service | back to 0 |
+| Result categories | ok, maintenance, http (unexpected response), timeout, dns, connect, tls, proxy, other | number, counters | collection service, at the write | back to 0 |
+| Start delay | Gap between a slot's due time and the start of its measurement | ms, histogram | collection service (monotonic clock) | empty without measurement |
+| Measurement duration | From the request to its result | ms, histogram | collection service | empty without measurement |
+| Writing a result | Time to save it in the database | ms, histogram | collection service | empty without write |
+| Last result, last reload | Last successful write; last reload of the URLs | UTC date | collection service | empty until the first |
+| Background tasks | Per task (summaries, purge, partitions, usual time, emails, connectors, icons, expiry, TLS): runs, failures, last success, duration, planned rhythm | number, date, ms | collection service | "not tracked" if the task does not report its errors |
+| Sending | Per channel type (mail, slack, webhook…): successful and failed runs, channels waiting for a retry and first failure of the oldest one | number, gauge, date | collection service | back to 0 |
+| Collection service network | Guard (active, interrupted, since when), switches, last recovery, resolutions by a fallback DNS | state, number, date | collection service | back to 0 |
+| Database connections | Open, in use, waits and waiting time for a free connection | number, ms (cumulative) | collection service, API | back to 0 |
 | PostgreSQL round trip | Ping from the API to the database, at each read of the page | ms, gauge | API | "unreachable" |
 | Partitions | Number of measurement partitions and last day covered | number, date | API | — |
 | API requests | Per route group (first segment of the path, closed list): count, 4xx, 5xx, timeouts, duration | number, ms | API | back to 0 |
@@ -646,7 +646,7 @@ A missing value is never a zero: a quantile without observation is empty, an unk
 
 | Component | Degraded or stopped when… | Why this threshold |
 |---|---|---|
-| Checker | heartbeat older than 45 s: stale data; older than 3 min: stopped | three missed heartbeats; 3 min is the watchdog's historical threshold |
+| Collection service | heartbeat older than 45 s: stale data; older than 3 min: stopped | three missed heartbeats; 3 min is the watchdog's historical threshold |
 | Collection | heartbeat present but no measurement started for two intervals and a minute; a lost write; coverage under 90% (10 slots at least); p95 delay beyond 10 s or half the shortest interval; no result for two intervals and a minute | a measurement can fall just after the window; a lost write is lost data; 90% lets a brief network incident through |
 | Database | round trip beyond 500 ms; today's partition missing; p95 write beyond one second; more than one second waiting for a connection | a normal write takes a few milliseconds |
 | Background tasks | last run failed; no success for two rhythms and 15 min; running for as long | an hourly task may slip by one run without an alert |
@@ -655,30 +655,30 @@ A missing value is never a zero: a quantile without observation is empty, an unk
 
 #### Internal alerts
 
-Setting at the bottom of the page: **do nothing**, **record in the timeline only** (default) or **notify the system alerts**. An episode groups all symptoms: it opens after 5 minutes of degradation (minimum duration) and closes after two normal evaluations in a row, one minute (hysteresis). In "notify" mode, at most one message when it opens and one when it ends, to the system alert addresses and connectors, never in a loop: if a channel is itself down, the send is not retried. A stopped checker and its interrupted network keep their own messages and are not counted twice; an unknown state triggers nothing. A collection failure opens no incident on the sites: an unwritten result is never counted as a failure.
+Setting at the bottom of the page: **do nothing**, **record in the timeline only** (default) or **notify the system alerts**. An episode groups all symptoms: it opens after 5 minutes of degradation (minimum duration) and closes after two normal evaluations in a row, one minute (hysteresis). In "notify" mode, at most one message when it opens and one when it ends, to the system alert addresses and connectors, never in a loop: if a channel is itself down, the send is not retried. A stopped collection service and its interrupted network keep their own messages and are not counted twice; an unknown state triggers nothing. A collection failure opens no incident on the sites: an unwritten result is never counted as a failure.
 
 #### Diagnostic guide
 
-- **Checker stopped**: `docker compose ps`, then `docker compose logs --tail=100 checker` (fatal error, restart loop). Start it again with `docker compose up -d checker`.
-- **Stale data**: the checker beats late; look at its resources (CPU, memory, container limits) and the database (round trip).
-- **Unknown**: the database is unreachable. `docker compose ps db`, `docker compose logs db`, disk space (`df -h`). The checker may still be measuring but no longer writes: its lost writes will show when the database is back.
-- **Collection, no measurement started**: the scheduler is blocked while the heartbeat goes on. Checker logs, then restart.
+- **Collection service stopped**: `docker compose ps`, then `docker compose logs --tail=100 checker` (fatal error, restart loop). Start it again with `docker compose up -d checker`.
+- **Stale data**: the collection service beats late; look at its resources (CPU, memory, container limits) and the database (round trip).
+- **Unknown**: the database is unreachable. `docker compose ps db`, `docker compose logs db`, disk space (`df -h`). The collection service may still be measuring but no longer writes: its lost writes will show when the database is back.
+- **Collection, no measurement started**: the scheduler is blocked while the heartbeat goes on. Collection service logs, then restart.
 - **Collection, missed slots**: some measurements last longer than their interval (timeout too long, slow site). Lengthen the interval or shorten the timeout of those URLs.
 - **Collection, lost writes**: the database refuses or is slow (see Database). Measurements from that period are missing from the charts.
-- **Collection, delay**: the checker is overloaded (many fast URLs, limited CPU).
+- **Collection, delay**: the collection service is overloaded (many fast URLs, limited CPU).
 - **Slow database, connection waits**: heavy queries in progress (summaries, purge on the hour), disk, or too many simultaneous queries.
-- **Today's partition missing**: the "Partitions" task fails; checker logs (table creation rights).
-- **Task failing or late**: checker logs, filtered on the task; "Summaries" and "Purge" must succeed every hour.
+- **Today's partition missing**: the "Partitions" task fails; collection service logs (table creation rights).
+- **Task failing or late**: collection service logs, filtered on the task; "Summaries" and "Purge" must succeed every hour.
 - **Channel failing**: **Settings > Notifications > Connectors**, Test button (address, token, outbound network).
 - **API, 5xx errors or timeouts**: `docker compose logs api`, looking for "requête en erreur".
 
 **What needs external monitoring.** If the whole installation is down (machine, Docker, database), nothing can report it from inside. Have an external tool query the API's `GET /health` (which also checks PostgreSQL) from another machine.
 
-**Volume and cost.** One sample per process every 5 minutes, about 5 KB of JSON (2 KB once compressed by PostgreSQL): 288 a day per process, about 1.5 MB a day for the checker and the API, kept 14 days (about 20 MB at most), plus a few events a day kept 30 days. A 5-minute resolution is enough for trends from 1 hour to 14 days; the present state comes from the heartbeat (15 s) and the API (live). Measured on the same local load (200 URLs every 5 s, 180 s, test database), before and after: same throughput (7,360 checks), CPU time 9.1 s then 8.9 s (difference within measurement noise), peak resident memory 30.1 MB then 30.7 MB, as many heartbeat writes (12). Per measurement: 170 to 260 ns, no allocation; per publication: about 30 µs. Limits of the test: a single machine, fast local targets (20 ms) without real network latency, one run per version.
+**Volume and cost.** One sample per process every 5 minutes, about 5 KB of JSON (2 KB once compressed by PostgreSQL): 288 a day per process, about 1.5 MB a day for the collection service and the API, kept 14 days (about 20 MB at most), plus a few events a day kept 30 days. A 5-minute resolution is enough for trends from 1 hour to 14 days; the present state comes from the heartbeat (15 s) and the API (live). Measured on the same local load (200 URLs every 5 s, 180 s, test database), before and after: same throughput (7,360 checks), CPU time 9.1 s then 8.9 s (difference within measurement noise), peak resident memory 30.1 MB then 30.7 MB, as many heartbeat writes (12). Per measurement: 170 to 260 ns, no allocation; per publication: about 30 µs. Limits of the test: a single machine, fast local targets (20 ms) without real network latency, one run per version.
 
 **Rollback.** The two tables `platform_samples` and `platform_events` are new and nothing else depends on them: going back to the previous version leaves them in place harmlessly (`DROP TABLE platform_samples, platform_events` to remove them). The heartbeat keeps its previous fields; the detailed state is added to it (field `telemetry`), which an earlier version ignores.
 
-API: `GET /api/admin/platform?window=1h|24h|7d|14d` (administration) returns the component states, checker and API details, trends and timeline; `GET/PUT /api/settings/platform` {alert_mode: off | observe | notify}. `GET /health`, `/api/admin/stats`, `/system` and `/tables` keep their shape.
+API: `GET /api/admin/platform?window=1h|24h|7d|14d` (administration) returns the component states, collection service and API details, trends and timeline; `GET/PUT /api/settings/platform` {alert_mode: off | observe | notify}. `GET /health`, `/api/admin/stats`, `/system` and `/tables` keep their shape.
 
 ### Logs
 
@@ -687,7 +687,7 @@ API: `GET /api/admin/platform?window=1h|24h|7d|14d` (administration) returns the
 - **Level**, each containing the previous ones: *Aucun* (off), *Erreurs* (internal service errors; a target answering 503 is not one), *Avertissements* (anomalies: fallback DNS, suspended purge, opened incident, refused administration login, low disk space), *Informations* (default: starts, settings changed, incidents, alerts), *Débogage* (one summary per check and per application call, with durations and whether it was saved) and *Trace* (every step: DNS, connection, TLS, response, database write, incident decision, sending). *Trace* applies to the whole platform, without a filter, and stays on after a restart: expect about 15 lines and 3.4 KB per check.
 - **Following a check**: all its lines carry the same `run_id` and `seq` gives their order; a URL is found by its `monitor_id` (the one in the address of its page), an incident and its alerts by `incident_id`. See [docs/journalisation.md](docs/journalisation.md) (in French): events, fields, examples, volumes and limits.
 - **Never written**, whatever the level: URLs, IP addresses, domain names, typed names, email addresses, headers, secrets, page content, the free text of errors. Only expected fields come out.
-- **Services**: `api`, `worker` (the checker), `web` (the interface's web server) and `bdd` (database events seen by these services: rollups, purges, partitions). PostgreSQL's own logs are not set from here (`docker compose logs db`).
+- **Services**: `api`, `worker` (the collection service), `web` (the interface's web server) and `bdd` (database events seen by these services: rollups, purges, partitions). PostgreSQL's own logs are not set from here (`docker compose logs db`).
 - **Files**: a single file (`ntwrkperf.log`) or one file per service (`api.log`, `worker.log`, `web.log`, `bdd.log`), in the `LOG_DIR` folder (Docker volume `logs`). Every line also stays on the containers' output (`docker compose logs`).
 - **Rotation**: file size (10 MiB by default) and number of files kept (5, the current one included). A full file becomes `.log.1`, the previous one `.log.2`… and the oldest disappears. Several services can write to the same file: rotation is protected by a lock.
 - **Minimum free space** (10% by default, or in GB): below it, the oldest rotated files are deleted. If it is still short, the files receive nothing until space returns (containers keep writing to their output).
@@ -710,10 +710,10 @@ The log folder needs the `LOG_DIR` variable and a volume, both already in `docke
 
 - *Goal*: check after an update that the right version runs and that the collection service measures.
 - *Rights*: the administration.
-- *Steps*: open **Settings**, the **Operations** card, then **Version and status**. Compare the version with the expected number, then read the state of the **Measurement checker**.
+- *Steps*: open **Settings**, the **Operations** card, then **Version and status**. Compare the version with the expected number, then read the state of the **Collection service**.
 - *Expected result*: the *Active* state, a recent last heartbeat (the service sends one every 15 seconds) and a recent last measurement. With no heartbeat for 3 minutes, the service is considered stopped: `docker compose logs checker`.
 
-![Version and status: the installed version and the measurement checker](docs/captures/en/version.png)
+![Version and status: the installed version and the collection service](docs/captures/en/version.png)
 
 ### Data retention
 
@@ -729,7 +729,7 @@ Raw measurements are stored in one table per day (PostgreSQL partitions): a 24-h
 
 Since 2.5.0, a finished hour that is already summarised is also read from its summary when it gives exactly the same result as its raw measurements: the history bars of the lists and groups (counts, which add up) and a URL's hourly export. This is what makes these 7- and 30-day reads much faster. The p95 of a slice spanning several hours (a URL's page, a domain's page) is still computed from the raw measurements: it cannot be derived from each hour's p95. Each summary keeps the slowness thresholds it was computed with: after a threshold changes, the history bars are read from the raw measurements until the next hourly run, which recomputes the summaries involved. A measurement stored more than 5 minutes after the end of its hour (normally impossible) marks its hour and its day: the history bars of that hour are then read from the raw measurements until the next hourly run, which recomputes the summaries involved (`rollup_dirty` table, 2.5.1). A manual change in the database (`checks`, `checks_hourly`, `checks_daily` tables) is not tracked: the history bars of the hours involved may then differ from the raw measurements.
 
-**Upgrading to 2.5.0 and rolling back.** Summaries gain a column (`limits`) and move to version 5: those whose raw measurements still exist are recomputed once, on the checker's first hourly run (measured at 4 seconds for 460,000 measurements; allow about 10 seconds per million). Until then, everything is read from the raw measurements, as before. An earlier version starts on the upgraded database: it ignores the `limits` column and the `rollup_dirty` table (2.5.1), recomputes its own summaries as version 4, and 2.5.x recomputes them as version 5 if you come back.
+**Upgrading to 2.5.0 and rolling back.** Summaries gain a column (`limits`) and move to version 5: those whose raw measurements still exist are recomputed once, on the collection service's first hourly run (measured at 4 seconds for 460,000 measurements; allow about 10 seconds per million). Until then, everything is read from the raw measurements, as before. An earlier version starts on the upgraded database: it ignores the `limits` column and the `rollup_dirty` table (2.5.1), recomputes its own summaries as version 4, and 2.5.x recomputes them as version 5 if you come back.
 
 **Kept pages**: a failed request keeps the page it received. With a URL's "Keep the page of every request" box, successful requests keep theirs too, for 48 hours by default (1 hour to 30 days, in **Settings > Data > Saved pages**). The "Page" button of the request log shows them, to every visitor.
 

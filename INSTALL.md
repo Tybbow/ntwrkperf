@@ -222,7 +222,7 @@ PostgreSQL ne tient pas compte de la mémoire accordée à son conteneur : sans 
 | `effective_cache_size` | 70 % de la mémoire | Estimation du cache total (système compris), utilisée pour choisir les plans de requête. |
 | `work_mem` | 40 % de la mémoire ÷ 40 connexions (4 à 64 Mo) | Mémoire par tri ou agrégat : les calculs de p95 et des séries trient beaucoup de lignes. |
 | `maintenance_work_mem` | 1/16 de la mémoire (32 à 512 Mo) | Nettoyage (`VACUUM`) et création d'index. |
-| `max_connections` | 40 | API et checker, avec de la marge. |
+| `max_connections` | 40 | API et service de collecte, avec de la marge. |
 | `random_page_cost`, `effective_io_concurrency` | 1.1, 200 | Adaptés à un disque SSD. |
 | `wal_compression` | `on` | Journal de transactions plus compact. |
 
@@ -450,7 +450,7 @@ PostgreSQL ignores the memory given to its container: left alone, it keeps its d
 | `effective_cache_size` | 70 % of memory | Estimate of total cache (OS included), used to choose query plans. |
 | `work_mem` | 40 % of memory ÷ 40 connections (4 to 64 MB) | Memory per sort or aggregate: p95 and series computations sort many rows. |
 | `maintenance_work_mem` | 1/16 of memory (32 to 512 MB) | Cleanup (`VACUUM`) and index creation. |
-| `max_connections` | 40 | API and checker, with headroom. |
+| `max_connections` | 40 | API and collection service, with headroom. |
 | `random_page_cost`, `effective_io_concurrency` | 1.1, 200 | Suited to SSD storage. |
 | `wal_compression` | `on` | More compact transaction log. |
 

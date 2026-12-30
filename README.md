@@ -23,13 +23,13 @@ Chaque requête est découpée phase par phase (**DNS, connexion TCP, TLS, atten
 - **Lisible.** Les URL sont regroupées par domaine ou par groupe, avec cinq affichages : liste, grille, ruche, favicons et carte.
 - **Protégé.** Tout le monde peut consulter. Ajouter, modifier ou supprimer une URL passe par un espace d'administration (adresse secrète et mot de passe).
 - **Interne ou public.** Un réglage choisit l'accueil : la liste des domaines (outil d'entreprise) ou une page de présentation pour le web.
-- **Léger.** Un checker et une API en Go, PostgreSQL, une interface Nuxt. Le tout démarre avec Docker Compose.
+- **Léger.** Un service de collecte et une API en Go, PostgreSQL, une interface Nuxt. Le tout démarre avec Docker Compose.
 
 ## Fonctionnalités
 
 **Mesure**
 
-- Sondes HTTP et HTTPS (`GET`, `HEAD`, `POST`, `PUT`, `PATCH`) : en-têtes modifiables, corps JSON, formulaire ou texte, IP imposée (comme `curl --resolve`, avec le bon `Host` et le bon certificat), IPv4 ou IPv6 imposé, certificat ignoré pour un serveur interne, authentification par identifiant chiffré (Basic, Bearer, en-tête).
+- Contrôles HTTP et HTTPS (`GET`, `HEAD`, `POST`, `PUT`, `PATCH`) : en-têtes modifiables, corps JSON, formulaire ou texte, IP imposée (comme `curl --resolve`, avec le bon `Host` et le bon certificat), IPv4 ou IPv6 imposé, certificat ignoré pour un serveur interne, authentification par identifiant chiffré (Basic, Bearer, en-tête).
 - Réussite vérifiée : délai maximum, codes HTTP attendus (2xx/3xx par défaut, ou une liste, une classe, une plage : `200,204`, `2xx`, `200-299`), texte attendu ou interdit, expression régulière, conditions JSON (`$.status == "ok"`) et en-têtes de réponse attendus. Le texte attendu permet par exemple de surveiller une base de données à travers une page qui s'y connecte et répond « OK ».
 - Requêtes présentées comme un navigateur (Chrome, HTTP/2) pour éviter les refus 403 ou 429 de certains sites.
 - Serveur DNS au choix (Cloudflare, Google, celui de la machine pour les noms internes, ou une adresse IP), avec jusqu'à deux serveurs de secours.
@@ -54,7 +54,7 @@ Chaque requête est découpée phase par phase (**DNS, connexion TCP, TLS, atten
 - Par mail (abonnement confirmé, un mail par domaine pour plusieurs URL tombées ensemble, étape où la requête bloque, avertissement quand une grande partie des domaines tombe d'un coup) et vers les connecteurs (webhook signé, Slack, Discord, Teams, Telegram, ntfy).
 - Maintenance planifiée par URL, ponctuelle ou récurrente : les contrôles continuent sans alerte ou sont suspendus, et les vues passent au violet.
 - Maintenance détectée : un mot à saisir dans « Réponse attendue ». Si la réponse le contient, ni incident ni alerte.
-- Fiabilité : un garde-fou ignore les échecs quand c'est le réseau du checker qui est tombé, et l'API prévient si le checker s'arrête ou perd son réseau.
+- Fiabilité : un garde-fou ignore les échecs quand c'est le réseau du service de collecte qui est tombé, et l'API prévient si le service de collecte s'arrête ou perd son réseau.
 
 **Données**
 
@@ -139,8 +139,8 @@ Pour suivre un contrôle ou une requête dans les journaux (niveau Trace, évén
 ## Limites de cette version
 
 - **Un seul mot de passe d'administration.** L'espace d'administration s'ouvre avec `ADMIN_PASSWORD`. Les comptes, facultatifs, donnent des droits par groupe de domaines et par espace (voir [ADMIN.md](ADMIN.md)). Hors mode Privé, la consultation est libre pour tous ceux qui atteignent le site. Sur Internet, placez-le derrière HTTPS (voir [INSTALL.md](INSTALL.md)).
-- **Sondes HTTP et HTTPS seulement** : pas de ping, de TCP brut ni de base de données interrogée en direct.
-- **Un seul point de mesure** : toutes les requêtes partent de la machine du checker.
+- **Contrôles HTTP et HTTPS seulement** : pas de ping, de TCP brut ni de base de données interrogée en direct.
+- **Un seul point de mesure** : toutes les requêtes partent de la machine qui héberge le service de collecte.
 - **Données brutes très denses** : à une requête toutes les 10 secondes, 30 jours en données brutes font 259 000 points. Ils se chargent en une vingtaine de secondes et le graphique réagit avec plusieurs secondes de retard. Le mode moyenné reste fluide sur toutes les périodes.
 
 ## Licence

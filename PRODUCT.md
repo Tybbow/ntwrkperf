@@ -26,7 +26,7 @@ Le reste sert cette promesse : simplicité (une URL, une fréquence) et lecture 
 
 ## Operating Context
 
-- Déploiement avec Docker Compose, sur un réseau interne ou derrière un serveur HTTPS sur internet : checker et API en Go, PostgreSQL 17, interface Nuxt 4 (port 3000).
+- Déploiement avec Docker Compose, sur un réseau interne ou derrière un serveur HTTPS sur internet : service de collecte et API en Go, PostgreSQL 17, interface Nuxt 4 (port 3000).
 - Pages publiques : accueil (la liste des domaines en mode interne, la page de présentation en mode public, la liste passant alors à /domaines ; vues Liste, Grille, Ruche, Favicons), page d'un domaine, page d'une URL (graphiques de latence par phase, données brutes, configuration en lecture seule), Incidents, Documentation, Abonnement (liens reçus par mail).
 - Espace d'administration, à une adresse secrète (`ADMIN_PATH`) et protégé par un mot de passe (`ADMIN_PASSWORD`) : tableau de bord, gestion des URL (ajouter, modifier, mettre en pause, supprimer), alertes par mail (envoi, mail de test, abonnés), paramètres du site (Public / Interne). Les libellés sont réunis dans `web/app/utils/adminLabels.ts`.
 - Période choisie dans le bandeau : 1 h, 6 h, 24 h, 7 j, 30 j. Les choix d'affichage sont dans l'adresse pour pouvoir partager un lien.
@@ -38,7 +38,7 @@ Le reste sert cette promesse : simplicité (une URL, une fréquence) et lecture 
 - **Un seul administrateur, un seul mot de passe** (dans `.env`) : consulter est libre, modifier passe par l'espace d'administration ou la clé d'API. Pas de comptes ni de rôles. Les adresses des abonnés, la configuration du mail et les en-têtes personnalisés des URL ne sortent pas sans authentification.
 - **Interface en français**, libellés courts. README en français et en anglais.
 - **La Liste est la vue par défaut** de l'accueil ; Grille, Ruche et Favicons sont des options.
-- Sondes HTTP seulement (GET ou POST) : pas de ping, TCP brut ni base de données en direct.
+- Contrôles HTTP seulement (GET ou POST) : pas de ping, TCP brut ni base de données en direct.
 - Requêtes présentées comme un navigateur (Chrome, HTTP/2) ; les sites qui filtrent les robots ne sont pas contournés.
 - Une connexion neuve par requête : DNS, connexion et TLS sont mesurés à chaque fois, comme pour un premier visiteur.
 
@@ -46,7 +46,7 @@ Le reste sert cette promesse : simplicité (une URL, une fréquence) et lecture 
 
 - Données réelles : une centaine d'URL réparties sur environ 80 domaines publics, mesurées en continu dans la base locale.
 - Captures d'écran, refaites par `scripts/captures/captures.sh` (voir `docs/captures.md`) : `docs/captures/` en français et `docs/captures/en/` en anglais (liste, ruche, favicons, carte, domaine, url, paramètres, santé, journaux, version) pour les README et ADMIN.md, `web/public/captures/<langue>/` (liste, ruche, favicons, paramètres, en webp) pour la page de présentation et la documentation du site.
-- Documentation intégrée : `web/app/pages/documentation.vue` ; historique : `CHANGELOG.md`.
+- Documentation intégrée : textes et arborescence dans `web/documentation/`, pages dans `web/app/pages/documentation/` ; suivi : `docs/documentation/` ; historique : `CHANGELOG.md`.
 - Aucun client, témoignage ni chiffre d'usage : ne pas en inventer.
 
 ## Product Principles

@@ -418,10 +418,11 @@ p95 total (ms) = CALCULATE(PERCENTILE.INC(mesures[total_ms], 0.95), mesures[succ
               textes de 10 caractères, pas des nombres.
             </li>
             <li>
-              <code>disponibilite_pct</code> vaut réussies ÷ requêtes × 100. Pour une URL, c’est le chiffre que montre l’interface
-              pour la même période. Une requête est réussie quand elle reçoit le code attendu et passe les vérifications de l’URL.
-              Pour un domaine, le résumé JSON compte toutes les requêtes de toutes ses URL, alors que l’interface affiche la
-              disponibilité de sa page d’accueil quand elle est définie : les deux chiffres peuvent différer.
+              <code>disponibilite_pct</code> vaut réussies ÷ requêtes × 100. Pour une URL, c’est le chiffre que montre
+              l’interface pour la même période, sauf après une maintenance. Le rapport la compte comme disponible, la page de
+              l’URL la compte à part. Une requête est réussie quand elle reçoit le code attendu et passe les vérifications de
+              l’URL. Pour un domaine, le résumé JSON compte toutes les requêtes de toutes ses URL, alors que l’interface
+              affiche la disponibilité de sa page d’accueil quand elle est définie. Les deux chiffres peuvent donc différer.
             </li>
           </ul>
         </section>

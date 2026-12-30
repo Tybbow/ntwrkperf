@@ -17,6 +17,7 @@ dans [ADMIN.md](../ADMIN.md), les versions dans [CHANGELOG.md](../CHANGELOG.md),
 | `internal/telemetry` | L'autosurveillance : compteurs, créneaux, histogrammes, jugement de santé (pur, testable à horloge fixe) | `slots.go`, `hist.go`, `health.go` |
 | `web/server` | Le serveur Nuxt : relais vers l'API (et ce que chaque niveau d'accès peut appeler), session d'administration, connexion | `utils/relay.ts`, `utils/admin.ts`, `routes/[espace]/_api/[...path].ts` |
 | `web/app` | Les pages et composants ; types des réponses de l'API dans `utils/types.ts` | `pages/`, `components/`, `utils/` |
+| Documentation du site | Un article Markdown par page, un menu, des adresses et une recherche tirés de l'arborescence, vérifiés et préparés à la construction | `web/documentation/` (`arborescence.yaml`, `routes.yaml`, `textes.yaml`, `articles/`), `web/modules/documentation/compile.ts` ; suivi et reprise dans [documentation/passation.md](documentation/passation.md) |
 | Scripts de rapport | Export quotidien pour Power BI, en Python et en PowerShell, téléchargés depuis la page Rapport | `web/app/assets/scripts/rapport_ntwrkperf.{py,ps1}` |
 
 ## Le chemin d'une mesure
@@ -51,6 +52,7 @@ dans [ADMIN.md](../ADMIN.md), les versions dans [CHANGELOG.md](../CHANGELOG.md),
 | Créneaux et rapprochement de la collecte | `telemetry.Slots`, `SlotCounts.Reconciled` | santé de la plateforme | `internal/telemetry`, `cmd/checker/telemetry_test.go` |
 | Qui peut appeler quoi | `web/server/utils/relay.ts` (`allowed`) et `internal/httpapi/actor.go` | toutes les pages | `web/tests/relay.test.ts`, `internal/httpapi/perimeter_test.go` |
 | Clé d’API personnelle : lecture seule, périmètre du compte, même pour un administrateur ; la base n’en garde que l’empreinte | `serveKey` et `keyReads` (`actor.go`), `keyAllowed` (`relay.ts`) | scripts des comptes | `internal/httpapi/apikeys_test.go`, `web/tests/relay.test.ts` |
+| Documentation : chaque route de l'API a une page ou une raison d'absence, chaque lien interne existe, un identifiant de page ne change jamais | `arborescence.yaml` et `routes.yaml`, `compileDocs` (une erreur arrête la construction) | menu, recherche, plan du site, anciens liens | `web/tests/documentation.test.ts` (routes comparées à `server.go`, droits comparés à `relay.ts`) |
 | Forme des réponses JSON | les structs de `internal/model` | `web/app/utils/types.ts` | `internal/model/contract_test.go` + `web/tests/contracts.test.ts` |
 | Colonnes des rapports Power BI | `export.go`, scripts Python et PowerShell | Power BI | `web/tests/reportScripts.test.ts` |
 | Fichiers, archives et manifestes des rapports, les mêmes dans les deux scripts | scripts Python et PowerShell | les archives des utilisateurs, Power BI | `web/tests/reportScriptsRun.test.ts` |

@@ -2,6 +2,8 @@
 // Rapport : récupérer les données de l'API (domaines, URL, disponibilité, mesures) et en faire un rapport Power BI.
 // Page statique : aucun appel à l'API. Le texte existe en français et en anglais (composants RapportFr et RapportEn) :
 // l'allemand, l'espagnol et le portugais affichent la version anglaise avec une phrase qui le dit.
+// En français, elle s'affiche dans la documentation, avec son sommaire (middleware/docs.ts).
+definePageMeta({ middleware: 'docs' })
 const { locale, t } = useI18n()
 const french = computed(() => locale.value === 'fr')
 
@@ -17,9 +19,9 @@ useSeoPage({
 </script>
 
 <template>
-  <div>
-    <p v-if="locale !== 'fr' && locale !== 'en'" class="muted" :lang="locale" role="note">{{ t('doc.englishOnly') }}</p>
-    <RapportFr v-if="french" />
-    <RapportEn v-else />
+  <main v-if="french" id="contenu" class="docs-main"><RapportFr /></main>
+  <div v-else>
+    <p v-if="locale !== 'en'" class="muted" :lang="locale" role="note">{{ t('doc.englishOnly') }}</p>
+    <RapportEn />
   </div>
 </template>

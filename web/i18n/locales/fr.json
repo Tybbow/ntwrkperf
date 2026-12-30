@@ -261,7 +261,7 @@
       "name": "Nom",
       "namePlaceholder": "Équipe infra",
       "never": "aucun envoi",
-      "noKey": "SECRETS_KEY n’est pas définie dans le fichier .env : les connecteurs ne peuvent pas être enregistrés. Ajoutez-la (openssl rand -base64 32), puis relancez l’API et le checker.",
+      "noKey": "SECRETS_KEY n’est pas définie dans le fichier .env : les connecteurs ne peuvent pas être enregistrés. Ajoutez-la (openssl rand -base64 32), puis relancez l’API et le service de collecte.",
       "password": "Mot de passe",
       "paused": "désactivé",
       "pickDomains": "Choisissez au moins un domaine ou un groupe.",
@@ -354,7 +354,7 @@
       },
       "name": "Nom",
       "namePlaceholder": "API interne prod",
-      "noKey": "SECRETS_KEY n’est pas définie dans le fichier .env : les identifiants ne peuvent pas être enregistrés. Ajoutez-la (openssl rand -base64 32), puis relancez l’API et le checker.",
+      "noKey": "SECRETS_KEY n’est pas définie dans le fichier .env : les identifiants ne peuvent pas être enregistrés. Ajoutez-la (openssl rand -base64 32), puis relancez l’API et le service de collecte.",
       "remove": "Supprimer",
       "removeConfirm": "Supprimer",
       "save": "Enregistrer",
@@ -1108,7 +1108,7 @@
       "certNote": "Pour les URL dont les alertes de panne sont actives, une alerte est envoyée au seuil orange, puis au seuil rouge. Les envois reprennent après renouvellement.",
       "certWarnLabel": "Prévenir quand un certificat approche de sa fin",
       "certificates": "Certificats",
-      "checkerNet": "Réseau du checker",
+      "checkerNet": "Réseau du service de collecte",
       "daysLeft": "jours restants",
       "domainNote": "Pour les domaines dont au moins une URL dispose d’alertes de panne actives, ntwrkperf consulte chaque jour le registre public via RDAP. Seul le nom de domaine est transmis. Certaines extensions ne publient pas la date d’expiration.",
       "domainWarnLabel": "Signaler l’expiration prochaine d’un nom de domaine",
@@ -1119,7 +1119,7 @@
       "example": "Pour une URL qui répond habituellement en 200 ms avec des pointes à 300 ms, le seuil de lenteur est dépassé au-delà de {limit} ms.",
       "expiryAlert": "Alerte d’expiration",
       "guard": "Garde-fou",
-      "guardLabel": "Ne pas compter les pannes quand le réseau du checker est interrompu",
+      "guardLabel": "Ne pas compter les pannes quand le réseau du service de collecte est interrompu",
       "guardNote": "Après un échec, le service de collecte vérifie son accès à Internet. Si la connexion est interrompue, le résultat est écarté et aucun incident ni aucune alerte ne se déclenche. Une interruption apparaît dans la courbe. Cette protection ne s’active qu’après une première réponse des adresses de test. Sur un serveur sans accès à Internet, les échecs restent comptabilisés.",
       "intro": "Définissez les autres conditions d’alerte. Pour chaque URL, les options « Panne » et « Lenteur » se règlent dans la liste des URL.",
       "minGap": "Écart minimal",
@@ -1381,7 +1381,7 @@
     },
     "version": {
       "active": "Actif",
-      "checkerTitle": "Vérificateur de mesures",
+      "checkerTitle": "Service de collecte",
       "engine": "Moteur (Go)",
       "fastest": "Fréquence la plus rapide",
       "install": "Installation",
@@ -1391,12 +1391,12 @@
       "networkDown": "Le service est actif, mais sa connexion réseau est interrompue. Les contrôles en échec sont écartés.",
       "networkDownRow": "Réseau interrompu",
       "noMeasure": "Aucune mesure sur les dernières 24 h.",
-      "noNews": "Aucune nouvelle mesure : consultez les journaux du service checker (docker compose logs checker).",
+      "noNews": "Aucune nouvelle mesure : consultez les journaux du service de collecte (docker compose logs checker).",
       "noUrl": "Aucune URL active. La collecte est en attente.",
       "releaseNotes": "Notes de version",
       "started": "Démarré {ago}.",
       "state": "État",
-      "stopped": "Le checker ne répond plus : consultez les journaux du service checker (docker compose logs checker).",
+      "stopped": "Le service de collecte ne répond plus : consultez ses journaux (docker compose logs checker).",
       "title": "Version et état",
       "version": "Version"
     },
@@ -1406,10 +1406,10 @@
       "states": "État des composants",
       "age": "Données mises à jour il y a {age}",
       "collection": "Collecte des mesures",
-      "noTelemetry": "Le checker ne publie pas encore son état : il est arrêté, ou sa version est antérieure à la 2.4.1.",
+      "noTelemetry": "Le service de collecte ne publie pas encore son état : il est arrêté, ou sa version est antérieure à la 2.4.1.",
       "nothingExpected": "Aucune mesure attendue : aucune URL n’est active.",
       "window": "Période",
-      "sinceBoot": "depuis le démarrage du checker, {ago}",
+      "sinceBoot": "depuis le démarrage du service de collecte, {ago}",
       "fromTo": "du {from} au {to}",
       "coverage": "Couverture de la collecte",
       "coverageNote": "La couverture correspond à la proportion de créneaux terminés pour lesquels un résultat a été enregistré. Une erreur HTTP, un dépassement de délai ou un échec DNS compte dès lors que le résultat est enregistré. La disponibilité du site est calculée séparément.",
@@ -1419,7 +1419,7 @@
         "missed": "Manqués (jamais démarrés)",
         "started": "Démarrés",
         "persisted": "Résultat enregistré",
-        "ignored": "Écartés (réseau du checker)",
+        "ignored": "Écartés (réseau du service de collecte)",
         "suspended": "Suspendus (maintenance)",
         "writeFailed": "Écriture perdue",
         "cancelled": "Abandonnés (modification, arrêt)",
@@ -1435,11 +1435,11 @@
       "lastSync": "dernière relecture de la liste des URL {ago}",
       "manual": "Mesures à la demande",
       "manualNote": "Les contrôles lancés avec « Interroger maintenant » depuis le démarrage de l’API sont comptabilisés séparément des contrôles planifiés.",
-      "network": "Réseau de la sonde",
+      "network": "Réseau du service de collecte",
       "guard": "Garde-fou réseau",
       "guardOff": "coupé dans les réglages",
       "guardInactive": "inactif (les adresses de test n’ont jamais répondu)",
-      "guardDown": "réseau du checker interrompu",
+      "guardDown": "réseau du service de collecte interrompu",
       "guardUp": "connexion réseau du service de collecte opérationnelle",
       "transitions": "aucune bascule depuis le démarrage | une bascule depuis le démarrage | {n} bascules depuis le démarrage",
       "lastRecovery": "dernier retour {ago}",
@@ -1488,7 +1488,7 @@
         "tls": "Inspections TLS"
       },
       "sending": "Envois",
-      "noSending": "Aucun envoi depuis le démarrage du checker.",
+      "noSending": "Aucun envoi depuis le démarrage du service de collecte.",
       "channel": "Canal",
       "sent": "Passages réussis",
       "failed": "Passages en échec",
@@ -1535,7 +1535,7 @@
         "targets": "Échecs des sites mesurés",
         "apiP95": "Durée des requêtes de l’API (p95)",
         "api5xx": "Erreurs 5xx de l’API",
-        "rss": "Mémoire du checker"
+        "rss": "Mémoire du service de collecte"
       },
       "trendNote": "La courbe présente un point toutes les {step}. Les échantillons sont conservés 14 jours. Chaque redémarrage remet les compteurs à zéro et interrompt la courbe. Nombre de démarrages sur la période : {n}.",
       "events": "Chronologie",
@@ -1547,7 +1547,7 @@
         "observe": "Chronologie seulement (par défaut)",
         "notify": "Prévenir les alertes du système"
       },
-      "alertNote": "Un épisode s’ouvre après 5 minutes de dégradation et se ferme après une minute à l’état normal. Au plus un message à l’ouverture et un au retour, envoyés aux adresses et connecteurs des alertes du système. L’arrêt du checker et l’interruption de son réseau ont déjà leurs propres messages.",
+      "alertNote": "Un épisode s’ouvre après 5 minutes de dégradation et se ferme après une minute à l’état normal. Au plus un message à l’ouverture et un au retour, envoyés aux adresses et connecteurs des alertes du système. L’arrêt du service de collecte et l’interruption de son réseau ont déjà leurs propres messages.",
       "minutes": "{n} min",
       "delivered": "message envoyé",
       "notDelivered": "message non envoyé",
@@ -1559,7 +1559,7 @@
         "stale": "Données périmées"
       },
       "comp": {
-        "checker": "Checker",
+        "checker": "Service de collecte",
         "collection": "Collecte",
         "database": "Base de données",
         "tasks": "Tâches de fond",
@@ -1575,7 +1575,7 @@
         "late_heartbeat": "Le dernier signal de présence du service de collecte remonte à {seconds} s. L’intervalle attendu est de 15 s.",
         "old_checker": "Le service de collecte ne publie pas son état détaillé (version antérieure à 2.4.1).",
         "network_down": "La connexion réseau du service de collecte est interrompue. Les contrôles en échec pendant l’interruption sont écartés.",
-        "checker_state": "Cet état dépend des données publiées par le service de collecte (voir la ligne « Checker »).",
+        "checker_state": "Cet état dépend des données publiées par le service de collecte (voir la ligne « Service de collecte »).",
         "nothing_expected": "Aucune mesure attendue : aucune URL n’est active.",
         "no_slots": "Le service de collecte continue de signaler sa présence, mais aucun contrôle n’a démarré depuis {minutes} min.",
         "write_failed": "Aucun résultat perdu. | Un résultat n’a pas pu être enregistré en base. | {count} résultats n’ont pas pu être enregistrés en base.",
@@ -1628,9 +1628,9 @@
     }
   },
   "banner": {
-    "network": "Le réseau du service de mesure est interrompu : les contrôles en échec sont écartés jusqu’à son rétablissement.",
+    "network": "Le réseau du service de collecte est interrompu : les contrôles en échec sont écartés jusqu’à son rétablissement.",
     "seeStatus": "Voir l’état",
-    "stopped": "Les mesures sont interrompues : le service de mesure ne répond plus. Les chiffres affichés ne sont plus à jour."
+    "stopped": "Les mesures sont interrompues : le service de collecte ne répond plus. Les chiffres affichés ne sont plus à jour."
   },
   "bell": {
     "empty": "Aucune notification pour l’instant.",
@@ -1683,6 +1683,41 @@
   },
   "doc": {
     "englishOnly": "Cette page n’existe qu’en français et en anglais. La version anglaise est affichée."
+  },
+  "docs": {
+    "access": {
+      "administration": "les administrateurs",
+      "api": "les utilisateurs de l’API",
+      "compte": "les titulaires d’un compte",
+      "serveur": "les personnes qui gèrent le serveur",
+      "visiteur": "tous les lecteurs"
+    },
+    "articles": "Articles",
+    "breadcrumb": "Fil d’Ariane",
+    "checked": "Vérifié sur la version {v}",
+    "close": "Fermer",
+    "contents": "Sommaire",
+    "for": "Pour",
+    "keys": "Flèches pour choisir, Entrée pour ouvrir, Échap pour fermer",
+    "linkCopied": "Lien copié",
+    "near": "Aucune page ne contient tous ces mots. Voici les plus proches.",
+    "next": "Page suivante",
+    "none": "Aucun résultat pour « {q} ».",
+    "noneHelp": "Vérifiez l’orthographe ou essayez un mot plus général. Vous pouvez aussi parcourir les rubriques.",
+    "notFound": "Page introuvable",
+    "notFoundText": "Cette adresse ne correspond à aucune page de la documentation. Recherchez un sujet ou ouvrez une rubrique.",
+    "onThisPage": "Dans cette page",
+    "operationsOf": "Opérations de « {t} »",
+    "pagesOf": "Pages de « {t} »",
+    "prev": "Page précédente",
+    "results": "{n} résultat | {n} résultats",
+    "resultsLimited": "{n} résultats, les {m} plus proches sont affichés",
+    "search": "Rechercher dans la documentation",
+    "searchShort": "Rechercher",
+    "sections": "Rubriques",
+    "seeAlso": "Voir aussi",
+    "start": "Par où commencer",
+    "tasks": "Tâches fréquentes"
   },
   "dom": {
     "allGroups": "Tous les groupes",
@@ -2396,8 +2431,8 @@
         "text": "Les deux durées restent disponibles quel que soit le mode d’affichage, y compris pour les mesures passées. « Détaillé » distingue la connexion au proxy de sa réponse. « Proxy » regroupe les deux durées dans une seule phase. « Aucun » les inclut dans la phase Connexion."
       },
       "6": {
-        "term": "Réseau du checker",
-        "text": "Derrière un proxy, le garde-fou « panne de mon réseau » teste le proxy lui-même et non plus des adresses publiques : un proxy injoignable est signalé comme une interruption du réseau du checker, et les contrôles en échec sont alors écartés."
+        "term": "Réseau du service de collecte",
+        "text": "Derrière un proxy, le garde-fou « panne de mon réseau » teste le proxy lui-même et non plus des adresses publiques : un proxy injoignable est signalé comme une interruption du réseau du service de collecte, et les contrôles en échec sont alors écartés."
       },
       "7": {
         "term": "Tester",
@@ -2448,7 +2483,7 @@
         "text": "Le numéro de la version installée. Les nouveautés sont dans le CHANGELOG du dépôt."
       },
       "1": {
-        "term": "Vérificateur de mesures",
+        "term": "Service de collecte",
         "text": "Le service de collecte (checker) envoie un signal de présence toutes les 15 secondes. Il est actif tant que ce signal arrive, et considéré comme arrêté sans signal depuis 3 minutes. Une version qui n’envoie pas encore de signal est jugée sur sa dernière mesure : active si elle date de moins de trois fois l’intervalle de contrôle le plus court (60 secondes au moins)."
       },
       "2": {
@@ -2789,7 +2824,7 @@
       },
       "alertes": {
         "label": "Alertes",
-        "summary": "Lenteurs, certificats, noms de domaine, réseau du checker"
+        "summary": "Lenteurs, certificats, noms de domaine, réseau du service de collecte"
       },
       "connecteurs": {
         "label": "Connecteurs",
@@ -2896,7 +2931,7 @@
     "baselineText": "{p50} (7 jours, {n} requêtes) : lente au-delà de {after}{extra}",
     "cert": "Certificat",
     "certExpires": "expire le {date} ({n} j)",
-    "checkerDue": "Un contrôle était prévu toutes les {n} s : vérifiez que le service checker est en cours d’exécution.",
+    "checkerDue": "Un contrôle était prévu toutes les {n} s : vérifiez que le service de collecte est en cours d’exécution.",
     "codeAll": "Tous",
     "codeAllHint": "Toutes les requêtes",
     "codeCount": "{n} requête | {n} requêtes",

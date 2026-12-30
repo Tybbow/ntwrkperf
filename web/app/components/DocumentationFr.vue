@@ -1086,8 +1086,8 @@ API_KEY=une-cle-longue                # pour les scripts (en-tête X-API-Key)</c
             (<code>/checks</code>). Pour les incidents, une période retient ceux qui étaient actifs pendant ce temps,
             y compris un incident commencé plus tôt et toujours ouvert.
           </p>
-          <pre class="inline-code" tabindex="0"><code>{{ origin }}/api/monitors/34/stats?range=yesterday&amp;tz=Europe/Paris
-{{ origin }}/api/monitors/34/checks?range=week&amp;tz=Europe/Paris&amp;limit=1000
+          <pre class="inline-code" tabindex="0"><code>{{ origin }}/api/monitors/7ZUayEpVtQ/stats?range=yesterday&amp;tz=Europe/Paris
+{{ origin }}/api/monitors/7ZUayEpVtQ/checks?range=week&amp;tz=Europe/Paris&amp;limit=1000
 {{ origin }}/api/incidents?range=yesterday&amp;tz=Europe/Paris</code></pre>
 
           <h3>Lecture</h3>

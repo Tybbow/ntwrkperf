@@ -1,0 +1,171 @@
+# Les routes de l'API et leurs droits, relevés par des appels réels sur la version 2.6.11, dans les trois modes du site.
+# web/tests/documentation.test.ts vérifie que chaque route de internal/httpapi/server.go y figure, avec une page ou une raison.
+#
+# visiteur     : lecture (domaines publics, refusé en mode Privé), abonnement (refusé en mode Privé), jeton (celui d'un e-mail), site (toujours), port, pages, non
+# compte       : lecture (ce que voit le compte), gestion (URL qu'il gère), domaine (domaines qu'il gère), espace (dans un espace qu'il administre),
+#                espaces (les siens), membre (espace dont il est membre), compte (ses clés), soi (son compte), jeton, oui, inutile, pages, non
+# personnelle  : lecture, oui, inutile ou non
+# installation : oui, jeton, inutile, port (refusée à l'adresse du site, acceptée sur le port de l'API) ou non
+# exposition   : relais (adresse du site et port de l'API) par défaut, port (port de l'API seulement), pages (le site répond lui-même, pour ses pages)
+# exclue       : raison de l'absence dans la documentation, décrite dans « raisons ».
+raisons:
+  session: Ouvre, lit ou ferme la session du navigateur. Le site traite lui-même cette adresse et pose un cookie. Un script utilise une clé.
+  inscription: Étape de l’inscription ou de l’invitation, que la personne accomplit sur une page du site. Le guide « Créer un compte » décrit cette page.
+  oidc: Échange entre le serveur web et l’API pendant une connexion avec Google ou Microsoft. Le site répond 405 à cette adresse.
+  compte: Réglage de « Mon compte » ou de « Mes abonnements ». Seule la session du navigateur convient, aucune clé n’est acceptée, et ces deux pages permettent déjà de tout régler.
+  journaux: Le serveur web y dépose ses propres journaux. Le site ne relaie pas cette adresse et un script n’a rien à y envoyer.
+  tableau: Compose une seule page, le tableau de bord de l’administration. Ses champs suivent l’affichage de cette page et peuvent changer avec elle. Un script lit les incidents, les URL et la santé de la plateforme avec leurs propres routes, qui sont documentées.
+
+# Publiques : un visiteur sans compte y a accès en mode Public et en mode Interne.
+routes:
+  GET /api/overview: { cat: publique, visiteur: lecture, compte: lecture, personnelle: lecture, installation: oui }
+  GET /api/domains: { cat: publique, visiteur: lecture, compte: lecture, personnelle: lecture, installation: oui }
+  GET /api/domains/series: { cat: publique, visiteur: lecture, compte: lecture, personnelle: lecture, installation: oui }
+  GET /api/domains/stats: { cat: publique, visiteur: lecture, compte: lecture, personnelle: lecture, installation: oui }
+  GET /api/domains/{id}: { cat: publique, visiteur: lecture, compte: lecture, personnelle: lecture, installation: oui }
+  GET /api/domains/{id}/stats: { cat: publique, visiteur: lecture, compte: lecture, personnelle: lecture, installation: oui }
+  GET /api/domains/{id}/series: { cat: publique, visiteur: lecture, compte: lecture, personnelle: lecture, installation: oui }
+  GET /api/domains/{id}/icon: { cat: publique, visiteur: lecture, compte: lecture, personnelle: lecture, installation: oui }
+  GET /api/domains/{id}/tls: { cat: publique, visiteur: lecture, compte: lecture, personnelle: lecture, installation: oui }
+  GET /api/groups: { cat: publique, visiteur: lecture, compte: lecture, personnelle: lecture, installation: oui }
+  GET /api/groups/overview: { cat: publique, visiteur: lecture, compte: lecture, personnelle: lecture, installation: oui }
+  GET /api/groups/series: { cat: publique, visiteur: lecture, compte: lecture, personnelle: lecture, installation: oui }
+  GET /api/groups/incidents: { cat: publique, visiteur: lecture, compte: lecture, personnelle: lecture, installation: oui }
+  GET /api/groups/dependencies: { cat: publique, visiteur: lecture, compte: lecture, personnelle: lecture, installation: oui }
+  GET /api/monitors: { cat: publique, visiteur: lecture, compte: lecture, personnelle: lecture, installation: oui }
+  GET /api/monitors/{id}: { cat: publique, visiteur: lecture, compte: lecture, personnelle: lecture, installation: oui }
+  GET /api/monitors/{id}/checks: { cat: publique, visiteur: lecture, compte: lecture, personnelle: lecture, installation: oui }
+  GET /api/monitors/{id}/checks/{check}/trace: { cat: publique, visiteur: lecture, compte: lecture, personnelle: lecture, installation: oui }
+  GET /api/monitors/{id}/export: { cat: publique, visiteur: lecture, compte: lecture, personnelle: lecture, installation: oui }
+  GET /api/monitors/{id}/stats: { cat: publique, visiteur: lecture, compte: lecture, personnelle: lecture, installation: oui }
+  GET /api/monitors/{id}/series: { cat: publique, visiteur: lecture, compte: lecture, personnelle: lecture, installation: oui }
+  GET /api/monitors/{id}/errors: { cat: publique, visiteur: lecture, compte: lecture, personnelle: lecture, installation: oui }
+  GET /api/monitors/{id}/codes: { cat: publique, visiteur: lecture, compte: lecture, personnelle: lecture, installation: oui }
+  GET /api/monitors/{id}/tls: { cat: publique, visiteur: lecture, compte: lecture, personnelle: lecture, installation: oui }
+  GET /api/monitors/{id}/alert: { cat: publique, visiteur: lecture, compte: lecture, personnelle: lecture, installation: oui }
+  GET /api/incidents: { cat: publique, visiteur: lecture, compte: lecture, personnelle: lecture, installation: oui }
+  POST /api/subscriptions: { cat: publique, visiteur: abonnement, compte: oui, personnelle: non, installation: oui }
+  GET /api/subscription: { cat: publique, visiteur: jeton, compte: jeton, personnelle: non, installation: jeton }
+  POST /api/subscription/confirm: { cat: publique, visiteur: jeton, compte: jeton, personnelle: non, installation: jeton }
+  POST /api/subscription/unsubscribe: { cat: publique, visiteur: jeton, compte: jeton, personnelle: non, installation: jeton }
+  POST /api/subscription/language: { cat: publique, visiteur: jeton, compte: jeton, personnelle: non, installation: jeton }
+  GET /api/site: { cat: publique, visiteur: site, compte: oui, personnelle: oui, installation: oui }
+
+# Authentifiées : la session d’un compte suffit, dans les limites indiquées.
+  POST /api/probe: { cat: authentifiee, visiteur: non, compte: espace, personnelle: non, installation: oui }
+  POST /api/monitors: { cat: authentifiee, visiteur: non, compte: espace, personnelle: non, installation: oui }
+  PATCH /api/monitors/{id}: { cat: authentifiee, visiteur: non, compte: gestion, personnelle: non, installation: oui }
+  DELETE /api/monitors/{id}: { cat: authentifiee, visiteur: non, compte: gestion, personnelle: non, installation: oui }
+  POST /api/monitors/{id}/poll: { cat: authentifiee, visiteur: non, compte: gestion, personnelle: non, installation: oui }
+  GET /api/monitors/{id}/settings: { cat: authentifiee, visiteur: non, compte: espace, personnelle: non, installation: port }
+  GET /api/monitors/{id}/maintenance: { cat: authentifiee, visiteur: non, compte: gestion, personnelle: non, installation: oui }
+  POST /api/monitors/{id}/maintenance: { cat: authentifiee, visiteur: non, compte: gestion, personnelle: non, installation: oui }
+  POST /api/monitors/{id}/maintenance/preview: { cat: authentifiee, visiteur: non, compte: gestion, personnelle: non, installation: oui }
+  PATCH /api/monitors/{id}/maintenance/{series}: { cat: authentifiee, visiteur: non, compte: gestion, personnelle: non, installation: oui }
+  DELETE /api/monitors/{id}/maintenance/{series}: { cat: authentifiee, visiteur: non, compte: gestion, personnelle: non, installation: oui }
+  POST /api/monitors/{id}/maintenance/{series}/suspend: { cat: authentifiee, visiteur: non, compte: gestion, personnelle: non, installation: oui }
+  POST /api/monitors/{id}/maintenance/{series}/resume: { cat: authentifiee, visiteur: non, compte: gestion, personnelle: non, installation: oui }
+  POST /api/monitors/{id}/maintenance/{series}/stop: { cat: authentifiee, visiteur: non, compte: gestion, personnelle: non, installation: oui }
+  PATCH /api/monitors/{id}/maintenance/{series}/occurrences/{start}: { cat: authentifiee, visiteur: non, compte: gestion, personnelle: non, installation: oui }
+  GET /api/spaces: { cat: authentifiee, visiteur: non, compte: espaces, personnelle: non, installation: non }
+  GET /api/spaces/{id}/members: { cat: authentifiee, visiteur: non, compte: membre, personnelle: non, installation: port }
+  POST /api/spaces/{id}/members: { cat: authentifiee, visiteur: non, compte: espace, personnelle: non, installation: port }
+  PATCH /api/spaces/{id}/members/{user}: { cat: authentifiee, visiteur: non, compte: espace, personnelle: non, installation: port }
+  DELETE /api/spaces/{id}/members/{user}: { cat: authentifiee, visiteur: non, compte: espace, personnelle: non, installation: port }
+  PATCH /api/domains/{id}: { cat: authentifiee, visiteur: non, compte: espace, personnelle: non, installation: port }
+  DELETE /api/domains/{id}: { cat: authentifiee, visiteur: non, compte: domaine, personnelle: non, installation: oui }
+  GET /api/auth/account: { cat: authentifiee, visiteur: non, compte: soi, personnelle: non, installation: non, exclue: compte }
+  GET /api/auth/keys: { cat: authentifiee, visiteur: non, compte: compte, personnelle: non, installation: non }
+  POST /api/auth/keys: { cat: authentifiee, visiteur: non, compte: compte, personnelle: non, installation: non }
+  DELETE /api/auth/keys/{id}: { cat: authentifiee, visiteur: non, compte: compte, personnelle: non, installation: non }
+  POST /api/auth/password: { cat: authentifiee, visiteur: non, compte: soi, personnelle: non, installation: non, exclue: compte }
+  POST /api/auth/profile: { cat: authentifiee, visiteur: non, compte: soi, personnelle: non, installation: non, exclue: compte }
+  GET /api/auth/subscriptions: { cat: authentifiee, visiteur: non, compte: soi, personnelle: non, installation: non, exclue: compte }
+  PUT /api/auth/subscriptions: { cat: authentifiee, visiteur: non, compte: soi, personnelle: non, installation: non, exclue: compte }
+  POST /api/auth/preferences: { cat: authentifiee, visiteur: non, compte: soi, personnelle: non, installation: non, exclue: compte }
+  POST /api/auth/views: { cat: authentifiee, visiteur: non, compte: soi, personnelle: non, installation: non, exclue: compte }
+  DELETE /api/auth/account: { cat: authentifiee, visiteur: non, compte: soi, personnelle: non, installation: non, exclue: compte }
+
+# Administratives : clé d’installation, ou espace d’administration.
+  POST /api/favicon: { cat: administrative, visiteur: non, compte: non, personnelle: non, installation: oui }
+  GET /api/groups/alerts: { cat: administrative, visiteur: non, compte: non, personnelle: non, installation: oui }
+  POST /api/groups/dependencies: { cat: administrative, visiteur: non, compte: non, personnelle: non, installation: oui }
+  PATCH /api/groups/dependencies/{id}: { cat: administrative, visiteur: non, compte: non, personnelle: non, installation: oui }
+  DELETE /api/groups/dependencies/{id}: { cat: administrative, visiteur: non, compte: non, personnelle: non, installation: oui }
+  PUT /api/groups/{id}/alerts: { cat: administrative, visiteur: non, compte: non, personnelle: non, installation: oui }
+  POST /api/groups: { cat: administrative, visiteur: non, compte: non, personnelle: non, installation: oui }
+  PATCH /api/groups/{id}: { cat: administrative, visiteur: non, compte: non, personnelle: non, installation: oui }
+  DELETE /api/groups/{id}: { cat: administrative, visiteur: non, compte: non, personnelle: non, installation: oui }
+  PUT /api/groups/{id}/domains: { cat: administrative, visiteur: non, compte: non, personnelle: non, installation: oui }
+  PUT /api/groups/{id}/parent: { cat: administrative, visiteur: non, compte: non, personnelle: non, installation: oui }
+  PUT /api/monitors/{id}/alert: { cat: administrative, visiteur: non, compte: non, personnelle: non, installation: oui }
+  GET /api/maintenance/next: { cat: administrative, visiteur: non, compte: non, personnelle: non, installation: oui }
+  GET /api/subscribers: { cat: administrative, visiteur: non, compte: non, personnelle: non, installation: oui }
+  DELETE /api/subscribers/{id}: { cat: administrative, visiteur: non, compte: non, personnelle: non, installation: oui }
+  GET /api/settings/logs: { cat: administrative, visiteur: non, compte: non, personnelle: non, installation: oui }
+  PUT /api/settings/logs: { cat: administrative, visiteur: non, compte: non, personnelle: non, installation: oui }
+  DELETE /api/settings/logs: { cat: administrative, visiteur: non, compte: non, personnelle: non, installation: oui }
+  GET /api/logs/preview: { cat: administrative, visiteur: non, compte: non, personnelle: non, installation: oui }
+  GET /api/logs/download: { cat: administrative, visiteur: non, compte: non, personnelle: non, installation: oui }
+  GET /api/settings/proxy: { cat: administrative, visiteur: non, compte: non, personnelle: non, installation: oui }
+  PUT /api/settings/proxy: { cat: administrative, visiteur: non, compte: non, personnelle: non, installation: oui }
+  DELETE /api/settings/proxy: { cat: administrative, visiteur: non, compte: non, personnelle: non, installation: oui }
+  POST /api/settings/proxy/test: { cat: administrative, visiteur: non, compte: non, personnelle: non, installation: oui }
+  GET /api/settings/mail: { cat: administrative, visiteur: non, compte: non, personnelle: non, installation: oui }
+  PUT /api/settings/mail: { cat: administrative, visiteur: non, compte: non, personnelle: non, installation: oui }
+  DELETE /api/settings/mail: { cat: administrative, visiteur: non, compte: non, personnelle: non, installation: oui }
+  POST /api/settings/mail/test: { cat: administrative, visiteur: non, compte: non, personnelle: non, installation: oui }
+  GET /api/credentials: { cat: administrative, visiteur: non, compte: non, personnelle: non, installation: oui }
+  POST /api/credentials: { cat: administrative, visiteur: non, compte: non, personnelle: non, installation: oui }
+  PATCH /api/credentials/{id}: { cat: administrative, visiteur: non, compte: non, personnelle: non, installation: oui }
+  DELETE /api/credentials/{id}: { cat: administrative, visiteur: non, compte: non, personnelle: non, installation: oui }
+  GET /api/channels: { cat: administrative, visiteur: non, compte: non, personnelle: non, installation: oui }
+  POST /api/channels: { cat: administrative, visiteur: non, compte: non, personnelle: non, installation: oui }
+  POST /api/channels/test: { cat: administrative, visiteur: non, compte: non, personnelle: non, installation: oui }
+  PATCH /api/channels/{id}: { cat: administrative, visiteur: non, compte: non, personnelle: non, installation: oui }
+  DELETE /api/channels/{id}: { cat: administrative, visiteur: non, compte: non, personnelle: non, installation: oui }
+  PUT /api/settings/site: { cat: administrative, visiteur: non, compte: non, personnelle: non, installation: oui }
+  GET /api/admin/stats: { cat: administrative, visiteur: non, compte: non, personnelle: non, installation: oui }
+  GET /api/admin/dashboard: { cat: administrative, visiteur: non, compte: non, personnelle: non, installation: oui, exclue: tableau }
+  GET /api/admin/system: { cat: administrative, visiteur: non, compte: non, personnelle: non, installation: oui }
+  GET /api/admin/tables: { cat: administrative, visiteur: non, compte: non, personnelle: non, installation: oui }
+  GET /api/admin/platform: { cat: administrative, visiteur: non, compte: non, personnelle: non, installation: oui }
+  GET /api/settings/platform: { cat: administrative, visiteur: non, compte: non, personnelle: non, installation: oui }
+  PUT /api/settings/platform: { cat: administrative, visiteur: non, compte: non, personnelle: non, installation: oui }
+  GET /api/settings/dns: { cat: administrative, visiteur: non, compte: non, personnelle: non, installation: oui }
+  PUT /api/settings/dns: { cat: administrative, visiteur: non, compte: non, personnelle: non, installation: oui }
+  GET /api/settings/traces: { cat: administrative, visiteur: non, compte: non, personnelle: non, installation: oui }
+  PUT /api/settings/traces: { cat: administrative, visiteur: non, compte: non, personnelle: non, installation: oui }
+  GET /api/settings/retention: { cat: administrative, visiteur: non, compte: non, personnelle: non, installation: oui }
+  PUT /api/settings/retention: { cat: administrative, visiteur: non, compte: non, personnelle: non, installation: oui }
+  DELETE /api/settings/retention: { cat: administrative, visiteur: non, compte: non, personnelle: non, installation: oui }
+  GET /api/settings/alerts: { cat: administrative, visiteur: non, compte: non, personnelle: non, installation: oui }
+  PUT /api/settings/alerts: { cat: administrative, visiteur: non, compte: non, personnelle: non, installation: oui }
+  DELETE /api/settings/alerts: { cat: administrative, visiteur: non, compte: non, personnelle: non, installation: oui }
+  POST /api/monitors/alerts: { cat: administrative, visiteur: non, compte: non, personnelle: non, installation: oui }
+  GET /api/settings/defaults: { cat: administrative, visiteur: non, compte: non, personnelle: non, installation: oui }
+  PUT /api/settings/defaults: { cat: administrative, visiteur: non, compte: non, personnelle: non, installation: oui }
+  DELETE /api/settings/defaults: { cat: administrative, visiteur: non, compte: non, personnelle: non, installation: oui }
+  GET /api/settings/accounts: { cat: administrative, visiteur: non, compte: non, personnelle: non, installation: oui }
+  PUT /api/settings/accounts: { cat: administrative, visiteur: non, compte: non, personnelle: non, installation: oui }
+  GET /api/users: { cat: administrative, visiteur: non, compte: non, personnelle: non, installation: oui }
+  POST /api/users: { cat: administrative, visiteur: non, compte: non, personnelle: non, installation: oui }
+  PATCH /api/users/{id}: { cat: administrative, visiteur: non, compte: non, personnelle: non, installation: oui }
+  DELETE /api/users/{id}: { cat: administrative, visiteur: non, compte: non, personnelle: non, installation: oui }
+  POST /api/users/{id}/invite: { cat: administrative, visiteur: non, compte: non, personnelle: non, installation: oui }
+  GET /api/user-groups: { cat: administrative, visiteur: non, compte: non, personnelle: non, installation: oui }
+  POST /api/user-groups: { cat: administrative, visiteur: non, compte: non, personnelle: non, installation: oui }
+  PATCH /api/user-groups/{id}: { cat: administrative, visiteur: non, compte: non, personnelle: non, installation: oui }
+  DELETE /api/user-groups/{id}: { cat: administrative, visiteur: non, compte: non, personnelle: non, installation: oui }
+
+# Internes : adresse absente du site, ou réservée à ses propres pages.
+  GET /health: { cat: interne, visiteur: port, compte: inutile, personnelle: inutile, installation: inutile, exposition: port }
+  POST /api/logs/ingest: { cat: interne, visiteur: non, compte: non, personnelle: non, installation: port, exposition: port, exclue: journaux }
+  POST /api/auth/login: { cat: interne, visiteur: pages, compte: pages, personnelle: non, installation: non, exposition: pages, exclue: session }
+  POST /api/auth/register: { cat: interne, visiteur: pages, compte: pages, personnelle: non, installation: non, exposition: pages, exclue: inscription }
+  POST /api/auth/oidc/start: { cat: interne, visiteur: non, compte: non, personnelle: non, installation: port, exposition: port, exclue: oidc }
+  POST /api/auth/oidc/callback: { cat: interne, visiteur: non, compte: non, personnelle: non, installation: port, exposition: port, exclue: oidc }
+  POST /api/auth/logout: { cat: interne, visiteur: pages, compte: pages, personnelle: non, installation: non, exposition: pages, exclue: session }
+  GET /api/auth/me: { cat: interne, visiteur: pages, compte: pages, personnelle: non, installation: non, exposition: pages, exclue: session }
+  GET /api/auth/invite: { cat: interne, visiteur: pages, compte: pages, personnelle: non, installation: non, exposition: pages, exclue: inscription }
+  POST /api/auth/invite/accept: { cat: interne, visiteur: pages, compte: pages, personnelle: non, installation: non, exposition: pages, exclue: inscription }

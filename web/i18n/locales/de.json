@@ -261,7 +261,7 @@
       "name": "Name",
       "namePlaceholder": "Infra-Team",
       "never": "keine Zustellung",
-      "noKey": "SECRETS_KEY ist in der .env-Datei nicht gesetzt: Konnektoren können nicht gespeichert werden. Fügen Sie sie hinzu (openssl rand -base64 32) und starten Sie dann die API und den Checker neu.",
+      "noKey": "SECRETS_KEY ist in der .env-Datei nicht gesetzt: Konnektoren können nicht gespeichert werden. Fügen Sie sie hinzu (openssl rand -base64 32) und starten Sie dann die API und den Erfassungsdienst neu.",
       "password": "Passwort",
       "paused": "deaktiviert",
       "pickDomains": "Wählen Sie mindestens eine Domäne oder Gruppe.",
@@ -354,7 +354,7 @@
       },
       "name": "Name",
       "namePlaceholder": "Interne API Produktion",
-      "noKey": "SECRETS_KEY ist in der .env-Datei nicht gesetzt: Zugangsdaten können nicht gespeichert werden. Fügen Sie sie hinzu (openssl rand -base64 32) und starten Sie dann die API und den Checker neu.",
+      "noKey": "SECRETS_KEY ist in der .env-Datei nicht gesetzt: Zugangsdaten können nicht gespeichert werden. Fügen Sie sie hinzu (openssl rand -base64 32) und starten Sie dann die API und den Erfassungsdienst neu.",
       "remove": "Löschen",
       "removeConfirm": "Löschen",
       "save": "Speichern",
@@ -1108,7 +1108,7 @@
       "certNote": "Für URLs mit aktivierten Ausfallalarmen wird beim orangen und dann beim roten Schwellenwert ein Alarm gesendet. Nach der Erneuerung beginnen die Alarme von vorn.",
       "certWarnLabel": "Warnen, wenn ein Zertifikat abläuft",
       "certificates": "Zertifikate",
-      "checkerNet": "Netzwerk des Checkers",
+      "checkerNet": "Netzwerk des Erfassungsdienstes",
       "daysLeft": "verbleibende Tage",
       "domainNote": "Für Domänen mit mindestens einer URL mit aktivierten Ausfallalarmen fragt ntwrkperf täglich das öffentliche Register über RDAP ab. Es wird nur der Domainname übermittelt. Manche Endungen veröffentlichen das Ablaufdatum nicht.",
       "domainWarnLabel": "Bevorstehenden Ablauf eines Domainnamens melden",
@@ -1119,7 +1119,7 @@
       "example": "Bei einer URL, die üblicherweise in 200 ms mit Spitzen bei 300 ms antwortet, ist der Verlangsamungsschwellenwert oberhalb von {limit} ms überschritten.",
       "expiryAlert": "Ablaufalarm",
       "guard": "Schutz",
-      "guardLabel": "Ausfälle nicht zählen, solange das Netzwerk des Checkers unterbrochen ist",
+      "guardLabel": "Ausfälle nicht zählen, solange das Netzwerk des Erfassungsdienstes unterbrochen ist",
       "guardNote": "Nach einem Fehlschlag prüft der Erfassungsdienst seinen Internetzugang. Ist die Verbindung unterbrochen, wird das Ergebnis zurückgestellt und weder ein Vorfall noch ein Alarm ausgelöst. Im Diagramm erscheint eine Lücke. Dieser Schutz greift erst, nachdem die Testadressen einmal geantwortet haben. Auf einem Server ohne Internetzugang werden Fehlschläge weiterhin gezählt.",
       "intro": "Legen Sie die weiteren Alarmbedingungen fest. Die Optionen „Ausfall“ und „Verlangsamung“ jeder URL stellen Sie in der URL-Liste ein.",
       "minGap": "Mindestabstand",
@@ -1381,7 +1381,7 @@
     },
     "version": {
       "active": "Aktiv",
-      "checkerTitle": "Mess-Checker",
+      "checkerTitle": "Erfassungsdienst",
       "engine": "Engine (Go)",
       "fastest": "Schnellste Häufigkeit",
       "install": "Installation",
@@ -1391,12 +1391,12 @@
       "networkDown": "Der Dienst läuft, aber seine Netzverbindung ist unterbrochen. Fehlgeschlagene Prüfungen werden zurückgestellt.",
       "networkDownRow": "Netzwerk unterbrochen",
       "noMeasure": "Keine Messung in den letzten 24 Std.",
-      "noNews": "Keine neue Messung: Prüfen Sie die Protokolle des Dienstes checker (docker compose logs checker).",
+      "noNews": "Keine neue Messung: Prüfen Sie die Protokolle des Erfassungsdienstes (docker compose logs checker).",
       "noUrl": "Keine aktive URL. Die Erfassung wartet.",
       "releaseNotes": "Versionshinweise",
       "started": "Gestartet {ago}.",
       "state": "Status",
-      "stopped": "Der Checker antwortet nicht mehr: Prüfen Sie die Protokolle des Dienstes checker (docker compose logs checker).",
+      "stopped": "Der Erfassungsdienst antwortet nicht mehr: Prüfen Sie seine Protokolle (docker compose logs checker).",
       "title": "Version und Status",
       "version": "Version"
     },
@@ -1406,10 +1406,10 @@
       "states": "Zustand der Komponenten",
       "age": "Daten aktualisiert vor {age}",
       "collection": "Erfassung der Messungen",
-      "noTelemetry": "Der Checker veröffentlicht seinen Zustand noch nicht: Er ist gestoppt, oder seine Version ist älter als 2.4.1.",
+      "noTelemetry": "Der Erfassungsdienst veröffentlicht seinen Zustand noch nicht: Er ist gestoppt, oder seine Version ist älter als 2.4.1.",
       "nothingExpected": "Keine Messung erwartet: Keine URL ist aktiv.",
       "window": "Zeitraum",
-      "sinceBoot": "seit dem Start des Checkers, {ago}",
+      "sinceBoot": "seit dem Start des Erfassungsdienstes, {ago}",
       "fromTo": "vom {from} bis {to}",
       "coverage": "Abdeckung der Erfassung",
       "coverageNote": "Die Abdeckung ist der Anteil abgeschlossener Zeitfenster, für die ein Ergebnis gespeichert wurde. Ein HTTP-Fehler, eine Zeitüberschreitung oder ein DNS-Fehler zählt, sobald das Ergebnis gespeichert ist. Die Verfügbarkeit der Website wird getrennt berechnet.",
@@ -1419,7 +1419,7 @@
         "missed": "Verpasst (nie gestartet)",
         "started": "Gestartet",
         "persisted": "Ergebnis gespeichert",
-        "ignored": "Zurückgestellt (Netzwerk des Checkers)",
+        "ignored": "Zurückgestellt (Netzwerk des Erfassungsdienstes)",
         "suspended": "Ausgesetzt (Wartung)",
         "writeFailed": "Schreiben verloren",
         "cancelled": "Abgebrochen (Änderung, Stopp)",
@@ -1435,11 +1435,11 @@
       "lastSync": "URL-Liste zuletzt neu eingelesen {ago}",
       "manual": "Messungen auf Abruf",
       "manualNote": "Mit „Jetzt abfragen“ gestartete Prüfungen seit dem Start der API werden getrennt von den geplanten Prüfungen gezählt.",
-      "network": "Netzwerk der Sonde",
+      "network": "Netzwerk des Erfassungsdienstes",
       "guard": "Netzwerk-Schutz",
       "guardOff": "in den Einstellungen ausgeschaltet",
       "guardInactive": "inaktiv (die Testadressen haben nie geantwortet)",
-      "guardDown": "Netzwerk des Checkers unterbrochen",
+      "guardDown": "Netzwerk des Erfassungsdienstes unterbrochen",
       "guardUp": "Netzverbindung des Erfassungsdienstes in Betrieb",
       "transitions": "kein Wechsel seit dem Start | ein Wechsel seit dem Start | {n} Wechsel seit dem Start",
       "lastRecovery": "letzte Rückkehr {ago}",
@@ -1488,7 +1488,7 @@
         "tls": "TLS-Prüfungen"
       },
       "sending": "Versand",
-      "noSending": "Seit dem Start des Checkers wurde nichts versendet.",
+      "noSending": "Seit dem Start des Erfassungsdienstes wurde nichts versendet.",
       "channel": "Kanal",
       "sent": "Erfolgreiche Durchläufe",
       "failed": "Fehlgeschlagene Durchläufe",
@@ -1535,7 +1535,7 @@
         "targets": "Ausfälle der gemessenen Websites",
         "apiP95": "Dauer der API-Anfragen (p95)",
         "api5xx": "5xx-Fehler der API",
-        "rss": "Speicher des Checkers"
+        "rss": "Speicher des Erfassungsdienstes"
       },
       "trendNote": "Die Kurve zeigt einen Punkt alle {step}. Die Stichproben werden 14 Tage aufbewahrt. Jeder Neustart setzt die Zähler zurück und unterbricht die Kurve. Anzahl der Starts im Zeitraum: {n}.",
       "events": "Chronik",
@@ -1547,7 +1547,7 @@
         "observe": "Nur Chronik (Standard)",
         "notify": "Die Systemalarme benachrichtigen"
       },
-      "alertNote": "Eine Episode beginnt nach 5 Minuten Beeinträchtigung und endet nach einer Minute im Normalzustand. Höchstens eine Nachricht zu Beginn und eine am Ende, an die Adressen und Konnektoren der Systemalarme. Ein gestoppter Checker und sein unterbrochenes Netzwerk haben bereits eigene Nachrichten.",
+      "alertNote": "Eine Episode beginnt nach 5 Minuten Beeinträchtigung und endet nach einer Minute im Normalzustand. Höchstens eine Nachricht zu Beginn und eine am Ende, an die Adressen und Konnektoren der Systemalarme. Ein gestoppter Erfassungsdienst und sein unterbrochenes Netzwerk haben bereits eigene Nachrichten.",
       "minutes": "{n} Min.",
       "delivered": "Nachricht gesendet",
       "notDelivered": "Nachricht nicht gesendet",
@@ -1559,7 +1559,7 @@
         "stale": "Veraltete Daten"
       },
       "comp": {
-        "checker": "Checker",
+        "checker": "Erfassungsdienst",
         "collection": "Erfassung",
         "database": "Datenbank",
         "tasks": "Hintergrundaufgaben",
@@ -1575,7 +1575,7 @@
         "late_heartbeat": "Das letzte Lebenszeichen des Erfassungsdienstes liegt {seconds} s zurück. Erwartet wird eines alle 15 s.",
         "old_checker": "Der Erfassungsdienst veröffentlicht seinen detaillierten Zustand nicht (Version älter als 2.4.1).",
         "network_down": "Die Netzverbindung des Erfassungsdienstes ist unterbrochen. Prüfungen, die während der Unterbrechung fehlschlagen, werden zurückgestellt.",
-        "checker_state": "Dieser Zustand hängt von den Daten ab, die der Erfassungsdienst veröffentlicht (siehe Zeile „Checker“).",
+        "checker_state": "Dieser Zustand hängt von den Daten ab, die der Erfassungsdienst veröffentlicht (siehe Zeile „Erfassungsdienst“).",
         "nothing_expected": "Keine Messung erwartet: Keine URL ist aktiv.",
         "no_slots": "Der Erfassungsdienst sendet weiterhin Lebenszeichen, aber seit {minutes} Min. hat keine Prüfung begonnen.",
         "write_failed": "Kein Ergebnis verloren. | Ein Ergebnis konnte nicht in der Datenbank gespeichert werden. | {count} Ergebnisse konnten nicht in der Datenbank gespeichert werden.",
@@ -1628,9 +1628,9 @@
     }
   },
   "banner": {
-    "network": "Das Netzwerk des Messdienstes ist unterbrochen: Fehlgeschlagene Prüfungen werden bis zur Wiederherstellung zurückgestellt.",
+    "network": "Das Netzwerk des Erfassungsdienstes ist unterbrochen: Fehlgeschlagene Prüfungen werden bis zur Wiederherstellung zurückgestellt.",
     "seeStatus": "Status ansehen",
-    "stopped": "Die Messungen sind unterbrochen: Der Messdienst antwortet nicht mehr. Die angezeigten Zahlen sind nicht mehr aktuell."
+    "stopped": "Die Messungen sind unterbrochen: Der Erfassungsdienst antwortet nicht mehr. Die angezeigten Zahlen sind nicht mehr aktuell."
   },
   "bell": {
     "empty": "Noch keine Benachrichtigungen.",
@@ -1683,6 +1683,41 @@
   },
   "doc": {
     "englishOnly": "Diese Seite gibt es nur auf Französisch und Englisch. Die englische Version wird angezeigt."
+  },
+  "docs": {
+    "access": {
+      "administration": "Administratoren",
+      "api": "API-Nutzer",
+      "compte": "Personen mit Konto",
+      "serveur": "Serverbetreiber",
+      "visiteur": "alle"
+    },
+    "articles": "Artikel",
+    "breadcrumb": "Navigationspfad",
+    "checked": "Geprüft mit Version {v}",
+    "close": "Schließen",
+    "contents": "Inhalt",
+    "for": "Für",
+    "keys": "Pfeiltasten zum Auswählen, Eingabe zum Öffnen, Esc zum Schließen",
+    "linkCopied": "Link kopiert",
+    "near": "Keine Seite enthält alle diese Wörter. Hier sind die ähnlichsten.",
+    "next": "Nächste Seite",
+    "none": "Keine Ergebnisse für „{q}“.",
+    "noneHelp": "Prüfen Sie die Schreibweise oder versuchen Sie ein allgemeineres Wort. Sie können auch die Rubriken durchsuchen.",
+    "notFound": "Seite nicht gefunden",
+    "notFoundText": "Diese Adresse gehört zu keiner Seite der Dokumentation. Suchen Sie ein Thema oder öffnen Sie eine Rubrik.",
+    "onThisPage": "Auf dieser Seite",
+    "operationsOf": "Operationen von „{t}“",
+    "pagesOf": "Seiten in „{t}“",
+    "prev": "Vorherige Seite",
+    "results": "{n} Ergebnis | {n} Ergebnisse",
+    "resultsLimited": "{n} Ergebnisse, die {m} passendsten werden angezeigt",
+    "search": "Dokumentation durchsuchen",
+    "searchShort": "Suchen",
+    "sections": "Rubriken",
+    "seeAlso": "Siehe auch",
+    "start": "Erste Schritte",
+    "tasks": "Häufige Aufgaben"
   },
   "dom": {
     "allGroups": "Alle Gruppen",
@@ -2396,8 +2431,8 @@
         "text": "Beide Dauern bleiben unabhängig von der Anzeige verfügbar, auch für vergangene Messungen. „Detailliert“ trennt die Verbindung zum Proxy von seiner Antwort. „Proxy“ fasst beide Dauern in einer Phase zusammen. „Keine“ rechnet sie der Phase Verbindung zu."
       },
       "6": {
-        "term": "Netzwerk des Checkers",
-        "text": "Hinter einem Proxy prüft der Schutz „Ausfall meines Netzwerks“ den Proxy selbst statt öffentlicher Adressen: Ein nicht erreichbarer Proxy wird als Unterbrechung des Netzwerks des Checkers gemeldet, und fehlgeschlagene Prüfungen werden dann zurückgestellt."
+        "term": "Netzwerk des Erfassungsdienstes",
+        "text": "Hinter einem Proxy prüft der Schutz „Ausfall meines Netzwerks“ den Proxy selbst statt öffentlicher Adressen: Ein nicht erreichbarer Proxy wird als Unterbrechung des Netzwerks des Erfassungsdienstes gemeldet, und fehlgeschlagene Prüfungen werden dann zurückgestellt."
       },
       "7": {
         "term": "Testen",
@@ -2448,7 +2483,7 @@
         "text": "Die Nummer der installierten Version. Neuerungen stehen im CHANGELOG des Repositorys."
       },
       "1": {
-        "term": "Mess-Checker",
+        "term": "Erfassungsdienst",
         "text": "Der Erfassungsdienst (Checker) sendet alle 15 Sekunden ein Lebenszeichen. Er ist aktiv, solange dieses Lebenszeichen eintrifft, und gilt nach 3 Minuten ohne Lebenszeichen als angehalten. Eine Version, die noch kein Lebenszeichen sendet, wird nach ihrer letzten Messung beurteilt: aktiv, wenn diese jünger ist als das Dreifache des kürzesten Prüfintervalls (mindestens 60 Sekunden)."
       },
       "2": {
@@ -2789,7 +2824,7 @@
       },
       "alertes": {
         "label": "Alarme",
-        "summary": "Verlangsamungen, Zertifikate, Domainnamen, Netzwerk des Checkers"
+        "summary": "Verlangsamungen, Zertifikate, Domainnamen, Netzwerk des Erfassungsdienstes"
       },
       "connecteurs": {
         "label": "Konnektoren",
@@ -2896,7 +2931,7 @@
     "baselineText": "{p50} (7 Tage, {n} Anfragen): langsam ab {after}{extra}",
     "cert": "Zertifikat",
     "certExpires": "läuft ab am {date} ({n} T)",
-    "checkerDue": "Eine Prüfung war alle {n} s geplant: Prüfen Sie, ob der Dienst checker läuft.",
+    "checkerDue": "Eine Prüfung war alle {n} s geplant: Prüfen Sie, ob der Erfassungsdienst läuft.",
     "codeAll": "Alle",
     "codeAllHint": "Alle Anfragen",
     "codeCount": "{n} Anfrage | {n} Anfragen",

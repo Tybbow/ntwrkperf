@@ -11,7 +11,7 @@ autre, c'est qu'il s'agit d'une autre chose. Équivalents : anglais (en), allema
 | Domaine | Le nom d'hôte qui regroupe des URL (`www.exemple.fr`). Créé avec sa première URL, supprimé avec la dernière. Sa *page d'accueil* est l'URL marquée comme telle. | domain |
 | Groupe, sous-groupe | Un ensemble de domaines nommé par l'administration (trois niveaux au plus). Son état suit ses règles ET / OU. « Sans groupe » réunit les domaines qui ne sont dans aucun. | group, subgroup |
 | Espace | Les URL d'un compte (mode privé, comptes activés). | space |
-| Checker (service de mesure) | Le processus qui fait les contrôles. « Sonde » dans les textes généraux. | checker |
+| Service de collecte | Le processus qui fait les contrôles. `checker` est le nom de son conteneur Docker et de son programme. | collection service |
 
 ## Mesure
 
@@ -54,7 +54,7 @@ Un domaine prend l'état de sa plus mauvaise URL ; un groupe suit ses règles ET
 |---|---|---|
 | Certificat TLS | Le certificat présenté par le serveur, et sa chaîne. On écrit « certificat TLS », pas « SSL ». | TLS certificate |
 | Validation | La chaîne, le nom et les dates vérifiés par l'inspection. Un cadenas vert ne dit rien d'autre. | validation |
-| Configuration TLS | La version et la suite *négociées* par la sonde, et les versions et familles de suites que le serveur *accepte* (constats). Un constat sur une suite acceptée ne veut pas dire que la sonde l'a utilisée. | TLS configuration |
+| Configuration TLS | La version et la suite *négociées* par le service de collecte, et les versions et familles de suites que le serveur *accepte* (constats). Un constat sur une suite acceptée ne veut pas dire que le service de collecte l'a utilisée. | TLS configuration |
 
 ## Carte
 

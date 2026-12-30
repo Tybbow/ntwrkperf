@@ -1,0 +1,280 @@
+---
+description: Référence des appels qui gèrent les abonnements aux alertes par e-mail, la liste des abonnés et les connecteurs.
+tache: Gérer les destinataires des alertes avec l’API
+synonymes: [subscriptions, subscription, subscribers, channels, token, webhook, API abonnés, API connecteurs]
+verifie: 2.6.11
+---
+
+[S’abonner aux alertes par e-mail](../abonnement-email/fr.md) et [Envoyer les alertes vers Slack, Teams ou un autre service](../connecteurs/fr.md) présentent les mêmes fonctions dans l’interface.
+
+```operation
+post-api-subscriptions
+```
+
+L’appel demande l’abonnement d’une adresse aux alertes d’un domaine, d’un groupe ou de tous les domaines. Une nouvelle adresse reçoit un e-mail de confirmation et n’est abonnée qu’après avoir suivi son lien.
+
+| Champ | Type | Défaut | Rôle |
+|---|---|---|---|
+| `email` | texte | obligatoire | Adresse à abonner |
+| `domain_id` | identifiant | aucun | Domaine à suivre |
+| `group_id` | identifiant | aucun | Groupe à suivre |
+| `all` | booléen | `false` | Suit tous les domaines |
+| `language` | texte | langue du site | Langue des e-mails, `fr`, `en`, `de`, `es` ou `pt` |
+
+Envoyez une seule cible, parmi `domain_id`, `group_id` et `all`.
+
+```bash titre="Appel"
+curl -s -X POST "$NTWRKPERF_URL/api/subscriptions" \
+  -H "X-API-Key: $API_KEY" -H "Content-Type: application/json" \
+  -d '{"email": "astreinte@boutique.example", "domain_id": "FAz5q3b9Sx", "language": "fr"}'
+```
+
+```json titre="Réponse"
+{"email": "astreinte@boutique.example", "status": "pending"}
+```
+
+| `status` | Signification |
+|---|---|
+| `pending` | L’e-mail de confirmation est parti. |
+| `pending_recent` | Un e-mail de confirmation est déjà parti il y a moins de 10 minutes. Aucun autre n’est envoyé. |
+| `subscribed` | L’adresse était déjà confirmée. Le nouvel abonnement est actif. |
+| `already` | L’adresse suivait déjà cette cible. |
+
+| Code | Cause | Que faire |
+|---|---|---|
+| 400 | L’adresse est invalide, aucune cible n’est donnée ou l’envoi des e-mails n’est pas configuré | Corrigez le champ, ou suivez [Configurer l’envoi des e-mails](../envoi-email/fr.md) |
+| 404 | Le domaine ou le groupe n’existe pas | Relisez l’identifiant |
+| 429 | La limite horaire d’e-mails de confirmation est atteinte | Recommencez plus tard |
+| 502 | Le serveur SMTP n’a pas accepté l’e-mail | Vérifiez la configuration de l’envoi |
+
+```operation
+get-api-subscription
+```
+
+L’appel renvoie l’abonnement désigné par le jeton d’un e-mail. Chaque e-mail d’alerte ou de confirmation contient ce jeton dans son lien, après `jeton=`.
+
+| Paramètre | Type | Défaut | Rôle |
+|---|---|---|---|
+| `token` | texte | obligatoire | Jeton de l’abonnement |
+
+```bash titre="Appel"
+curl -s "$NTWRKPERF_URL/api/subscription?token=JETON_DE_L_E_MAIL"
+```
+
+```json titre="Réponse"
+{
+  "id": "Jx8cP4oVa3",
+  "email": "astreinte@boutique.example",
+  "confirmed": false,
+  "all_domains": false,
+  "domains": [{"id": "FAz5q3b9Sx", "name": "boutique.example"}],
+  "groups": [],
+  "language": "fr",
+  "created_at": "2026-12-30T08:20:00Z"
+}
+```
+
+L’API répond 404 si le jeton est inconnu ou mal copié. Toute personne qui possède ce jeton peut modifier l’abonnement.
+
+```operation
+post-api-subscription-confirm
+```
+
+L’appel confirme l’abonnement. Il correspond au bouton « Confirmer » de la page ouverte depuis l’e-mail.
+
+```bash titre="Appel"
+curl -s -X POST "$NTWRKPERF_URL/api/subscription/confirm" \
+  -H "Content-Type: application/json" -d '{"token": "JETON_DE_L_E_MAIL"}'
+```
+
+La réponse contient l’abonnement, avec `confirmed` à `true`. Confirmer une seconde fois ne change rien.
+
+```operation
+post-api-subscription-language
+```
+
+L’appel change la langue des e-mails de cet abonné.
+
+| Champ | Type | Défaut | Rôle |
+|---|---|---|---|
+| `token` | texte | obligatoire | Jeton de l’abonnement |
+| `language` | texte | obligatoire | `fr`, `en`, `de`, `es` ou `pt` |
+
+```bash titre="Appel"
+curl -s -X POST "$NTWRKPERF_URL/api/subscription/language" \
+  -H "Content-Type: application/json" -d '{"token": "JETON_DE_L_E_MAIL", "language": "en"}'
+```
+
+```operation
+post-api-subscription-unsubscribe
+```
+
+L’appel retire un domaine ou un groupe de l’abonnement. Sans cible, il supprime tout l’abonnement.
+
+| Champ | Type | Défaut | Rôle |
+|---|---|---|---|
+| `token` | texte | obligatoire | Jeton de l’abonnement |
+| `domain_id`, `group_id` | identifiant | tout l’abonnement | Domaine ou groupe à ne plus suivre |
+
+```bash titre="Appel"
+curl -s -X POST "$NTWRKPERF_URL/api/subscription/unsubscribe" \
+  -H "Content-Type: application/json" -d '{"token": "JETON_DE_L_E_MAIL", "domain_id": "FAz5q3b9Sx"}'
+```
+
+La réponse contient ce qui reste de l’abonnement, ou `{"gone": true}` quand il ne suit plus rien.
+
+```operation
+get-api-subscribers
+```
+
+L’appel renvoie toutes les adresses abonnées, confirmées ou non, avec ce qu’elles suivent.
+
+```bash titre="Appel"
+curl -s "$NTWRKPERF_URL/api/subscribers" -H "X-API-Key: $API_KEY"
+```
+
+```json titre="Réponse"
+[
+  {
+    "id": "Jx8cP4oVa3",
+    "email": "astreinte@boutique.example",
+    "confirmed": true,
+    "all_domains": false,
+    "domains": [{"id": "FAz5q3b9Sx", "name": "boutique.example"}],
+    "groups": [],
+    "language": "fr",
+    "created_at": "2026-12-30T08:20:00Z"
+  }
+]
+```
+
+```operation
+delete-api-subscribers-id
+```
+
+L’appel supprime une adresse et tous ses abonnements. La personne peut s’abonner de nouveau.
+
+```bash titre="Appel"
+curl -s -X DELETE "$NTWRKPERF_URL/api/subscribers/Jx8cP4oVa3" -H "X-API-Key: $API_KEY" -w "%{http_code}\n"
+```
+
+Le code 204, sans contenu, confirme la suppression.
+
+```operation
+get-api-channels
+```
+
+L’appel renvoie les connecteurs et le résultat de leur dernier envoi. Les adresses et les jetons n’apparaissent jamais.
+
+```bash titre="Appel"
+curl -s "$NTWRKPERF_URL/api/channels" -H "X-API-Key: $API_KEY"
+```
+
+```json titre="Réponse"
+[
+  {
+    "id": "Ln7eS5iWg0",
+    "name": "Astreinte",
+    "kind": "webhook",
+    "enabled": true,
+    "all_domains": false,
+    "domains": [{"id": "FAz5q3b9Sx", "name": "boutique.example"}],
+    "groups": [],
+    "hint": "hooks.example",
+    "last_attempt_at": "2026-12-30T08:21:00Z",
+    "last_sent_at": "2026-12-30T08:21:00Z",
+    "last_error": "",
+    "created_at": "2026-12-30T08:20:00Z"
+  }
+]
+```
+
+`hint` rappelle le serveur de destination. `last_error` contient la cause du dernier échec, ou une valeur vide si le dernier envoi a réussi.
+
+```operation
+post-api-channels
+```
+
+L’appel crée un connecteur. Les informations confidentielles sont chiffrées avec `SECRETS_KEY`, qui doit être définie dans le fichier `.env`.
+
+| Champ | Type | Défaut | Rôle |
+|---|---|---|---|
+| `name` | texte de 80 caractères au plus | obligatoire | Nom du connecteur, unique |
+| `kind` | texte | obligatoire | `webhook`, `slack`, `discord`, `teams`, `telegram`, `ntfy`, `jira` ou `servicenow` |
+| `enabled` | booléen | `true` | `false` suspend les envois |
+| `all_domains` | booléen | `true` | Transmet les alertes de tous les domaines |
+| `domain_ids`, `group_ids` | listes d’identifiants | aucun | Domaines et groupes suivis, avec `all_domains` à `false` |
+| `config` | objet | obligatoire | Informations de connexion, selon `kind` |
+
+| `kind` | Champs de `config` |
+|---|---|
+| `webhook` | `url`, et `secret` pour [signer les messages](../webhook/fr.md#verifier-la-signature) |
+| `slack`, `discord`, `teams` | `url` |
+| `ntfy` | `url`, qui se termine par le nom du sujet, et `token` pour un sujet protégé |
+| `telegram` | `token` et `chat_id` |
+| `jira` | `url`, `token` et `project`, puis `user`, `issue_type`, `priority` et `transition` selon votre configuration |
+| `servicenow` | `url`, `user` et `secret`, puis `table`, `impact`, `priority`, `assign_group` et `resolve_state` selon votre configuration |
+
+```bash titre="Appel"
+curl -s -X POST "$NTWRKPERF_URL/api/channels" \
+  -H "X-API-Key: $API_KEY" -H "Content-Type: application/json" \
+  -d '{
+    "name": "Astreinte",
+    "kind": "webhook",
+    "all_domains": false,
+    "domain_ids": ["FAz5q3b9Sx"],
+    "config": {"url": "https://hooks.example/alertes", "secret": "une-longue-valeur"}
+  }'
+```
+
+La réponse contient le connecteur, sous la forme de la [liste](#get-api-channels). Un nom déjà utilisé donne une erreur 400, si bien que relancer l’appel ne crée pas de doublon. [Créer des tickets Jira ou ServiceNow](../tickets/fr.md) détaille les champs des deux derniers types.
+
+```operation
+post-api-channels-test
+```
+
+L’appel envoie un vrai message d’essai. Désignez un connecteur enregistré avec `id`, ou décrivez-en un nouveau avec `kind` et `config`.
+
+| Champ | Type | Défaut | Rôle |
+|---|---|---|---|
+| `id` | identifiant | aucun | Connecteur enregistré, dont les champs absents de `config` sont repris |
+| `kind` | texte | obligatoire | Type du connecteur |
+| `config` | objet | vide | Informations à essayer |
+
+```bash titre="Appel"
+curl -s -X POST "$NTWRKPERF_URL/api/channels/test" \
+  -H "X-API-Key: $API_KEY" -H "Content-Type: application/json" \
+  -d '{"id": "Ln7eS5iWg0", "kind": "webhook"}'
+```
+
+```json titre="Réponse"
+{"ok": true}
+```
+
+Si le service refuse le message, le code reste 200, `ok` vaut `false` et `error` donne la cause. Chaque appel envoie un nouveau message.
+
+```operation
+patch-api-channels-id
+```
+
+L’appel modifie les champs envoyés et garde les autres. Dans `config`, une valeur absente ou vide conserve l’information enregistrée.
+
+```bash titre="Appel"
+curl -s -X PATCH "$NTWRKPERF_URL/api/channels/Ln7eS5iWg0" \
+  -H "X-API-Key: $API_KEY" -H "Content-Type: application/json" \
+  -d '{"enabled": false}'
+```
+
+`kind` ne se change pas. Pour passer à un autre service, créez un autre connecteur.
+
+```operation
+delete-api-channels-id
+```
+
+L’appel supprime le connecteur. Les alertes en attente ne lui sont plus envoyées.
+
+```bash titre="Appel"
+curl -s -X DELETE "$NTWRKPERF_URL/api/channels/Ln7eS5iWg0" -H "X-API-Key: $API_KEY" -w "%{http_code}\n"
+```
+
+Le code 204, sans contenu, confirme la suppression.

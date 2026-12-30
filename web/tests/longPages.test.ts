@@ -33,9 +33,10 @@ test('pages légales : une version française et une version anglaise', () => {
 })
 
 test('documentation et rapport : choix de la langue dans la page', () => {
-  for (const [page, name] of [['documentation', 'Documentation'], ['rapport', 'Rapport']] as const) {
-    const code = read(`pages/${page}.vue`)
-    assert.ok(code.includes(`<${name}Fr v-if="french"`) && code.includes(`<${name}En v-else`))
-    assert.ok(code.includes("t('doc.englishOnly')"), 'phrase pour l\'allemand, l\'espagnol et le portugais')
-  }
+  const rapport = read('pages/rapport.vue')
+  assert.ok(rapport.includes('<RapportFr />') && rapport.includes('<RapportEn />'))
+  // La documentation : une page par sujet dans les langues reprises (tests/documentation.test.ts), l'ancienne page ailleurs.
+  const documentation = read('pages/documentation/index.vue')
+  assert.ok(documentation.includes('<LazyDocumentationEn />'))
+  for (const code of [rapport, documentation]) assert.ok(code.includes("t('doc.englishOnly')"), 'phrase pour l\'allemand, l\'espagnol et le portugais')
 })

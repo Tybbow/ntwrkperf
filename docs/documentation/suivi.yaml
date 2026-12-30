@@ -1,0 +1,254 @@
+# Notes de suivi de la documentation, par page (identifiant de web/documentation/arborescence.yaml).
+# matrice.ts les réunit avec l'arborescence, les droits et les articles dans matrice.md. Le relancer après chaque changement.
+#
+# essai     : ce qui a été exécuté ou mesuré sur une installation d'essai (version 2.6.11, données fictives).
+# verifier  : ce qui n'a pas pu l'être, ou ce qu'une correction de l'application obligera à revoir (E1, E2… : voir ecarts.md).
+# illustrer : capture ou figure proposée pour l'étape 3.
+#
+# Une page sans « essai » a été comparée au code et aux libellés de l'interface, sans autre contrôle.
+
+# ---------- Premiers pas ----------
+decouvrir:
+  illustrer: figure, le trajet d'une mesure du service de collecte à l'interface
+visiter:
+  illustrer: capture, page Domaines avec le choix de la période
+compte-creer:
+  essai: connexion et invitation, à la bonne adresse et à une autre
+  verifier: connexion avec Google et Microsoft. E1, E3
+premier-controle:
+  illustrer: capture, fiche d'une URL après ses premiers contrôles
+
+# ---------- Installation et mises à jour ----------
+installer-docker:
+  essai: install.sh et install.ps1 sans démarrage des services, connexion depuis une autre adresse
+  verifier: construction complète sur une machine neuve. E1, E2
+variables-env:
+  essai: effet de PUBLIC_URL sur la connexion
+  verifier: E1, E13
+mode-site:
+  essai: droits relevés dans les trois modes, connexion selon l'adresse ouverte
+  verifier: E1
+mettre-en-ligne:
+  essai: fichier nginx de la page lancé devant le site (transmission, compression, en-têtes)
+  verifier: Certbot et Caddy, qui demandent un nom de domaine public
+mettre-a-jour:
+  verifier: procédure non rejouée sur une installation réelle
+
+# ---------- Domaines et URL ----------
+url-ajouter:
+  essai: doublon refusé, même adresse acceptée avec une autre version IP
+reponse-valider:
+  essai: contrôles réels sur des serveurs en échec
+ip-imposee:
+  illustrer: figure, chemin direct vers un serveur derrière un répartiteur
+valeurs-defaut:
+  essai: valeur des redirections relevée sur une URL créée par l'API
+  verifier: E8
+url-import-csv:
+  essai: 100 lignes importées par chaque script, doublons, interruption et reprise, sorties identiques
+  tests: importScripts.test.ts
+  verifier: Windows PowerShell 5.1
+alertes-plusieurs-url:
+  essai: appel exécuté sur deux URL
+  illustrer: capture, sélection de plusieurs URL et barre d'actions
+
+# ---------- Groupes et visualisation ----------
+groupes-creer:
+  illustrer: capture, arbre des groupes et des sous-groupes
+regles-et-ou:
+  illustrer: figure, état du groupe selon la règle et le nombre de domaines en échec
+dependances:
+  illustrer: capture, dépendance entre deux groupes sur la carte
+  verifier: E23
+affichages:
+  illustrer: captures, les cinq affichages du même jeu de domaines
+  verifier: E16
+carte:
+  illustrer: capture, branches développées et réduites
+  verifier: E27
+etats-url:
+  essai: états relevés sur sept URL d'essai
+  verifier: anomalie 7 de l'API
+
+# ---------- Métrologie HTTP ----------
+phase-dns:
+  essai: nom inconnu, erreur du serveur DNS, serveur muet et serveur de secours
+  illustrer: figure, cascade avec la phase DNS mise en évidence
+phase-tcp:
+  essai: connexion refusée, sans réponse et réseau inaccessible
+  illustrer: figure, cascade avec la phase Connexion mise en évidence
+proxy-connect:
+  essai: faux proxys qui refusent les identifiants, la destination ou ne la joignent pas
+  verifier: E9
+phase-tls:
+  essai: certificat expiré, autosigné, incomplet ou pour un autre nom, version TLS trop ancienne
+  illustrer: figure, cascade avec la phase TLS mise en évidence
+phase-ttfb:
+  illustrer: figure, cascade avec la phase TTFB mise en évidence
+phase-telechargement:
+  illustrer: figure, cascade avec la phase Téléchargement mise en évidence
+certificat-tls:
+  essai: certificats valable, expiré, autosigné et chaîne incomplète
+  illustrer: capture, détail d'un certificat sur la fiche d'une URL
+versions-http:
+  essai: commande exécutée en HTTP/1.1 et HTTP/2
+redirections-http:
+  essai: codes 301, 302, 303, 307 et 308 avec un POST, boucle de redirections
+  verifier: E9
+famille-ip:
+  essai: IPv6 sans route, depuis la machine et depuis un conteneur
+
+# ---------- Indicateurs et graphiques ----------
+disponibilite:
+  illustrer: figure, répartition des 100 % entre disponibilité, indisponibilité et maintenance
+couverture:
+  illustrer: figure, contrôles prévus et contrôles enregistrés
+p95:
+  essai: p95 recalculé depuis les mesures brutes, identique à celui de l'API
+moyennes:
+  essai: exemple chiffré recalculé
+graphique-latence:
+  illustrer: figure annotée, courbes, pointillés et bande de maintenance
+donnees-brutes:
+  illustrer: capture, bouton « Données brutes » activé
+zoom-selection:
+  illustrer: capture, période sélectionnée sur une courbe
+historique:
+  illustrer: figure, signification des couleurs d'une barre
+
+# ---------- Incidents et alertes ----------
+incident-cycle:
+  illustrer: figure, du premier échec au rétablissement
+notifications-site:
+  illustrer: capture, cloche ouverte avec un incident
+abonnement-email:
+  essai: e-mails d'alerte reçus par un serveur SMTP d'essai
+envoi-email:
+  essai: envoi réussi et envoi impossible, avec les lignes de journal
+  verifier: fournisseurs SMTP réels
+connecteurs:
+  verifier: Slack, Discord, Teams, Telegram et ntfy réels
+webhook:
+  essai: signature du message reçu contrôlée avec le code Python de la page
+tickets:
+  verifier: Jira et ServiceNow réels
+certificats-domaines:
+  verifier: E17
+
+# ---------- Maintenances ----------
+maintenance-planifier:
+  illustrer: capture, formulaire d'une maintenance hebdomadaire
+maintenance-effets:
+  illustrer: figure, contrôles avant, pendant et après une plage
+
+# ---------- Rapports et données ----------
+export-csv:
+  essai: commande et exports par jour, avec deux fuseaux
+  illustrer: capture, menu « Exporter »
+  verifier: E4
+rapport:
+  verifier: page conservée. Phrase sur la disponibilité après une maintenance corrigée en français et en anglais
+rapport-generer:
+  essai: scripts Python et PowerShell sur les mêmes données, 1 298 042 valeurs comparées sans différence
+  tests: reportScripts.test.ts, reportScriptsRun.test.ts
+rapport-config:
+  tests: reportScripts.test.ts
+rapport-filtre:
+  essai: identifiants inconnus seuls, puis mêlés à des identifiants valables
+rapport-powershell:
+  essai: PowerShell 7.6.6
+  verifier: Windows PowerShell 5.1
+rapport-python:
+  essai: exécution complète et relances
+rapport-fichiers:
+  essai: fichiers et colonnes relevés sur un export réel
+rapport-powerbi:
+  verifier: import et mesures DAX dans Power BI Desktop
+  illustrer: captures de Power BI, à faire sur un poste Windows
+rapport-windows:
+  verifier: Planificateur de tâches Windows
+rapport-reprise:
+  essai: serveur arrêté, clé refusée, réponse 429, export coupé et mois modifié
+
+# ---------- Comptes et administration ----------
+acces-admin:
+  essai: connexion selon l'adresse ouverte
+  verifier: E1
+tableau-bord:
+  illustrer: capture, tableau de bord avec un incident
+comptes-droits:
+  essai: droits de quatre types d'accès sur les 145 routes, dans les trois modes
+  verifier: E3
+espaces:
+  illustrer: capture, « Mes URL » avec un espace partagé
+inscription:
+  verifier: connexion avec Google et Microsoft. E6
+langue-site:
+  verifier: la phrase « documentation en français » changera à l'étape 4
+
+# ---------- Exploitation ----------
+sante:
+  essai: base figée, base arrêtée, API arrêtée, bloc nginx de /health
+  illustrer: capture, page Santé avec une vérification en échec
+  verifier: E14, E22
+journaux:
+  essai: archive téléchargée, lignes retrouvées par URL et par contrôle
+  illustrer: capture, réglage des niveaux
+base-donnees:
+  essai: tune.sh lancé avec cinq tailles de mémoire
+sauvegarde:
+  essai: sauvegarde et restauration par les deux méthodes, nombres de lignes identiques
+  verifier: docker compose cp sur une machine Windows
+proxy-sortie:
+  essai: messages de « Tester le proxy » avec de faux proxys
+  verifier: E13
+dns-serveur:
+  essai: ordre des serveurs et délai du serveur de secours
+
+# ---------- API REST ----------
+api-premier-appel: { essai: tous les blocs de code exécutés }
+api-authentification: { essai: tous les blocs de code exécutés }
+api-cle-personnelle:
+  essai: tous les blocs de code exécutés
+  illustrer: capture, clé affichée une seule fois dans « Mon compte »
+api-masse: { essai: tous les blocs de code exécutés }
+api-periodes: { essai: tous les blocs de code exécutés, verifier: E4 et E11 }
+api-erreurs: { essai: refus provoqués à l'adresse du site et sur le port de l'API, verifier: E12 et anomalies 2 à 4 de l'API }
+api-recettes: { essai: tous les blocs de code exécutés }
+api-ref-url: { essai: opérations appelées et exemples rejoués, verifier: anomalies 2 à 6 de l'API }
+api-ref-mesures: { essai: opérations appelées et exemples rejoués, verifier: E4 }
+api-ref-domaines: { essai: opérations appelées et exemples rejoués }
+api-ref-groupes: { essai: opérations appelées et exemples rejoués }
+api-ref-incidents: { essai: opérations appelées et exemples rejoués }
+api-ref-maintenances: { essai: opérations appelées et exemples rejoués, verifier: E10 et anomalie 1 de l'API }
+api-ref-abonnements: { essai: opérations appelées et exemples rejoués }
+api-ref-comptes: { essai: opérations appelées et exemples rejoués, verifier: E6 }
+api-ref-plateforme: { essai: opérations appelées, exemples rejoués et effet des champs absents, verifier: E7 }
+api-ref-reseau: { essai: opérations appelées, exemples rejoués et effet des champs absents }
+api-ref-donnees: { essai: opérations appelées, exemples rejoués et effet des champs absents }
+api-ref-surveillance: { essai: opérations appelées, exemples rejoués et effet des champs absents }
+api-ref-identifiants: { essai: opérations appelées et exemples rejoués }
+api-ref-exploitation: { essai: opérations appelées et exemples rejoués }
+
+# ---------- Cas pratiques et dépannage ----------
+cas-repartiteur: { essai: commandes exécutées }
+cas-proxy: { essai: commandes exécutées, verifier: E9 }
+cas-dns: { essai: commandes exécutées }
+cas-tls: { essai: commandes exécutées }
+cas-ip: { essai: commandes exécutées }
+cas-ttfb:
+  essai: commandes exécutées, écart avec curl mesuré
+  illustrer: figure, TTFB élevé avant et après correction
+cas-comparaison: { essai: commandes exécutées }
+cas-maintenance-200:
+  illustrer: capture, contrôle réussi dont la page annonce une maintenance
+cas-page:
+  illustrer: capture, réponse enregistrée d'un contrôle en échec
+cas-collecte:
+  essai: service arrêté, base injoignable et mot de passe de base erroné
+cas-emails:
+  essai: envoi impossible et message du journal
+
+# ---------- Glossaire et versions ----------
+versions:
+  verifier: à compléter à chaque version publiée
