@@ -90,16 +90,18 @@ func TestBulkAlertsLeaveSpaceURLs(t *testing.T) {
 			}
 		}
 	}
-	// Une par une, un administrateur les règle toujours.
-	if code, out := x.call("", "PATCH", "/api/monitors/"+x.secret.ID.String(), map[string]any{"alert_enabled": !before[0][0]}); code != 200 {
-		t.Fatalf("réglage d'une URL d'espace : %d %v", code, out)
+	// Une par une non plus : l'URL privée d'un espace est introuvable pour l'administration, l'URL publique se lit sans se régler.
+	for id, want := range map[model.ID]int{x.secret.ID: 404, x.open.ID: 403} {
+		if code, out := x.call("", "PATCH", "/api/monitors/"+id.String(), map[string]any{"alert_enabled": !before[0][0]}); code != want {
+			t.Fatalf("réglage d'une URL d'espace : %d %v, attendu %d", code, out, want)
+		}
 	}
-	if got := alerts(x.secret.ID); got[0] == before[0][0] {
-		t.Fatal("le réglage d'une seule URL d'espace n'a pas été enregistré")
+	if got := [2][2]bool{alerts(x.secret.ID), alerts(x.open.ID)}; got != before {
+		t.Fatalf("les URL de l'espace ont changé : %v, elles valaient %v", got, before)
 	}
 }
 
-// La liste des URL dit à un administrateur, et à lui seul, lesquelles appartiennent à un espace.
+// La liste des URL dit à un administrateur, et à lui seul, lesquelles appartiennent à un espace. L'URL privée d'un espace n'y est pas.
 func TestMonitorListNamesSpaceForAdmins(t *testing.T) {
 	x := newAccessWorld(t)
 	list := func(author string) map[string]any {
@@ -127,7 +129,7 @@ func TestMonitorListNamesSpaceForAdmins(t *testing.T) {
 	}
 	for _, author := range []string{"", "chef"} {
 		got := list(author)
-		if len(got) != 4 || got[x.a.ID.String()] != nil || got[x.secret.ID.String()] != x.space.String() || got[x.open.ID.String()] != x.space.String() {
+		if _, seen := got[x.secret.ID.String()]; seen || len(got) != 3 || got[x.a.ID.String()] != nil || got[x.open.ID.String()] != x.space.String() {
 			t.Fatalf("%q : %v", author, got)
 		}
 	}

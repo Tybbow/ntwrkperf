@@ -1055,6 +1055,7 @@ API_KEY=une-cle-longue                # for scripts (X-API-Key header)</code></p
               mail sending, administration statistics) require the API key (<code>API_KEY</code> of the
               <code>.env</code> file) in the <code>X-API-Key</code> header. Subscribing to email alerts stays open: it is
               confirmed by the link in the email. A wrong key gets a 401 error. After 10 errors in 15 minutes, 429.
+              It does not open the private content of personal spaces.
             </dd>
             <dt>Personal key</dt>
             <dd>

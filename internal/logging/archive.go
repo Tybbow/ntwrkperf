@@ -12,8 +12,9 @@ import (
 )
 
 // Archive écrit dans w un zip des fichiers de journaux de dir (courants et tournés), anonymisés si anon n'est pas nil, avec un
-// fichier LISEZMOI.txt qui dit d'où vient l'archive. version : la version de l'application.
-func Archive(w io.Writer, dir, version string, anon *Anonymizer) error {
+// fichier LISEZMOI.txt qui dit d'où vient l'archive. version : la version de l'application. hidden : les hôtes à retirer dans
+// tous les cas (nil : aucun).
+func Archive(w io.Writer, dir, version string, hidden *Hidden, anon *Anonymizer) error {
 	zw := zip.NewWriter(w)
 	files := listFiles(dir)
 	for _, f := range files {
@@ -27,10 +28,10 @@ func Archive(w io.Writer, dir, version string, anon *Anonymizer) error {
 			src.Close()
 			return err
 		}
-		if anon == nil {
+		if anon == nil && hidden == nil {
 			_, err = io.Copy(dst, src)
 		} else {
-			err = copyAnonymized(dst, src, anon)
+			err = copyLines(dst, src, hidden, anon)
 		}
 		src.Close()
 		if err != nil {
@@ -49,12 +50,12 @@ func Archive(w io.Writer, dir, version string, anon *Anonymizer) error {
 	return zw.Close()
 }
 
-func copyAnonymized(dst io.Writer, src io.Reader, anon *Anonymizer) error {
+func copyLines(dst io.Writer, src io.Reader, hidden *Hidden, anon *Anonymizer) error {
 	sc := bufio.NewScanner(src)
 	sc.Buffer(make([]byte, 64<<10), 4<<20)
 	bw := bufio.NewWriter(dst)
 	for sc.Scan() {
-		if _, err := bw.WriteString(anon.Line(sc.Text()) + "\n"); err != nil {
+		if _, err := bw.WriteString(cleanLine(sc.Text(), hidden, anon) + "\n"); err != nil {
 			return err
 		}
 	}
@@ -64,8 +65,17 @@ func copyAnonymized(dst io.Writer, src io.Reader, anon *Anonymizer) error {
 	return bw.Flush()
 }
 
+// cleanLine : la ligne sans les hôtes retirés, puis anonymisée si anon n'est pas nil.
+func cleanLine(line string, hidden *Hidden, anon *Anonymizer) string {
+	line = hidden.Line(line)
+	if anon != nil {
+		line = anon.Line(line)
+	}
+	return line
+}
+
 // Preview : les n dernières lignes du fichier le plus récent, anonymisées si anon n'est pas nil (pour relire avant de télécharger).
-func Preview(dir string, anon *Anonymizer, n int) []string {
+func Preview(dir string, hidden *Hidden, anon *Anonymizer, n int) []string {
 	files := listFiles(dir)
 	var current []FileInfo
 	for _, f := range files {
@@ -85,10 +95,8 @@ func Preview(dir string, anon *Anonymizer, n int) []string {
 	if len(lines) > n {
 		lines = lines[len(lines)-n:]
 	}
-	if anon != nil {
-		for i, l := range lines {
-			lines[i] = anon.Line(l)
-		}
+	for i, l := range lines {
+		lines[i] = cleanLine(l, hidden, anon)
 	}
 	return lines
 }

@@ -941,7 +941,8 @@
         "truncated": "Only the {n} most serious are listed here: the full list is on the incidents page.",
         "none": "No open incident",
         "noneOld": "No open incident is known, but the data is outdated: do not conclude.",
-        "total": "Total time"
+        "total": "Total time",
+        "hidden": "{n} open incident on a URL of a personal space, not shown | {n} open incidents on URLs of personal spaces, not shown"
       },
       "watch": {
         "title": "To watch",
@@ -951,7 +952,8 @@
         "since": "since the first observed failure",
         "action": "See the measurements",
         "actionLabel": "See the measurements of {name}",
-        "more": "and {n} more URLs to watch"
+        "more": "and {n} more URLs to watch",
+        "hidden": "{n} URL of a personal space to watch, not shown | {n} URLs of personal spaces to watch, not shown"
       },
       "recent": {
         "title": "Latest recoveries",
@@ -966,7 +968,8 @@
         "since": "start observed at {time}",
         "long": "ongoing for more than 24 h",
         "more": "Show the other {n}",
-        "less": "Collapse the list"
+        "less": "Collapse the list",
+        "hidden": "{n} URL of a personal space under maintenance, not shown | {n} URLs of personal spaces under maintenance, not shown"
       },
       "groupList": {
         "title": "Groups to look at",
@@ -1358,7 +1361,7 @@
     },
     "userGroups": {
       "access": "Visible domain groups",
-      "accessAll": "Administrators can access all domains and have full management rights.",
+      "accessAll": "Administrators can access all the site’s domains and have full management rights. The private content of a personal space stays with its members.",
       "accessCount": "{n} domain group | {n} domain groups",
       "accessHelp": "Set this user group’s permissions for each domain group. Only administrators see domains that belong to no group.",
       "add": "Add a group",
@@ -1367,7 +1370,7 @@
       "deleteAsk": "Delete the group “{name}”? Its accounts will be kept.",
       "description": "Description",
       "edit": "Edit",
-      "intro": "A group gives the same permissions to several accounts. The Administrators group has all rights.",
+      "intro": "A group gives the same permissions to several accounts. The Administrators group has all rights on the site.",
       "levelManage": "Manage",
       "levelNone": "No access",
       "levelRead": "Read",
@@ -1693,7 +1696,8 @@
       "sum": "Durations in milliseconds. Sum of the phases: {sum}. Time not attributed to a phase: {rest}. It covers the preparation and sending of the requests, and the gaps between two phases.",
       "dash": "A “—” sign shows a phase that was not performed, with its reason in the details of the step.",
       "measureKept": "Measurement kept: {scope}"
-    }
+    },
+    "hiddenDomains": "{n} domain from a personal space, not shown | {n} domains from personal spaces, not shown"
   },
   "banner": {
     "network": "The collection service’s network is down: failed checks are set aside until it is restored.",
@@ -2216,7 +2220,7 @@
       },
       "2": {
         "term": "Administrators",
-        "text": "An account in the Administrators group has all the API rights. At least one active one is always needed: the last one can neither be deleted nor leave the group."
+        "text": "An account in the Administrators group has all the API rights on the site, without access to the private content of personal spaces. At least one active one is always needed: the last one can neither be deleted nor leave the group."
       }
     },
     "connect": {

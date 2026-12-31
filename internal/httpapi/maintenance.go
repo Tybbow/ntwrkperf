@@ -585,7 +585,7 @@ func (s *Server) nextMaintenances(w http.ResponseWriter, r *http.Request) {
 	a := actorOf(r)
 	out := map[string]model.PlannedInterval{}
 	for domainID, list := range next {
-		if !a.admin() && !a.perimeter.Manage[domainID] {
+		if a.admin() && !a.perimeter.Read[domainID] || !a.admin() && !a.perimeter.Manage[domainID] {
 			continue
 		}
 		for id, p := range list {

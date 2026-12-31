@@ -266,9 +266,11 @@ type Subscriber struct {
 	AllDomains bool        `json:"all_domains"`
 	Domains    []DomainRef `json:"domains"`
 	Groups     []GroupRef  `json:"groups"`
-	Language   string      `json:"language"` // langue de ses mails ("" : celle du site)
-	CreatedAt  time.Time   `json:"created_at"`
-	Token      string      `json:"-"`
+	// HiddenDomains : les domaines suivis que l'administration ne voit pas (ceux d'un espace), retirés de Domains.
+	HiddenDomains int       `json:"hidden_domains,omitempty"`
+	Language      string    `json:"language"` // langue de ses mails ("" : celle du site)
+	CreatedAt     time.Time `json:"created_at"`
+	Token         string    `json:"-"`
 
 	// Ses droits du moment (voir db.SubscriberRights), relus à chaque demande et jamais enregistrés.
 	AllGranted   bool `json:"-"`                       // un administrateur a autorisé « tous les domaines » pour cette adresse
@@ -472,6 +474,8 @@ type Group struct {
 	// AllDomainIDs : ses domaines et ceux de ses sous-groupes, sans doublon : ce que la liste montre quand on filtre sur lui.
 	AllDomainIDs []ID        `json:"all_domain_ids"`
 	Alerts       GroupAlerts `json:"alerts"`
+	// HiddenDomains : ses domaines à lui que l'administration ne voit pas (ceux d'un espace). Ils restent dans le groupe.
+	HiddenDomains int `json:"hidden_domains,omitempty"`
 }
 
 // GroupAlerts : quand un groupe est en panne ou lent. Deux règles par type d'alerte : une pour dire quand un domaine est
@@ -709,8 +713,9 @@ type Channel struct {
 	Kind          string      `json:"kind"`
 	Enabled       bool        `json:"enabled"`
 	AllDomains    bool        `json:"all_domains"`
-	Domains       []DomainRef `json:"domains"` // les domaines suivis quand AllDomains est faux
-	Groups        []GroupRef  `json:"groups"`  // les groupes suivis quand AllDomains est faux
+	Domains       []DomainRef `json:"domains"`                  // les domaines suivis quand AllDomains est faux
+	HiddenDomains int         `json:"hidden_domains,omitempty"` // ceux que l'administration ne voit pas
+	Groups        []GroupRef  `json:"groups"`                   // les groupes suivis quand AllDomains est faux
 	Hint          string      `json:"hint"`
 	LastAttemptAt *time.Time  `json:"last_attempt_at"`
 	LastSentAt    *time.Time  `json:"last_sent_at"`

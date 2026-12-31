@@ -43,7 +43,8 @@ func (s *Store) SubscriberRights(ctx context.Context, emails ...string) (Subscri
 		return r, err
 	}
 	defer rows.Close()
-	limited := map[model.ID]Perimeter{} // les comptes qui ne voient pas tout
+	limited := map[model.ID]Perimeter{}
+	admins := map[model.ID]string{}
 	for rows.Next() {
 		var id model.ID
 		var email string
@@ -51,15 +52,29 @@ func (s *Store) SubscriberRights(ctx context.Context, emails ...string) (Subscri
 		if err := rows.Scan(&id, &email, &admin); err != nil {
 			return r, err
 		}
-		p := Perimeter{All: true}
-		if !admin {
-			p = newPerimeter()
-			limited[id] = p
+		if admin {
+			admins[id] = email
+			continue
 		}
-		r.accounts[email] = p
+		p := newPerimeter()
+		limited[id], r.accounts[email] = p, p
 	}
-	if err := rows.Err(); err != nil || len(limited) == 0 {
+	if err := rows.Err(); err != nil {
 		return r, err
+	}
+	// Un administrateur suit ce qu'il voit : les domaines du site, et d'un espace ce que ses propres droits lui ouvrent.
+	if len(admins) > 0 {
+		base, err := s.AdminPerimeter(ctx, nil, r.private)
+		if err != nil {
+			return r, err
+		}
+		for id, email := range admins {
+			p := base.clone()
+			limited[id], r.accounts[email] = p, p
+		}
+	}
+	if len(limited) == 0 {
+		return r, nil
 	}
 	return r, s.accountDomains(ctx, limited)
 }
@@ -67,17 +82,17 @@ func (s *Store) SubscriberRights(ctx context.Context, emails ...string) (Subscri
 // seesDomain et seesGroup : ce que l'adresse voit par elle-même, sans autorisation d'un administrateur.
 func (r SubscriberRights) seesDomain(email string, id model.ID) bool {
 	p := r.accounts[email]
-	return p.All || p.Read[id] || !r.private && r.open[id]
+	return p.Read[id] || !r.private && r.open[id]
 }
 
 func (r SubscriberRights) seesGroup(email string, id model.ID) bool {
 	p := r.accounts[email]
-	return p.All || p.Groups[id] || !r.private
+	return p.GroupsAll || p.Groups[id] || !r.private
 }
 
 // Everything : l'adresse a-t-elle le droit de suivre tout le site ?
 func (r SubscriberRights) Everything(sub model.Subscriber) bool {
-	return !r.private || r.accounts[sub.Email].All || sub.AllDomains && sub.AllGranted
+	return !r.private || r.accounts[sub.Email].Admin || sub.AllDomains && sub.AllGranted
 }
 
 // Domain : l'abonné a-t-il le droit de recevoir les alertes de ce domaine, qu'il suit ?
@@ -111,7 +126,7 @@ func (r SubscriberRights) Mark(sub model.Subscriber) model.Subscriber {
 	for i, g := range sub.Groups {
 		sub.Groups[i].Suspended = entry(r.seesGroup(sub.Email, g.ID), g.Granted)
 	}
-	if sub.AllDomains && entry(!r.private || r.accounts[sub.Email].All, sub.AllGranted) {
+	if sub.AllDomains && entry(!r.private || r.accounts[sub.Email].Admin, sub.AllGranted) {
 		_, sub.AllLimited = r.accounts[sub.Email]
 		sub.AllSuspended = !sub.AllLimited
 	}
@@ -165,7 +180,7 @@ func (s *Store) GrantSubscription(ctx context.Context, sub model.Subscriber, t S
 	sees := func() bool { return r.seesDomain(sub.Email, t.DomainID) }
 	switch {
 	case t.All:
-		sees = func() bool { return !r.private || r.accounts[sub.Email].All }
+		sees = func() bool { return !r.private || r.accounts[sub.Email].Admin }
 		q = `UPDATE subscribers SET all_granted = true WHERE id = $1 AND NOT all_granted`
 	case t.GroupID != 0:
 		sees = func() bool { return r.seesGroup(sub.Email, t.GroupID) }

@@ -941,7 +941,8 @@
         "truncated": "Seuls les {n} plus graves sont listés ici : la liste complète est dans la page des incidents.",
         "none": "Aucun incident ouvert",
         "noneOld": "Aucun incident ouvert n’est connu, mais les données sont anciennes : ne concluez pas.",
-        "total": "Temps total"
+        "total": "Temps total",
+        "hidden": "{n} incident ouvert sur une URL d’un espace personnel, non affiché | {n} incidents ouverts sur des URL d’espaces personnels, non affichés"
       },
       "watch": {
         "title": "À surveiller",
@@ -951,7 +952,8 @@
         "since": "depuis le premier échec observé",
         "action": "Voir les mesures",
         "actionLabel": "Voir les mesures de {name}",
-        "more": "et {n} autres URL à surveiller"
+        "more": "et {n} autres URL à surveiller",
+        "hidden": "{n} URL d’un espace personnel à surveiller, non affichée | {n} URL d’espaces personnels à surveiller, non affichées"
       },
       "recent": {
         "title": "Derniers rétablissements",
@@ -966,7 +968,8 @@
         "since": "début observé à {time}",
         "long": "en cours depuis plus de 24 h",
         "more": "Afficher les {n} autres",
-        "less": "Réduire la liste"
+        "less": "Réduire la liste",
+        "hidden": "{n} URL d’un espace personnel en maintenance, non affichée | {n} URL d’espaces personnels en maintenance, non affichées"
       },
       "groupList": {
         "title": "Groupes à examiner",
@@ -1358,7 +1361,7 @@
     },
     "userGroups": {
       "access": "Groupes de domaines visibles",
-      "accessAll": "Les administrateurs ont accès à tous les domaines et disposent de tous les droits de gestion.",
+      "accessAll": "Les administrateurs accèdent à tous les domaines du site et disposent de tous les droits de gestion. Le contenu privé d’un espace personnel reste à ses membres.",
       "accessCount": "{n} groupe de domaines | {n} groupes de domaines",
       "accessHelp": "Définissez les autorisations de ce groupe d’utilisateurs pour chaque groupe de domaines. Seuls les administrateurs voient les domaines qui n’appartiennent à aucun groupe.",
       "add": "Ajouter un groupe",
@@ -1367,7 +1370,7 @@
       "deleteAsk": "Supprimer le groupe « {name} » ? Les comptes associés seront conservés.",
       "description": "Description",
       "edit": "Modifier",
-      "intro": "Un groupe permet d’attribuer les mêmes autorisations à plusieurs comptes. Le groupe Administrateurs dispose de tous les droits.",
+      "intro": "Un groupe permet d’attribuer les mêmes autorisations à plusieurs comptes. Le groupe Administrateurs dispose de tous les droits sur le site.",
       "levelManage": "Gestion",
       "levelNone": "Aucun accès",
       "levelRead": "Lecture",
@@ -1693,7 +1696,8 @@
       "sum": "Durées en millisecondes. Somme des phases : {sum}. Temps non attribué à une phase : {rest}. Il couvre la préparation et l’envoi des requêtes, et les intervalles entre deux phases.",
       "dash": "Le signe « — » indique une phase non exécutée, avec sa raison dans le détail de l’étape.",
       "measureKept": "Mesure retenue : {scope}"
-    }
+    },
+    "hiddenDomains": "{n} domaine d’un espace personnel, non affiché | {n} domaines d’espaces personnels, non affichés"
   },
   "banner": {
     "network": "Le réseau du service de collecte est interrompu : les contrôles en échec sont écartés jusqu’à son rétablissement.",
@@ -2216,7 +2220,7 @@
       },
       "2": {
         "term": "Administrateurs",
-        "text": "Un compte du groupe Administrateurs a tous les droits de l’API. Il en faut toujours au moins un actif : le dernier ne peut ni être supprimé ni quitter le groupe."
+        "text": "Un compte du groupe Administrateurs a tous les droits de l’API sur le site, sans accès au contenu privé des espaces personnels. Il en faut toujours au moins un actif : le dernier ne peut ni être supprimé ni quitter le groupe."
       }
     },
     "connect": {

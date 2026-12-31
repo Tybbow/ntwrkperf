@@ -258,7 +258,7 @@ curl -s "$NTWRKPERF_URL/api/user-groups" -H "X-API-Key: $API_KEY"
 ]
 ```
 
-Les membres du groupe dont `is_admin` vaut `true` sont administrateurs. Ce groupe n’a pas de liste d’accès, car il voit et gère tout.
+Les membres du groupe dont `is_admin` vaut `true` sont administrateurs. Ce groupe n’a pas de liste d’accès, car il voit et gère tout le site. Le contenu privé d’un espace personnel reste à ses membres.
 
 ```operation
 post-api-user-groups

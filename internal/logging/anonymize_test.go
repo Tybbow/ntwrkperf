@@ -50,7 +50,7 @@ func TestArchive(t *testing.T) {
 	os.WriteFile(filepath.Join(dir, ".lock"), nil, 0o640) // jamais dans l'archive
 	read := func(anon *Anonymizer) map[string]string {
 		var buf bytes.Buffer
-		if err := Archive(&buf, dir, "1.9.2", anon); err != nil {
+		if err := Archive(&buf, dir, "1.9.2", nil, anon); err != nil {
 			t.Fatal(err)
 		}
 		zr, err := zip.NewReader(bytes.NewReader(buf.Bytes()), int64(buf.Len()))
@@ -80,7 +80,7 @@ func TestArchive(t *testing.T) {
 		t.Errorf("repère stable d'un fichier à l'autre : %q", anon["ntwrkperf.log.1"])
 	}
 	// L'aperçu : les dernières lignes du fichier courant, anonymisées.
-	pv := Preview(dir, NewAnonymizer(Known{}), 5)
+	pv := Preview(dir, nil, NewAnonymizer(Known{}), 5)
 	if len(pv) != 1 || strings.Contains(pv[0], "203.0.113.7") {
 		t.Errorf("aperçu : %v", pv)
 	}

@@ -75,7 +75,9 @@ async function run(job: () => Promise<unknown>, done: string) {
 
 async function save() {
   const d = draft.value!
-  if (!d.all_domains && !d.domain_ids.length && !d.group_ids.length) {
+  // Les domaines non affichés restent suivis : le service les garde.
+  const hidden = list.value?.find(c => c.id === d.id)?.hidden_domains
+  if (!d.all_domains && !d.domain_ids.length && !d.group_ids.length && !hidden) {
     failed.value = true
     message.value = L.pickDomains
     return
@@ -117,6 +119,7 @@ const scope = (c: Channel) => {
   const parts = []
   if (c.domains.length) parts.push(L.domainsShort(c.domains.length))
   if (c.groups?.length) parts.push(L.groupsShort(c.groups.length))
+  if (c.hidden_domains) parts.push(tr('adx.hiddenDomains', { n: c.hidden_domains }, c.hidden_domains))
   return parts.join(', ')
 }
 </script>

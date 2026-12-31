@@ -77,7 +77,7 @@ Chaque terme garde le même sens dans l’interface et dans cette documentation.
 |---|---|
 | Mode du site | Règle qui décide qui peut consulter le site, Interne, Public ou Privé ([comparaison](../mode-site/fr.md)). |
 | Compte | Accès personnel au site. Ses droits dépendent de ses groupes d’utilisateurs ([droits](../comptes-droits/fr.md)). |
-| Clé d’API | Clé de l’installation, qui donne tous les droits à un programme ([utilisation](../api-authentification/fr.md)). |
+| Clé d’API | Clé de l’installation, qui donne tous les droits d’administration à un programme ([utilisation](../api-authentification/fr.md)). |
 | Clé personnelle | Clé créée par un compte, limitée à la lecture ([création](../api-cle-personnelle/fr.md)). |
 | Identifiant | Nom, mot de passe ou jeton chiffré, envoyé avec les contrôles d’une URL protégée ([création](../url-authentification/fr.md)). |
 | Conservation | Durée pendant laquelle les mesures et les pages sont gardées ([réglage](../conservation/fr.md)). |

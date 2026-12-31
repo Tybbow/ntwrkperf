@@ -11,7 +11,7 @@ Les tableaux [Réglages d’une URL](#reglages-d-une-url) et [État d’une URL]
 get-api-monitors
 ```
 
-L’appel renvoie toutes les URL visibles avec l’accès utilisé, avec leurs réglages, leur état et leur dernière mesure. La réponse n’est pas découpée en pages. Avec la clé d’installation, `space_id` désigne l’espace auquel appartient l’URL, et manque pour une URL du site.
+L’appel renvoie toutes les URL visibles avec l’accès utilisé, avec leurs réglages, leur état et leur dernière mesure. La réponse n’est pas découpée en pages. Avec la clé d’installation, `space_id` désigne l’espace d’une URL rendue publique et manque pour une URL du site. Les URL privées d’un espace ne sont pas renvoyées.
 
 | Paramètre | Type | Défaut | Rôle |
 |---|---|---|---|
@@ -58,7 +58,7 @@ L’appel enregistre une URL et crée son domaine s’il n’existe pas encore. 
 | Champ | Type | Défaut | Rôle |
 |---|---|---|---|
 | `group_ids` | liste d’identifiants | aucun groupe | Groupes du site que le domaine rejoint |
-| `space_id` | identifiant | espace personnel du compte, ou site pour un administrateur | Espace qui reçoit l’URL |
+| `space_id` | identifiant | espace personnel du compte, ou site pour un administrateur | Espace qui reçoit l’URL. L’auteur de l’appel doit en être administrateur |
 | `is_public` | booléen | `false` | Rend visible de tous le domaine d’un espace |
 | `fetch_icon` | booléen | `false` | Cherche l’icône du site pour un domaine d’espace |
 

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"net/http"
 	"regexp"
+	"strings"
 	"time"
 
 	"monitoring/internal/auth"
@@ -15,8 +16,9 @@ import (
 
 // Qui fait la requête ? Le serveur web ajoute la clé d'API à toutes ses requêtes. Quand le visiteur est un compte connecté, il ajoute
 // aussi son jeton de session (en-tête X-User-Token) : l'API retrouve le compte et son périmètre (les domaines des groupes de domaines
-// ouverts à ses groupes d'utilisateurs). Sans jeton, la requête vient d'un script ou de l'administration de secours : tout est permis.
-// Un compte du groupe administrateur a les mêmes droits.
+// ouverts à ses groupes d'utilisateurs). Sans jeton, la requête vient d'un script ou de l'administration de secours : elle administre le
+// site. Un compte du groupe administrateur a les mêmes droits. Aucun des trois ne voit le contenu des espaces privés (voir
+// db.AdminPerimeter) : un administrateur ne lit et ne gère un espace que s'il en est membre.
 //
 // Quand un script présente la clé d'API personnelle d'un compte, le serveur web la transmet (en-tête X-User-Key) : la requête lit ce
 // que voit ce compte, et rien d'autre. Elle n'écrit jamais et ne lit ni le compte, ni ses espaces, ni les réglages, même pour un
@@ -93,13 +95,21 @@ func (s *Server) identify(next http.Handler) http.Handler {
 			s.serveKey(w, r, next, key)
 			return
 		}
-		if tok == "" && r.Header.Get(visitorHeader) != "1" {
-			next.ServeHTTP(w, r) // script ou administration de secours : tout est permis
+		script := tok == "" && r.Header.Get(visitorHeader) != "1" // script ou administration de secours
+		// Hors de l'API, et pour le relais des journaux du site, appelé sans cesse, il n'y a rien à limiter.
+		if script && (!strings.HasPrefix(r.URL.Path, "/api/") || r.URL.Path == "/api/logs/ingest") {
+			next.ServeHTTP(w, r)
 			return
 		}
 		private := s.privateMode(ctx)
 		a := &actor{}
-		if tok == "" {
+		if script {
+			var err error
+			if a.perimeter, err = s.store.AdminPerimeter(ctx, nil, private); err != nil {
+				dbErr(w, err)
+				return
+			}
+		} else if tok == "" {
 			a.visitor = true
 			a.perimeter = db.Perimeter{Read: map[model.ID]bool{}}
 			if !private {
@@ -121,19 +131,21 @@ func (s *Server) identify(next http.Handler) http.Handler {
 			}
 			a.user = &u
 			// /api/auth/me ne renvoie que le compte : le serveur web le demande à chaque requête, inutile d'y calculer le périmètre.
-			if !u.Admin && !(r.Method == http.MethodGet && r.URL.Path == "/api/auth/me") {
+			if !(r.Method == http.MethodGet && r.URL.Path == "/api/auth/me") {
 				if a.perimeter, err = s.store.UserPerimeter(ctx, u, private); err != nil {
 					dbErr(w, err)
 					return
 				}
 			}
 		}
-		if !a.admin() {
-			if !s.userMayCall(w, r, a) {
+		if a.admin() {
+			if !s.inPerimeter(w, r, a, false) {
 				return
 			}
-			ctx = db.WithPerimeter(ctx, a.perimeter) // les lectures ne rendent que son périmètre
+		} else if !s.userMayCall(w, r, a) {
+			return
 		}
+		ctx = db.WithPerimeter(ctx, a.perimeter) // les lectures ne rendent que son périmètre
 		next.ServeHTTP(w, r.WithContext(context.WithValue(ctx, actorKey{}, a)))
 	})
 }
@@ -179,7 +191,14 @@ func (s *Server) userMayCall(w http.ResponseWriter, r *http.Request, a *actor) b
 		writeErr(w, http.StatusForbidden, "droits insuffisants")
 		return false
 	}
-	// Une URL ou un domaine précis : il doit être dans le périmètre (lecture, ou « manage » pour une écriture).
+	return s.inPerimeter(w, r, a, manage)
+}
+
+// inPerimeter : une URL ou un domaine précis doit être dans le périmètre (lecture, ou « manage » pour une écriture et pour les
+// réglages). manage : la lecture demandée est réservée à qui gère. Écrit la réponse d'erreur sinon.
+func (s *Server) inPerimeter(w http.ResponseWriter, r *http.Request, a *actor, manage bool) bool {
+	call := r.Method + " " + r.URL.Path
+	manage = manage || userManages.MatchString(call)
 	m := resourcePath.FindStringSubmatch(r.URL.Path)
 	if m == nil {
 		return true
@@ -201,7 +220,7 @@ func (s *Server) userMayCall(w http.ResponseWriter, r *http.Request, a *actor) b
 			return false
 		}
 	}
-	if !a.perimeter.All && !a.perimeter.Read[domain] { // « All » : la clé d'un administrateur
+	if !a.perimeter.Read[domain] {
 		writeErr(w, http.StatusNotFound, "introuvable") // on ne dit pas qu'il existe
 		return false
 	}

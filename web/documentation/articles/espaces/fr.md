@@ -70,8 +70,10 @@ La visibilité se règle pour chaque domaine, avec « Rendre public » ou « Ren
 
 | Visibilité | Qui consulte le domaine |
 |---|---|
-| Privé | Les membres de l’espace et les administrateurs du site |
+| Privé | Les membres de l’espace |
 | Public | Toute personne qui ouvre le site. En mode Privé, ce choix n’ouvre pas le domaine aux autres comptes. |
+
+L’administration du site ne lit pas le contenu privé d’un espace : ni nom de domaine, ni adresse, ni mesure, ni erreur, ni réglage. Elle en connaît les nombres (domaines, URL, incidents ouverts). Un administrateur invité dans l’espace y a les droits de son rôle.
 
 Deux espaces peuvent surveiller le même site. Leurs mesures, leurs alertes et leur visibilité restent séparées.
 

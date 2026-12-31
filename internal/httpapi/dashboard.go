@@ -42,7 +42,9 @@ func (s *Server) adminDashboard(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	now := time.Now()
-	c := &dashCalc{s: s, ctx: r.Context(), now: now}
+	// Les nombres portent sur tout le service ; seules les lignes que l'administration voit sont détaillées (voir visible).
+	c := &dashCalc{s: s, ctx: db.Unfiltered(r.Context()), now: now}
+	c.perimeter, c.scoped = db.PerimeterFrom(r.Context())
 	d := model.Dashboard{At: now.UTC(), Unavailable: []string{}}
 	steps := map[string]func(*model.Dashboard) error{
 		"site": c.site, "collection": c.collection, "urls": c.urls, "groups": c.groups, "incidents": c.incidents,
@@ -65,6 +67,9 @@ type dashCalc struct {
 	s   *Server
 	ctx context.Context
 	now time.Time
+
+	perimeter db.Perimeter
+	scoped    bool
 
 	counts    *dashCounts
 	mons      []dashMonitor
@@ -182,6 +187,9 @@ func (c *dashCalc) healthInput() *dashHealth {
 	}
 	return c.health
 }
+
+// visible : l'administration voit-elle ce domaine ? Sinon son contenu n'est pas détaillé.
+func (c *dashCalc) visible(domain model.ID) bool { return !c.scoped || c.perimeter.Read[domain] }
 
 // ---------- sections ----------
 
@@ -393,6 +401,10 @@ func (c *dashCalc) incidents(d *model.Dashboard) error {
 		Opened24hURL: cnt.Opened24hURL, Opened24hGroup: cnt.Opened24hGroup, Items: []model.DashIncident{}, Watch: []model.DashWatch{}, Recent: []model.DashRecovery{},
 	}
 	for _, i := range openURL {
+		if !c.visible(i.DomainID) {
+			in.HiddenOpen++
+			continue
+		}
 		it := model.DashIncident{Kind: "url", ID: i.ID, TargetID: i.MonitorID, Name: i.MonitorName, Domain: i.Domain, DomainID: i.DomainID, State: i.Kind, StartedAt: i.StartedAt, Error: i.LastError}
 		if m, ok := byMonitor[i.MonitorID]; ok && m.last != nil {
 			it.StatusCode, it.Violations, it.ViaProxy = m.last.StatusCode, m.violations, m.last.ViaProxy
@@ -437,6 +449,10 @@ func (c *dashCalc) incidents(d *model.Dashboard) error {
 			continue // l'incident est (ou va être) ouvert : il est dans la liste des incidents
 		}
 		in.WatchTotal++
+		if !c.visible(m.m.DomainID) {
+			in.WatchHidden++
+			continue
+		}
 		if len(in.Watch) < dashMaxWatch {
 			w := model.DashWatch{MonitorID: m.m.ID, Name: m.m.Name, Domain: m.m.Domain, Reason: reason, Streak: m.streak, Required: required}
 			if m.last != nil {
@@ -451,9 +467,15 @@ func (c *dashCalc) incidents(d *model.Dashboard) error {
 	slices.SortStableFunc(in.Watch, func(a, b model.DashWatch) int {
 		return cmp.Or(cmp.Compare(b.Streak, a.Streak), cmp.Compare(a.Domain, b.Domain), cmp.Compare(a.MonitorID, b.MonitorID))
 	})
-	rec, err := c.s.store.RecentRecoveries(c.ctx, dashRecoveries)
+	all, err := c.s.store.RecentRecoveries(c.ctx, 10*dashRecoveries) // de quoi en montrer assez après le tri
 	if err != nil {
 		return err
+	}
+	rec := []model.DashRecovery{}
+	for _, x := range all {
+		if len(rec) < dashRecoveries && (x.Kind == "group" || c.visible(x.DomainID)) {
+			rec = append(rec, x)
+		}
 	}
 	byG := map[model.ID]groupOverview{}
 	for _, g := range ov {
@@ -519,6 +541,8 @@ func (c *dashCalc) maintenance(d *model.Dashboard) error {
 		return cmp.Or(seen(b).Compare(seen(a)), cmp.Compare(a.m.Domain, b.m.Domain), cmp.Compare(a.m.ID, b.m.ID))
 	})
 	out.Total = len(list)
+	list = slices.DeleteFunc(list, func(m dashMonitor) bool { return !c.visible(m.m.DomainID) })
+	out.Hidden = out.Total - len(list)
 	from := c.now.Add(-24 * time.Hour)
 	for _, m := range list[:min(len(list), dashMaxMaintenance)] {
 		it := model.DashMaintenanceURL{MonitorID: m.m.ID, Name: m.m.Name, Domain: m.m.Domain, LastSeenAt: seen(m),

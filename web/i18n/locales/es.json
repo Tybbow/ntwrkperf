@@ -941,7 +941,8 @@
         "truncated": "Aquí solo se listan los {n} más graves: la lista completa está en la página de incidentes.",
         "none": "Ningún incidente abierto",
         "noneOld": "No se conoce ningún incidente abierto, pero los datos son antiguos: no concluya.",
-        "total": "Tiempo total"
+        "total": "Tiempo total",
+        "hidden": "{n} incidente abierto en una URL de un espacio personal, no mostrado | {n} incidentes abiertos en URL de espacios personales, no mostrados"
       },
       "watch": {
         "title": "A vigilar",
@@ -951,7 +952,8 @@
         "since": "desde el primer fallo observado",
         "action": "Ver las mediciones",
         "actionLabel": "Ver las mediciones de {name}",
-        "more": "y {n} URL más por vigilar"
+        "more": "y {n} URL más por vigilar",
+        "hidden": "{n} URL de un espacio personal para vigilar, no mostrada | {n} URL de espacios personales para vigilar, no mostradas"
       },
       "recent": {
         "title": "Últimos restablecimientos",
@@ -966,7 +968,8 @@
         "since": "inicio observado a las {time}",
         "long": "en curso desde hace más de 24 h",
         "more": "Mostrar las otras {n}",
-        "less": "Reducir la lista"
+        "less": "Reducir la lista",
+        "hidden": "{n} URL de un espacio personal en mantenimiento, no mostrada | {n} URL de espacios personales en mantenimiento, no mostradas"
       },
       "groupList": {
         "title": "Grupos por examinar",
@@ -1358,7 +1361,7 @@
     },
     "userGroups": {
       "access": "Grupos de dominios visibles",
-      "accessAll": "Los administradores tienen acceso a todos los dominios y todos los derechos de gestión.",
+      "accessAll": "Los administradores acceden a todos los dominios del sitio y tienen todos los derechos de gestión. El contenido privado de un espacio personal queda para sus miembros.",
       "accessCount": "{n} grupo de dominios | {n} grupos de dominios",
       "accessHelp": "Defina los permisos de este grupo de usuarios para cada grupo de dominios. Solo los administradores ven los dominios que no pertenecen a ningún grupo.",
       "add": "Añadir un grupo",
@@ -1367,7 +1370,7 @@
       "deleteAsk": "¿Eliminar el grupo «{name}»? Las cuentas asociadas se conservarán.",
       "description": "Descripción",
       "edit": "Modificar",
-      "intro": "Un grupo permite asignar los mismos permisos a varias cuentas. El grupo Administradores tiene todos los derechos.",
+      "intro": "Un grupo permite asignar los mismos permisos a varias cuentas. El grupo Administradores tiene todos los derechos en el sitio.",
       "levelManage": "Gestión",
       "levelNone": "Sin acceso",
       "levelRead": "Lectura",
@@ -1693,7 +1696,8 @@
       "sum": "Duraciones en milisegundos. Suma de las fases: {sum}. Tiempo no atribuido a una fase: {rest}. Abarca la preparación y el envío de las solicitudes, y los intervalos entre dos fases.",
       "dash": "El signo «—» indica una fase no ejecutada, con su motivo en el detalle de la etapa.",
       "measureKept": "Medición considerada: {scope}"
-    }
+    },
+    "hiddenDomains": "{n} dominio de un espacio personal, no mostrado | {n} dominios de espacios personales, no mostrados"
   },
   "banner": {
     "network": "La red del servicio de recogida está interrumpida: las comprobaciones con fallo se descartan hasta que se restablezca.",
@@ -2216,7 +2220,7 @@
       },
       "2": {
         "term": "Administradores",
-        "text": "Una cuenta del grupo Administradores tiene todos los derechos de la API. Siempre debe haber al menos una activa: la última no se puede eliminar ni salir del grupo."
+        "text": "Una cuenta del grupo Administradores tiene todos los derechos de la API en el sitio, sin acceso al contenido privado de los espacios personales. Siempre debe haber al menos una activa: la última no se puede eliminar ni salir del grupo."
       }
     },
     "connect": {

@@ -60,16 +60,16 @@ func (s *Server) spaceRules(ctx context.Context, m *model.Monitor, creating bool
 }
 
 // spaceOf : l'espace où l'auteur ajoute une URL : celui qu'il demande (il doit y être admin), sinon son espace personnel.
-// Hors mode compte (script, administrateur sans espace demandé), 0 : une URL du site.
+// Hors mode compte (script, administrateur sans espace demandé), 0 : une URL du site. Un espace ne se nomme qu'avec un compte.
 func (s *Server) spaceOf(w http.ResponseWriter, r *http.Request, asked model.ID) (model.ID, bool) {
 	a := actorOf(r)
 	if a.user == nil {
-		if asked != 0 && a.admin() {
-			return asked, true
-		}
 		if !a.admin() {
 			writeErr(w, http.StatusForbidden, "droits insuffisants")
 			return 0, false
+		}
+		if asked != 0 {
+			return 0, s.requireSpaceAdmin(w, r, asked)
 		}
 		return 0, true
 	}
@@ -87,15 +87,16 @@ func (s *Server) spaceOf(w http.ResponseWriter, r *http.Request, asked model.ID)
 	return asked, s.requireSpaceAdmin(w, r, asked)
 }
 
-// requireSpaceAdmin : l'auteur administre cet espace (ou est administrateur du site). Sinon 404 pour un étranger, 403 pour un simple
-// membre.
+// requireSpaceAdmin : l'auteur administre cet espace, en tant que membre. Administrer le site ne le permet pas : on ne s'ajoute pas
+// soi-même à un espace. Sinon 404 pour un étranger, 403 pour un simple membre.
 func (s *Server) requireSpaceAdmin(w http.ResponseWriter, r *http.Request, space model.ID) bool {
 	a := actorOf(r)
-	if a.admin() {
-		return true
-	}
 	if a.user == nil {
-		writeErr(w, http.StatusForbidden, "droits insuffisants")
+		if a.admin() { // la clé d'installation n'est membre d'aucun espace
+			writeErr(w, http.StatusNotFound, "introuvable")
+		} else {
+			writeErr(w, http.StatusForbidden, "droits insuffisants")
+		}
 		return false
 	}
 	role, err := s.store.SpaceRole(r.Context(), space, a.user.ID)
@@ -140,25 +141,23 @@ func (s *Server) listSpaces(w http.ResponseWriter, r *http.Request) {
 		"defaults": defaultsOf(d, found)})
 }
 
-// spaceMembers : GET /api/spaces/{id}/members : les membres, visibles de tous les membres.
+// spaceMembers : GET /api/spaces/{id}/members : les membres, visibles des seuls membres.
 func (s *Server) spaceMembers(w http.ResponseWriter, r *http.Request) {
 	space, ok := pathID(w, r)
 	if !ok {
 		return
 	}
-	if a := actorOf(r); !a.admin() {
-		role := ""
-		if a.user != nil {
-			var err error
-			if role, err = s.store.SpaceRole(r.Context(), space, a.user.ID); err != nil {
-				dbErr(w, err)
-				return
-			}
-		}
-		if role == "" {
-			writeErr(w, http.StatusNotFound, "introuvable")
+	role := ""
+	if a := actorOf(r); a.user != nil {
+		var err error
+		if role, err = s.store.SpaceRole(r.Context(), space, a.user.ID); err != nil {
+			dbErr(w, err)
 			return
 		}
+	}
+	if role == "" {
+		writeErr(w, http.StatusNotFound, "introuvable")
+		return
 	}
 	list, err := s.store.SpaceMembers(r.Context(), space)
 	if err != nil {

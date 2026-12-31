@@ -347,10 +347,10 @@ func TestJournalScenarios(t *testing.T) {
 
 	// Rien de ce qui a été saisi ou reçu ne sort : fichiers, sortie d'erreur, aperçu et archive non anonymisée.
 	var zipped strings.Builder
-	if err := logging.Archive(&zipped, j.dir, "test", nil); err != nil {
+	if err := logging.Archive(&zipped, j.dir, "test", nil, nil); err != nil {
 		t.Fatal(err)
 	}
-	outputs := map[string]string{"fichiers": j.files(), "sortie d'erreur": j.stderr(), "aperçu": strings.Join(logging.Preview(j.dir, nil, 500), "\n"),
+	outputs := map[string]string{"fichiers": j.files(), "sortie d'erreur": j.stderr(), "aperçu": strings.Join(logging.Preview(j.dir, nil, nil, 500), "\n"),
 		"archive": unzip(t, zipped.String())}
 	for where, content := range outputs {
 		if content == "" {

@@ -197,6 +197,8 @@ L’appel change les domaines du groupe de deux façons, au choix. `domain_ids` 
 | `domain_ids` | liste d’identifiants | aucun | Tous les domaines du groupe. Une liste vide les retire tous. |
 | `add`, `remove` | listes d’identifiants | aucun | Domaines à ajouter et à retirer. Les autres restent dans le groupe. |
 
+Pour l’administration, la liste des groupes ne cite pas les domaines privés d’un espace. Leur nombre figure dans `hidden_domains`, et `domain_ids` les conserve dans le groupe.
+
 ```bash titre="Appel"
 curl -s -X PUT "$NTWRKPERF_URL/api/groups/6dHs3KpNz8/domains" \
   -H "X-API-Key: $API_KEY" -H "Content-Type: application/json" \

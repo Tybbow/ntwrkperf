@@ -167,13 +167,24 @@ func TestAPIKeys(t *testing.T) {
 	if _, out := call(userKeyHeader, bobKey.Key, "GET", "/api/domains", nil); strings.Contains(string(out), "test-cle-alice") {
 		t.Errorf("le domaine d'Alice ne doit pas être dans la liste de Bob : %s", out)
 	}
+	// La clé d'un administrateur lit le site, pas le domaine privé d'un espace dont il n'est pas membre.
 	_, rootKey := create(rootTok, "root")
-	for _, p := range reads {
-		if code, out := call(userKeyHeader, rootKey.Key, "GET", p, nil); code != 200 {
-			t.Errorf("la clé d'un administrateur lit tout : %s %d %s", p, code, out)
+	for _, p := range []string{dom, mon, mon + "/export"} {
+		if code, _ := call(userKeyHeader, rootKey.Key, "GET", p, nil); code != 404 {
+			t.Errorf("la clé d'un administrateur ne doit pas voir %s : %d", p, code)
 		}
 	}
-	for _, c := range [][2]string{{"DELETE", mon}, {"GET", "/api/users"}, {"GET", "/api/settings/mail"}} {
+	home := &model.Monitor{Name: "site", URL: "https://test-cle-site.example/", Enabled: true, FailureThreshold: 3}
+	if err := store.CreateMonitor(ctx, home); err != nil {
+		t.Fatal(err)
+	}
+	site := "/api/monitors/" + home.ID.String()
+	for _, p := range []string{"/api/domains", "/api/domains/" + home.DomainID.String(), site, site + "/export?range=yesterday&tz=Europe/Paris&format=csv"} {
+		if code, out := call(userKeyHeader, rootKey.Key, "GET", p, nil); code != 200 {
+			t.Errorf("la clé d'un administrateur lit le site : %s %d %s", p, code, out)
+		}
+	}
+	for _, c := range [][2]string{{"DELETE", site}, {"GET", "/api/users"}, {"GET", "/api/settings/mail"}} {
 		if code, _ := call(userKeyHeader, rootKey.Key, c[0], c[1], nil); code != 403 {
 			t.Errorf("la clé d'un administrateur reste en lecture seule : %s %s %d", c[0], c[1], code)
 		}

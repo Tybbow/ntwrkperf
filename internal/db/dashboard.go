@@ -7,8 +7,8 @@ import (
 	"monitoring/internal/model"
 )
 
-// Lectures du tableau de bord de l'administration (voir model.Dashboard et httpapi/dashboard.go). Pas de périmètre ici :
-// l'appelant est l'administration.
+// Lectures du tableau de bord de l'administration (voir model.Dashboard et httpapi/dashboard.go). Pas de périmètre ici : les
+// nombres portent sur tout le service, et l'appelant ne détaille que ce que l'administration voit.
 
 // DashCounts : ce que le tableau de bord lit d'un coup dans la base, sans aucune mesure brute (hors le décompte horaire).
 type DashCounts struct {
@@ -105,12 +105,12 @@ func (s *Store) IncidentsOpenedByHour(ctx context.Context, from time.Time) (url,
 // RecentRecoveries : les derniers incidents résolus (URL et groupes réunis), le plus récent d'abord. Un suivi arrêté sans retour à la
 // normale constaté (closed_reason) n'en est pas un.
 func (s *Store) RecentRecoveries(ctx context.Context, limit int) ([]model.DashRecovery, error) {
-	rows, err := s.DB.QueryContext(ctx, `SELECT kind, target_id, name, domain, state, started_at, resolved_at FROM (
-			SELECT 'url' AS kind, i.monitor_id AS target_id, m.name, d.name AS domain, i.kind AS state, i.started_at, i.resolved_at
+	rows, err := s.DB.QueryContext(ctx, `SELECT kind, target_id, name, domain, state, started_at, resolved_at, domain_id FROM (
+			SELECT 'url' AS kind, i.monitor_id AS target_id, m.name, d.name AS domain, i.kind AS state, i.started_at, i.resolved_at, d.id AS domain_id
 			FROM incidents i JOIN monitors m ON m.id = i.monitor_id JOIN domains d ON d.id = m.domain_id
 			WHERE i.resolved_at IS NOT NULL AND i.closed_reason = ''
 			UNION ALL
-			SELECT 'group', i.group_id, g.name, '', i.kind, i.started_at, i.resolved_at
+			SELECT 'group', i.group_id, g.name, '', i.kind, i.started_at, i.resolved_at, 0
 			FROM group_incidents i JOIN domain_groups g ON g.id = i.group_id WHERE i.resolved_at IS NOT NULL AND i.closed_reason = ''
 		) r ORDER BY resolved_at DESC, kind, target_id LIMIT $1`, limit)
 	if err != nil {
@@ -120,7 +120,7 @@ func (s *Store) RecentRecoveries(ctx context.Context, limit int) ([]model.DashRe
 	out := []model.DashRecovery{}
 	for rows.Next() {
 		var r model.DashRecovery
-		if err := rows.Scan(&r.Kind, &r.TargetID, &r.Name, &r.Domain, &r.State, &r.StartedAt, &r.ResolvedAt); err != nil {
+		if err := rows.Scan(&r.Kind, &r.TargetID, &r.Name, &r.Domain, &r.State, &r.StartedAt, &r.ResolvedAt, &r.DomainID); err != nil {
 			return nil, err
 		}
 		out = append(out, r)

@@ -3,15 +3,17 @@ package db
 import (
 	"context"
 	"database/sql"
+	"maps"
 
 	"monitoring/internal/model"
 )
 
 // Le périmètre d'un compte ou d'un visiteur dans le contexte d'une requête : les lectures de la base (domaines, URL, groupes,
-// incidents) ne rendent que ce qu'il voit. Sans périmètre dans le contexte (le checker, un script, un administrateur), rien n'est
-// filtré.
+// incidents) ne rendent que ce qu'il voit. Sans périmètre dans le contexte (le checker, les tâches de fond), rien n'est filtré.
+//
+// L'administration a elle aussi un périmètre (AdminPerimeter) : le domaine privé d'un espace n'en fait pas partie.
 
-// Perimeter : ce qu'un compte voit. All : tout (administrateur).
+// Perimeter : ce qu'un compte voit. All : tout (droits d'un abonné administrateur, jamais une requête).
 // Sinon Read liste les domaines visibles et Manage ceux qu'il gère ; Groups et GroupsAll disent quels groupes de domaines il voit
 // (GroupsAll : tous, hors mode privé).
 type Perimeter struct {
@@ -21,9 +23,16 @@ type Perimeter struct {
 	Groups    map[model.ID]bool
 	GroupsAll bool
 	Spaces    map[model.ID]string // les espaces dont il est membre, avec son rôle (user ou admin)
+	Admin     bool                // l'administration : ce qu'elle ne voit pas, elle en reçoit le nombre
 }
 
 type perimKey struct{}
+
+// Unfiltered rend le contexte sans son périmètre, pour compter : ce qui est lu ainsi ne part pas tel quel vers le navigateur.
+func Unfiltered(ctx context.Context) context.Context { return context.WithValue(ctx, perimKey{}, nil) }
+
+// PerimeterFrom : le périmètre de ce contexte, s'il en a un.
+func PerimeterFrom(ctx context.Context) (Perimeter, bool) { return perimeterOf(ctx) }
 
 // WithPerimeter limite les lectures de ce contexte au périmètre p. Un périmètre « tout » ne limite rien.
 func WithPerimeter(ctx context.Context, p Perimeter) context.Context {
@@ -69,13 +78,43 @@ func (s *Store) VisitorPerimeter(ctx context.Context) (Perimeter, error) {
 	return p, s.openDomains(ctx, &p)
 }
 
+// AdminPerimeter : ce que voit et gère l'administration. u est le compte de l'administrateur, nil avec la clé d'installation ou la
+// session de l'espace d'administration, qui ne sont membres d'aucun espace.
+//
+// Il voit et gère les domaines du site. Il voit, comme tout visiteur, ceux des espaces rendus publics, hors mode privé. Le reste d'un
+// espace ne lui vient que de ses propres droits : membre de l'espace, ou d'un groupe d'utilisateurs ouvert sur le domaine.
+func (s *Store) AdminPerimeter(ctx context.Context, u *model.User, private bool) (Perimeter, error) {
+	p := newPerimeter()
+	p.Admin, p.GroupsAll = true, true
+	rows, err := s.DB.QueryContext(ctx, `SELECT d.id, d.space_id IS NULL FROM domains d WHERE d.space_id IS NULL OR (d.is_public AND NOT $1)`, private)
+	if err != nil {
+		return p, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var d model.ID
+		var site bool
+		if err := rows.Scan(&d, &site); err != nil {
+			return p, err
+		}
+		p.Read[d] = true
+		if site {
+			p.Manage[d] = true
+		}
+	}
+	if err := rows.Err(); err != nil || u == nil {
+		return p, err
+	}
+	return p, s.accountDomains(ctx, map[model.ID]Perimeter{u.ID: p})
+}
+
 // UserPerimeter calcule le périmètre d'un compte. private : mode privé, où seuls comptent ses groupes et ses espaces. Hors mode
 // privé s'y ajoute tout ce que voit un visiteur. Un domaine du site sans groupe n'est visible que des administrateurs en mode privé.
 //
 // u est le compte déjà lu avec la session (SessionUser) : il n'est pas relu.
 func (s *Store) UserPerimeter(ctx context.Context, u model.User, private bool) (Perimeter, error) {
 	if u.Admin {
-		return Perimeter{All: true}, nil
+		return s.AdminPerimeter(ctx, &u, private)
 	}
 	p := newPerimeter()
 	if !private {
@@ -147,6 +186,12 @@ func (s *Store) accountDomains(ctx context.Context, of map[model.ID]Perimeter) e
 		}
 	}
 	return sp.Err()
+}
+
+// clone : le même périmètre, que l'on peut compléter sans toucher à l'original.
+func (p Perimeter) clone() Perimeter {
+	p.Read, p.Manage, p.Groups, p.Spaces = maps.Clone(p.Read), maps.Clone(p.Manage), maps.Clone(p.Groups), maps.Clone(p.Spaces)
+	return p
 }
 
 // DomainIDs : les domaines du périmètre, pour filtrer une requête (nil : tous).

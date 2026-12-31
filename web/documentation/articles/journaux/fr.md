@@ -103,6 +103,8 @@ Pour relire un incident le lendemain au niveau « Trace », augmentez la taille 
 
 Vous obtenez un fichier ZIP. Les domaines, les URL, les adresses IP et les adresses e-mail y sont remplacés par des repères comme `domaine-001` ou `ip-002`. Une même valeur garde le même repère dans tous les fichiers.
 
+Anonymisée ou non, l’archive remplace par « [espace privé] » les hôtes des domaines privés d’[espaces personnels](../espaces/fr.md) dont vous n’êtes pas membre. Les fichiers gardés sur le serveur ne changent pas. Une destination de redirection ou un domaine supprimé depuis peuvent rester lisibles.
+
 > [!NOTE]
 > Relisez l’archive avant de la transmettre. L’anonymisation ne peut pas garantir qu’aucune donnée sensible n’a été oubliée.
 

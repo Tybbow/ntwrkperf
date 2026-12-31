@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"monitoring/internal/db"
 	"monitoring/internal/logging"
 	"monitoring/internal/version"
 )
@@ -76,6 +77,19 @@ func (s *Server) anonymizer(r *http.Request) (*logging.Anonymizer, error) {
 	return logging.NewAnonymizer(known), nil
 }
 
+// hiddenHosts : les hôtes que l'auteur de la demande ne voit pas, à retirer des journaux qu'on lui remet.
+func (s *Server) hiddenHosts(r *http.Request) (*logging.Hidden, error) {
+	p, ok := db.PerimeterFrom(r.Context())
+	if !ok {
+		return nil, nil
+	}
+	hidden, visible, err := s.store.Hosts(r.Context(), p)
+	if err != nil {
+		return nil, err
+	}
+	return logging.NewHidden(hidden, visible), nil
+}
+
 // logPreview : GET /api/logs/preview?anonymize=1 : les dernières lignes du journal, telles que l'archive les contiendrait.
 func (s *Server) logPreview(w http.ResponseWriter, r *http.Request) {
 	if s.Logs == nil || s.Logs.Dir() == "" {
@@ -87,7 +101,12 @@ func (s *Server) logPreview(w http.ResponseWriter, r *http.Request) {
 		dbErr(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"lines": logging.Preview(s.Logs.Dir(), anon, 40)})
+	hidden, err := s.hiddenHosts(r)
+	if err != nil {
+		dbErr(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"lines": logging.Preview(s.Logs.Dir(), hidden, anon, 40)})
 }
 
 // logDownload : GET /api/logs/download?anonymize=1 : le zip des fichiers de journaux. L'anonymisation est active par défaut :
@@ -102,6 +121,11 @@ func (s *Server) logDownload(w http.ResponseWriter, r *http.Request) {
 		dbErr(w, err)
 		return
 	}
+	hidden, err := s.hiddenHosts(r)
+	if err != nil {
+		dbErr(w, err)
+		return
+	}
 	name := "journaux-ntwrkperf-" + time.Now().Format("2006-01-02-150405") + ".zip"
 	if anon == nil {
 		name = strings.Replace(name, "journaux-", "journaux-bruts-", 1)
@@ -109,7 +133,7 @@ func (s *Server) logDownload(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/zip")
 	w.Header().Set("Content-Disposition", `attachment; filename="`+name+`"`)
 	w.Header().Set("Cache-Control", "no-store")
-	if err := logging.Archive(w, s.Logs.Dir(), version.Version, anon); err != nil {
+	if err := logging.Archive(w, s.Logs.Dir(), version.Version, hidden, anon); err != nil {
 		slog.Error("archive des journaux interrompue", "event", "log.archive_failed", "err", err)
 	}
 }

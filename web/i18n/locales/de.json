@@ -941,7 +941,8 @@
         "truncated": "Hier sind nur die {n} schwerwiegendsten aufgeführt: Die vollständige Liste steht auf der Seite der Vorfälle.",
         "none": "Kein offener Vorfall",
         "noneOld": "Es ist kein offener Vorfall bekannt, aber die Daten sind veraltet: Ziehen Sie keine Schlüsse.",
-        "total": "Gesamtzeit"
+        "total": "Gesamtzeit",
+        "hidden": "{n} offener Vorfall bei einer URL eines persönlichen Bereichs, nicht angezeigt | {n} offene Vorfälle bei URLs persönlicher Bereiche, nicht angezeigt"
       },
       "watch": {
         "title": "Zu beobachten",
@@ -951,7 +952,8 @@
         "since": "seit dem ersten beobachteten Fehlschlag",
         "action": "Messungen ansehen",
         "actionLabel": "Messungen von {name} ansehen",
-        "more": "und {n} weitere zu beobachtende URLs"
+        "more": "und {n} weitere zu beobachtende URLs",
+        "hidden": "{n} zu beobachtende URL eines persönlichen Bereichs, nicht angezeigt | {n} zu beobachtende URLs persönlicher Bereiche, nicht angezeigt"
       },
       "recent": {
         "title": "Letzte Wiederherstellungen",
@@ -966,7 +968,8 @@
         "since": "Beginn beobachtet um {time}",
         "long": "seit mehr als 24 Std. aktiv",
         "more": "Die anderen {n} anzeigen",
-        "less": "Liste einklappen"
+        "less": "Liste einklappen",
+        "hidden": "{n} URL eines persönlichen Bereichs in Wartung, nicht angezeigt | {n} URLs persönlicher Bereiche in Wartung, nicht angezeigt"
       },
       "groupList": {
         "title": "Zu prüfende Gruppen",
@@ -1358,7 +1361,7 @@
     },
     "userGroups": {
       "access": "Sichtbare Domänengruppen",
-      "accessAll": "Administratoren haben Zugriff auf alle Domänen und alle Verwaltungsrechte.",
+      "accessAll": "Administratoren haben Zugriff auf alle Domänen der Website und alle Verwaltungsrechte. Die privaten Inhalte eines persönlichen Bereichs bleiben seinen Mitgliedern vorbehalten.",
       "accessCount": "{n} Domänengruppe | {n} Domänengruppen",
       "accessHelp": "Legen Sie die Berechtigungen dieser Benutzergruppe für jede Domänengruppe fest. Domänen, die keiner Gruppe angehören, sehen nur Administratoren.",
       "add": "Gruppe hinzufügen",
@@ -1367,7 +1370,7 @@
       "deleteAsk": "Die Gruppe „{name}“ löschen? Die zugehörigen Konten bleiben erhalten.",
       "description": "Beschreibung",
       "edit": "Bearbeiten",
-      "intro": "Eine Gruppe vergibt dieselben Berechtigungen an mehrere Konten. Die Gruppe Administratoren hat alle Rechte.",
+      "intro": "Eine Gruppe vergibt dieselben Berechtigungen an mehrere Konten. Die Gruppe Administratoren hat alle Rechte auf der Website.",
       "levelManage": "Verwalten",
       "levelNone": "Kein Zugriff",
       "levelRead": "Lesen",
@@ -1693,7 +1696,8 @@
       "sum": "Zeiten in Millisekunden. Summe der Phasen: {sum}. Keiner Phase zugeordnete Zeit: {rest}. Sie umfasst das Vorbereiten und Senden der Anfragen sowie die Abstände zwischen zwei Phasen.",
       "dash": "Das Zeichen „—“ steht für eine nicht ausgeführte Phase, deren Grund in den Details des Schritts steht.",
       "measureKept": "Berücksichtigte Messung: {scope}"
-    }
+    },
+    "hiddenDomains": "{n} Domain aus einem persönlichen Bereich, nicht angezeigt | {n} Domains aus persönlichen Bereichen, nicht angezeigt"
   },
   "banner": {
     "network": "Das Netzwerk des Erfassungsdienstes ist unterbrochen: Fehlgeschlagene Prüfungen werden bis zur Wiederherstellung zurückgestellt.",
@@ -2216,7 +2220,7 @@
       },
       "2": {
         "term": "Administratoren",
-        "text": "Ein Konto der Gruppe Administratoren hat alle Rechte der API. Es muss immer mindestens eines aktiv sein: das letzte kann weder gelöscht werden noch die Gruppe verlassen."
+        "text": "Ein Konto der Gruppe Administratoren hat alle Rechte der API auf der Website, ohne Zugriff auf die privaten Inhalte persönlicher Bereiche. Es muss immer mindestens eines aktiv sein: das letzte kann weder gelöscht werden noch die Gruppe verlassen."
       }
     },
     "connect": {

@@ -33,7 +33,8 @@ const authorize = (s: Subscriber, authorized: boolean) =>
   change(s.id, { method: 'PATCH', body: { authorized } }, tr(authorized ? 'adx.abonnes.authorizeDone' : 'adx.abonnes.revokeDone', { email: s.email }))
 /** Ce que suit une adresse ; off : l'abonnement est suspendu. */
 function followed(s: Subscriber): { name: string; off?: boolean }[] {
-  const own = [...s.domains.map(d => ({ name: d.name, off: d.suspended })), ...(s.groups ?? []).map(g => ({ name: `${L.groupWord} ${g.name}`, off: g.suspended }))]
+  const own: { name: string; off?: boolean }[] = [...s.domains.map(d => ({ name: d.name, off: d.suspended })), ...(s.groups ?? []).map(g => ({ name: `${L.groupWord} ${g.name}`, off: g.suspended }))]
+  if (s.hidden_domains) own.push({ name: tr('adx.hiddenDomains', { n: s.hidden_domains }, s.hidden_domains) })
   if (!s.all_domains) return own
   if (s.all_limited) return [{ name: tr('adx.abonnes.allLimited') }, ...own]
   return s.all_suspended ? [{ name: L.allDomains, off: true }, ...own] : [{ name: L.allDomains }]

@@ -51,7 +51,7 @@ const linkText = (x: { via: string[]; label?: string; required: boolean }) =>
     <DashFold id="maintenances" :title="t('adm.dash.maintList.title')" :status="maintSummary" :tone="maintTone" :old="old && !!m?.total">
       <template #error><DashRetry section="maintenance" :kept="!!m" /></template>
       <template v-if="m">
-        <p v-if="!m.items.length" class="muted small">{{ t(old ? 'adm.dash.oldNone' : 'adm.dash.maint.none') }}</p>
+        <p v-if="!m.items.length && !m.hidden" class="muted small">{{ t(old ? 'adm.dash.oldNone' : 'adm.dash.maint.none') }}</p>
         <ul v-else :class="{ dim: old }">
           <li v-for="u in maintRows" :key="u.monitor_id">
             <NuxtLink prefetch-on="interaction" :to="`${dash.root.value}/urls/${u.monitor_id}${u.planned ? '/maintenance' : ''}`" class="n">{{ u.domain }}</NuxtLink>
@@ -60,6 +60,7 @@ const linkText = (x: { via: string[]; label?: string; required: boolean }) =>
             <span v-if="u.detected" class="small">{{ t('adm.dash.maintList.last', { time: when(u.last_seen_at) }) }}<template v-if="u.since"> · {{ t('adm.dash.maintList.since', { time: when(u.since) }) }}</template><template v-else-if="u.since_before_window"> · {{ t('adm.dash.maintList.long') }}</template></span>
           </li>
         </ul>
+        <p v-if="m.hidden" class="muted small">{{ t('adm.dash.maintList.hidden', { n: m.hidden }, m.hidden) }}</p>
         <p v-if="m.items.length > FIRST" class="more"><button type="button" class="linkish" :aria-expanded="allMaint" @click="allMaint = !allMaint">{{ allMaint ? t('adm.dash.maintList.less') : t('adm.dash.maintList.more', { n: m.items.length - FIRST }) }}</button></p>
       </template>
     </DashFold>

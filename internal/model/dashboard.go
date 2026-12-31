@@ -124,11 +124,15 @@ type DashIncidents struct {
 	// Items : les incidents ouverts, les plus graves d'abord, puis les plus anciens (50 au plus). Le total est la somme des
 	// quatre compteurs d'incidents ouverts ci-dessus.
 	Items []DashIncident `json:"items"`
+	// HiddenOpen : les incidents d'URL ouverts dans des espaces privés : comptés ci-dessus, jamais détaillés.
+	HiddenOpen int `json:"hidden_open,omitempty"`
 	// Watch : des signaux à surveiller, jamais comptés avec les incidents : une URL en échec dont l'incident n'est pas encore
 	// ouvert (échecs consécutifs sous le seuil) ou dont les alertes sont coupées.
-	Watch      []DashWatch    `json:"watch"`
-	WatchTotal int            `json:"watch_total"`
-	Recent     []DashRecovery `json:"recent"` // les derniers rétablissements
+	Watch      []DashWatch `json:"watch"`
+	WatchTotal int         `json:"watch_total"`
+	// WatchHidden : parmi WatchTotal, ceux des espaces privés.
+	WatchHidden int            `json:"watch_hidden,omitempty"`
+	Recent      []DashRecovery `json:"recent"` // les derniers rétablissements
 }
 
 type DashIncident struct {
@@ -178,13 +182,15 @@ type DashRecovery struct {
 	State      string    `json:"state"`
 	StartedAt  time.Time `json:"started_at"`
 	ResolvedAt time.Time `json:"resolved_at"`
+	DomainID   ID        `json:"-"` // le domaine de l'URL (0 : un groupe)
 }
 
 type DashMaintenance struct {
-	Total    int                  `json:"total"`    // URL en maintenance, planifiée ou détectée : chacune une fois
-	Planned  int                  `json:"planned"`  // dont pendant une plage planifiée
-	Detected int                  `json:"detected"` // dont la dernière mesure a détecté la page de maintenance
-	Items    []DashMaintenanceURL `json:"items"`    // 30 au plus
+	Total    int                  `json:"total"`            // URL en maintenance, planifiée ou détectée : chacune une fois
+	Planned  int                  `json:"planned"`          // dont pendant une plage planifiée
+	Detected int                  `json:"detected"`         // dont la dernière mesure a détecté la page de maintenance
+	Items    []DashMaintenanceURL `json:"items"`            // 30 au plus
+	Hidden   int                  `json:"hidden,omitempty"` // dont dans des espaces privés : comptées, jamais détaillées
 }
 
 type DashMaintenanceURL struct {

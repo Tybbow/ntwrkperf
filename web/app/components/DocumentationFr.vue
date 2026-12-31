@@ -1059,6 +1059,7 @@ API_KEY=une-cle-longue                # pour les scripts (en-tête X-API-Key)</c
               l’envoi des e-mails, statistiques de l’administration) demandent la clé d’API (<code>API_KEY</code> du fichier
               <code>.env</code>) dans l’en-tête <code>X-API-Key</code>. L’abonnement aux alertes par e-mail reste ouvert : il est
               confirmé par le lien de l’e-mail. Une clé fausse reçoit une erreur 401. Après 10 erreurs en 15 minutes, l’API répond 429.
+              Elle n’ouvre pas le contenu privé des espaces personnels.
             </dd>
             <dt>Clé personnelle</dt>
             <dd>

@@ -3,6 +3,7 @@ package db
 import (
 	"context"
 	"database/sql"
+	"slices"
 	"strings"
 	"unicode/utf8"
 
@@ -50,6 +51,9 @@ func (s *Store) ListGroups(ctx context.Context) ([]model.Group, error) {
 		}
 		if d.Valid {
 			if p, ok := perimeterOf(ctx); ok && !p.Read[model.ID(d.Int64)] {
+				if p.Admin { // l'administration sait qu'il y en a, pas lesquels
+					out[len(out)-1].HiddenDomains++
+				}
 				continue // un domaine du groupe que le compte ne voit pas
 			}
 			last := &out[len(out)-1]
@@ -199,7 +203,29 @@ func (s *Store) DeleteGroup(ctx context.Context, id model.ID) error {
 // SetGroupDomains remplace les domaines du groupe par cette liste. Un identifiant qui n'est pas un domaine est refusé, comme
 // l'ajout du domaine d'un espace : un groupe s'ouvre à des comptes qui ne sont pas membres de cet espace.
 func (s *Store) SetGroupDomains(ctx context.Context, id model.ID, domainIDs []model.ID) (model.Group, error) {
-	return s.groupDomains(ctx, id, domainIDs, `DELETE FROM domain_group_members WHERE group_id = $1 AND domain_id <> ALL($2::bigint[])`, domainIDs)
+	kept := domainIDs
+	// Une liste complète ne retire pas ce que son auteur ne voit pas : ces domaines ne figurent pas dans ce qu'il a lu.
+	if p, ok := perimeterOf(ctx); ok {
+		rows, err := s.DB.QueryContext(ctx, `SELECT domain_id FROM domain_group_members WHERE group_id = $1`, id)
+		if err != nil {
+			return model.Group{}, err
+		}
+		defer rows.Close()
+		kept = slices.Clone(domainIDs)
+		for rows.Next() {
+			var d model.ID
+			if err := rows.Scan(&d); err != nil {
+				return model.Group{}, err
+			}
+			if !p.Read[d] {
+				kept = append(kept, d)
+			}
+		}
+		if err := rows.Err(); err != nil {
+			return model.Group{}, err
+		}
+	}
+	return s.groupDomains(ctx, id, domainIDs, `DELETE FROM domain_group_members WHERE group_id = $1 AND domain_id <> ALL($2::bigint[])`, kept)
 }
 
 // ChangeGroupDomains ajoute et retire ces domaines, et laisse tous les autres : un domaine que l'appelant ne connaît pas reste dans le groupe.

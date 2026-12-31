@@ -3,6 +3,7 @@ package httpapi
 import (
 	"context"
 	"net/http"
+	"slices"
 	"time"
 
 	"monitoring/internal/channel"
@@ -20,7 +21,49 @@ func (s *Server) listChannels(w http.ResponseWriter, r *http.Request) {
 		dbErr(w, err)
 		return
 	}
+	for i := range list {
+		list[i] = channelView(r.Context(), list[i])
+	}
 	writeJSON(w, http.StatusOK, list)
+}
+
+// channelView retire d'un canal les domaines que l'auteur de la requête ne voit pas, et les compte. Un canal ne prévient jamais
+// pour un domaine d'espace : il n'en reste que d'anciennes sélections.
+func channelView(ctx context.Context, c model.Channel) model.Channel {
+	if p, ok := db.PerimeterFrom(ctx); ok {
+		c.Domains = slices.DeleteFunc(c.Domains, func(d model.DomainRef) bool {
+			if !p.Read[d.ID] {
+				c.HiddenDomains++
+				return true
+			}
+			return false
+		})
+	}
+	return c
+}
+
+// keepHidden : la liste demandée pour un canal, avec les domaines déjà suivis que l'auteur ne voit pas. kept sont les domaines
+// actuels du canal. Faux : la demande ajoute un domaine qu'il ne voit pas.
+func keepHidden(ctx context.Context, asked []model.ID, kept []model.DomainRef) ([]model.ID, bool) {
+	p, ok := db.PerimeterFrom(ctx)
+	if !ok {
+		return asked, true
+	}
+	old := map[model.ID]bool{}
+	for _, d := range kept {
+		old[d.ID] = true
+	}
+	for _, id := range asked {
+		if !p.Read[id] && !old[id] {
+			return nil, false
+		}
+	}
+	for _, d := range kept {
+		if !p.Read[d.ID] && !slices.Contains(asked, d.ID) {
+			asked = append(asked, d.ID)
+		}
+	}
+	return asked, true
 }
 
 func (s *Server) createChannel(w http.ResponseWriter, r *http.Request) {
@@ -28,12 +71,16 @@ func (s *Server) createChannel(w http.ResponseWriter, r *http.Request) {
 	if !decodeBody(w, r, &in) {
 		return
 	}
+	if _, ok := keepHidden(r.Context(), in.DomainIDs, nil); !ok {
+		writeErr(w, http.StatusBadRequest, "domaine inconnu")
+		return
+	}
 	c, err := s.store.CreateChannel(r.Context(), in)
 	if err != nil {
 		dbErr(w, err)
 		return
 	}
-	writeJSON(w, http.StatusCreated, c)
+	writeJSON(w, http.StatusCreated, channelView(r.Context(), c))
 }
 
 // patchChannel : les champs absents gardent leur valeur.
@@ -57,12 +104,16 @@ func (s *Server) patchChannel(w http.ResponseWriter, r *http.Request) {
 	if !decodeBody(w, r, &in) {
 		return
 	}
+	if in.DomainIDs, ok = keepHidden(r.Context(), in.DomainIDs, cur.Domains); !ok {
+		writeErr(w, http.StatusBadRequest, "domaine inconnu")
+		return
+	}
 	c, err := s.store.UpdateChannel(r.Context(), id, in)
 	if err != nil {
 		dbErr(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, c)
+	writeJSON(w, http.StatusOK, channelView(r.Context(), c))
 }
 
 func (s *Server) deleteChannel(w http.ResponseWriter, r *http.Request) {

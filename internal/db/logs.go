@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"monitoring/internal/logging"
+	"monitoring/internal/model"
 )
 
 // Journaux : réglages choisis dans l'administration (Paramètres > Système > Journaux), rangés dans app_settings (clé « logs »).
@@ -115,4 +116,29 @@ func (s *Store) AnonymizerData(ctx context.Context, dnsEnv, publicURL string) (l
 		k.Hosts = append(k.Hosts, u.Hostname())
 	}
 	return k, nil
+}
+
+// Hosts : les noms de domaine et les hôtes des URL, séparés entre ce que le périmètre p ne voit pas et ce qu'il voit.
+func (s *Store) Hosts(ctx context.Context, p Perimeter) (hidden, visible []string, err error) {
+	rows, err := s.DB.QueryContext(ctx, `SELECT d.id, d.name, COALESCE(m.url, '') FROM domains d LEFT JOIN monitors m ON m.domain_id = d.id`)
+	if err != nil {
+		return nil, nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id model.ID
+		var name, address string
+		if err := rows.Scan(&id, &name, &address); err != nil {
+			return nil, nil, err
+		}
+		list := &hidden
+		if p.All || p.Read[id] {
+			list = &visible
+		}
+		*list = append(*list, name)
+		if u, err := url.Parse(address); err == nil && u.Hostname() != "" {
+			*list = append(*list, u.Hostname())
+		}
+	}
+	return hidden, visible, rows.Err()
 }

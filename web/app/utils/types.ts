@@ -178,7 +178,7 @@ export interface GroupAlerts {
 }
 
 // domain_ids : ses domaines à lui ; all_domain_ids : avec ceux de ses sous-groupes. parent_id : null au premier niveau.
-export interface Group { id: string; name: string; created_at: string; parent_id: string | null; domain_ids: string[]; all_domain_ids: string[]; alerts: GroupAlerts }
+export interface Group { id: string; name: string; created_at: string; parent_id: string | null; domain_ids: string[]; all_domain_ids: string[]; alerts: GroupAlerts; hidden_domains?: number }
 
 /** L'état d'un groupe tel que la liste le montre (GET /api/groups/overview). */
 export interface GroupOverview {
@@ -467,6 +467,7 @@ export interface Subscriber {
   groups: { id: string; name: string; suspended?: boolean }[]
   suspended?: boolean // au moins un abonnement est suspendu ou limité
   authorized?: boolean // au moins un abonnement ne tient qu'à l'autorisation d'un administrateur
+  hidden_domains?: number // ceux d'un espace que l'administration ne voit pas
   language: string // langue de ses mails (« » : celle du site)
   created_at: string
 }
@@ -662,6 +663,7 @@ export interface Channel {
   enabled: boolean
   all_domains: boolean
   domains: { id: string; name: string }[]
+  hidden_domains?: number // ceux d'un espace que l'administration ne voit pas
   groups: { id: string; name: string }[]
   hint: string
   last_attempt_at: string | null
@@ -795,10 +797,11 @@ export interface DashIncidents {
   open_url_down: number; open_url_slow: number; open_group_down: number; open_group_slow: number
   opened_24h_url: number; opened_24h_group: number
   items: DashIncident[]; watch: DashWatch[]; watch_total: number; recent: DashRecovery[]
+  hidden_open?: number; watch_hidden?: number // URL d'espaces : comptées, jamais détaillées
 }
 
 export interface DashMaintenanceURL { monitor_id: string; name: string; domain: string; last_seen_at: string; since: string | null; since_before_window: boolean; detected: boolean; planned?: PlannedNow }
-export interface DashMaintenance { total: number; planned: number; detected: number; items: DashMaintenanceURL[] }
+export interface DashMaintenance { total: number; planned: number; detected: number; items: DashMaintenanceURL[]; hidden?: number }
 
 export interface DashHour { at: string; known: boolean; checks: number; url: number; group: number }
 export interface DashActivity { from: string; hours: DashHour[] }

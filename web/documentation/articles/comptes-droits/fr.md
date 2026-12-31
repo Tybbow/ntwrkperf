@@ -59,7 +59,7 @@ Un accès donné sur un groupe s’étend à ses sous-groupes. Le changement s�
 
 ## Administrateurs
 
-Le groupe « Administrateurs » existe toujours et ne peut être ni renommé ni supprimé. Ses membres ont tous les droits depuis leur compte. Le dernier administrateur actif ne peut être ni supprimé ni retiré du groupe.
+Le groupe « Administrateurs » existe toujours et ne peut être ni renommé ni supprimé. Ses membres ont tous les droits sur le site depuis leur compte. Le contenu privé d’un [espace personnel](../espaces/fr.md) ne leur est ouvert que s’ils en sont membres. Le dernier administrateur actif ne peut être ni supprimé ni retiré du groupe.
 
 Réservez ce groupe aux personnes qui exploitent ntwrkperf. Pour gérer quelques sites, le niveau « Gestion » suffit.
 

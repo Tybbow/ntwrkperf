@@ -13,7 +13,7 @@ const FIRST = 6
 const expanded = ref(false)
 const rows = computed(() => (board.value ? (expanded.value ? board.value.items : board.value.items.slice(0, FIRST)) : []))
 const hidden = computed(() => Math.max(0, (board.value?.items.length ?? 0) - FIRST))
-const truncated = computed(() => !!board.value && !!totals.value && totals.value.total > board.value.items.length)
+const truncated = computed(() => !!board.value && !!totals.value && totals.value.total - (board.value.hidden_open ?? 0) > board.value.items.length)
 const old = computed(() => !dash.fresh.value)
 
 const summary = computed(() => {
@@ -95,12 +95,15 @@ const pendingText = (w: DashWatch) => (w.reason === 'alerts_off' ? t('adm.dash.w
         <p v-if="truncated && totals" class="note">{{ t('adm.dash.work.truncated', { n: board.items.length }) }} <NuxtLinkLocale prefetch-on="interaction" :to="{ path: '/incidents', query: { status: 'open' } }">{{ t('adm.dash.inc.see') }}<SiteMark /></NuxtLinkLocale></p>
       </template>
       <template v-else>
-        <p v-if="coll?.state === 'waiting'" class="empty">{{ t('adm.dash.coll.waiting') }}</p>
+        <p v-if="board.hidden_open" class="empty">{{ t('adm.dash.work.hidden', { n: board.hidden_open }, board.hidden_open) }}</p>
+        <p v-else-if="coll?.state === 'waiting'" class="empty">{{ t('adm.dash.coll.waiting') }}</p>
         <p v-else-if="dash.fresh.value" class="empty ok"><span class="tick" aria-hidden="true">✓</span> {{ t('adm.dash.work.none') }}</p>
         <p v-else class="empty">{{ t('adm.dash.work.noneOld') }}</p>
       </template>
 
-      <section v-if="board.watch.length" class="watch" aria-labelledby="watch-h">
+      <p v-if="rows.length && board.hidden_open" class="note">{{ t('adm.dash.work.hidden', { n: board.hidden_open }, board.hidden_open) }}</p>
+
+      <section v-if="board.watch_total" class="watch" aria-labelledby="watch-h">
         <h3 id="watch-h" class="wh">{{ t('adm.dash.watch.title') }} <span class="num">{{ board.watch_total }}</span></h3>
         <p class="note">{{ t('adm.dash.watch.note') }}</p>
         <ul>
@@ -113,7 +116,8 @@ const pendingText = (w: DashWatch) => (w.reason === 'alerts_off' ? t('adm.dash.w
             <NuxtLink prefetch-on="interaction" :to="urlTo(w.monitor_id)" :aria-label="t('adm.dash.watch.actionLabel', { name: w.name })" class="a">{{ t('adm.dash.watch.action') }}</NuxtLink>
           </li>
         </ul>
-        <p v-if="board.watch_total > board.watch.length" class="note">{{ t('adm.dash.watch.more', { n: board.watch_total - board.watch.length }) }}</p>
+        <p v-if="board.watch_total - (board.watch_hidden ?? 0) > board.watch.length" class="note">{{ t('adm.dash.watch.more', { n: board.watch_total - (board.watch_hidden ?? 0) - board.watch.length }) }}</p>
+        <p v-if="board.watch_hidden" class="note">{{ t('adm.dash.watch.hidden', { n: board.watch_hidden }, board.watch_hidden) }}</p>
       </section>
     </template>
   </DashFold>

@@ -242,6 +242,8 @@ L’appel crée un connecteur. Les informations confidentielles sont chiffrées 
 | `enabled` | booléen | `true` | `false` suspend les envois |
 | `all_domains` | booléen | `true` | Transmet les alertes de tous les domaines |
 | `domain_ids`, `group_ids` | listes d’identifiants | aucun | Domaines et groupes suivis, avec `all_domains` à `false` |
+
+Les réponses ne nomment pas les domaines privés d’un espace, pour les connecteurs comme pour les abonnés. `hidden_domains` en donne le nombre. Ajouter l’un d’eux est refusé, et une modification conserve ceux qui étaient déjà suivis.
 | `config` | objet | obligatoire | Informations de connexion, selon `kind` |
 
 | `kind` | Champs de `config` |

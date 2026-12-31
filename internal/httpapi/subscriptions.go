@@ -6,6 +6,7 @@ import (
 	"errors"
 	"net/http"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -94,6 +95,11 @@ func (s *Server) send(ctx context.Context, cfg mail.Config, m mail.Message, test
 func (s *Server) maySubscribe(w http.ResponseWriter, r *http.Request, email string, t db.SubscriptionTarget) bool {
 	ctx, a := r.Context(), actorOf(r)
 	if a.admin() {
+		// Il abonne qui il veut à ce qu'il voit. Le nom d'un domaine privé d'un espace partirait sinon dans le mail.
+		if t.DomainID != 0 && !a.perimeter.Read[t.DomainID] {
+			writeErr(w, http.StatusNotFound, "introuvable")
+			return false
+		}
 		return true
 	}
 	refuse := func(status int, msg string) bool {
@@ -352,12 +358,29 @@ func (s *Server) getSubscriptionByToken(w http.ResponseWriter, r *http.Request, 
 	s.writeOwnSubscription(w, r, sub)
 }
 
+// withoutHidden retire d'un abonné les domaines que l'auteur de la requête ne voit pas, et les compte.
+func withoutHidden(ctx context.Context, sub model.Subscriber) model.Subscriber {
+	if p, ok := db.PerimeterFrom(ctx); ok {
+		sub.Domains = slices.DeleteFunc(slices.Clone(sub.Domains), func(d model.DomainRef) bool {
+			if !p.Read[d.ID] {
+				sub.HiddenDomains++
+				return true
+			}
+			return false
+		})
+	}
+	return sub
+}
+
 // listSubscribers : GET /api/subscribers : toutes les adresses, avec l'état de chaque abonnement d'après les droits du moment.
 func (s *Server) listSubscribers(w http.ResponseWriter, r *http.Request) {
 	list, err := s.store.MarkedSubscribers(r.Context())
 	if err != nil {
 		dbErr(w, err)
 		return
+	}
+	for i := range list {
+		list[i] = withoutHidden(r.Context(), list[i])
 	}
 	writeJSON(w, http.StatusOK, list)
 }
@@ -389,7 +412,7 @@ func (s *Server) patchSubscriber(w http.ResponseWriter, r *http.Request) {
 		event, msg = "subscription.authorization_removed", "autorisation d'abonnement retirée par un administrateur"
 	}
 	logging.Info(r.Context(), "", event, msg, "subscriber_id", id, "count", n)
-	writeJSON(w, http.StatusOK, sub)
+	writeJSON(w, http.StatusOK, withoutHidden(r.Context(), sub))
 }
 
 func (s *Server) deleteSubscriber(w http.ResponseWriter, r *http.Request) {

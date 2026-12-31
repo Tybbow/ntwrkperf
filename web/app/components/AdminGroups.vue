@@ -281,6 +281,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warnUnload))
                   <button type="button" class="dom" :aria-pressed="pickedIn.includes(d.id)" :disabled="busy" @click="toggleIn(d.id)">{{ d.name }}</button>
                 </li>
               </ul>
+              <p v-if="chosen.hidden_domains" class="muted empty">{{ tr('adx.hiddenDomains', { n: chosen.hidden_domains }, chosen.hidden_domains) }}</p>
             </div>
           </div>
           <div class="save-row">

@@ -21,7 +21,9 @@ Dans la référence, chaque opération indique les accès qu’elle accepte.
 
 ## Clé de l’installation
 
-La clé de l’installation est la valeur de `API_KEY` dans le fichier `.env` du serveur. Elle donne tous les droits d’administration de l’API. Réservez-la aux scripts qui modifient des données et gardez-la sur une machine protégée.
+La clé de l’installation est la valeur de `API_KEY` dans le fichier `.env` du serveur. Elle donne tous les droits d’administration de l’API sur le site. Réservez-la aux scripts qui modifient des données et gardez-la sur une machine protégée.
+
+Elle n’ouvre pas le contenu privé des [espaces personnels](../espaces/fr.md). Les listes ne contiennent pas leurs URL privées, les appels qui les désignent répondent 404, et la clé ne peut ni ajouter une URL dans un espace ni en lire ou changer les membres. Un script écrit avant ce changement et qui comptait sur ces accès doit utiliser la clé personnelle d’un membre de l’espace.
 
 L’API ne l’affiche jamais. « Paramètres > Accès et sécurité > Clés et chiffrement » indique seulement si elle est définie.
 
