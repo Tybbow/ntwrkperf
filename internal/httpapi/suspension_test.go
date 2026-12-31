@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"net/http/httptest"
 	"slices"
 	"strings"
 	"testing"
@@ -65,5 +66,47 @@ func TestSpaceSuspensionAccess(t *testing.T) {
 	}
 	if code, out = x.call("eve", "GET", "/api/monitors/"+x.secret.ID.String(), nil); code != 200 || out["suspended"] == true || out["status"] == "paused" {
 		t.Errorf("après la réactivation : %d %v", code, out)
+	}
+}
+
+// L'utilisation de la plateforme et la suspension sont réservées à l'administration dans les trois modes, et la première ne nomme
+// rien d'un espace privé.
+func TestPlatformRoutesInEveryMode(t *testing.T) {
+	x := newAccessWorld(t)
+	get := func(author, path string) (int, string) {
+		t.Helper()
+		req := httptest.NewRequest("GET", path, nil)
+		req.Header.Set("X-API-Key", "k")
+		switch author {
+		case "":
+		case "visiteur":
+			req.Header.Set("X-Visitor", "1")
+		default:
+			req.Header.Set("X-User-Token", x.tokens[author])
+		}
+		w := httptest.NewRecorder()
+		x.srv.Handler().ServeHTTP(w, req)
+		return w.Code, w.Body.String()
+	}
+	suspension := "/api/admin/spaces/" + x.space.String() + "/suspension"
+	for _, mode := range []string{"Public", "Interne", "Privé"} {
+		x.mode(mode)
+		for _, path := range []string{"/api/admin/usage", "/api/admin/hidden-urls"} {
+			for _, author := range []string{"", "chef"} {
+				if code, body := get(author, path); code != 200 || strings.Contains(body, "test-acces-secret") {
+					t.Errorf("%s, %q, %s : %d %s", mode, author, path, code, body)
+				}
+			}
+			for _, author := range []string{"eve", "lea", "tom", "visiteur"} {
+				if code, body := get(author, path); code != 403 {
+					t.Errorf("%s, %s, %s : %d %s", mode, author, path, code, body)
+				}
+			}
+		}
+		for _, author := range []string{"eve", "lea", "tom", "visiteur"} {
+			if code, out := x.call(author, "PUT", suspension, map[string]any{"suspended": true}); code != 403 {
+				t.Errorf("%s, %s : suspension %d %v", mode, author, code, out)
+			}
+		}
 	}
 }
