@@ -1,8 +1,10 @@
 <script setup lang="ts">
-// Fenêtre du certificat d'un domaine (tous ses hôtes https : www, l'apex, un autre port…) ou d'une URL. D'abord le résumé de
-// la chaîne en tableau, puis le détail de chaque certificat (validité, émis par, émis pour, empreinte), puis la configuration
-// TLS (version et suite négociées, versions acceptées, constats) et les derniers changements de certificat.
-import type { MonitorTls, TlsCert, TlsFinding } from '~/utils/types'
+// Fenêtre du certificat d'un domaine (tous ses hôtes https : www, l'apex, un autre port…) ou d'une URL. D'abord, s'il y en a
+// plusieurs, les destinations https des contrôles, redirections comprises : en choisir une montre son détail. Puis le résumé de la
+// chaîne en tableau, le détail de chaque certificat (validité, émis par, émis pour, empreinte), la configuration TLS (version et
+// suite négociées, versions acceptées, constats) et les derniers changements de certificat. Un hôte où mène une redirection n'est
+// pas inspecté : on ne montre que le certificat relevé pendant les contrôles.
+import type { DestCert, MonitorTls, TlsFinding } from '~/utils/types'
 
 const props = defineProps<{ domainId?: string; monitorId?: string; name: string }>()
 const emit = defineEmits<{ close: [] }>()
@@ -11,23 +13,20 @@ const { now } = useLiveState()
 const { certWarnDays } = useSite()
 const dialog = ref<HTMLDialogElement>()
 
-interface HostTls extends MonitorTls { host: string; port: string; target_ip?: string; monitors: { id: string; name: string; url: string }[] }
-const hosts = ref<HostTls[] | null>(null)
+const hosts = ref<TlsHost[] | null>(null)
 const failed = ref(false)
 const pick = ref(0)
 const cur = computed(() => hosts.value?.[pick.value] ?? null)
 const report = computed(() => cur.value?.report ?? null)
+const cert = computed(() => cur.value?.certificate)
 const opened = ref(new Set<number>([0])) // certificats dépliés dans le détail
 
 onMounted(async () => {
   dialog.value?.showModal()
   try {
-    if (props.domainId) {
-      hosts.value = await $fetch<HostTls[]>(`/api/domains/${props.domainId}/tls`)
-    } else {
-      const one = await $fetch<MonitorTls>(`/api/monitors/${props.monitorId}/tls`)
-      hosts.value = [{ ...one, host: one.report?.host ?? props.name, port: one.report?.port ?? '443', monitors: [] }]
-    }
+    hosts.value = props.domainId
+      ? await $fetch<TlsHost[]>(`/api/domains/${props.domainId}/tls`)
+      : urlHosts(await $fetch<MonitorTls & { destinations: DestCert[] }>(`/api/monitors/${props.monitorId}/tls`))
   } catch {
     failed.value = true
   }
@@ -38,14 +37,20 @@ const flip = (i: number) => { const s = new Set(opened.value); if (s.has(i)) s.d
 
 const days = (iso: string) => Math.floor((new Date(iso).getTime() - now.value) / 86_400_000)
 const role = (i: number, n: number) => (i === 0 ? t('tls.leaf') : i === n - 1 && n > 2 ? t('tls.root') : t('tls.intermediate', { n: i }))
-const state = (c: TlsCert) => { const d = days(c.not_after); return d < 0 ? 'expired' : d < certWarnDays.value ? 'expiring' : 'valid' }
-const STATE_DOT = { valid: 'up', expiring: 'degraded', expired: 'down' } as const
+const state = (c: { not_after: string; refused?: boolean }) => certState(c.not_after, certWarnDays.value, now.value, c.refused)
+const STATE_DOT = { valid: 'up', expiring: 'degraded', expired: 'down', refused: 'down' } as const
+const STATE_INK = { valid: '', expiring: 'deg-t', expired: 'down-t', refused: 'down-t' } as const
+// Une ligne par destination : le certificat vu par le dernier contrôle, sinon celui de l'inspection.
+const rows = computed(() => (hosts.value ?? []).map((h) => {
+  const leaf = h.report?.chain[0]
+  return { h, issuer: h.certificate?.issuer ?? (leaf?.issuer_org || leaf?.issuer), cert: h.certificate ?? leaf }
+}))
 const findingTitle = (f: TlsFinding) => (te(`tls.f.${f.code}.title`) ? t(`tls.f.${f.code}.title`) : f.code)
 const findingText = (f: TlsFinding) => (te(`tls.f.${f.code}.text`) ? t(`tls.f.${f.code}.text`, { detail: f.detail ?? '' }) : f.detail ?? '')
 const ALL_VERSIONS = ['TLS 1.0', 'TLS 1.1', 'TLS 1.2', 'TLS 1.3']
 const alpnName = (a: string) => (a === 'h2' ? 'HTTP/2' : a === 'http/1.1' ? 'HTTP/1.1' : a)
 const short = (sha: string) => (sha.length > 16 ? `${sha.slice(0, 8)}…${sha.slice(-8)}` : sha)
-const hostLabel = (h: HostTls) => (h.port === '443' ? h.host : `${h.host}:${h.port}`) + (h.target_ip ? ` → ${h.target_ip}` : '')
+const hostLabel = (h: TlsHost) => (h.port === '443' ? h.host : `${h.host}:${h.port}`) + (h.target_ip ? ` → ${h.target_ip}` : '')
 const dash = (v?: string) => v || '—'
 </script>
 
@@ -58,6 +63,7 @@ const dash = (v?: string) => v || '—'
         <div>
           <h2 id="tls-title" class="title">{{ t('tls.dlgTitle', { name }) }}</h2>
           <p v-if="cur?.checked_at" class="sub muted"><ClientOnly>{{ t('tls.checked', { ago: fmtAgo(cur.checked_at, now) }) }}</ClientOnly><template v-if="report?.via_proxy"> · {{ t('tls.viaProxy') }}</template></p>
+          <p v-else-if="cert" class="sub muted"><ClientOnly>{{ t('tls.seen', { ago: fmtAgo(cert.seen_at, now) }) }}</ClientOnly></p>
         </div>
         <button type="button" class="close" @click="dialog?.close()">{{ t('tls.close') }}</button>
       </header>
@@ -67,11 +73,47 @@ const dash = (v?: string) => v || '—'
         <LoadingSpinner v-else-if="!hosts" />
         <p v-else-if="!hosts.length" class="muted">{{ t('tls.noHttps') }}</p>
         <template v-else>
-          <div v-if="hosts.length > 1" class="picker" role="group" :aria-label="t('tls.hosts')">
-            <button v-for="(h, i) in hosts" :key="hostLabel(h)" type="button" :aria-pressed="pick === i" @click="pick = i">{{ hostLabel(h) }}</button>
-          </div>
-          <p v-if="cur && !cur.checked_at" class="muted">{{ t('tls.pending') }}</p>
+          <section v-if="hosts.length > 1" class="panel">
+            <h3 id="tls-dest" class="panel-title">{{ t('tls.destinations') }}</h3>
+            <div class="table-scroll">
+              <table class="grid-table chain stack nohead" aria-labelledby="tls-dest">
+                <thead>
+                  <tr><th>{{ t('tls.host') }}</th><th>{{ t('tls.issuer') }}</th><th class="r">{{ t('tls.daysLeft') }}</th><th>{{ t('tls.state') }}</th></tr>
+                </thead>
+                <tbody>
+                  <tr v-for="({ h, issuer, cert: c }, i) in rows" :key="hostLabel(h)" class="dest" :class="{ on: pick === i }" @click="pick = i">
+                    <td class="wide">
+                      <button type="button" class="pick" :aria-pressed="pick === i">{{ hostLabel(h) }}</button>
+                      <span v-if="h.redirect" class="muted small after">{{ t('tls.afterRedirect') }}</span>
+                    </td>
+                    <td class="wide" :data-label="t('tls.issuer')">{{ dash(issuer) }}</td>
+                    <td class="r num half" :data-label="t('tls.daysLeft')"><ClientOnly>{{ c ? days(c.not_after) : '—' }}</ClientOnly></td>
+                    <td class="half" :data-label="t('tls.state')"><span v-if="c" class="st"><StatusDot :status="STATE_DOT[state(c)]" />{{ t(`tls.st.${state(c)}`) }}</span><template v-else>—</template></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+          <p v-if="cur && !cur.checked_at && !cur.redirect" class="muted">{{ t('tls.pending') }}</p>
           <p v-if="cur?.last_error" class="deg-t">{{ t('tls.lastError', { error: cur.last_error }) }}</p>
+
+          <!-- Sans inspection : le certificat relevé pendant les contrôles -->
+          <section v-if="cur && cert && !report" class="panel">
+            <h3 class="panel-title">{{ hostLabel(cur) }}</h3>
+            <div class="cols">
+              <dl class="kv">
+                <dt>{{ t('tls.issuer') }}</dt><dd>{{ dash(cert.issuer) }}</dd>
+                <dt>{{ t('tls.expiresOn') }}</dt><dd><LocalTime :iso="cert.not_after" /></dd>
+                <dt>{{ t('tls.daysLeft') }}</dt><dd :class="STATE_INK[state(cert)]"><ClientOnly>{{ days(cert.not_after) }}</ClientOnly></dd>
+              </dl>
+              <dl class="kv">
+                <dt>{{ t('tls.state') }}</dt><dd>{{ t(`tls.st.${state(cert)}`) }}</dd>
+                <dt>SHA-256</dt><dd class="mono sha">{{ cert.sha256 }}</dd>
+                <template v-if="cur.monitors.length"><dt>{{ t('tls.usedBy') }}</dt><dd class="small">{{ cur.monitors.map(m => m.name || m.url).join(', ') }}</dd></template>
+              </dl>
+            </div>
+            <p v-if="cur.redirect" class="muted small note">{{ t('tls.redirectOnly') }}</p>
+          </section>
 
           <template v-if="report">
             <!-- Résumé de la chaîne -->
@@ -109,7 +151,7 @@ const dash = (v?: string) => v || '—'
                   <dt class="grp">{{ t('tls.validity') }}</dt><dd class="grp" />
                   <dt>{{ t('tls.issuedOn') }}</dt><dd><LocalTime :iso="c.not_before" /></dd>
                   <dt>{{ t('tls.expiresOn') }}</dt><dd><LocalTime :iso="c.not_after" /></dd>
-                  <dt>{{ t('tls.daysLeft') }}</dt><dd :class="{ 'deg-t': state(c) === 'expiring', 'down-t': state(c) === 'expired' }"><ClientOnly>{{ days(c.not_after) }}</ClientOnly></dd>
+                  <dt>{{ t('tls.daysLeft') }}</dt><dd :class="STATE_INK[state(c)]"><ClientOnly>{{ days(c.not_after) }}</ClientOnly></dd>
                   <dt class="grp">{{ t('tls.issuer') }}</dt><dd class="grp" />
                   <dt>{{ t('tls.cnLong') }}</dt><dd>{{ dash(c.issuer) }}</dd>
                   <dt>{{ t('tls.org') }}</dt><dd>{{ dash(c.issuer_org) }}</dd>
@@ -184,16 +226,23 @@ const dash = (v?: string) => v || '—'
 .tlsdlg[open] { display: flex; }
 .tlsdlg::backdrop { background: rgb(0 0 0 / 0.65); }
 .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding: 18px 22px 12px; border-bottom: 1px solid var(--line-soft); }
-.title { margin: 0; font-size: var(--step-1); font-weight: 600; }
+.top > div { min-width: 0; }
+.title { margin: 0; font-size: var(--step-1); font-weight: 600; overflow-wrap: anywhere; }
 .sub { margin: 4px 0 0; font-size: var(--step--1); }
 .close { font: inherit; font-size: var(--step--1); cursor: pointer; background: none; border: 1px solid var(--line); color: var(--ink); border-radius: 8px; padding: 6px 12px; }
 .close:hover { border-color: var(--ink-2); }
 .body { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 16px 22px 22px; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 14px; }
+.body > p { margin: 0; }
 .small { font-size: var(--step--1); }
 .mono { font-family: var(--font-mono); }
-.picker { display: flex; flex-wrap: wrap; gap: 2px; width: max-content; max-width: 100%; border: 1px solid var(--line); border-radius: 8px; padding: 2px; background: var(--paper); }
-.picker button { font: inherit; font-family: var(--font-mono); font-size: var(--step--1); border: 0; background: none; color: var(--ink-2); padding: 4px 12px; border-radius: 6px; cursor: pointer; }
-.picker button[aria-pressed='true'] { background: var(--ink); color: var(--paper); }
+/* Choix de la destination : toute la ligne se clique, le bouton de l'hôte sert au clavier. */
+.dest { cursor: pointer; }
+.dest:hover { background: var(--surface); }
+.dest.on { background: var(--surface-2); box-shadow: inset 3px 0 0 var(--ink); }
+.pick { font: inherit; font-weight: 600; color: inherit; text-align: left; background: none; border: 0; padding: 0; cursor: pointer; overflow-wrap: anywhere; }
+.pick:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; border-radius: 2px; }
+.after { display: block; }
+.note { margin: 0; padding: 0 14px 14px; }
 .panel { border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); }
 .panel-title { margin: 0; padding: 10px 14px; font-size: var(--step-0); font-weight: 600; border-bottom: 1px solid var(--line-soft); background: var(--surface-2); }
 .panel-head { display: flex; justify-content: space-between; align-items: center; width: 100%; padding: 10px 14px; font: inherit; color: inherit; text-align: left; background: var(--surface-2); border: 0; border-radius: var(--radius); cursor: pointer; }

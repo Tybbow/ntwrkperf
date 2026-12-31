@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// Le cadenas d'un domaine ou d'une URL : sa couleur résume l'inspection TLS (voir tlsTone), un clic ouvre la fenêtre du
-// certificat. Rien n'est affiché tant qu'aucune inspection n'a réussi.
+// Le cadenas d'un domaine ou d'une URL : sa couleur résume ses certificats (voir tlsTone), un clic ouvre leur fenêtre. Rien n'est
+// affiché tant qu'aucun certificat n'a été vu, ni par un contrôle ni par une inspection.
 const props = defineProps<{ summary?: TlsSum | null; domainId?: string; monitorId?: string; name: string; size?: number; text?: string }>()
 const { t } = useI18n()
 const { certWarnDays, certCritDays } = useSite()

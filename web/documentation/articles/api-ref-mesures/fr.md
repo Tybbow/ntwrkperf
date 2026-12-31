@@ -298,7 +298,7 @@ Le code 0 regroupe les contrôles restés sans réponse HTTP. Pour voir leur ré
 get-api-monitors-id-tls
 ```
 
-L’appel renvoie la dernière inspection TLS de l’hôte de l’URL. L’inspection a lieu une fois par jour, indépendamment des contrôles.
+L’appel renvoie la dernière inspection TLS de l’hôte de l’URL et le certificat de chaque destination HTTPS que rencontrent ses contrôles, redirections comprises. L’inspection a lieu une fois par jour et dès qu’un contrôle constate un nouveau certificat.
 
 ```bash titre="Appel"
 curl -s "$NTWRKPERF_URL/api/monitors/7ZUayEpVtQ/tls"
@@ -324,7 +324,25 @@ curl -s "$NTWRKPERF_URL/api/monitors/7ZUayEpVtQ/tls"
     "findings": [{"code": "cbc", "level": "info", "detail": "TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA"}]
   },
   "checked_at": "2026-12-30T01:37:01Z",
-  "changes": []
+  "changes": [],
+  "destinations": [
+    {
+      "step": 1,
+      "host": "boutique.example",
+      "port": "443",
+      "issuer": "Intermédiaire d’exemple",
+      "not_after": "2027-03-14T01:34:37Z",
+      "seen_at": "2026-12-30T07:29:11Z"
+    },
+    {
+      "step": 2,
+      "host": "paiement.example",
+      "port": "443",
+      "issuer": "Intermédiaire d’exemple",
+      "not_after": "2027-01-05T14:15:45Z",
+      "seen_at": "2026-12-30T07:29:11Z"
+    }
+  ]
 }
 ```
 
@@ -334,8 +352,23 @@ curl -s "$NTWRKPERF_URL/api/monitors/7ZUayEpVtQ/tls"
 | `report.accepted` | Versions de TLS que le serveur accepte |
 | `report.findings` | Constats, du plus grave au moins grave. `level` vaut `crit` pour un défaut, `warn` pour une faiblesse et `info` pour une information. |
 | `changes` | Changements de certificat observés, conservés un an |
+| `destinations` | Certificats relevés par les contrôles, une fois par hôte et par port, dans l’ordre du parcours |
 
-`report` vaut `null` pour une URL en `http://` et avant la première inspection. [Certificat et configuration TLS](../certificat-tls/fr.md) explique chaque constat.
+Chaque élément de `destinations` contient les champs suivants.
+
+| Champ | Signification |
+|---|---|
+| `step` | Étape du parcours, `1` pour l’adresse de l’URL |
+| `host`, `port` | Hôte et port contactés |
+| `issuer` | Émetteur du certificat |
+| `not_after` | Fin de validité |
+| `sha256` | Empreinte du certificat |
+| `refused` | `true` si le contrôle a refusé ce certificat, absent sinon |
+| `seen_at` | Dernier relevé. Tant que le certificat ne change pas, cette date avance une fois par heure. |
+
+`destinations` ne contient jamais le certificat d’un proxy. Une destination que les contrôles n’ont plus rencontrée depuis 24 heures en est retirée.
+
+`report` vaut `null` pour une URL en `http://` et avant la première inspection. Une redirection vers HTTPS remplit tout de même `destinations`. [Certificat et configuration TLS](../certificat-tls/fr.md) explique chaque constat.
 
 ## Champs d’une mesure
 
@@ -351,7 +384,7 @@ Les mesures brutes, le contrôle immédiat, l’essai et `last_check` utilisent 
 | `dns_ms`, `connect_ms`, `proxy_ms`, `tls_ms`, `ttfb_ms`, `download_ms` | nombre | Durée de chaque [phase](../requete-phases/fr.md), en millisecondes |
 | `total_ms` | nombre | Durée totale dans le [périmètre de la mesure](#perimetre-et-etat-des-phases), en millisecondes |
 | `size_bytes` | nombre | Taille du corps reçu, en octets |
-| `tls_expiry` | date, absente sinon | Fin de validité du certificat du site |
+| `tls_expiry` | date, absente sinon | Fin de validité du certificat de la dernière destination HTTPS jointe par le contrôle |
 | `ip`, `dns_server` | texte | Adresse contactée et serveur DNS utilisé |
 | `via_proxy` | booléen, absent sinon | `true` si la requête est passée par un proxy |
 | `maintenance` | booléen, absent sinon | `true` si la réponse contenait le terme de maintenance |

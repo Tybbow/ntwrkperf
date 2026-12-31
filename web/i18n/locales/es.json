@@ -1898,17 +1898,18 @@
     "seoTitle": "{name}: disponibilidad y estado · ntwrkperf",
     "seoUp": " Disponibilidad en 24 h: {pct}.",
     "sub": {
-      "cert": "Certificado válido durante {n} día. | Certificado válido durante {n} días.",
+      "cert": "Certificado de {host} válido durante {n} día. | Certificado de {host} válido durante {n} días.",
       "name": "Nombre de dominio válido durante {n} día. | Nombre de dominio válido durante {n} días.",
       "nameExpired": "Nombre de dominio caducado.",
       "uptimeAvg": "Disponibilidad del sitio en {range}: {pct} (ninguna página de inicio definida, media de las URL)",
       "uptimeHome": "Disponibilidad del sitio en {range}: {pct} (página de inicio)",
       "urlsAvg": "Disponibilidad media de las URL en {range}: {pct}",
-      "urlsUp": "{urls}, {up} en línea."
+      "urlsUp": "{urls}, {up} en línea.",
+      "certExpired": "Certificado de {host} caducado."
     },
     "subscribeLabel": "Recibir por correo las alertas de caída de este dominio",
     "sum": {
-      "cert": "Su certificado TLS caduca dentro de {n} día. | Su certificado TLS caduca dentro de {n} días.",
+      "cert": "El certificado TLS de {host} caduca dentro de {n} día. | El certificado TLS de {host} caduca dentro de {n} días.",
       "factsJoin": ". ",
       "homeUp": "En {range}, la disponibilidad observada de su página de inicio es del {pct}",
       "incidentsNone": " No hay ningún incidente abierto.",
@@ -1923,7 +1924,8 @@
       "paused": " {n} URL está en pausa. | {n} URL están en pausa.",
       "phases": "La tabla desglosa cada solicitud por fases (DNS, TCP, TLS, espera del primer byte y descarga). Permite localizar una lentitud o, tras un fallo, identificar la fase en la que se detuvo la solicitud.",
       "urlsUp": "En {range}, la disponibilidad media observada de sus URL es del {pct}",
-      "watched": "{name} se supervisa mediante {urls} ({shown}). La que se comprueba con más frecuencia se comprueba {every}."
+      "watched": "{name} se supervisa mediante {urls} ({shown}). La que se comprueba con más frecuencia se comprueba {every}.",
+      "certExpired": "El certificado TLS de {host} ha caducado."
     },
     "summaryFoot": "Las mediciones y los umbrales se explican en la {link}. Para recibir un aviso por correo de una caída, suscríbase en la parte superior de esta página.",
     "summaryTitle": "Supervisión de {name}",
@@ -2100,7 +2102,7 @@
       },
       "4": {
         "term": "Certificados",
-        "text": "Se envía una alerta al superar el umbral naranja y otra al superar el rojo. Cada alerta se envía una sola vez por certificado. La renovación reinicia las alertas. Los mismos umbrales determinan el color de la fecha de caducidad."
+        "text": "Se envía una alerta al superar el umbral naranja y otra al superar el rojo, para cada destino HTTPS de las comprobaciones, también tras una redirección. Se envía una sola vez por certificado y dominio. La renovación reinicia las alertas. Los mismos umbrales determinan el color de la fecha de caducidad."
       },
       "5": {
         "term": "Nombres de dominio",
@@ -3131,7 +3133,8 @@
     "sizeTitle": "Tamaño de la respuesta ({range})",
     "thresholds": "Umbrales",
     "timeout": "Tiempo máximo",
-    "pollRow": "Frecuencia"
+    "pollRow": "Frecuencia",
+    "certExpired": "caducado el {date}"
   },
   "nav": {
     "documentation": "Documentación",
@@ -3605,7 +3608,6 @@
     "dlgTitle": "Certificado de {name}",
     "close": "Cerrar",
     "noHttps": "Ninguna URL HTTPS en este dominio.",
-    "hosts": "Hosts",
     "summary": "Resumen de la cadena",
     "order": "Orden",
     "cn": "Nombre común",
@@ -3614,7 +3616,8 @@
     "st": {
       "valid": "Válido",
       "expiring": "Caduca pronto",
-      "expired": "Caducado"
+      "expired": "Caducado",
+      "refused": "Rechazado"
     },
     "issuedOn": "Emitido el",
     "expiresOn": "Caduca el",
@@ -3630,7 +3633,12 @@
       "ok": "válido",
       "warn": "por revisar",
       "crit": "con fallos"
-    }
+    },
+    "destinations": "Destinos HTTPS",
+    "host": "Host",
+    "afterRedirect": "tras una redirección",
+    "seen": "Leído {ago}",
+    "redirectOnly": "Una redirección lleva a este host. Su certificado se lee durante las comprobaciones, sin una inspección completa (cadena, versiones y suites TLS)."
   },
   "toast": {
     "close": "Cerrar la notificación"

@@ -56,7 +56,12 @@ function phaseCell(u: Monitor, p: Phase) {
   return { text: phaseText(c, p), stopped, slow: !stopped && overLimit(c, p.key, limitsFor(u, c)), title: stopped ? failureCause(c) : phaseNote(c, p) }
 }
 
-const certDays = computed(() => daysUntil(domain.value?.tls_expiry, now.value))
+// Le certificat qui prend fin le premier parmi les destinations https des URL du domaine, avec l'hôte qui le présente.
+const certLine = (at: 'sum' | 'sub') => {
+  const { host, not_after } = domain.value?.tls ?? {}
+  const n = daysUntil(not_after, now.value)
+  return !host || n == null ? '' : n < 0 ? t(`dp.${at}.certExpired`, { host }) : t(`dp.${at}.cert`, { host, n }, n)
+}
 const nameDays = computed(() => daysUntil(domain.value?.domain_expiry, now.value))
 // Une ligne par information.
 // Résumé rédigé à partir des mesures : un texte propre à chaque domaine, lisible par les moteurs de recherche.
@@ -87,7 +92,7 @@ const summary = computed(() => {
   if (uptime != null) facts.push(t(source === 'home' ? 'dp.sum.homeUp' : 'dp.sum.urlsUp', { range: rangeLabel.value, pct: fmtPct(uptime) }))
   if (p95 != null) facts.push(t('dp.sum.p95', { ms: fmtMs(p95) }))
   let perf = facts.length ? `${facts.join(t('dp.sum.factsJoin'))}.` : ''
-  if (certDays.value != null) perf += `${perf ? ' ' : ''}${t('dp.sum.cert', { n: certDays.value }, certDays.value)}`
+  if (certLine('sum')) perf += `${perf ? ' ' : ''}${certLine('sum')}`
   if (nameDays.value != null && nameDays.value >= 0) perf += `${perf ? ' ' : ''}${t('dp.sum.nameExp', { n: nameDays.value }, nameDays.value)}`
   if (perf) out.push(perf)
 
@@ -103,7 +108,7 @@ const sublines = computed(() => {
   const { uptime, source, urls } = rate.value, range = rangeLabel.value
   if (uptime !== null) lines.push(t(source === 'home' ? 'dp.sub.uptimeHome' : 'dp.sub.uptimeAvg', { range, pct: orWait(uptime, fmtPct) }))
   if (source === 'home' && urls !== null) lines.push(t('dp.sub.urlsAvg', { range, pct: orWait(urls, fmtPct) }))
-  if (certDays.value != null) lines.push(t('dp.sub.cert', { n: certDays.value }, certDays.value))
+  if (certLine('sub')) lines.push(certLine('sub'))
   if (nameDays.value != null) lines.push(nameDays.value >= 0 ? t('dp.sub.name', { n: nameDays.value }, nameDays.value) : t('dp.sub.nameExpired'))
   if (d.open_incidents) lines.push(t('dom.sub.incidents', { n: d.open_incidents }, d.open_incidents))
   return lines
@@ -160,7 +165,7 @@ const bars = computed<Bars>(() => {
         <SubscribeForm :domain-id="domain.id" :domain-name="domain.name" :label="t('dp.subscribeLabel')" :own-only="isPrivate || (!!domain.space_id && !domain.is_public)" class="subscribe" />
       </header>
 
-      <!-- Le certificat du domaine : un bouton visible (le petit cadenas du titre passait inaperçu). Rien sans https inspecté. -->
+      <!-- Le certificat du domaine : un bouton visible (le petit cadenas du titre passait inaperçu). Rien sans destination https. -->
       <section v-if="domain.tls" class="block">
         <div class="block-head">
           <h2 class="section-title">{{ t('dp.ssl') }}</h2>

@@ -70,10 +70,13 @@ Dans `alerts`, le champ `event` précise le cas de chaque entrée.
 | `slow` | `cause`, `started_at` |
 | `resolved`, `slow_resolved` | `started_at`, `resolved_at` |
 | `slow_closed` | `started_at`, `resolved_at`, et `closed_reason` qui vaut `scope_changed` |
-| `certificate`, `domain` | `expires_at`, et `level` qui vaut `warn` au seuil orange ou `crit` au seuil rouge. Pour un certificat, `changed` signale un changement d’autorité. |
+| `certificate` | `expires_at`, `host` et `level`. `host` cite les hôtes du domaine qui présentent ce certificat, séparés par une virgule. `level` vaut `warn` au seuil orange, `crit` au seuil rouge et `changed` après un changement d’autorité, décrit dans `cause`. |
+| `domain` | `expires_at`, et `level` qui vaut `warn` ou `crit`. |
 | `group_down`, `group_slow`, `group_resolved`, `group_slow_resolved`, `group_slow_closed` | `name` contient le nom du groupe. `domain` et `url` sont vides. |
 
 `failed_phase` vaut `dns`, `connect`, `proxy`, `tls`, `ttfb` ou `download`. En dehors d’une phase, il vaut `setup` pour la préparation de la requête, `send` pour son envoi ou `redirect` pour une redirection refusée. L’étape 1 est la première requête et chaque redirection suivie en ajoute une.
+
+Un certificat donne une seule entrée par domaine et par seuil, même si plusieurs URL le rencontrent. `monitor_id`, `name` et `url` désignent alors l’une d’elles.
 
 > [!NOTE]
 > `slow_closed` est envoyé après un changement du périmètre de la mesure. Si votre outil ferme une alerte à la réception de `slow_resolved`, prévoyez aussi ce cas. Voir [Suivi interrompu](../incident-cycle/fr.md#suivi-interrompu).
@@ -107,6 +110,6 @@ Répondez avec un code 2xx en moins de 10 secondes. Placez les traitements longs
 Tout autre code, une redirection ou un délai dépassé compte comme un échec. ntwrkperf envoie de nouveau le message pendant 24 heures, à intervalles de 30 secondes à 15 minutes.
 
 > [!NOTE]
-> Si votre serveur traite le message mais que sa réponse se perd, il le recevra une seconde fois. Utilisez `monitor_id`, `event` et `started_at` pour reconnaître un message déjà traité.
+> Si votre serveur traite le message mais que sa réponse se perd, il le recevra une seconde fois. Utilisez `monitor_id`, `event` et `started_at` pour reconnaître un message déjà traité. Pour un certificat ou un nom de domaine, utilisez `domain`, `expires_at` et `level`.
 
 La requête passe par le [proxy de sortie](../proxy-sortie/fr.md) s’il est actif. Ajoutez l’hôte aux exclusions pour un serveur interne.

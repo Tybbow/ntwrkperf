@@ -52,7 +52,7 @@ const RANGES_DOC = [
 
 const READS = [
   { path: '/api/overview', params: '', role: 'Overview: number of domains and URLs, overall state, open incidents, 24 h availability, and checker (empty when all is well, stopped when the collection service has sent no heartbeat for 3 minutes, network when its network is interrupted).' },
-  { path: '/api/domains', params: '', role: 'All domains with state, counters (up, slow, failing…), 24 h availability and p95, tls_expiry (the certificate closest to its end) and domain_expiry (the end of the domain name, read from the RDAP directory, null if unknown).' },
+  { path: '/api/domains', params: '', role: 'All domains with state, counters (up, slow, failing…), 24 h availability and p95, tls_expiry (the certificate closest to its end, redirects included) and domain_expiry (the end of the domain name, read from the RDAP directory, null if unknown).' },
   { path: '/api/domains/{id}', params: '', role: 'One domain and the list of its URLs (urls field).' },
   { path: '/api/domains/{id}/icon', params: '', role: 'The domain icon image (favicon). Returns 404 if it has none. The domain icon_v field is 0 without an icon, otherwise a number that changes with the image: adding it to the address (?v=) renews the browser cache.' },
   { path: '/api/domains/series', params: 'range, tz, points, fields', role: 'History (time slices) of all domains. fields=counts returns only the counts of each slice (t, checks, successes, violations): this is what draws the history bars of the list, much lighter and faster.' },
@@ -75,8 +75,8 @@ const READS = [
   { path: '/api/monitors/{id}/maintenance', params: 'before, before_id', role: 'API key, or an account that manages the URL. Scheduled maintenance: window in progress (active), next occurrences (upcoming), schedules (series) and paginated history (history, history_next).' },
   { path: '/api/maintenance/next', params: '', role: 'API key or account: the next window (or the current one) of each managed URL.' },
   { path: '/api/monitors/{id}/codes', params: 'range, tz', role: 'The HTTP codes received over the period, with the number of requests of each (code 0: no response).' },
-  { path: '/api/domains/{id}/tls', params: '', role: 'The TLS inspection of each https host of the domain (www, the apex, another port…): host, port, target_ip, monitors (the URLs sharing it) and the same fields as /api/monitors/{id}/tls. The /api/domains list gives a summary per domain: tls (worst, findings, not_after, hosts).' },
-  { path: '/api/monitors/{id}/tls', params: '', role: 'The TLS inspection of the URL host: report (null until one has succeeded, or for an http address) with the negotiated version and cipher, alpn, chain (each certificate served: subject, issuer, issuer_org, sans, not_before, not_after, sha256, signature_algorithm, key_algorithm, key_bits), accepted (accepted versions) and findings (code, level crit, warn or info, detail); last_error (the failure of the last inspection), checked_at and changes (the latest certificate changes). The GET /api/monitors list gives a summary per URL: tls.worst and tls.findings.' },
+  { path: '/api/domains/{id}/tls', params: '', role: 'Each https destination reached by the checks of the domain: the hosts of its URLs (www, the apex, another port…), then those its redirects lead to (redirect: true, without inspection). host, port, target_ip, certificate (the latest certificate seen, as in destinations), monitors (the URLs that reach it) and the report, last_error, checked_at and changes fields of /api/monitors/{id}/tls. The /api/domains list gives a summary per domain: tls (worst, findings, not_after, host, hosts).' },
+  { path: '/api/monitors/{id}/tls', params: '', role: 'The TLS inspection of the URL host: report (null until one has succeeded, or for an http address) with the negotiated version and cipher, alpn, chain (each certificate served: subject, issuer, issuer_org, sans, not_before, not_after, sha256, signature_algorithm, key_algorithm, key_bits), accepted (accepted versions) and findings (code, level crit, warn or info, detail); last_error (the failure of the last inspection), checked_at, changes (the latest certificate changes) and destinations (the certificate of each https destination seen by the checks, redirects included: step, host, port, issuer, not_after, sha256, refused, seen_at). The GET /api/monitors list gives a summary per URL: tls.worst, tls.findings, tls.not_after (the nearest expiry) and tls.host (the host concerned).' },
   { path: '/api/monitors/{id}/errors', params: 'range, tz', role: 'Errors of the period, grouped.' },
   { path: '/api/monitors/{id}/alert', params: '', role: 'Alert settings of the URL.' },
   { path: '/api/incidents', params: 'status, domain_id, monitor_id, range, tz, limit', role: 'Incidents (outage or slowness).' },
@@ -490,18 +490,19 @@ const PARAMS = [
             <dt>Size</dt><dd>Bytes received, read up to 10 MiB at most.</dd>
             <dt>IP address</dt><dd>Address of the server contacted (last hop in case of redirect). It is followed by “resolved by DNS”, or “forced, no DNS” when the URL has an IP to contact, or “no DNS resolution” when the address is written in the URL.</dd>
             <dt>DNS server</dt><dd>Server that answered the resolution.</dd>
-            <dt>Certificate</dt><dd>Expiry date of the HTTPS certificate. Shown in orange then red under thresholds adjustable in the administration (30 and 7 days by default).</dd>
+            <dt>Certificate</dt><dd>Host and expiry date of the HTTPS certificate that ends first, among the URL address and the destinations of its redirects. Shown in orange then red under thresholds adjustable in the administration (30 and 7 days by default).</dd>
             <dt>Certificate and TLS</dt>
             <dd>
               Once a day, and as soon as a check sees a certificate with another fingerprint, the collection service inspects the host of each
               https URL, by the same path as the check (DNS, forced IP, proxy): a few TLS handshakes, no HTTP request. A padlock
-              next to the domain name (list, grid, domain page, map) and on a URL page sums it up: red if the certificate fails or
+              next to the domain name (list, grid, domain page, map) and on a URL page sums it up: red if a certificate fails, was refused by a check or
               is under the red threshold, yellow for a real weakness (TLS 1.0 or 1.1, RC4, 3DES, weak key or signature) or under
               the orange threshold, green otherwise. A click opens the details, host by host: the chain summary, each certificate
               (validity, issued by, issued to, names covered, SHA-256 fingerprint, signature, key), the negotiated version and
               suite, the accepted versions and the findings. CBC suites, RSA key exchange and a missing TLS 1.3 are noted without
               colouring the padlock: most servers keep them for old clients, and browsers negotiate a modern suite anyway. Implementation flaws (ROBOT, POODLE-TLS, Heartbleed) and TLS compression are not checked: they
-              need a dedicated scanner. Certificate changes are kept for a year; a change of authority (Let's Encrypt → another)
+              need a dedicated scanner. Certificate changes are kept for a year. The hosts that redirects lead to are not inspected: the checks
+              read their certificate on the way (issuer, expiry date, fingerprint), with no extra request. A change of authority (Let's Encrypt → another)
               sends a certificate alert, a plain renewal by the same authority is only recorded.
             </dd>
           </dl>
@@ -784,7 +785,8 @@ const PARAMS = [
           <p>
             An email goes out when an outage incident opens, then when it closes. For a URL whose Slowness box is
             ticked, slowness does the same (“Slowness”, then “Response time back to normal”). A certificate that falls below
-            the orange threshold, then below the red threshold, sends an alert at each threshold, once per certificate.
+            the orange threshold, then below the red threshold, sends an alert at each threshold, once per certificate and per domain.
+            It names the hosts that present it, including those redirects lead to.
             Every 30 seconds, the outages and recoveries that appeared since the previous pass are
             combined into a single email per subscriber, grouped by domain: three URLs of a domain that went down together make one
             email, not three. An outage opened and closed between two passes sends nothing.

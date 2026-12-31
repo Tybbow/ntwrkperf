@@ -194,7 +194,11 @@ func TestSlownessMaintenanceAndCertificateFlow(t *testing.T) {
 	s.syncAlerts(ctx)
 	end := time.Now().Add(20 * 24 * time.Hour)
 	cert := func(e time.Time) {
-		s.certAlert(ctx, m, model.Check{MonitorID: m.ID, TLSExpiry: &e, Success: true})
+		seen := []model.DestCert{{Step: 1, Host: "lenteur.example", Port: "443", Issuer: "Autorité A", NotAfter: e, SHA256: e.String()}}
+		if !s.keepCerts(ctx, m, seen, time.Now()) {
+			t.Fatal("certificat non enregistré")
+		}
+		s.certAlerts(ctx, m, seen)
 	}
 	cert(time.Now().Add(90 * 24 * time.Hour)) // loin : rien
 	cert(end)                                 // orange
@@ -206,7 +210,6 @@ func TestSlownessMaintenanceAndCertificateFlow(t *testing.T) {
 	if len(got) != 3 || !strings.Contains(got[2].Body(), "Certificat : lenteur.example") || !strings.Contains(got[2].Body(), "à renouveler") {
 		t.Fatalf("alerte orange : %d mail(s)", len(got))
 	}
-	s.certSeen.Delete(m.ID)
 	end2 := time.Now().Add(3 * 24 * time.Hour)
 	cert(end2) // rouge
 	if err := notifyOnce(ctx, store, cfg); err != nil {

@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"net/http"
+	"slices"
 	"time"
 
 	"monitoring/internal/db"
@@ -53,8 +54,9 @@ func (s *Server) listDomains(w http.ResponseWriter, r *http.Request) {
 }
 
 // getDomain retourne le domaine et la liste de ses URL (monitors), les plus graves d'abord.
-// domainTLS : GET /api/domains/{id}/tls. L'inspection TLS de chaque hôte https du domaine (www et l'apex, un autre port, une
-// IP imposée…), avec les URL qui le partagent : ce que montre la fenêtre du cadenas.
+// domainTLS : GET /api/domains/{id}/tls. Chaque destination https des URL du domaine : ses hôtes (www et l'apex, un autre port, une IP
+// imposée…), puis ceux où mènent les redirections. Avec chacune, le certificat vu par les mesures, l'inspection s'il y en a une et les
+// URL qui la rencontrent : ce que montre la fenêtre du cadenas.
 func (s *Server) domainTLS(w http.ResponseWriter, r *http.Request) {
 	id, ok := pathID(w, r)
 	if !ok {
@@ -74,31 +76,59 @@ func (s *Server) domainTLS(w http.ResponseWriter, r *http.Request) {
 		dbErr(w, err)
 		return
 	}
+	ids := make([]model.ID, len(ms))
+	for i, m := range ms {
+		ids[i] = m.ID
+	}
+	certs, err := s.store.MonitorCerts(r.Context(), ids)
+	if err != nil {
+		dbErr(w, err)
+		return
+	}
 	type hostTLS struct {
-		Host     string         `json:"host"`
-		Port     string         `json:"port"`
-		TargetIP string         `json:"target_ip,omitempty"`
-		Monitors []model.URLRef `json:"monitors"`
+		Host        string          `json:"host"`
+		Port        string          `json:"port"`
+		TargetIP    string          `json:"target_ip,omitempty"`
+		Redirect    bool            `json:"redirect,omitempty"`    // atteint seulement par une redirection : pas d'inspection, même si un autre domaine la fait faire
+		Certificate *model.DestCert `json:"certificate,omitempty"` // vu par la mesure la plus récente
+		Monitors    []model.URLRef  `json:"monitors"`
 		db.MonitorTLS
 	}
 	out := []hostTLS{}
 	pos := map[model.TLSKey]int{}
-	for _, m := range ms {
+	reach := func(k model.TLSKey, m model.Monitor) (h *hostTLS, first bool) {
+		i, seen := pos[k]
+		if !seen {
+			i = len(out)
+			pos[k] = i
+			out = append(out, hostTLS{Host: k.Host, Port: k.Port, TargetIP: k.TargetIP, MonitorTLS: db.MonitorTLS{Changes: []model.TLSChange{}}})
+		}
+		h = &out[i]
+		if !slices.ContainsFunc(h.Monitors, func(u model.URLRef) bool { return u.ID == m.ID }) {
+			h.Monitors = append(h.Monitors, model.URLRef{ID: m.ID, Name: m.Name, URL: m.URL})
+		}
+		return h, !seen
+	}
+	for _, m := range ms { // les hôtes des URL d'abord
 		k, ok := model.TLSKeyOf(m)
 		if !ok {
 			continue
 		}
-		i, seen := pos[k]
-		if !seen {
-			t, err := s.store.MonitorTLS(r.Context(), m)
-			if err != nil {
+		if h, first := reach(k, m); first {
+			if h.MonitorTLS, err = s.store.MonitorTLS(r.Context(), m); err != nil {
 				dbErr(w, err)
 				return
 			}
-			pos[k], i = len(out), len(out)
-			out = append(out, hostTLS{Host: k.Host, Port: k.Port, TargetIP: k.TargetIP, MonitorTLS: t})
 		}
-		out[i].Monitors = append(out[i].Monitors, model.URLRef{ID: m.ID, Name: m.Name, URL: m.URL})
+	}
+	for _, m := range ms { // puis ceux où mènent leurs redirections
+		for _, c := range certs[m.ID] {
+			h, first := reach(c.KeyFor(m), m)
+			h.Redirect = h.Redirect || first
+			if h.Certificate == nil || c.SeenAt.After(h.Certificate.SeenAt) {
+				h.Certificate = &c
+			}
+		}
 	}
 	writeJSON(w, http.StatusOK, out)
 }

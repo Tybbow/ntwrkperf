@@ -177,7 +177,7 @@ Tout autre champ est retiré, et la ligne le signale par `fields_dropped`.
 | DNS | `dns.started`, `dns.completed`, `dns.failed`, `dns.fallback` (T), `dns.fallback_used` (W) |
 | Connexion | `tcp.started` · `connected` · `failed`, `proxy.dial_started` · `connected` · `failed`, `proxy.connect_started` · `connect_completed` · `connect_refused`, `tls.started` · `completed` · `failed`, `proxy.tls_started` · `tls_completed` · `tls_failed` (T) |
 | Requête et réponse | `http.request_sent`, `send_failed`, `first_byte`, `redirect`, `redirect_refused`, `redirect_ignored`, `headers_received`, `step_completed`, `step_failed`, `completed`, `interrupted`, `failed` (T ; `step_failed`, `interrupted` et `failed` donnent `phase`) |
-| Interprétation | `check.evaluated` (T), `proxy.measure_failed` (W), `cert.expiring` (W), `tls.recheck_requested` (T) |
+| Interprétation | `check.evaluated` (T), `proxy.measure_failed` (W), `cert.expiring` (W, une fois par alerte nouvelle, avec l'étape du parcours dans `step`), `cert.save_failed` · `alert_failed` (E), `tls.recheck_requested` (T) |
 | Écriture | `db.check.started` · `completed` (T), `db.check.failed` (E), `db.partition.missing` (I), `db.rollup_late.failed` (W), `db.query` (T), `db.query_failed` (T), `db.request_failed` (E) |
 | Page gardée | `trace.stored`, `trace.skipped` (T), `trace.failed` (E) |
 | Incident | `incident.evaluated` (T), `incident.opened` (W), `incident.resolved` (I), `incident.*_failed` (E), `group.incident_opened` (W), `group.incident_resolved` (I). Avec `reason=scope_changed`, l'incident de lenteur se ferme parce que le périmètre de la mesure a changé, pas parce que le site a repris |

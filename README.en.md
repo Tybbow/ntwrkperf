@@ -53,7 +53,7 @@ Every request is broken down phase by phase (**DNS, TCP connection, TLS, server 
 **Alerts**
 
 - Outage and slowness incidents, opened and closed automatically. Slowness is set with per-phase thresholds, or compared to the URL's usual time (median and spread over the last 7 days), with no threshold to set.
-- Certificate and domain name expiry: an alert at the orange then the red threshold (30 and 7 days by default).
+- Expiry of certificates, including those met through redirects, and of domain names: an alert at the orange then the red threshold (30 and 7 days by default).
 - By email (confirmed subscription, one email per domain when several URLs go down together, the phase where the request stopped, a warning when a large share of domains goes down at once) and to connectors (signed webhook, Slack, Discord, Teams, Telegram, ntfy).
 - Maintenance: a word to enter in "Expected response". If the response contains it, no incident and no alert.
 - Reliability: a guard ignores failures when the collection service's own network is down, and the API warns if the collection service stops or loses its network.

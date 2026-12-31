@@ -1,6 +1,7 @@
 package model
 
 import (
+	"net"
 	"net/url"
 	"strings"
 	"time"
@@ -8,6 +9,8 @@ import (
 
 // Inspection TLS d'un hôte : le certificat servi, la chaîne, ce que le serveur négocie et ce qu'il accepte encore. Faite une
 // fois par jour par le checker, et aussitôt que l'empreinte du certificat vu par les mesures change (voir cmd/checker/tls.go).
+// Les autres destinations https d'une URL (celles de ses redirections) ne sont pas inspectées : les mesures relèvent leur certificat
+// au passage (DestCert), sans requête de plus.
 
 // TLSReport : le résultat d'une inspection.
 type TLSReport struct {
@@ -51,6 +54,31 @@ func (c CertInfo) IssuerName() string {
 	return c.Issuer
 }
 
+// DestCert : le certificat présenté par une destination https d'une URL, relevé pendant la mesure : son adresse (étape 1), ou une
+// adresse où mène une de ses redirections. Le certificat d'un proxy n'en est jamais un : la négociation avec lui appartient à la phase
+// proxy. Un certificat que la vérification a refusé (expiré, autre nom…) en est un : c'est bien lui que la destination présente.
+type DestCert struct {
+	Step     int       `json:"step"` // première étape du parcours où la destination est rencontrée
+	Host     string    `json:"host"`
+	Port     string    `json:"port"`
+	Issuer   string    `json:"issuer"`
+	NotAfter time.Time `json:"not_after"`
+	SHA256   string    `json:"sha256"`
+	Refused  bool      `json:"refused,omitempty"` // la vérification l'a refusé (autre nom, autorité inconnue, expiré…)
+	SeenAt   time.Time `json:"seen_at"`           // dernière mesure qui l'a rencontrée, à une heure près
+}
+
+// Name : l'hôte, avec son port quand ce n'est pas celui de https.
+func (c DestCert) Name() string { return HostName(c.Host, c.Port) }
+
+// HostName : « www.exemple.fr », ou « www.exemple.fr:8443 » quand le port n'est pas celui de https.
+func HostName(host, port string) string {
+	if port == "443" {
+		return host
+	}
+	return net.JoinHostPort(host, port)
+}
+
 // Finding : un constat. Level : crit (les navigateurs refusent, ou le certificat n'est pas valable), warn (une faiblesse
 // réelle acceptée par le serveur : TLS 1.0/1.1, RC4, 3DES, clé ou signature faible) ou info (bon à savoir, sans risque pour
 // un navigateur actuel : suites CBC, échange RSA, TLS 1.3 absent).
@@ -90,13 +118,22 @@ type TLSChange struct {
 	NewNotAfter *time.Time `json:"new_not_after"`
 }
 
-// TLSSummary : de quoi colorer une URL ou un domaine sans charger tout le rapport (le cadenas de la liste et de la carte).
-// Pour un domaine : le pire de ses hôtes https, et la fin la plus proche de leurs certificats.
+// TLSSummary : la synthèse des certificats d'une URL ou d'un domaine, sans charger tout le rapport (le cadenas de la liste et de la
+// carte). Les constats viennent de l'inspection : pour un domaine, le pire de ses hôtes https. La fin est la plus proche parmi les
+// destinations https que rencontrent les mesures, redirections comprises ; Host est l'hôte qui présente ce certificat.
 type TLSSummary struct {
-	Worst    string     `json:"worst"`     // crit, warn ou "" (rien à signaler)
-	Findings int        `json:"findings"`  // constats crit et warn
-	NotAfter *time.Time `json:"not_after"` // fin du certificat du site
-	Hosts    int        `json:"hosts,omitempty"`
+	Worst    string     `json:"worst"`     // crit, warn ou "" (rien à signaler) ; crit aussi quand les mesures refusent le certificat d'une destination
+	Findings int        `json:"findings"`  // constats crit et warn de l'inspection
+	NotAfter *time.Time `json:"not_after"` // fin la plus proche
+	Host     string     `json:"host,omitempty"`
+	Hosts    int        `json:"hosts,omitempty"` // hôtes inspectés
+}
+
+// Ends retient la fin d'un certificat si elle est plus proche que celle déjà connue.
+func (a *TLSSummary) Ends(at time.Time, host string) {
+	if a.NotAfter == nil || at.Before(*a.NotAfter) {
+		a.NotAfter, a.Host = &at, host
+	}
 }
 
 // Merge : le résumé de deux hôtes réunis (un domaine).
@@ -106,10 +143,10 @@ func (a TLSSummary) Merge(b TLSSummary) TLSSummary {
 		a.Worst = b.Worst
 	}
 	a.Findings += b.Findings
-	if b.NotAfter != nil && (a.NotAfter == nil || b.NotAfter.Before(*a.NotAfter)) {
-		a.NotAfter = b.NotAfter
+	if b.NotAfter != nil {
+		a.Ends(*b.NotAfter, b.Host)
 	}
-	a.Hosts += max(b.Hosts, 1)
+	a.Hosts += b.Hosts
 	return a
 }
 
@@ -129,6 +166,16 @@ func TLSKeyOf(m Monitor) (TLSKey, bool) {
 		port = "443"
 	}
 	return TLSKey{Host: strings.ToLower(u.Hostname()), Port: port, TargetIP: m.TargetIP}, true
+}
+
+// KeyFor : la clé de cette destination quand c'est l'URL m qui la rencontre. L'IP imposée ne vaut que pour l'hôte de l'URL : une
+// redirection vers un autre hôte passe par le DNS.
+func (c DestCert) KeyFor(m Monitor) TLSKey {
+	k := TLSKey{Host: c.Host, Port: c.Port}
+	if u, err := url.Parse(m.URL); err == nil && strings.EqualFold(u.Hostname(), c.Host) {
+		k.TargetIP = m.TargetIP
+	}
+	return k
 }
 
 // URLRef : une URL désignée par son identifiant, son nom et son adresse.

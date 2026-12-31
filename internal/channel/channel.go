@@ -65,6 +65,7 @@ type Alert struct {
 	// slow_closed, group_slow_closed : scope_changed, le périmètre de la mesure a changé
 	ClosedReason string     `json:"closed_reason,omitempty"`
 	ExpiresAt    *time.Time `json:"expires_at,omitempty"` // certificate, domain : fin du certificat ou du nom de domaine
+	Host         string     `json:"host,omitempty"`       // certificate : les hôtes du domaine qui présentent ce certificat, séparés par « , »
 	Level        string     `json:"level,omitempty"`      // certificate, domain : warn (orange) ou crit (rouge) ; certificate : changed (autre autorité, dite dans cause)
 	Link         string     `json:"link,omitempty"`
 }

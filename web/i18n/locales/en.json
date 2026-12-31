@@ -1898,17 +1898,18 @@
     "seoTitle": "{name}: availability and status · ntwrkperf",
     "seoUp": " 24-hour availability: {pct}.",
     "sub": {
-      "cert": "Certificate valid for {n} day. | Certificate valid for {n} days.",
+      "cert": "Certificate of {host} valid for {n} day. | Certificate of {host} valid for {n} days.",
       "name": "Domain name valid for {n} day. | Domain name valid for {n} days.",
       "nameExpired": "Domain name expired.",
       "uptimeAvg": "Site availability over {range}: {pct} (no home page defined, average of the URLs)",
       "uptimeHome": "Site availability over {range}: {pct} (home page)",
       "urlsAvg": "Average URL availability over {range}: {pct}",
-      "urlsUp": "{urls}, {up} online."
+      "urlsUp": "{urls}, {up} online.",
+      "certExpired": "Certificate of {host} expired."
     },
     "subscribeLabel": "Receive outage alerts for this domain by email",
     "sum": {
-      "cert": "Its TLS certificate expires in {n} day. | Its TLS certificate expires in {n} days.",
+      "cert": "The TLS certificate of {host} expires in {n} day. | The TLS certificate of {host} expires in {n} days.",
       "factsJoin": ". ",
       "homeUp": "Over {range}, the observed availability of its home page is {pct}",
       "incidentsNone": " No incident is open.",
@@ -1923,7 +1924,8 @@
       "paused": " {n} URL is paused. | {n} URLs are paused.",
       "phases": "The table breaks down each request into phases (DNS, TCP, TLS, waiting for the first byte and download). It helps locate a slowdown or, after a failure, identify the phase where the request stopped.",
       "urlsUp": "Over {range}, the average observed availability of its URLs is {pct}",
-      "watched": "{name} is monitored through {urls} ({shown}). The most frequently checked one is checked {every}."
+      "watched": "{name} is monitored through {urls} ({shown}). The most frequently checked one is checked {every}.",
+      "certExpired": "The TLS certificate of {host} has expired."
     },
     "summaryFoot": "Measurements and thresholds are explained in the {link}. To be warned by email of an outage, subscribe at the top of this page.",
     "summaryTitle": "Monitoring of {name}",
@@ -2100,7 +2102,7 @@
       },
       "4": {
         "term": "Certificates",
-        "text": "An alert is sent when the orange threshold is crossed, then the red threshold. Each alert is sent only once per certificate. Renewal resets the alerts. The same thresholds set the colour of the expiry date."
+        "text": "An alert is sent when the orange threshold is crossed, then the red threshold, for every HTTPS destination of the checks, including after a redirect. It is sent only once per certificate and domain. Renewal resets the alerts. The same thresholds set the colour of the expiry date."
       },
       "5": {
         "term": "Domain names",
@@ -3131,7 +3133,8 @@
     "sizeTitle": "Response size ({range})",
     "thresholds": "Thresholds",
     "timeout": "Maximum time",
-    "pollRow": "Frequency"
+    "pollRow": "Frequency",
+    "certExpired": "expired on {date}"
   },
   "nav": {
     "documentation": "Documentation",
@@ -3605,7 +3608,6 @@
     "dlgTitle": "Certificate of {name}",
     "close": "Close",
     "noHttps": "No HTTPS URL for this domain.",
-    "hosts": "Hosts",
     "summary": "Chain summary",
     "order": "Order",
     "cn": "Common name",
@@ -3614,7 +3616,8 @@
     "st": {
       "valid": "Valid",
       "expiring": "Expiring soon",
-      "expired": "Expired"
+      "expired": "Expired",
+      "refused": "Refused"
     },
     "issuedOn": "Issued on",
     "expiresOn": "Expires on",
@@ -3630,7 +3633,12 @@
       "ok": "valid",
       "warn": "to review",
       "crit": "failing"
-    }
+    },
+    "destinations": "HTTPS destinations",
+    "host": "Host",
+    "afterRedirect": "after a redirect",
+    "seen": "Read {ago}",
+    "redirectOnly": "A redirect leads to this host. Its certificate is read during the checks, without a full inspection (chain, TLS versions and cipher suites)."
   },
   "toast": {
     "close": "Close the notification"

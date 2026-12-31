@@ -105,7 +105,7 @@ type Check struct {
 	TotalMs     float64    `json:"total_ms"`
 	SizeBytes   int64      `json:"size_bytes"`
 	TLSExpiry   *time.Time `json:"tls_expiry,omitempty"`
-	CertSHA256  string     `json:"-"`                     // empreinte du certificat vu par la mesure (pas gardée) : un changement relance l'inspection
+	Certs       []DestCert `json:"-"`                     // certificats des destinations https du parcours (gardés à part : table monitor_certs)
 	IP          string     `json:"ip,omitempty"`          // adresse du serveur contacté (résolue par le DNS)
 	DNSServer   string     `json:"dns_server,omitempty"`  // serveur DNS interrogé pour la résolution
 	Maintenance bool       `json:"maintenance,omitempty"` // la réponse contient le mot de maintenance de l'URL : ni incident ni alerte
@@ -178,7 +178,7 @@ type MonitorView struct {
 	Baseline    *Baseline   `json:"baseline,omitempty"` // temps habituel (détail d'une URL qui alerte sur les lenteurs)
 	IconManual  bool        `json:"icon_manual"`        // icône du domaine saisie à la main : jamais remplacée automatiquement
 	IconV       int64       `json:"icon_v"`             // icône du domaine : 0 = pas d'image ; voir DomainSummary.IconV
-	TLS         *TLSSummary `json:"tls,omitempty"`      // résumé de l'inspection TLS de son hôte (absent : http, ou pas encore inspecté)
+	TLS         *TLSSummary `json:"tls,omitempty"`      // synthèse de ses certificats (absente : aucune destination https connue)
 }
 
 // Icon est l'image d'un domaine : son favicon.
@@ -204,7 +204,7 @@ type DomainSummary struct {
 	UptimeURLs24h *float64    `json:"uptime_urls_24h"` // moyenne des disponibilités de toutes les URL
 	P95Total24h   *float64    `json:"p95_total_24h"`
 	TLSExpiry     *time.Time  `json:"tls_expiry"`    // certificat le plus proche de l'expiration
-	TLS           *TLSSummary `json:"tls,omitempty"` // inspection TLS de ses hôtes https (le cadenas), absente sans inspection
+	TLS           *TLSSummary `json:"tls,omitempty"` // synthèse des certificats de ses URL (le cadenas), absente sans destination https
 	DomainExpiry  *time.Time  `json:"domain_expiry"` // fin du nom de domaine (annuaire RDAP), nil si inconnue
 	// IconV : 0 s'il n'y a pas d'icône, sinon un nombre qui change avec l'image. L'image est servie par
 	// GET /api/domains/{id}/icon?v=… : ajouter la version à l'adresse renouvelle le cache du navigateur.

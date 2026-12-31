@@ -74,7 +74,7 @@ Si le parcours s’interrompt, la dernière étape indique la phase en cause et 
 
 Un contrôle planifié enregistre la dernière réponse, avec son code, son adresse IP et sa page. La validation porte aussi sur cette réponse. Le nombre de redirections suivies, leur durée cumulée et le périmètre appliqué sont enregistrés avec la mesure.
 
-Le détail des étapes n’est pas conservé. Pour l’obtenir, lancez un test.
+Le détail des étapes n’est pas conservé. Pour l’obtenir, lancez un test. Seul le dernier certificat relevé pour chaque destination HTTPS est gardé. Il figure dans le [détail du certificat](../certificat-tls/fr.md) et peut déclencher une [alerte d’expiration](../certificats-domaines/fr.md).
 
 Sur la page de l’URL, « Dernière requête » résume le parcours, par exemple « 2 redirections comprises dans la mesure, soit 400 ms (80 % du parcours). » Avec « Requête finale uniquement », la ligne devient « Après 2 redirections de 400 ms au total, non comptées dans la mesure. »
 

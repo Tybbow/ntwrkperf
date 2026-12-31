@@ -9,16 +9,24 @@ ntwrkperf inspecte le certificat et la configuration TLS de chaque hôte surveil
 
 ## Quand l’inspection a lieu
 
-Elle est faite une fois par jour, une heure après un échec, et dans les minutes qui suivent un changement de certificat constaté par un contrôle. Après l’ajout d’une URL, la première inspection a lieu dans les minutes suivantes.
+Elle est faite une fois par jour, une heure après un échec, et dès qu’un contrôle constate un nouveau certificat. Après l’ajout d’une URL, la première inspection a lieu dans les minutes suivantes. Un même certificat ne provoque qu’une inspection par jour, même si plusieurs serveurs en présentent tour à tour des différents.
 
 L’inspection suit le même chemin que les contrôles, avec le même serveur DNS, la même IP imposée et le même proxy. Elle ouvre quelques connexions TLS, sans envoyer de requête HTTP.
 
+## Certificats des redirections
+
+Quand une URL suit les redirections, chaque contrôle relève aussi le certificat des hôtes où elles mènent. ntwrkperf en garde l’émetteur, la date de fin et l’empreinte.
+
+Ces hôtes ne sont pas inspectés. Leur chaîne, leurs versions de TLS et leurs suites ne sont donc pas connues. Pour les obtenir, ajoutez une URL sur l’hôte concerné.
+
 ## Couleurs du cadenas
+
+Le cadenas tient compte de toutes les destinations HTTPS des contrôles, redirections comprises.
 
 | Couleur | Signification |
 |---|---|
-| Rouge | Le certificat est en défaut, ou expire dans moins de 7 jours. |
-| Jaune | La configuration présente une faiblesse, ou le certificat expire dans moins de 30 jours. |
+| Rouge | Un certificat est en défaut, a été refusé par un contrôle, ou expire dans moins de 7 jours. |
+| Jaune | La configuration présente une faiblesse, ou un certificat expire dans moins de 30 jours. |
 | Vert | Aucun défaut ni faiblesse relevé. |
 
 Les deux délais se règlent dans l’administration. Voir [Expiration des certificats et des noms de domaine](../certificats-domaines/fr.md).
@@ -40,7 +48,18 @@ Le cadenas ne dépend pas de l’état du site. Un domaine peut être « En lign
 
 ## Lire le détail d’un hôte
 
-La fenêtre présente chaque hôte du domaine, avec les informations suivantes.
+Si les contrôles rencontrent plusieurs hôtes, la fenêtre commence par le tableau « Destinations HTTPS ». Il donne l’émetteur, les jours restants et l’état de chaque certificat. « Après une redirection » désigne un hôte qu’aucune URL du domaine ne surveille directement. Choisissez une ligne pour afficher son détail.
+
+| État | Signification |
+|---|---|
+| Valide | La date de fin est au-delà du seuil orange. |
+| Expire bientôt | La date de fin est sous le seuil orange. |
+| Expiré | La date de fin est passée. |
+| Refusé | Un contrôle a rejeté ce certificat pour une autre raison que sa date, par exemple un nom absent ou une autorité inconnue. |
+
+Si l’URL a l’option « Ignorer les erreurs de certificat », ses contrôles n’en refusent aucun. Seule la date détermine alors l’état d’un hôte atteint par une redirection.
+
+Pour un hôte inspecté, la fenêtre présente aussi les informations suivantes.
 
 - « Résumé de la chaîne » liste les certificats dans l’ordre, avec les jours restants et l’état de chacun.
 - Chaque certificat indique son émetteur, ses noms couverts, ses dates, sa clé, sa signature et son empreinte SHA-256.

@@ -117,6 +117,7 @@ func TestUpgradeAddsScopesWithoutTouchingMeasures(t *testing.T) {
 	if _, err := s.PurgeChecks(ctx, 20*24*time.Hour); err != nil {
 		t.Fatal(err)
 	}
+	exec(`INSERT INTO cert_alerts (monitor_id, not_after, level, notified_at) VALUES ($1, now() + interval '20 days', 'warn', now())`, m.ID)
 	// La base telle que la laisse la version précédente : sans rien de ce que cette version ajoute.
 	exec(`ALTER TABLE checks DROP COLUMN redirects, DROP COLUMN scope, DROP COLUMN phases, DROP COLUMN redirect_ms`)
 	exec(`ALTER TABLE monitors DROP COLUMN measure_scope, DROP COLUMN scope_origin`)
@@ -124,6 +125,8 @@ func TestUpgradeAddsScopesWithoutTouchingMeasures(t *testing.T) {
 	exec(`ALTER TABLE monitor_baselines DROP COLUMN scope`)
 	exec(`ALTER TABLE incidents DROP COLUMN closed_reason`)
 	exec(`ALTER TABLE group_incidents DROP COLUMN closed_reason, DROP COLUMN slow_urls`)
+	exec(`DROP TABLE monitor_certs`)
+	exec(`ALTER TABLE cert_alerts DROP COLUMN host`)
 	for _, table := range []string{"checks_hourly", "checks_daily"} {
 		exec(`ALTER TABLE ` + table + ` DROP COLUMN classes, DROP COLUMN ran, DROP COLUMN ok_runs, DROP COLUMN ok_redirected, DROP COLUMN ok_redirect_ms,
 			DROP COLUMN ok_path_ms, DROP COLUMN parts`)
@@ -157,6 +160,9 @@ func TestUpgradeAddsScopesWithoutTouchingMeasures(t *testing.T) {
 	}
 	if got := text(`SELECT measure_scope || ' ' || (scope_origin IS NULL) FROM monitors WHERE id = $1`, m.ID); got != "path true" {
 		t.Errorf("une URL existante garde le parcours complet : %s", got)
+	}
+	if got := text(`SELECT string_agg(level || ' ' || (notified_at IS NOT NULL) || ' ' || (host = ''), ',') FROM cert_alerts WHERE monitor_id = $1`, m.ID); got != "warn true true" {
+		t.Errorf("une alerte de certificat déjà envoyée le reste, sans hôte : %s", got)
 	}
 
 	// Une mesure de la nouvelle version, une de l'ancienne (retour arrière), une dans une partition créée après la mise à jour.

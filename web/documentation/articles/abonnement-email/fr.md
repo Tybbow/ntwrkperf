@@ -44,7 +44,7 @@ Un administrateur peut autoriser une adresse sans compte, par exemple celle d’
 |---|---|
 | Panne et rétablissement | L’alerte « Panne » de l’URL est cochée. |
 | Lenteur et retour à un temps normal | L’alerte « Lenteur » de l’URL est cochée. |
-| Certificat proche de l’expiration, ou autorité changée | Les alertes de certificat sont activées. |
+| Certificat proche de l’expiration ou expiré, ou autorité changée | Les alertes de certificat sont activées et l’alerte « Panne » d’une URL concernée est cochée. |
 | Nom de domaine proche de l’expiration | Les alertes de nom de domaine sont activées. |
 
 ## Lire un e-mail d’alerte

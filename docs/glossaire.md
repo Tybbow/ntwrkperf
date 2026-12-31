@@ -56,7 +56,9 @@ Un domaine prend l'état de sa plus mauvaise URL ; un groupe suit ses règles ET
 | Terme | Ce que c'est | en |
 |---|---|---|
 | Certificat TLS | Le certificat présenté par le serveur, et sa chaîne. On écrit « certificat TLS », pas « SSL ». | TLS certificate |
+| Destination HTTPS | Un hôte et un port que les contrôles d'une URL joignent en https : son adresse, ou celle où mène une redirection. Un proxy n'en est pas une. | HTTPS destination |
 | Validation | La chaîne, le nom et les dates vérifiés par l'inspection. Un cadenas vert ne dit rien d'autre. | validation |
+| Certificat refusé | Un certificat qu'un contrôle a rejeté pour une autre raison que sa date (nom absent, autorité inconnue…). | refused certificate |
 | Configuration TLS | La version et la suite *négociées* par le service de collecte, et les versions et familles de suites que le serveur *accepte* (constats). Un constat sur une suite acceptée ne veut pas dire que le service de collecte l'a utilisée. | TLS configuration |
 
 ## Carte

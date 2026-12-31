@@ -302,6 +302,19 @@
       "trace": true
     }
   },
+  "dest_cert": {
+    "type": "DestCert",
+    "value": {
+      "step": 2,
+      "host": "sso.exemple.fr",
+      "port": "443",
+      "issuer": "Autorité A",
+      "not_after": "2027-02-18T10:00:00Z",
+      "sha256": "AB12",
+      "refused": true,
+      "seen_at": "2026-12-18T10:00:00Z"
+    }
+  },
   "domain_private_empty": {
     "type": "DomainSummary",
     "value": {
@@ -357,6 +370,7 @@
         "worst": "warn",
         "findings": 1,
         "not_after": "2027-02-18T10:00:00Z",
+        "host": "sso.exemple.fr",
         "hosts": 2
       },
       "domain_expiry": "2027-02-18T10:00:00Z",

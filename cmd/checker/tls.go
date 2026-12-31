@@ -14,7 +14,8 @@ import (
 
 // Inspections TLS (voir probe.InspectTLS) : toutes les 5 minutes, quelques hôtes https sont inspectés. Un hôte l'est une fois
 // par jour, une heure après un échec, et aussitôt que la mesure voit un certificat d'une autre empreinte (tlsWatch). Les URL
-// qui partagent un hôte, un port et une IP imposée partagent leur inspection.
+// qui partagent un hôte, un port et une IP imposée partagent leur inspection. Les hôtes où mènent les redirections ne sont pas
+// inspectés : les mesures relèvent leur certificat au passage (certificates.go).
 //
 // Un certificat qui change d'autorité (Let's Encrypt → une autre) donne une alerte de certificat (level changed), si les
 // alertes de certificat sont activées et que l'URL alerte. Un simple renouvellement par la même autorité est seulement noté.
@@ -22,37 +23,68 @@ const (
 	tlsEvery   = 5 * time.Minute
 	tlsMaxAge  = 24 * time.Hour
 	tlsRetry   = time.Hour
-	tlsBatch   = 10 // hôtes par passage : 2 880 par jour au plus, une dizaine de négociations chacun
+	tlsBatch   = 10 // hôtes par passage : 2 880 par jour au plus, une dizaine de négociations chacun ; un certificat changé passe avant, sans limite
 	tlsStartup = 2 * time.Minute
 )
 
-// tlsWatch : les empreintes connues, et les hôtes dont la mesure a vu un autre certificat (à inspecter tout de suite).
+// tlsWatch : les hôtes dont une mesure a vu un autre certificat que celui de leur dernière inspection.
 type tlsWatch struct {
 	mu    sync.Mutex
-	known map[model.TLSKey]string
-	due   map[model.TLSKey]bool
+	known map[model.TLSKey]string               // l'empreinte de la dernière inspection réussie
+	asked map[model.TLSKey]map[string]time.Time // les empreintes qui ont demandé une inspection, et quand
+	due   map[model.TLSKey]bool                 // les hôtes à inspecter tout de suite
+	wake  chan struct{}                         // réveille tlsLoop, sans attendre son prochain passage
 }
 
 func newTLSWatch() *tlsWatch {
-	return &tlsWatch{known: map[model.TLSKey]string{}, due: map[model.TLSKey]bool{}}
+	return &tlsWatch{known: map[model.TLSKey]string{}, asked: map[model.TLSKey]map[string]time.Time{}, due: map[model.TLSKey]bool{},
+		wake: make(chan struct{}, 1)}
 }
 
-// seen : appelée après chaque mesure réussie d'une URL https.
-func (w *tlsWatch) seen(m model.Monitor, sha string) (changed bool) {
-	k, ok := model.TLSKeyOf(m)
-	if !ok || sha == "" {
-		return false
-	}
+// seen : appelée après chaque mesure, avec les certificats qu'elle a rencontrés. Vrai si l'un d'eux est nouveau pour un hôte inspecté,
+// celui de l'URL ou celui d'une redirection qu'une autre URL surveille. Une même empreinte ne demande qu'une inspection par jour : des
+// serveurs qui présentent tour à tour deux certificats ne la font pas refaire à chaque mesure.
+func (w *tlsWatch) seen(m model.Monitor, certs []model.DestCert, now time.Time) (changed bool) {
 	w.mu.Lock()
 	defer w.mu.Unlock()
-	if old, known := w.known[k]; known && old != sha {
-		w.due[k] = true
-		return true
+	for _, c := range certs {
+		k := c.KeyFor(m)
+		old, known := w.known[k]
+		if at, asked := w.asked[k][c.SHA256]; !known || old == c.SHA256 || asked && now.Sub(at) < tlsMaxAge {
+			continue
+		}
+		recent := map[string]time.Time{c.SHA256: now}
+		for sha, at := range w.asked[k] {
+			if sha != c.SHA256 && now.Sub(at) < tlsMaxAge {
+				recent[sha] = at
+			}
+		}
+		w.asked[k], w.due[k], changed = recent, true, true
 	}
-	return false
+	if changed {
+		select {
+		case w.wake <- struct{}{}:
+		default: // déjà réveillée
+		}
+	}
+	return changed
 }
 
-func (w *tlsWatch) set(k model.TLSKey, sha string) {
+// load : les empreintes des hôtes surveillés, lues dans la base au début d'un passage. Une demande en attente le reste, sauf si
+// plus aucune URL ne surveille cet hôte.
+func (w *tlsWatch) load(known map[model.TLSKey]string) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	w.known = known
+	for k := range w.due {
+		if _, ok := known[k]; !ok {
+			delete(w.due, k)
+		}
+	}
+}
+
+// inspected : l'hôte vient de l'être. sha : l'empreinte vue, vide si l'inspection a échoué (elle sera refaite dans une heure).
+func (w *tlsWatch) inspected(k model.TLSKey, sha string) {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	if sha != "" {
@@ -83,6 +115,7 @@ func tlsLoop(ctx context.Context, store *db.Store, w *tlsWatch) {
 		case <-ctx.Done():
 			return
 		case <-t.C:
+		case <-w.wake:
 		}
 	}
 }
@@ -135,24 +168,26 @@ func tlsOnce(ctx context.Context, store *db.Store, w *tlsWatch, now time.Time) {
 		slog.Error("inspections TLS : réglages d'alerte", "event", "tls.read_failed", "err", err)
 		return
 	}
-	var due []tlsTarget
+	var changed, daily []tlsTarget
+	known := map[model.TLSKey]string{} // pour que la mesure repère un changement
 	for _, t := range tlsTargets(monitors) {
-		st, known := states[t.key]
-		if known {
-			w.set(t.key, st.LeafSHA) // les empreintes connues, pour que la mesure repère un changement
-			if !w.isDue(t.key) {
-				age := now.Sub(st.CheckedAt)
-				if age < tlsMaxAge && !(st.Failed && age >= tlsRetry) {
-					continue
-				}
-			}
+		st, inspected := states[t.key]
+		if st.LeafSHA != "" {
+			known[t.key] = st.LeafSHA
 		}
-		due = append(due, t)
+		age := now.Sub(st.CheckedAt)
+		switch {
+		case w.isDue(t.key):
+			changed = append(changed, t)
+		case !inspected || age >= tlsMaxAge || st.Failed && age >= tlsRetry:
+			daily = append(daily, t)
+		}
 	}
-	if len(due) > tlsBatch {
-		due = due[:tlsBatch]
+	w.load(known)
+	if len(daily) > tlsBatch {
+		daily = daily[:tlsBatch]
 	}
-	for _, t := range due {
+	for _, t := range append(changed, daily...) {
 		if ctx.Err() != nil {
 			return
 		}
@@ -170,7 +205,7 @@ func tlsOnce(ctx context.Context, store *db.Store, w *tlsWatch, now time.Time) {
 		if len(r.Chain) > 0 {
 			sha = r.Chain[0].SHA256
 		}
-		w.set(t.key, sha)
+		w.inspected(t.key, sha)
 		if r.Error != "" {
 			logging.Info(jctx, "", "tls.inspection_failed", "inspection TLS impossible", "err", r.Error)
 			continue
@@ -180,7 +215,8 @@ func tlsOnce(ctx context.Context, store *db.Store, w *tlsWatch, now time.Time) {
 		}
 		logging.Info(jctx, "", "tls.certificate_changed", "certificat changé")
 		if change.OldIssuer != "" && change.OldIssuer != change.NewIssuer && g.CertAlerts && t.alert != nil {
-			if err := store.AddCertChangeAlert(jctx, t.alert.ID, *change.NewNotAfter, change.OldIssuer+" → "+change.NewIssuer); err != nil {
+			if err := store.AddCertChangeAlert(jctx, t.alert.ID, model.HostName(t.key.Host, t.key.Port), *change.NewNotAfter,
+				change.OldIssuer+" → "+change.NewIssuer); err != nil {
 				logging.Error(jctx, "", "cert.alert_failed", "alerte de changement de certificat", "err", err)
 			}
 		}

@@ -1898,17 +1898,18 @@
     "seoTitle": "{name}: Verfügbarkeit und Status · ntwrkperf",
     "seoUp": " Verfügbarkeit in 24 Std.: {pct}.",
     "sub": {
-      "cert": "Zertifikat noch {n} Tag gültig. | Zertifikat noch {n} Tage gültig.",
+      "cert": "Zertifikat von {host} noch {n} Tag gültig. | Zertifikat von {host} noch {n} Tage gültig.",
       "name": "Domainname noch {n} Tag gültig. | Domainname noch {n} Tage gültig.",
       "nameExpired": "Domainname abgelaufen.",
       "uptimeAvg": "Verfügbarkeit der Website über {range}: {pct} (keine Startseite festgelegt, Durchschnitt der URLs)",
       "uptimeHome": "Verfügbarkeit der Website über {range}: {pct} (Startseite)",
       "urlsAvg": "Durchschnittliche Verfügbarkeit der URLs über {range}: {pct}",
-      "urlsUp": "{urls}, {up} online."
+      "urlsUp": "{urls}, {up} online.",
+      "certExpired": "Zertifikat von {host} abgelaufen."
     },
     "subscribeLabel": "Ausfallalarme dieser Domäne per E-Mail erhalten",
     "sum": {
-      "cert": "Das TLS-Zertifikat läuft in {n} Tag ab. | Das TLS-Zertifikat läuft in {n} Tagen ab.",
+      "cert": "Das TLS-Zertifikat von {host} läuft in {n} Tag ab. | Das TLS-Zertifikat von {host} läuft in {n} Tagen ab.",
       "factsJoin": ". ",
       "homeUp": "Über {range} beträgt die beobachtete Verfügbarkeit der Startseite {pct}",
       "incidentsNone": " Es ist kein Vorfall offen.",
@@ -1923,7 +1924,8 @@
       "paused": " {n} URL ist pausiert. | {n} URLs sind pausiert.",
       "phases": "Die Tabelle schlüsselt jede Anfrage in Phasen auf (DNS, TCP, TLS, Warten auf das erste Byte und Download). So lässt sich eine Verlangsamung lokalisieren oder nach einem Fehlschlag die Phase bestimmen, in der die Anfrage abgebrochen ist.",
       "urlsUp": "Über {range} beträgt die durchschnittliche beobachtete Verfügbarkeit der URLs {pct}",
-      "watched": "{name} wird über {urls} ({shown}) überwacht. Die am häufigsten geprüfte URL wird {every} geprüft."
+      "watched": "{name} wird über {urls} ({shown}) überwacht. Die am häufigsten geprüfte URL wird {every} geprüft.",
+      "certExpired": "Das TLS-Zertifikat von {host} ist abgelaufen."
     },
     "summaryFoot": "Messungen und Schwellenwerte werden in der {link} erklärt. Um per E-Mail über einen Ausfall informiert zu werden, abonnieren Sie oben auf dieser Seite.",
     "summaryTitle": "Überwachung von {name}",
@@ -2100,7 +2102,7 @@
       },
       "4": {
         "term": "Zertifikate",
-        "text": "Ein Alarm wird beim Überschreiten des orangen und dann des roten Schwellenwerts gesendet. Jeder Alarm wird pro Zertifikat nur einmal gesendet. Die Erneuerung setzt die Alarme zurück. Dieselben Schwellenwerte bestimmen die Farbe des Ablaufdatums."
+        "text": "Ein Alarm wird beim Überschreiten des orangen und dann des roten Schwellenwerts gesendet, für jedes HTTPS-Ziel der Prüfungen, auch nach einer Weiterleitung. Er wird pro Zertifikat und Domäne nur einmal gesendet. Die Erneuerung setzt die Alarme zurück. Dieselben Schwellenwerte bestimmen die Farbe des Ablaufdatums."
       },
       "5": {
         "term": "Domainnamen",
@@ -3131,7 +3133,8 @@
     "sizeTitle": "Antwortgröße ({range})",
     "thresholds": "Schwellenwerte",
     "timeout": "Maximale Dauer",
-    "pollRow": "Häufigkeit"
+    "pollRow": "Häufigkeit",
+    "certExpired": "abgelaufen am {date}"
   },
   "nav": {
     "documentation": "Dokumentation",
@@ -3605,7 +3608,6 @@
     "dlgTitle": "Zertifikat von {name}",
     "close": "Schließen",
     "noHttps": "Keine HTTPS-URL für diese Domäne.",
-    "hosts": "Hosts",
     "summary": "Übersicht der Kette",
     "order": "Reihenfolge",
     "cn": "Allgemeiner Name",
@@ -3614,7 +3616,8 @@
     "st": {
       "valid": "Gültig",
       "expiring": "Läuft bald ab",
-      "expired": "Abgelaufen"
+      "expired": "Abgelaufen",
+      "refused": "Abgelehnt"
     },
     "issuedOn": "Ausgestellt am",
     "expiresOn": "Läuft ab am",
@@ -3630,7 +3633,12 @@
       "ok": "gültig",
       "warn": "zu prüfen",
       "crit": "fehlerhaft"
-    }
+    },
+    "destinations": "HTTPS-Ziele",
+    "host": "Host",
+    "afterRedirect": "nach einer Weiterleitung",
+    "seen": "Erfasst {ago}",
+    "redirectOnly": "Eine Weiterleitung führt zu diesem Host. Sein Zertifikat wird bei den Prüfungen erfasst, ohne vollständige Inspektion (Kette, TLS-Versionen und Cipher-Suites)."
   },
   "toast": {
     "close": "Benachrichtigung schließen"

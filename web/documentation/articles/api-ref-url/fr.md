@@ -427,7 +427,7 @@ La liste et la fiche d’une URL ajoutent ces champs aux réglages.
 | `p95_total_24h` | nombre ou `null` | p95 du temps total sur 24 heures, en millisecondes |
 | `status_since` | date ou `null` | Début de l’état actuel, dans la fiche seulement |
 | `planned` | objet, absent sinon | Maintenance planifiée en cours |
-| `tls` | objet, absent sinon | Résumé de l’inspection TLS, avec `worst` (constat le plus grave), `findings` (nombre) et `not_after` (fin du certificat) |
+| `tls` | objet, absent sinon | Synthèse des certificats, redirections comprises. `not_after` donne l’échéance la plus proche et `host` l’hôte concerné, avec son port s’il n’est pas 443. `findings` compte les constats de l’inspection. `worst` vaut `crit` pour un défaut ou un certificat refusé par un contrôle, `warn` pour une faiblesse et reste vide sinon. |
 | `scope_origin` | texte, absent sinon | Périmètre d’origine d’une URL dont le réglage a changé, `path`, `final` ou `first_response` |
 | `icon_v` | nombre | Version de l’icône du domaine, `0` sans icône |
 | `created_at`, `updated_at` | date | Création et dernière modification |

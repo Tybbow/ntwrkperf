@@ -129,12 +129,20 @@ func TestBaselinesCertificatesAndBulkAlerts(t *testing.T) {
 
 	// Alertes de certificat : une par certificat et par niveau.
 	end := time.Now().Add(5 * 24 * time.Hour).Truncate(time.Second)
+	cert := model.DestCert{Step: 1, Host: "alertes-db.example", Port: "443", Issuer: "Autorité A", NotAfter: end, SHA256: "ALERTES-DB"}
+	fresh, err := s.GetMonitor(ctx, a.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.SaveCerts(ctx, fresh, []model.DestCert{cert}, time.Now()); err != nil {
+		t.Fatal(err)
+	}
 	for i := 0; i < 3; i++ {
-		if err := s.AddCertAlert(ctx, a.ID, end, "crit"); err != nil {
+		if _, _, err := s.AddCertAlerts(ctx, cert, "crit"); err != nil {
 			t.Fatal(err)
 		}
 	}
-	s.AddCertAlert(ctx, a.ID, end, "warn")
+	s.AddCertAlerts(ctx, cert, "warn")
 	// Les tests des autres paquets partagent la base : seules les alertes de cette URL comptent.
 	mine := func() (out []CertNotice) {
 		all, err := s.PendingCertAlerts(ctx)

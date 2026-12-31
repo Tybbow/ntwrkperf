@@ -23,7 +23,10 @@ const certDays = computed(() => daysUntil(props.d.tls_expiry, now.value))
       <dt>{{ t('tip.slow') }}</dt><dd class="num" :class="{ 'deg-t': d.counts.degraded }">{{ d.counts.degraded }}</dd>
       <template v-if="d.counts.maintenance"><dt>{{ t('tip.maint') }}</dt><dd class="num maint-t">{{ d.counts.maintenance }}</dd></template>
       <template v-if="!group"><dt>{{ t('dom.colP95', { range: rangeLabel }) }}</dt><dd class="num">{{ orWait(rate?.p95, fmtMs) }}</dd></template>
-      <template v-if="certDays != null"><dt>{{ t('tip.cert') }}</dt><dd class="num">{{ certDays }} {{ t('unit.d') }}</dd></template>
+      <template v-if="certDays != null">
+        <dt>{{ t('tip.cert') }}<span v-if="d.tls?.host && d.tls.host !== d.name" class="cert-host">{{ d.tls.host }}</span></dt>
+        <dd class="num" :class="{ expired: certDays < 0 }">{{ certDays < 0 ? t('tls.st.expired') : `${certDays} ${t('unit.d')}` }}</dd>
+      </template>
     </dl>
     <div v-if="series" class="tip-hist">
       <span class="muted cap">{{ t('tip.history', { range: rangeLabel }) }}</span>
@@ -46,6 +49,8 @@ const certDays = computed(() => daysUntil(props.d.tls_expiry, now.value))
 .tip dl { display: grid; grid-template-columns: 1fr auto; gap: 4px 16px; margin: 0; }
 .tip dt { color: var(--ink-2); font-size: var(--step--1); }
 .tip dd { margin: 0; text-align: right; }
+.cert-host { display: block; overflow-wrap: anywhere; }
+.expired { color: var(--down); }
 /* Même écart que entre les lignes de chiffres (4 px). */
 .tip-hist { display: grid; gap: 4px; margin-top: 4px; }
 .cap { font-size: var(--step--1); }

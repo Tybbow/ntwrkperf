@@ -165,7 +165,7 @@ Chaque élément de `urls` a les champs d’une [URL](../api-ref-url/fr.md#etat-
 get-api-domains-id-tls
 ```
 
-L’appel renvoie la dernière inspection TLS de chaque hôte du domaine, avec les URL qui le partagent.
+L’appel renvoie chaque destination HTTPS que rencontrent les contrôles du domaine, avec son certificat et sa dernière inspection TLS. Les hôtes des URL viennent en premier, puis ceux où mènent leurs redirections.
 
 ```bash titre="Appel"
 curl -s "$NTWRKPERF_URL/api/domains/FAz5q3b9Sx/tls"
@@ -176,15 +176,34 @@ curl -s "$NTWRKPERF_URL/api/domains/FAz5q3b9Sx/tls"
   {
     "host": "www.boutique.example",
     "port": "443",
+    "certificate": {"step": 1, "issuer": "Intermédiaire d’exemple", "not_after": "2027-03-14T01:34:37Z", "seen_at": "2026-12-30T07:29:11Z"},
     "monitors": [{"id": "7ZUayEpVtQ", "name": "Accueil", "url": "https://www.boutique.example/"}],
     "report": {"version": "TLS 1.3", "accepted": ["TLS 1.2", "TLS 1.3"], "findings": []},
     "checked_at": "2026-12-30T01:37:01Z",
+    "changes": []
+  },
+  {
+    "host": "paiement.example",
+    "port": "443",
+    "redirect": true,
+    "certificate": {"step": 2, "issuer": "Intermédiaire d’exemple", "not_after": "2027-01-05T14:15:45Z", "seen_at": "2026-12-30T07:29:11Z"},
+    "monitors": [{"id": "7ZUayEpVtQ", "name": "Accueil", "url": "https://www.boutique.example/"}],
+    "report": null,
+    "checked_at": null,
     "changes": []
   }
 ]
 ```
 
-`report` a la même forme que l’[inspection d’une URL](../api-ref-mesures/fr.md#get-api-monitors-id-tls). `target_ip` s’ajoute pour une URL qui impose une adresse IP. La liste est vide si le domaine n’a aucune URL en `https://`.
+| Champ | Signification |
+|---|---|
+| `certificate` | Dernier certificat relevé par un contrôle, avec les champs d’une [destination](../api-ref-mesures/fr.md#get-api-monitors-id-tls). Absent avant le premier contrôle. |
+| `redirect` | `true` si aucune URL du domaine ne surveille directement cet hôte, absent sinon |
+| `target_ip` | Adresse IP imposée par l’URL, absente sinon |
+| `monitors` | URL dont les contrôles rencontrent cet hôte |
+| `report`, `checked_at`, `changes` | Dernière [inspection](../api-ref-mesures/fr.md#get-api-monitors-id-tls), sa date et les changements observés. `report` vaut `null` avant la première inspection et pour un hôte atteint seulement par une redirection. |
+
+La liste est vide si le domaine n’a aucune URL en `https://` et si aucune de ses redirections ne mène à une adresse HTTPS.
 
 ```operation
 get-api-domains-id-stats
@@ -289,8 +308,8 @@ Le code 204, sans contenu, confirme la suppression. Un second appel répond 404.
 | `uptime_source` | texte | `home` quand la page d’accueil donne la disponibilité, `urls` sinon |
 | `uptime_urls_24h` | nombre ou `null` | Moyenne des disponibilités de toutes les URL |
 | `p95_total_24h` | nombre ou `null` | p95 du temps total sur 24 heures, en millisecondes |
-| `tls_expiry` | date ou `null` | Fin du certificat qui expire le premier |
+| `tls_expiry` | date ou `null` | Fin du certificat qui expire le premier, redirections comprises |
 | `domain_expiry` | date ou `null` | Fin du nom de domaine, si elle est connue |
-| `tls` | objet, absent sinon | Résumé de l’inspection TLS |
+| `tls` | objet, absent sinon | Synthèse des certificats, décrite avec l’[état d’une URL](../api-ref-url/fr.md#etat-d-une-url). `hosts` donne en plus le nombre d’hôtes inspectés. |
 | `icon_v` | nombre | Version de l’icône, `0` sans icône |
 | `created_at` | date | Création du domaine |

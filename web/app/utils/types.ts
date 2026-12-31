@@ -131,7 +131,7 @@ export interface Monitor {
   icon_url: string // icône du domaine : adresse de l'image ('' = aucune) ; en entrée, vide = recherche automatique
   icon_manual: boolean // saisie à la main : jamais remplacée par la recherche automatique
   icon_v: number // 0 = pas d'image ; sinon change avec l'image
-  tls?: TlsSum // résumé de l'inspection TLS (absent : http, ou pas encore inspecté)
+  tls?: TlsSum // synthèse de ses certificats (absente : aucune destination https connue)
   alert_enabled: boolean // alerter les pannes
   alert_slow: boolean // alerter aussi les lenteurs (seuils réglés, sinon temps habituel de l'URL)
   maintenance_word?: string // si la réponse contient ce mot : maintenance (ni incident ni alerte) ; privé
@@ -246,7 +246,7 @@ export interface DomainSummary {
   tls_expiry: string | null
   domain_expiry: string | null // fin du nom de domaine (annuaire RDAP), null si inconnue
   icon_v: number // 0 = pas d'icône ; sinon change avec l'image (renouvelle le cache du navigateur)
-  tls?: TlsSum // le cadenas : le pire de ses hôtes https inspectés (absent : aucune inspection)
+  tls?: TlsSum // le cadenas : synthèse des certificats de ses URL (absente : aucune destination https connue)
 }
 
 export interface DomainDetail extends DomainSummary { urls: Monitor[] }
@@ -426,6 +426,17 @@ export interface TlsReport {
 }
 export interface TlsChange { changed_at: string; old_sha256: string; new_sha256: string; old_issuer: string; new_issuer: string; old_not_after: string | null; new_not_after: string | null }
 export interface MonitorTls { report: TlsReport | null; last_error?: string; checked_at: string | null; changes: TlsChange[] }
+/** Le certificat d'une destination https que rencontrent les contrôles : l'adresse de l'URL (step 1) ou celle où mène une redirection. */
+export interface DestCert {
+  step: number
+  host: string
+  port: string
+  issuer: string
+  not_after: string
+  sha256: string
+  refused?: boolean // la vérification l'a refusé (autre nom, autorité inconnue, expiré…)
+  seen_at: string
+}
 
 export interface ErrorGroup { error: string; status_code: number; count: number; first: string; last: string }
 

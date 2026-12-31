@@ -127,6 +127,18 @@ SELECT checked_at, (phases >> 6) & 15 AS phase, redirects + 1 AS etape, (phases 
 FROM checks WHERE monitor_id = 1 AND phases & 960 <> 0 ORDER BY checked_at DESC LIMIT 20;
 ```
 
+### Certificats des destinations
+
+Chaque étape en https donne le certificat reçu pendant sa négociation TLS, même si la vérification l'a refusé. Rien de plus n'est
+demandé au serveur. Le certificat d'un proxy en https est écarté : ce n'est pas celui d'une destination.
+
+Ces certificats ne sont pas dans `checks`. La table `monitor_certs` garde une ligne par URL, hôte et port, réécrite dès que le
+certificat, son étape ou son refus change, et sinon une fois par heure pour dater sa dernière rencontre. Une destination que les
+mesures n'ont plus rencontrée depuis 24 heures en est retirée. `checks.tls_expiry` reste la date du dernier site joint en https.
+
+L'inspection (chaîne, versions, suites) ouvre ses propres connexions. Elle porte sur l'hôte des URL, une fois par jour et dès qu'une
+mesure voit un autre certificat, jamais sur les hôtes où mènent les redirections.
+
 ## Comparer des mesures
 
 Deux durées ne se comparent que si elles couvrent la même chose. Chaque mesure appartient à une classe.
@@ -241,3 +253,4 @@ la première solution de remplacement ci-dessus donnerait une vraie fin d'envoi.
 | Un changement de périmètre avant et après chaque suppression | `internal/db/scopes_test.go` |
 | La même panne lue partout | `TestFailedPhaseReadsTheSameEverywhere` (`internal/httpapi`), `TestFailureDiagnosisIsTheSameEverywhere` (`cmd/checker`) |
 | Un changement de périmètre n'est pas annoncé comme un retour à la normale | `cmd/checker/scope_incidents_test.go` |
+| Le certificat de chaque destination, sans négociation TLS de plus, et jamais celui d'un proxy | `internal/probe/certs_test.go` |

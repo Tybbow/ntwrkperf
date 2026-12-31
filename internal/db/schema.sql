@@ -388,8 +388,9 @@ CREATE TABLE IF NOT EXISTS monitor_baselines (
     p95_ms      DOUBLE PRECISION NOT NULL
 );
 
--- Alertes d'expiration de certificat : une par URL, par certificat (sa date de fin) et par niveau (warn : orange,
--- crit : rouge). Un certificat renouvelé a une autre date de fin : il redéclenche ses alertes.
+-- Alertes d'expiration de certificat : une par domaine, par certificat (sa date de fin) et par niveau (warn : orange,
+-- crit : rouge), portée par une des URL qui le rencontrent. Un certificat renouvelé a une autre date de fin : il redéclenche
+-- ses alertes.
 CREATE TABLE IF NOT EXISTS cert_alerts (
     id          BIGINT      GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     monitor_id  BIGINT      NOT NULL REFERENCES monitors(id) ON DELETE CASCADE,
@@ -552,6 +553,24 @@ CREATE TABLE IF NOT EXISTS tls_changes (
     new_not_after TIMESTAMPTZ
 );
 CREATE INDEX IF NOT EXISTS idx_tls_changes_key ON tls_changes(host, port, target_ip, changed_at DESC);
+
+-- Certificats des destinations https que rencontrent les mesures d'une URL : son adresse (step 1) et celles où mènent ses
+-- redirections, jamais un proxy (voir model.DestCert). Une ligne par destination, écrite quand elle change et sinon une fois par heure
+-- (seen_at) ; une destination qui n'est plus rencontrée depuis 24 h est retirée. Une version antérieure ignore cette table.
+CREATE TABLE IF NOT EXISTS monitor_certs (
+    monitor_id BIGINT      NOT NULL REFERENCES monitors(id) ON DELETE CASCADE,
+    host       TEXT        NOT NULL,
+    port       TEXT        NOT NULL,
+    step       SMALLINT    NOT NULL,
+    issuer     TEXT        NOT NULL,
+    not_after  TIMESTAMPTZ NOT NULL,
+    sha256     TEXT        NOT NULL,
+    refused    BOOLEAN     NOT NULL, -- la vérification l'a refusé
+    seen_at    TIMESTAMPTZ NOT NULL,
+    PRIMARY KEY (monitor_id, host, port)
+);
+-- host : les hôtes du domaine qui présentent ce certificat (« exemple.fr, www.exemple.fr »). Vide pour une alerte plus ancienne.
+ALTER TABLE cert_alerts ADD COLUMN IF NOT EXISTS host TEXT NOT NULL DEFAULT '';
 
 -- Groupes suivis par un canal (en plus de ses domaines), et ce que chaque canal a déjà reçu des incidents de groupe.
 CREATE TABLE IF NOT EXISTS channel_groups (

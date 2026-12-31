@@ -1898,17 +1898,18 @@
     "seoTitle": "{name}: disponibilidade e estado · ntwrkperf",
     "seoUp": " Disponibilidade em 24 h: {pct}.",
     "sub": {
-      "cert": "Certificado válido durante {n} dia. | Certificado válido durante {n} dias.",
+      "cert": "Certificado de {host} válido durante {n} dia. | Certificado de {host} válido durante {n} dias.",
       "name": "Nome de domínio válido durante {n} dia. | Nome de domínio válido durante {n} dias.",
       "nameExpired": "Nome de domínio expirado.",
       "uptimeAvg": "Disponibilidade do site em {range}: {pct} (nenhuma página inicial definida, média dos URLs)",
       "uptimeHome": "Disponibilidade do site em {range}: {pct} (página inicial)",
       "urlsAvg": "Disponibilidade média dos URLs em {range}: {pct}",
-      "urlsUp": "{urls}, {up} online."
+      "urlsUp": "{urls}, {up} online.",
+      "certExpired": "Certificado de {host} expirado."
     },
     "subscribeLabel": "Receber por e-mail os alertas de falha deste domínio",
     "sum": {
-      "cert": "O seu certificado TLS expira dentro de {n} dia. | O seu certificado TLS expira dentro de {n} dias.",
+      "cert": "O certificado TLS de {host} expira dentro de {n} dia. | O certificado TLS de {host} expira dentro de {n} dias.",
       "factsJoin": ". ",
       "homeUp": "Em {range}, a disponibilidade observada da sua página inicial é de {pct}",
       "incidentsNone": " Não há nenhum incidente aberto.",
@@ -1923,7 +1924,8 @@
       "paused": " {n} URL está em pausa. | {n} URLs estão em pausa.",
       "phases": "A tabela decompõe cada pedido em fases (DNS, TCP, TLS, espera pelo primeiro byte e transferência). Permite localizar uma lentidão ou, após uma falha, identificar a fase em que o pedido parou.",
       "urlsUp": "Em {range}, a disponibilidade média observada dos seus URL é de {pct}",
-      "watched": "{name} é monitorizado através de {urls} ({shown}). O mais frequentemente verificado é verificado {every}."
+      "watched": "{name} é monitorizado através de {urls} ({shown}). O mais frequentemente verificado é verificado {every}.",
+      "certExpired": "O certificado TLS de {host} expirou."
     },
     "summaryFoot": "As medições e os limiares são explicados na {link}. Para ser avisado por e-mail de uma falha, subscreva no topo desta página.",
     "summaryTitle": "Monitorização de {name}",
@@ -2100,7 +2102,7 @@
       },
       "4": {
         "term": "Certificados",
-        "text": "É enviado um alerta ao ultrapassar o limiar laranja e outro ao ultrapassar o vermelho. Cada alerta é enviado uma única vez por certificado. A renovação reinicia os alertas. Os mesmos limiares determinam a cor da data de expiração."
+        "text": "É enviado um alerta ao ultrapassar o limiar laranja e outro ao ultrapassar o vermelho, para cada destino HTTPS das verificações, também após um redirecionamento. É enviado uma única vez por certificado e domínio. A renovação reinicia os alertas. Os mesmos limiares determinam a cor da data de expiração."
       },
       "5": {
         "term": "Nomes de domínio",
@@ -3131,7 +3133,8 @@
     "sizeTitle": "Tamanho da resposta ({range})",
     "thresholds": "Limiares",
     "timeout": "Tempo máximo",
-    "pollRow": "Frequência"
+    "pollRow": "Frequência",
+    "certExpired": "expirado em {date}"
   },
   "nav": {
     "documentation": "Documentação",
@@ -3605,7 +3608,6 @@
     "dlgTitle": "Certificado de {name}",
     "close": "Fechar",
     "noHttps": "Nenhum URL HTTPS neste domínio.",
-    "hosts": "Hosts",
     "summary": "Resumo da cadeia",
     "order": "Ordem",
     "cn": "Nome comum",
@@ -3614,7 +3616,8 @@
     "st": {
       "valid": "Válido",
       "expiring": "Expira em breve",
-      "expired": "Expirado"
+      "expired": "Expirado",
+      "refused": "Recusado"
     },
     "issuedOn": "Emitido em",
     "expiresOn": "Expira em",
@@ -3630,7 +3633,12 @@
       "ok": "válido",
       "warn": "a rever",
       "crit": "com falhas"
-    }
+    },
+    "destinations": "Destinos HTTPS",
+    "host": "Host",
+    "afterRedirect": "após um redirecionamento",
+    "seen": "Lido {ago}",
+    "redirectOnly": "Um redirecionamento leva a este host. O seu certificado é lido durante as verificações, sem uma inspeção completa (cadeia, versões e suites TLS)."
   },
   "toast": {
     "close": "Fechar a notificação"

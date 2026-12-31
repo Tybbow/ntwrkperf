@@ -219,18 +219,60 @@ type CertNotice struct {
 	Level       string // warn (orange), crit (rouge) ou changed (le certificat a changé d'autorité)
 	Kind        string // certificate (une URL) ou domain (le nom de domaine, sans URL)
 	Detail      string // changed : « ancienne autorité → nouvelle »
+	Host        string // les hôtes du domaine qui présentent ce certificat ("" : alerte notée avant qu'ils soient retenus)
 }
 
 const certWindow = 24 * time.Hour // une alerte plus vieille n'est plus annoncée
 
-// AddCertAlert note qu'un certificat est sous un seuil ; sans effet s'il l'est déjà (même URL, même fin, même niveau).
-func (s *Store) AddCertAlert(ctx context.Context, monitorID model.ID, notAfter time.Time, level string) error {
-	_, err := s.DB.ExecContext(ctx, `INSERT INTO cert_alerts (monitor_id, not_after, level) VALUES ($1, $2, $3)
-		ON CONFLICT DO NOTHING`, monitorID, notAfter, level)
+// sameCertAlert (sous-requête) : une URL du domaine d.domain_id porte déjà l'alerte de ce certificat ($2 : sa fin, $3 : le niveau).
+const sameCertAlert = `SELECT 1 FROM cert_alerts a JOIN monitors x ON x.id = a.monitor_id
+	WHERE x.domain_id = d.domain_id AND a.kind = 'certificate' AND a.not_after = $2 AND a.level = $3`
+
+// AddCertAlerts note que ce certificat est sous un seuil : une alerte par domaine dont une URL qui alerte le rencontre, toutes en même
+// temps pour qu'elles partent ensemble. Un domaine qui a déjà la sienne n'en reçoit pas d'autre. Renvoie les domaines concernés, et le
+// nombre d'alertes nouvelles.
+func (s *Store) AddCertAlerts(ctx context.Context, c model.DestCert, level string) (domains []model.ID, added int, err error) {
+	rows, err := s.DB.QueryContext(ctx, `WITH d AS (
+			SELECT m.domain_id, (array_agg(m.id ORDER BY c.step, m.id))[1] AS monitor_id,
+				string_agg(DISTINCT CASE WHEN c.port = '443' THEN c.host WHEN c.host LIKE '%:%' THEN '[' || c.host || ']:' || c.port
+					ELSE c.host || ':' || c.port END, ', ') AS host
+			FROM monitor_certs c JOIN monitors m ON m.id = c.monitor_id
+			WHERE c.sha256 = $1 AND m.enabled AND m.alert_enabled GROUP BY m.domain_id),
+		added AS (INSERT INTO cert_alerts (monitor_id, not_after, level, host)
+			SELECT d.monitor_id, $2, $3, d.host FROM d WHERE NOT EXISTS (`+sameCertAlert+`)
+			ON CONFLICT DO NOTHING RETURNING id)
+		SELECT d.domain_id, (SELECT count(*) FROM added) FROM d`, c.SHA256, c.NotAfter, level)
+	if err != nil {
+		return nil, 0, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id model.ID
+		if err := rows.Scan(&id, &added); err != nil {
+			return nil, 0, err
+		}
+		domains = append(domains, id)
+	}
+	return domains, added, rows.Err()
+}
+
+// leaveCertAlerts : l'URL id quitte son domaine (elle est supprimée, ou prend une adresse d'un autre). Ses alertes de certificat, elles,
+// appartiennent au domaine : chacune passe à une autre de ses URL qui rencontre le même certificat, sans quoi elle repartirait. S'il
+// n'y en a pas, elle disparaît avec l'URL.
+func leaveCertAlerts(ctx context.Context, tx *sql.Tx, id model.ID) error {
+	_, err := tx.ExecContext(ctx, `WITH heir AS (
+			SELECT DISTINCT ON (a.id) a.id, x.id AS monitor_id FROM cert_alerts a JOIN monitors m ON m.id = a.monitor_id
+			JOIN monitors x ON x.domain_id = m.domain_id AND x.id <> m.id
+			JOIN monitor_certs c ON c.monitor_id = x.id AND c.not_after = a.not_after
+			WHERE m.id = $1 AND NOT EXISTS (SELECT 1 FROM cert_alerts y
+				WHERE y.monitor_id = x.id AND y.not_after = a.not_after AND y.level = a.level)
+			ORDER BY a.id, x.id),
+		kept AS (UPDATE cert_alerts a SET monitor_id = h.monitor_id FROM heir h WHERE a.id = h.id RETURNING a.id)
+		DELETE FROM cert_alerts WHERE monitor_id = $1 AND id NOT IN (SELECT id FROM kept)`, id)
 	return err
 }
 
-const certCols = `a.id, COALESCE(m.id, 0), COALESCE(m.name, ''), COALESCE(m.url, ''), d.id, d.name, a.not_after, a.level, a.kind, a.detail
+const certCols = `a.id, COALESCE(m.id, 0), COALESCE(m.name, ''), COALESCE(m.url, ''), d.id, d.name, a.not_after, a.level, a.kind, a.detail, a.host
 	FROM cert_alerts a LEFT JOIN monitors m ON m.id = a.monitor_id JOIN domains d ON d.id = COALESCE(m.domain_id, a.domain_id)`
 
 func scanCerts(rows interface {
@@ -241,7 +283,7 @@ func scanCerts(rows interface {
 	var out []CertNotice
 	for rows.Next() {
 		var n CertNotice
-		if err := rows.Scan(&n.ID, &n.MonitorID, &n.MonitorName, &n.URL, &n.DomainID, &n.Domain, &n.NotAfter, &n.Level, &n.Kind, &n.Detail); err != nil {
+		if err := rows.Scan(&n.ID, &n.MonitorID, &n.MonitorName, &n.URL, &n.DomainID, &n.Domain, &n.NotAfter, &n.Level, &n.Kind, &n.Detail, &n.Host); err != nil {
 			return nil, err
 		}
 		out = append(out, n)
@@ -297,8 +339,9 @@ func (s *Store) RecordCertDeliveries(ctx context.Context, channelID model.ID, id
 	return err
 }
 
-// PurgeCertAlerts supprime les alertes de certificat anciennes.
+// PurgeCertAlerts supprime les alertes de certificat anciennes. Celle d'un certificat encore en service reste, sans quoi elle
+// repartirait : le seuil orange peut dépasser 90 jours.
 func (s *Store) PurgeCertAlerts(ctx context.Context) error {
-	_, err := s.DB.ExecContext(ctx, `DELETE FROM cert_alerts WHERE created_at < now() - interval '90 days'`)
+	_, err := s.DB.ExecContext(ctx, `DELETE FROM cert_alerts WHERE created_at < now() - interval '90 days' AND not_after < now()`)
 	return err
 }

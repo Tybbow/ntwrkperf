@@ -114,7 +114,8 @@ func init() {
 		"Incidente fechado às %s (aberto desde as %s). O âmbito da medição mudou e as novas durações não podem ser comparadas com as anteriores. Não foi constatado nenhum regresso ao normal.")
 	m("cert.line", "Expire le %s, %s : %s", "Expires on %s, %s: %s", "Läuft ab am %s, %s: %s", "Caduca el %s, %s: %s", "Expira em %s, %s: %s")
 	m("cert.in", "dans %s", "in %s", "in %s", "dentro de %s", "dentro de %s")
-	m("cert.today", "aujourd’hui ou déjà expiré", "today or already expired", "heute oder bereits abgelaufen", "hoy o ya caducado", "hoje ou já expirado")
+	m("cert.expired", "A expiré le %s : urgent", "Expired on %s: urgent", "Abgelaufen am %s: dringend", "Caducó el %s: urgente", "Expirou em %s: urgente")
+	m("cert.hosts", "Présenté par %s", "Presented by %s", "Vorgelegt von %s", "Presentado por %s", "Apresentado por %s")
 	m("cert.renew", "à renouveler", "to be renewed", "zu erneuern", "por renovar", "a renovar")
 	m("cert.urgent", "urgent", "urgent", "dringend", "urgente", "urgente")
 	m("cert.changed", "A changé d’autorité : %s. Le nouveau certificat expire le %s.", "Changed authority: %s. The new certificate expires on %s.",

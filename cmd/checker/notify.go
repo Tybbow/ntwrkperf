@@ -432,6 +432,9 @@ func alertBody(cfg mail.Config, opens, resolves []db.Notice, certs []db.CertNoti
 		b.WriteString(i18n.T(lang, "head", i18n.T(lang, "label.cert"), g[0].Domain) + "\n")
 		for _, c := range g {
 			fmt.Fprintf(&b, "\n  %s\n  %s\n", c.MonitorName, c.URL)
+			if c.Host != "" {
+				b.WriteString("  " + i18n.T(lang, "cert.hosts", c.Host) + "\n")
+			}
 			fmt.Fprintf(&b, "  %s\n", certLine(lang, c, now))
 			detail(c.MonitorID)
 		}
@@ -478,22 +481,23 @@ func alertBody(cfg mail.Config, opens, resolves []db.Notice, certs []db.CertNoti
 	return b.String()
 }
 
-// dedupeCerts garde une alerte par URL (certificat) ou par domaine (nom de domaine), la plus urgente : un certificat tombé en
-// orange puis en rouge entre deux passages ne fait qu'une ligne.
+// dedupeCerts garde une alerte par certificat (l'URL et la date de fin) ou par nom de domaine, la plus urgente : un certificat tombé
+// en orange puis en rouge entre deux passages ne fait qu'une ligne. Deux certificats d'un même parcours en font deux.
 func dedupeCerts(cs []db.CertNotice) []db.CertNotice {
 	type key struct {
 		kind string
 		id   model.ID
+		end  int64
 	}
 	best := map[key]int{}
 	var out []db.CertNotice
 	for _, c := range cs {
-		k := key{c.Kind, c.MonitorID}
+		k := key{c.Kind, c.MonitorID, c.NotAfter.Unix()}
 		if c.Level == "changed" { // un changement d'autorité ne remplace pas une alerte d'expiration, ni l'inverse
 			k.kind = "changed"
 		}
 		if c.Kind == "domain" {
-			k.id = c.DomainID
+			k.id, k.end = c.DomainID, 0
 		}
 		i, seen := best[k]
 		switch {
@@ -556,18 +560,16 @@ func certsByDomain(cs []db.CertNotice) [][]db.CertNotice {
 	return out
 }
 
-// certLine : « Expire le 12/01/2027, dans 5 jours : urgent » (rouge) ou « : à renouveler » (orange).
+// certLine : « Expire le 12/01/2027, dans 5 jours : urgent » (rouge) ou « : à renouveler » (orange), « A expiré le 10/01/2027 : urgent ».
 func certLine(lang string, c db.CertNotice, now time.Time) string {
 	if c.Level == "changed" { // « A changé d'autorité : Let's Encrypt → Sectigo. Le nouveau expire le 12/01/2027. »
 		return i18n.T(lang, "cert.changed", c.Detail, dateOf(lang, c.NotAfter.In(now.Location())))
 	}
 	days := int(math.Ceil(c.NotAfter.Sub(now).Hours() / 24))
-	var left string
 	if days <= 0 {
-		left = i18n.T(lang, "cert.today")
-	} else {
-		left = i18n.T(lang, "cert.in", i18n.N(lang, "n.days.in", days))
+		return i18n.T(lang, "cert.expired", dateOf(lang, c.NotAfter.In(now.Location())))
 	}
+	left := i18n.T(lang, "cert.in", i18n.N(lang, "n.days.in", days))
 	verdict := i18n.T(lang, "cert.renew")
 	if c.Level == "crit" {
 		verdict = i18n.T(lang, "cert.urgent")

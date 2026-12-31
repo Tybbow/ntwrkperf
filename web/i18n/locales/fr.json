@@ -1898,17 +1898,18 @@
     "seoTitle": "{name} : disponibilité et état · ntwrkperf",
     "seoUp": " Disponibilité sur 24 h : {pct}.",
     "sub": {
-      "cert": "Certificat valable {n} jour. | Certificat valable {n} jours.",
+      "cert": "Certificat de {host} valable {n} jour. | Certificat de {host} valable {n} jours.",
       "name": "Nom de domaine valable {n} jour. | Nom de domaine valable {n} jours.",
       "nameExpired": "Nom de domaine expiré.",
       "uptimeAvg": "Disponibilité du site sur {range} : {pct} (aucune page d’accueil définie, moyenne des URL)",
       "uptimeHome": "Disponibilité du site sur {range} : {pct} (page d’accueil)",
       "urlsAvg": "Disponibilité moyenne des URL sur {range} : {pct}",
-      "urlsUp": "{urls}, {up} en ligne."
+      "urlsUp": "{urls}, {up} en ligne.",
+      "certExpired": "Certificat de {host} expiré."
     },
     "subscribeLabel": "Recevoir les alertes de panne de ce domaine par e-mail",
     "sum": {
-      "cert": "Son certificat TLS expire dans {n} jour. | Son certificat TLS expire dans {n} jours.",
+      "cert": "Le certificat TLS de {host} expire dans {n} jour. | Le certificat TLS de {host} expire dans {n} jours.",
       "factsJoin": ". ",
       "homeUp": "Sur {range}, la disponibilité observée de sa page d’accueil est de {pct}",
       "incidentsNone": " Aucun incident n’est ouvert.",
@@ -1923,7 +1924,8 @@
       "paused": " {n} URL est en pause. | {n} URL sont en pause.",
       "phases": "Le tableau détaille les phases de chaque requête (DNS, TCP, TLS, attente du premier octet et téléchargement). Il permet de localiser un ralentissement ou, en cas d’échec, d’identifier la phase où la requête s’est arrêtée.",
       "urlsUp": "Sur {range}, la disponibilité moyenne observée pour ses URL est de {pct}",
-      "watched": "{name} est surveillé par {urls} ({shown}). La plus fréquemment contrôlée l’est {every}."
+      "watched": "{name} est surveillé par {urls} ({shown}). La plus fréquemment contrôlée l’est {every}.",
+      "certExpired": "Le certificat TLS de {host} a expiré."
     },
     "summaryFoot": "Les mesures et les seuils sont expliqués dans la {link}. Pour être prévenu par e-mail d’une panne, abonnez-vous en haut de cette page.",
     "summaryTitle": "Surveillance de {name}",
@@ -2100,7 +2102,7 @@
       },
       "4": {
         "term": "Certificats",
-        "text": "Une alerte est envoyée au franchissement du seuil orange, puis du seuil rouge. Chaque alerte est émise une seule fois par certificat. Le renouvellement réinitialise les alertes. Ces mêmes seuils déterminent la couleur de la date d’expiration."
+        "text": "Une alerte est envoyée au franchissement du seuil orange, puis du seuil rouge, pour chaque destination HTTPS des contrôles, y compris après une redirection. Elle n’est émise qu’une fois par certificat et par domaine. Le renouvellement réinitialise les alertes. Ces mêmes seuils déterminent la couleur de la date d’expiration."
       },
       "5": {
         "term": "Noms de domaine",
@@ -3131,7 +3133,8 @@
     "sizeTitle": "Taille de la réponse ({range})",
     "thresholds": "Seuils",
     "timeout": "Délai maximum",
-    "pollRow": "Fréquence"
+    "pollRow": "Fréquence",
+    "certExpired": "expiré depuis le {date}"
   },
   "nav": {
     "documentation": "Documentation",
@@ -3605,7 +3608,6 @@
     "dlgTitle": "Certificat de {name}",
     "close": "Fermer",
     "noHttps": "Aucune URL HTTPS pour ce domaine.",
-    "hosts": "Hôtes",
     "summary": "Résumé de la chaîne",
     "order": "Ordre",
     "cn": "Nom commun",
@@ -3614,7 +3616,8 @@
     "st": {
       "valid": "Valide",
       "expiring": "Expire bientôt",
-      "expired": "Expiré"
+      "expired": "Expiré",
+      "refused": "Refusé"
     },
     "issuedOn": "Émis le",
     "expiresOn": "Expire le",
@@ -3630,7 +3633,12 @@
       "ok": "valide",
       "warn": "à revoir",
       "crit": "en défaut"
-    }
+    },
+    "destinations": "Destinations HTTPS",
+    "host": "Hôte",
+    "afterRedirect": "après une redirection",
+    "seen": "Relevé {ago}",
+    "redirectOnly": "Une redirection mène à cet hôte. Son certificat est relevé pendant les contrôles, sans inspection complète (chaîne, versions et suites TLS)."
   },
   "toast": {
     "close": "Fermer la notification"

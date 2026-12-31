@@ -108,7 +108,8 @@ func TestJSONContracts(t *testing.T) {
 				Segments: []CoverageSegment{{Resolution: ResolutionRaw, From: at.Add(-time.Hour), To: at}}}}},
 		"domain_public": {"DomainSummary", DomainSummary{ID: 3, Name: "exemple.fr", CreatedAt: at, Monitors: 2, Status: StatusDown,
 			Counts: Counts{Up: 1, Down: 1}, OpenIncidents: 1, Uptime24h: f(50), UptimeSource: "home", UptimeURLs24h: f(75), P95Total24h: f(210),
-			TLSExpiry: &expiry, TLS: &TLSSummary{Worst: "warn", Findings: 1, NotAfter: &expiry, Hosts: 2}, DomainExpiry: &expiry, IconV: 1734515000, Public: true}},
+			TLSExpiry: &expiry, TLS: &TLSSummary{Worst: "warn", Findings: 1, NotAfter: &expiry, Host: "sso.exemple.fr", Hosts: 2}, DomainExpiry: &expiry,
+			IconV: 1734515000, Public: true}},
 		// Domaine d'un espace, sans mesure ni inspection : valeurs absentes ou nulles.
 		"domain_private_empty": {"DomainSummary", DomainSummary{ID: 4, SpaceID: 9, Name: "interne.exemple", CreatedAt: at, Status: StatusNoData,
 			UptimeSource: "urls"}},
@@ -127,6 +128,9 @@ func TestJSONContracts(t *testing.T) {
 			UptimeURLsPct: f(64.3), P95TotalMs: f(260)}},
 		"period_domain_empty": {"PeriodDomain", PeriodDomain{ID: 4, UptimeSource: "urls"}},
 		"period_url":          {"PeriodURL", PeriodURL{ID: 7, Checks: 10, UptimePct: f(0)}},
+		// Le certificat d'une destination https rencontrée par les mesures, ici après une redirection.
+		"dest_cert": {"DestCert", DestCert{Step: 2, Host: "sso.exemple.fr", Port: "443", Issuer: "Autorité A", NotAfter: expiry, SHA256: "AB12",
+			Refused: true, SeenAt: at}},
 	}
 	got, err := json.MarshalIndent(fixtures, "", "  ")
 	if err != nil {

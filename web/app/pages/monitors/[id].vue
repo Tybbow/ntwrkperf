@@ -542,7 +542,9 @@ const ipOrigin = computed(() => {
   if (c.dns_server) return t('mon.ipDns')
   return m.value?.target_ip && m.value.target_ip === c.ip ? t('mon.ipForced') : t('mon.ipNoDns')
 })
-const certDays = computed(() => daysUntil(m.value?.last_check?.tls_expiry, now.value))
+// Le certificat qui prend fin le premier parmi les destinations https de l'URL ; à défaut, celui de la dernière mesure.
+const certEnd = computed(() => m.value?.tls?.not_after ?? m.value?.last_check?.tls_expiry)
+const certDays = computed(() => daysUntil(certEnd.value, now.value))
 const alertsText = computed(() => {
   const x = m.value
   if (!x || (!x.alert_enabled && !x.alert_slow)) return t('mon.alerts.off')
@@ -714,10 +716,13 @@ const nextPoll = computed(() => {
             <dt>{{ t('mon.ipAddress') }}</dt><dd>{{ m.last_check?.ip || '—' }}<span v-if="ipOrigin" class="muted"> ({{ ipOrigin }})</span></dd>
             <dt>{{ t('mon.cert') }}</dt>
             <dd :class="certDays != null && certDays < certWarnDays ? (certDays < certCritDays ? 'down-t' : 'deg-t') : ''">
-              <i18n-t v-if="m.last_check?.tls_expiry" keypath="mon.certExpires" tag="span">
-                <template #date><LocalTime :iso="m.last_check.tls_expiry" mode="date" /></template>
-                <template #n>{{ certDays }}</template>
-              </i18n-t>
+              <template v-if="certEnd">
+                <template v-if="m.tls?.host">{{ m.tls.host }}, </template>
+                <i18n-t :keypath="certDays! < 0 ? 'mon.certExpired' : 'mon.certExpires'" tag="span">
+                  <template #date><LocalTime :iso="certEnd" mode="date" /></template>
+                  <template #n>{{ certDays }}</template>
+                </i18n-t>
+              </template>
               <template v-else>—</template>
               <TlsLock v-if="m.tls" :summary="m.tls" :monitor-id="m.id" :name="readableUrl(m.url)" />
             </dd>
@@ -859,7 +864,7 @@ const nextPoll = computed(() => {
 .two { display: grid; grid-template-columns: 1.2fr 1fr; gap: 0 64px; }
 .conf { display: grid; grid-template-columns: max-content 1fr; gap: 8px 20px; margin: 16px 0 0; }
 .conf dt { color: var(--ink-2); }
-.conf dd { margin: 0; }
+.conf dd { margin: 0; min-width: 0; overflow-wrap: anywhere; } /* un nom d'hôte long se coupe */
 .title { display: flex; align-items: center; gap: 14px; }
 /* Fond clair : les favicons sont dessinés pour un onglet clair, plusieurs disparaîtraient sur du noir. */
 .icon-prev { flex: none; box-sizing: content-box; padding: 3px; border-radius: 6px; background: #d9d7d3; object-fit: contain; }

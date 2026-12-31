@@ -9,6 +9,7 @@ package probe
 // envoi quand la réponse est déjà lue. Les bornes de chaque phase et les limites de httptrace sont dans docs/mesure.md.
 
 import (
+	"cmp"
 	"context"
 	"crypto/tls"
 	"errors"
@@ -56,6 +57,7 @@ type hop struct {
 	dialing   int
 	connected bool
 	secured   bool      // négociation TLS avec le site réussie
+	refused   bool      // le site a présenté un certificat que la vérification a refusé (cert)
 	ready     time.Time // connexion prête à servir
 	reused    bool
 	ip        string // adresse jointe : celle du proxy s'il y en a un
@@ -311,9 +313,13 @@ func (h *hop) trace() *httptrace.ClientTrace {
 				took, toProxy = now.Sub(h.shake), h.withProxy
 				if !toProxy {
 					h.close(model.PhaseTLS, now, err)
+					var refused *tls.CertificateVerificationError
 					if h.secured = err == nil; h.secured && len(cs.PeerCertificates) > 0 {
 						ci := certInfo(cs.PeerCertificates[0])
 						h.cert, h.tlsVersion = &ci, tls.VersionName(cs.Version)
+					} else if errors.As(err, &refused) && len(refused.UnverifiedCertificates) > 0 { // présenté, mais refusé
+						ci := certInfo(refused.UnverifiedCertificates[0])
+						h.cert, h.refused = &ci, true
 					}
 					return
 				}
@@ -568,10 +574,11 @@ func (r *recorder) finish(ctx context.Context, chk *model.Check, end time.Time, 
 		}
 		chk.IP, chk.DNSServer = last.ip, last.dnsServer
 		for _, h := range r.hops { // le dernier site joint en https
-			if h.cert != nil {
-				chk.TLSExpiry, chk.CertSHA256 = &h.cert.NotAfter, h.cert.SHA256
+			if h.cert != nil && h.secured {
+				chk.TLSExpiry = &h.cert.NotAfter
 			}
 		}
+		chk.Certs = r.certs()
 	}
 	rep.Interrupted = rep.Stop != model.PhaseNone && rep.Stop != model.PhaseRedirect && stopped(ctx, err)
 	if set, ok := rep.Encode(); ok {
@@ -580,6 +587,26 @@ func (r *recorder) finish(ctx context.Context, chk *model.Check, end time.Time, 
 	chk.DNSMs, chk.ConnectMs, chk.ProxyMs = fromUS(phases[0]), fromUS(phases[1]), fromUS(phases[2])
 	chk.TLSMs, chk.TTFBMs, chk.DownloadMs = fromUS(phases[3]), fromUS(phases[4]), fromUS(phases[5])
 	chk.Describe()
+}
+
+// certs : le certificat de chaque destination https du parcours, dans l'ordre. Une destination rencontrée deux fois ne compte qu'une
+// fois, avec son dernier certificat.
+func (r *recorder) certs() []model.DestCert {
+	var out []model.DestCert
+	for i, h := range r.hops {
+		if h.cert == nil {
+			continue
+		}
+		c := model.DestCert{Step: i + 1, Host: strings.ToLower(h.url.Hostname()), Port: cmp.Or(h.url.Port(), "443"),
+			Issuer: h.cert.IssuerName(), NotAfter: h.cert.NotAfter, SHA256: h.cert.SHA256, Refused: h.refused}
+		if at := slices.IndexFunc(out, func(o model.DestCert) bool { return o.Host == c.Host && o.Port == c.Port }); at >= 0 {
+			c.Step = out[at].Step
+			out[at] = c
+			continue
+		}
+		out = append(out, c)
+	}
+	return out
 }
 
 // stopped : la mesure a été arrêtée par son délai maximum, ou abandonnée, et non par une réponse du réseau ou du serveur.

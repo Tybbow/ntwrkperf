@@ -76,14 +76,73 @@ func TestTLSTargets(t *testing.T) {
 	if got[1].key.Port != "8443" || got[2].key.TargetIP != "10.0.0.1" || got[1].alert != nil {
 		t.Errorf("autres clés : %+v", got[1:])
 	}
-	w := newTLSWatch()
-	w.set(got[0].key, "AAA")
-	w.seen(ms[1], "AAA")
-	if w.isDue(got[0].key) {
+	w, now := newTLSWatch(), time.Now()
+	see := func(m model.Monitor, sha string, at time.Time) bool {
+		return w.seen(m, []model.DestCert{{Step: 1, Host: "a.example", Port: "443", SHA256: sha}}, at)
+	}
+	w.load(map[model.TLSKey]string{got[0].key: "AAA"})
+	if see(ms[1], "AAA", now) || w.isDue(got[0].key) {
 		t.Error("même empreinte : rien à refaire")
 	}
-	w.seen(ms[0], "BBB")
-	if !w.isDue(got[0].key) {
+	if !see(ms[0], "BBB", now) || !w.isDue(got[0].key) {
 		t.Error("autre empreinte vue par la mesure : inspection à refaire")
+	}
+	if len(w.wake) != 1 {
+		t.Error("la boucle des inspections devait être réveillée")
+	}
+	// La lecture de la base au début du passage n'efface pas la demande.
+	w.load(map[model.TLSKey]string{got[0].key: "AAA"})
+	if !w.isDue(got[0].key) {
+		t.Error("demande perdue avant l'inspection")
+	}
+	// L'IP imposée désigne un autre serveur : son inspection est la sienne.
+	if w.isDue(got[2].key) {
+		t.Error("l'hôte joint par une IP imposée n'est pas en cause")
+	}
+
+	// Deux serveurs présentent tour à tour AAA et BBB : chaque empreinte demande une inspection, pas une par mesure.
+	w.inspected(got[0].key, "BBB")
+	n := 0
+	for i := range 60 {
+		at := now.Add(time.Duration(i) * time.Minute)
+		if see(ms[0], []string{"AAA", "BBB"}[i%2], at) {
+			n++
+			w.inspected(got[0].key, []string{"AAA", "BBB"}[i/2%2])
+		}
+	}
+	if n > 1 {
+		t.Errorf("%d inspections demandées en une heure par deux certificats alternés", n)
+	}
+	// Le lendemain, une empreinte qui diffère toujours de la dernière inspection la redemande.
+	w.inspected(got[0].key, "AAA")
+	if !see(ms[0], "BBB", now.Add(25*time.Hour)) {
+		t.Error("certificat différent depuis plus d'un jour : inspection à refaire")
+	}
+	// Un hôte que plus aucune URL ne surveille n'attend rien.
+	w.load(map[model.TLSKey]string{})
+	if w.isDue(got[0].key) || see(ms[0], "CCC", now.Add(26*time.Hour)) {
+		t.Error("hôte qui n'est plus surveillé")
+	}
+}
+
+// Le certificat d'un hôte atteint par redirection relance l'inspection de cet hôte s'il est surveillé, jamais celle de l'hôte de départ.
+func TestTLSWatchReadsEveryDestination(t *testing.T) {
+	m := model.Monitor{ID: 1, URL: "https://a.example/", TargetIP: "10.0.0.1"}
+	a := model.TLSKey{Host: "a.example", Port: "443", TargetIP: "10.0.0.1"}
+	b := model.TLSKey{Host: "b.example", Port: "443"}
+	w := newTLSWatch()
+	w.load(map[model.TLSKey]string{a: "A1", b: "B1"})
+	path := func(a, b string) []model.DestCert {
+		return []model.DestCert{{Step: 1, Host: "a.example", Port: "443", SHA256: a}, {Step: 2, Host: "b.example", Port: "443", SHA256: b},
+			{Step: 3, Host: "c.example", Port: "443", SHA256: "C1"}}
+	}
+	if w.seen(m, path("A1", "B1"), time.Now()) {
+		t.Error("aucun certificat n'a changé")
+	}
+	if !w.seen(m, path("A1", "B2"), time.Now()) || w.isDue(a) || !w.isDue(b) {
+		t.Errorf("seul b.example a changé : %+v", w.due)
+	}
+	if !w.seen(m, path("A2", "B2"), time.Now()) || !w.isDue(a) {
+		t.Errorf("a.example a changé aussi : %+v", w.due)
 	}
 }

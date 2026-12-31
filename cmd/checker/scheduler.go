@@ -28,7 +28,9 @@ type Scheduler struct {
 	windows     atomic.Pointer[plannedSet] // maintenances planifiées proches (voir maintenance.go)
 	guard       *netGuard                  // garde-fou « panne de mon réseau » (voir network.go)
 	proxyWarned atomic.Int64               // dernier avertissement « proxy » écrit (secondes Unix)
-	certSeen    sync.Map                   // URL -> dernière alerte de certificat enregistrée (évite d'écrire à chaque requête)
+	certs       sync.Map                   // URL -> certificats déjà enregistrés (certMemo), pour ne pas les écrire à chaque requête
+	certSeen    sync.Map                   // alertes de certificat déjà notées (certAlert) : la base n'est pas relue à chaque requête
+	certMu      sync.Mutex                 // une alerte de certificat à la fois : deux URL du même domaine peuvent la noter ensemble
 	tls         *tlsWatch                  // empreintes des certificats inspectés : un autre certificat relance l'inspection (voir tls.go)
 	tel         *collector                 // autosurveillance (voir telemetry.go)
 	root        context.Context            // celui de Run : fini, c'est l'arrêt du checker (et pas une modification de l'URL)
@@ -171,7 +173,7 @@ func (s *Scheduler) sync(ctx context.Context) {
 			slog.Info("monitor arrêté", "event", "monitor.stopped", "monitor_id", id)
 			j.cancel()
 			delete(s.running, id)
-			s.certSeen.Delete(id) // la table cert_alerts garde la trace : rien ne se répète à la reprise
+			s.certs.Delete(id)
 			// Plus de checks : l'incident ouvert ne pourrait jamais se fermer (URL en pause).
 			if inc, err := s.store.OpenIncident(ctx, id); err == nil && inc != nil {
 				if err := s.store.ResolveIncident(ctx, inc.ID, time.Now()); err != nil {
@@ -221,39 +223,6 @@ func (s *Scheduler) syncAlerts(ctx context.Context) {
 	}
 	set := baselineSet(b)
 	s.baselines.Store(&set)
-}
-
-// certAlert note l'alerte de certificat quand la fin du certificat passe sous un seuil (orange ou rouge) : une par
-// certificat et par niveau, le mail ou le canal la retrouve dans la base.
-func (s *Scheduler) certAlert(ctx context.Context, m model.Monitor, c model.Check) {
-	g := s.globals()
-	if c.TLSExpiry == nil || !m.AlertEnabled || !g.CertAlerts {
-		return
-	}
-	days := time.Until(*c.TLSExpiry).Hours() / 24
-	level := ""
-	switch {
-	case days <= float64(g.CertCritDays):
-		level = "crit"
-	case days <= float64(g.CertWarnDays):
-		level = "warn"
-	default:
-		return
-	}
-	key := c.TLSExpiry.UTC().Format(time.RFC3339) + level
-	if v, ok := s.certSeen.Load(m.ID); ok && v == key {
-		return
-	}
-	if err := s.store.AddCertAlert(ctx, m.ID, *c.TLSExpiry, level); err != nil {
-		logging.Error(ctx, "", "cert.alert_failed", "alerte de certificat", "monitor_id", m.ID, "err", err)
-		return
-	}
-	s.certSeen.Store(m.ID, key)
-	args := []any{"days", int(days), "kind", level}
-	if logging.OpFrom(ctx) == nil {
-		args = append(args, "monitor_id", m.ID)
-	}
-	logging.Warn(ctx, "", "cert.expiring", "certificat bientôt expiré", args...)
 }
 
 func (s *Scheduler) start(parent context.Context, m model.Monitor) {
@@ -400,8 +369,11 @@ func (s *Scheduler) check(ctx context.Context, m model.Monitor) {
 	s.tel.end(outPersisted, &c, took, sum.write)
 	s.keepPage(wctx, m, c, page)
 	s.warnProxy(wctx, m, c)
-	s.certAlert(wctx, m, c)
-	if s.tls.seen(m, c.CertSHA256) {
+	now := time.Now()
+	if s.keepCerts(wctx, m, c.Certs, now) {
+		s.certAlerts(wctx, m, c.Certs)
+	}
+	if s.tls.seen(m, c.Certs, now) {
 		logging.Trace(wctx, "", "tls.recheck_requested", "Certificat différent de la dernière inspection : elle sera refaite")
 	}
 	if !c.Maintenance {

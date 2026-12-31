@@ -9,7 +9,7 @@ Suivez ces étapes quand un contrôle HTTPS échoue avant d’obtenir une répon
 
 ## Localiser la phase en échec
 
-Ouvrez la page de l’URL. La cause du dernier échec est affichée sous l’état et se termine par le nom de la phase, par exemple « (phase TLS) ». Si la phase est DNS ou TCP, la négociation n’a pas commencé et le certificat n’est pas en cause. Si le message indique aussi une étape, comme « (phase TLS, étape 2) », l’échec concerne le serveur vers lequel l’URL redirige.
+Ouvrez la page de l’URL. La cause du dernier échec est affichée sous l’état et se termine par le nom de la phase, par exemple « (phase TLS) ». Si la phase est DNS ou TCP, la négociation n’a pas commencé et le certificat n’est pas en cause. Si le message indique aussi une étape, comme « (phase TLS, étape 2) », l’échec concerne le serveur vers lequel l’URL redirige. Cliquez sur le cadenas pour l’identifier. Dans « Destinations HTTPS », son certificat a l’état « Refusé » ou « Expiré ».
 
 Pour les autres phases, cherchez la fin du message dans ce tableau.
 
@@ -47,7 +47,7 @@ Le nom de l’URL doit figurer sous « Subject Alternative Name ». S’il manqu
 
 ## Examiner la chaîne de certificats
 
-Cliquez sur le cadenas, à la ligne « Certificat » de la page de l’URL. « Résumé de la chaîne » liste les certificats reçus et les constats indiquent le défaut relevé. Si aucune inspection n’a encore eu lieu, affichez la chaîne avec `openssl`.
+Cliquez sur le cadenas, à la ligne « Certificat » de la page de l’URL. « Résumé de la chaîne » liste les certificats reçus et les constats indiquent le défaut relevé. Si aucune inspection n’a encore eu lieu, ou si une redirection mène à cet hôte, affichez la chaîne avec `openssl`.
 
 ```bash titre="Afficher les certificats envoyés"
 openssl s_client -connect www.boutique.example:443 -servername www.boutique.example -showcerts </dev/null 2>/dev/null \

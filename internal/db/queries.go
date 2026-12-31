@@ -96,11 +96,22 @@ func (s *Store) UpdateMonitor(ctx context.Context, m *model.Monitor) error {
 	}
 	defer tx.Rollback()
 
+	former := m.DomainID
 	if m.DomainID, err = upsertDomain(ctx, tx, domain, m.SpaceID); err != nil {
 		return err
 	}
 	m.Domain = domain
 	if err := rejectDuplicateTx(ctx, tx, m); err != nil {
+		return err
+	}
+	if m.DomainID != former {
+		if err := leaveCertAlerts(ctx, tx, m.ID); err != nil {
+			return err
+		}
+	}
+	// Une autre adresse, une autre IP ou d'autres redirections : les certificats relevés jusqu'ici ne sont plus les siens.
+	if _, err := tx.ExecContext(ctx, `DELETE FROM monitor_certs c USING monitors o WHERE c.monitor_id = $1 AND o.id = $1
+		AND (o.url, o.target_ip, o.follow_redirects) IS DISTINCT FROM ($2, $3, $4)`, m.ID, m.URL, m.TargetIP, m.FollowRedirects); err != nil {
 		return err
 	}
 	// Dans SET, m.… est l'ancienne valeur : scope_origin retient le périmètre d'avant son premier changement.
@@ -147,6 +158,9 @@ func (s *Store) DeleteMonitor(ctx context.Context, id model.ID) error {
 	defer tx.Rollback()
 	// Les pages gardées n'ont plus de clé étrangère vers les mesures (table partitionnée) : on les retire ici.
 	if _, err := tx.ExecContext(ctx, `DELETE FROM check_traces WHERE check_id IN (SELECT id FROM checks WHERE monitor_id = $1)`, id); err != nil {
+		return err
+	}
+	if err := leaveCertAlerts(ctx, tx, id); err != nil {
 		return err
 	}
 	res, err := tx.ExecContext(ctx, `DELETE FROM monitors WHERE id=$1`, id)

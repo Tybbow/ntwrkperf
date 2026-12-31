@@ -145,26 +145,63 @@ func (s *Server) listMonitors(w http.ResponseWriter, r *http.Request) {
 		dbErr(w, err)
 		return
 	}
-	s.addTLSSummaries(r.Context(), views)
+	s.addCerts(r.Context(), views)
 	sortViews(views)
 	writeJSON(w, http.StatusOK, views)
 }
 
-// addTLSSummaries : le résumé de l'inspection TLS de chaque URL https déjà inspectée. Une erreur de lecture le laisse absent :
-// la liste reste utile sans lui.
-func (s *Server) addTLSSummaries(ctx context.Context, views []model.MonitorView) {
-	sums, err := s.store.TLSSummaries(ctx)
-	if err != nil {
-		slog.Error("résumés des inspections TLS", "event", "tls.read_failed", "err", err)
-		return
+// addCerts : la synthèse des certificats de chaque URL.
+func (s *Server) addCerts(ctx context.Context, views []model.MonitorView) {
+	ids := make([]model.ID, len(views))
+	for i, v := range views {
+		ids[i] = v.ID
 	}
+	certs := s.certSummaries(ctx, ids)
 	for i := range views {
-		if k, ok := model.TLSKeyOf(views[i].Monitor); ok {
-			if sum, found := sums[k]; found {
-				views[i].TLS = &sum
-			}
+		views[i].TLS = certs.of(views[i].Monitor)
+	}
+}
+
+// certSummaries : de quoi faire la synthèse des certificats d'une URL (model.TLSSummary) : les constats de l'inspection de son hôte, et
+// la fin la plus proche parmi les destinations https que ses mesures rencontrent.
+type certSummaries struct {
+	reports map[model.TLSKey]model.TLSSummary
+	nearest map[model.ID]model.DestCert
+}
+
+// certSummaries lit la synthèse de ces URL. Une erreur de lecture la laisse incomplète : la liste reste utile sans elle.
+func (s *Server) certSummaries(ctx context.Context, ids []model.ID) certSummaries {
+	var out certSummaries
+	var err error
+	if out.reports, err = s.store.TLSSummaries(ctx); err != nil {
+		slog.Error("résumés des inspections TLS", "event", "tls.read_failed", "err", err)
+	}
+	if out.nearest, err = s.store.NearestCerts(ctx, ids); err != nil {
+		slog.Error("certificats des destinations", "event", "tls.read_failed", "err", err)
+	}
+	return out
+}
+
+// of : la synthèse de l'URL m, nil si elle n'a ni inspection ni destination https connue. Le certificat vu par les mesures prime sur
+// celui de l'inspection, qui peut dater de la veille.
+func (c certSummaries) of(m model.Monitor) *model.TLSSummary {
+	var out *model.TLSSummary
+	if k, ok := model.TLSKeyOf(m); ok {
+		if sum, found := c.reports[k]; found {
+			sum.Host = model.HostName(k.Host, k.Port)
+			out = &sum
 		}
 	}
+	if near, found := c.nearest[m.ID]; found {
+		if out == nil {
+			out = &model.TLSSummary{}
+		}
+		out.NotAfter, out.Host = &near.NotAfter, near.Name()
+		if near.Refused {
+			out.Worst = "crit"
+		}
+	}
+	return out
 }
 
 func (s *Server) getMonitor(w http.ResponseWriter, r *http.Request) {
@@ -182,7 +219,7 @@ func (s *Server) getMonitor(w http.ResponseWriter, r *http.Request) {
 		dbErr(w, err)
 		return
 	}
-	s.addTLSSummaries(r.Context(), views)
+	s.addCerts(r.Context(), views)
 	writeJSON(w, http.StatusOK, views[0])
 }
 
@@ -631,6 +668,11 @@ func (s *Server) pollNow(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	finished("confirmed", probe.TargetResult(m, c), "check_id", c.ID)
+	if len(c.Certs) > 0 { // un certificat tout juste renouvelé se lit sans attendre le contrôle suivant
+		if err := s.store.SaveCerts(ctx, m, c.Certs, time.Now()); err != nil {
+			logging.Error(ctx, "", "cert.save_failed", "enregistrement des certificats rencontrés", "err", err)
+		}
+	}
 	writeJSON(w, http.StatusOK, c)
 }
 
@@ -719,8 +761,8 @@ func (s *Server) monitorStats(w http.ResponseWriter, r *http.Request) {
 }
 
 // monitorTLS : GET /api/monitors/{id}/tls. L'inspection TLS de l'hôte de l'URL (report null tant qu'aucune n'a réussi, ou pour
-// une adresse http) et ses derniers changements de certificat. Lisible comme la page de l'URL : le certificat d'un site est
-// public, n'importe qui peut le lire en s'y connectant.
+// une adresse http), ses derniers changements de certificat, et le certificat de chaque destination https de son parcours. Lisible
+// comme la page de l'URL : le certificat d'un site est public, n'importe qui peut le lire en s'y connectant.
 func (s *Server) monitorTLS(w http.ResponseWriter, r *http.Request) {
 	id, ok := pathID(w, r)
 	if !ok {
@@ -731,10 +773,21 @@ func (s *Server) monitorTLS(w http.ResponseWriter, r *http.Request) {
 		dbErr(w, err)
 		return
 	}
-	out, err := s.store.MonitorTLS(r.Context(), m)
+	var out struct {
+		db.MonitorTLS
+		Destinations []model.DestCert `json:"destinations"`
+	}
+	if out.MonitorTLS, err = s.store.MonitorTLS(r.Context(), m); err != nil {
+		dbErr(w, err)
+		return
+	}
+	certs, err := s.store.MonitorCerts(r.Context(), []model.ID{id})
 	if err != nil {
 		dbErr(w, err)
 		return
+	}
+	if out.Destinations = certs[id]; out.Destinations == nil {
+		out.Destinations = []model.DestCert{}
 	}
 	writeJSON(w, http.StatusOK, out)
 }

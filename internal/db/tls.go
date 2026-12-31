@@ -197,9 +197,11 @@ func (s *Store) PurgeTLS(ctx context.Context) error {
 	return err
 }
 
-// AddCertChangeAlert note qu'un certificat a changé d'autorité (level changed) : une fois par URL et par nouveau certificat.
-func (s *Store) AddCertChangeAlert(ctx context.Context, monitorID model.ID, notAfter time.Time, detail string) error {
-	_, err := s.DB.ExecContext(ctx, `INSERT INTO cert_alerts (monitor_id, not_after, level, detail) VALUES ($1, $2, 'changed', $3)
-		ON CONFLICT DO NOTHING`, monitorID, notAfter, detail)
+// AddCertChangeAlert note que le certificat de host a changé d'autorité (level changed) : une fois par domaine et par nouveau
+// certificat.
+func (s *Store) AddCertChangeAlert(ctx context.Context, monitorID model.ID, host string, notAfter time.Time, detail string) error {
+	_, err := s.DB.ExecContext(ctx, `INSERT INTO cert_alerts (monitor_id, not_after, level, detail, host)
+		SELECT d.id, $2, $3, $4, $5 FROM monitors d WHERE d.id = $1 AND NOT EXISTS (`+sameCertAlert+`)
+		ON CONFLICT DO NOTHING`, monitorID, notAfter, "changed", detail, host)
 	return err
 }

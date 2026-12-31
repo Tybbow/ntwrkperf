@@ -53,7 +53,7 @@ const RANGES_DOC = [
 
 const READS = [
   { path: '/api/overview', params: '', role: 'Vue d’ensemble : nombre de domaines et d’URL, état global, incidents ouverts, disponibilité 24 h, et checker (vide quand tout va bien, stopped quand le checker ne donne plus de battement depuis 3 minutes, network quand son réseau est interrompu).' },
-  { path: '/api/domains', params: '', role: 'Tous les domaines avec état, compteurs (en ligne, lent, en échec…), disponibilité et p95 sur 24 h, tls_expiry (le certificat le plus proche de sa fin) et domain_expiry (la fin du nom de domaine, lue dans l’annuaire RDAP, null si inconnue).' },
+  { path: '/api/domains', params: '', role: 'Tous les domaines avec état, compteurs (en ligne, lent, en échec…), disponibilité et p95 sur 24 h, tls_expiry (le certificat le plus proche de sa fin, redirections comprises) et domain_expiry (la fin du nom de domaine, lue dans l’annuaire RDAP, null si inconnue).' },
   { path: '/api/domains/{id}', params: '', role: 'Un domaine et la liste de ses URL (champ urls).' },
   { path: '/api/domains/{id}/icon', params: '', role: 'L’image de l’icône du domaine (favicon). Renvoie 404 s’il n’en a pas. Le champ icon_v du domaine vaut 0 sans icône, sinon un numéro qui change avec l’image : l’ajouter à l’adresse (?v=) renouvelle le cache du navigateur.' },
   { path: '/api/domains/series', params: 'range, tz, points, fields', role: 'Historique (tranches de temps) de tous les domaines. fields=counts ne renvoie que les comptes de chaque tranche (t, checks, successes, violations) : c’est ce qui trace les barres d’historique de la liste, en bien plus léger et plus rapide.' },
@@ -76,8 +76,8 @@ const READS = [
   { path: '/api/monitors/{id}/maintenance', params: 'before, before_id', role: 'Clé d’API, ou compte qui gère l’URL. Les maintenances planifiées : plage en cours (active), prochaines occurrences (upcoming), programmations (series) et historique paginé (history, history_next).' },
   { path: '/api/maintenance/next', params: '', role: 'Clé d’API ou compte : la prochaine plage (ou celle en cours) de chaque URL gérée.' },
   { path: '/api/monitors/{id}/codes', params: 'range, tz', role: 'Les codes HTTP reçus sur la période, avec le nombre de requêtes de chacun (code 0 : aucune réponse).' },
-  { path: '/api/domains/{id}/tls', params: '', role: 'L’inspection TLS de chaque hôte https du domaine (www, l’apex, un autre port…) : host, port, target_ip, monitors (les URL qui le partagent) et les mêmes champs que /api/monitors/{id}/tls. La liste /api/domains en donne un résumé par domaine : tls (worst, findings, not_after, hosts).' },
-  { path: '/api/monitors/{id}/tls', params: '', role: 'L’inspection TLS de l’hôte de l’URL : report (null tant qu’aucune n’a réussi, ou pour une adresse http) avec version et cipher négociés, alpn, chain (chaque certificat servi : subject, issuer, issuer_org, sans, not_before, not_after, sha256, signature_algorithm, key_algorithm, key_bits), accepted (versions acceptées) et findings (code, level crit, warn ou info, detail), last_error (l’échec de la dernière inspection), checked_at et changes (les derniers changements de certificat). La liste GET /api/monitors en donne un résumé par URL : tls.worst et tls.findings.' },
+  { path: '/api/domains/{id}/tls', params: '', role: 'Chaque destination https que rencontrent les contrôles du domaine : les hôtes de ses URL (www, l’apex, un autre port…), puis ceux où mènent leurs redirections (redirect : true, sans inspection). host, port, target_ip, certificate (le dernier certificat relevé, comme dans destinations), monitors (les URL qui la rencontrent) et les champs report, last_error, checked_at et changes de /api/monitors/{id}/tls. La liste /api/domains en donne un résumé par domaine : tls (worst, findings, not_after, host, hosts).' },
+  { path: '/api/monitors/{id}/tls', params: '', role: 'L’inspection TLS de l’hôte de l’URL : report (null tant qu’aucune n’a réussi, ou pour une adresse http) avec version et cipher négociés, alpn, chain (chaque certificat servi : subject, issuer, issuer_org, sans, not_before, not_after, sha256, signature_algorithm, key_algorithm, key_bits), accepted (versions acceptées) et findings (code, level crit, warn ou info, detail), last_error (l’échec de la dernière inspection), checked_at, changes (les derniers changements de certificat) et destinations (le certificat de chaque destination https relevé par les contrôles, redirections comprises : step, host, port, issuer, not_after, sha256, refused, seen_at). La liste GET /api/monitors en donne un résumé par URL : tls.worst, tls.findings, tls.not_after (l’échéance la plus proche) et tls.host (l’hôte concerné).' },
   { path: '/api/monitors/{id}/errors', params: 'range, tz', role: 'Erreurs de la période, regroupées.' },
   { path: '/api/monitors/{id}/alert', params: '', role: 'Réglages d’alerte de l’URL.' },
   { path: '/api/incidents', params: 'status, domain_id, monitor_id, range, tz, limit', role: 'Incidents (panne ou lenteur).' },
@@ -481,20 +481,21 @@ const PARAMS = [
             <dt>Taille</dt><dd>Octets reçus, lus jusqu’à 10 Mio au maximum.</dd>
             <dt>Adresse IP</dt><dd>Adresse du serveur contacté (dernier saut en cas de redirection). Elle est suivie de « résolue par le DNS », ou de « imposée, sans DNS » quand l’URL a une IP à contacter, ou « sans résolution DNS » quand l’adresse est écrite dans l’URL.</dd>
             <dt>Serveur DNS</dt><dd>Serveur qui a répondu à la résolution.</dd>
-            <dt>Certificat</dt><dd>Date d’expiration du certificat HTTPS. Affichée en orange puis en rouge sous des seuils réglables dans l’administration (30 et 7 jours par défaut).</dd>
+            <dt>Certificat</dt><dd>Hôte et date d’expiration du certificat HTTPS qui prend fin le premier, parmi l’adresse de l’URL et les destinations de ses redirections. Affichée en orange puis en rouge sous des seuils réglables dans l’administration (30 et 7 jours par défaut).</dd>
             <dt>Certificat et TLS</dt>
             <dd>
               Une fois par jour, et aussitôt qu’une mesure voit un certificat d’une autre empreinte, le checker inspecte l’hôte de
               chaque URL https, par le même chemin que la mesure (DNS, IP imposée, proxy) : quelques négociations TLS, sans requête
               HTTP. Un cadenas à côté du nom du domaine (liste, grille, page du domaine, carte) et sur la fiche d’une URL le
-              résume : rouge si le certificat est en défaut ou sous le seuil rouge, jaune pour une faiblesse réelle (TLS 1.0 ou
+              résume : rouge si un certificat est en défaut, refusé par un contrôle ou sous le seuil rouge, jaune pour une faiblesse réelle (TLS 1.0 ou
               1.1, RC4, 3DES, clé ou signature faible) ou sous le seuil orange, vert sinon. Un clic ouvre le détail, hôte par hôte
               : le résumé de la chaîne, chaque certificat (validité, émis par, émis pour, noms couverts, empreinte SHA-256,
               signature, clé), la version et la suite négociées, les versions acceptées et les constats. Les suites CBC,
               l’échange de clé RSA et l’absence de TLS 1.3 sont notés sans colorer le cadenas : la plupart des serveurs les
               gardent pour les anciens clients, et les navigateurs négocient de toute façon une suite moderne. Ne sont pas cherchées les failles d’implémentation
               (ROBOT, POODLE-TLS, Heartbleed) ni la compression TLS, qui demandent un scanner dédié. Les changements de certificat
-              sont conservés un an. Un changement d’autorité (Let’s Encrypt → une autre) envoie une alerte de certificat, un
+              sont conservés un an. Les hôtes où mènent les redirections ne sont pas inspectés : les contrôles relèvent leur
+              certificat au passage (émetteur, date de fin, empreinte), sans requête de plus. Un changement d’autorité (Let’s Encrypt → une autre) envoie une alerte de certificat, un
               simple renouvellement par la même autorité est seulement noté.
             </dd>
           </dl>
@@ -784,7 +785,8 @@ const PARAMS = [
           <p>
             Un e-mail est envoyé quand un incident de panne s’ouvre, puis quand il se ferme. Pour une URL dont la case Lenteur est
             cochée, les lenteurs font de même (« Lenteur », puis « Temps de réponse normal »). Un certificat qui passe sous
-            le seuil orange, puis sous le seuil rouge, envoie une alerte à chaque seuil, une fois par certificat.
+            le seuil orange, puis sous le seuil rouge, envoie une alerte à chaque seuil, une fois par certificat et par domaine.
+            Elle cite les hôtes qui le présentent, y compris ceux où mènent les redirections.
             Toutes les 30 secondes, les pannes et les retours à la normale apparus depuis le passage précédent sont
             réunis en un seul e-mail par abonné, regroupés par domaine : trois URL d’un domaine tombées ensemble font un
             e-mail, pas trois. Une panne ouverte et refermée entre deux passages n’envoie rien.

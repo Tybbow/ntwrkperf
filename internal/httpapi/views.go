@@ -5,7 +5,6 @@ import (
 	"context"
 	"database/sql"
 	"errors"
-	"log/slog"
 	"net/http"
 	"slices"
 	"sort"
@@ -200,28 +199,39 @@ func (s *Server) domainSummaries(ctx context.Context, id model.ID) ([]model.Doma
 	for _, v := range vs {
 		byDomain[v.DomainID] = append(byDomain[v.DomainID], v)
 	}
-	sums, err := s.store.TLSSummaries(ctx)
-	if err != nil {
-		slog.Error("résumés des inspections TLS", "event", "tls.read_failed", "err", err) // le cadenas manque, la liste reste utile
+	ids := make([]model.ID, len(ms))
+	for i, m := range ms {
+		ids[i] = m.ID
 	}
+	certs := s.certSummaries(ctx, ids)
 	for i := range ds {
 		d := &ds[i]
 		seen := map[model.TLSKey]bool{}
 		for _, v := range byDomain[d.ID] {
-			if k, ok := model.TLSKeyOf(v.Monitor); ok && v.Enabled && !seen[k] {
-				if sum, found := sums[k]; found {
+			d.Counts.Add(v.Status)
+			if !v.Enabled {
+				continue
+			}
+			var end *time.Time
+			if v.LastCheck != nil {
+				end = v.LastCheck.TLSExpiry
+			}
+			if sum := certs.of(v.Monitor); sum != nil {
+				if k, ok := model.TLSKeyOf(v.Monitor); ok && seen[k] { // les constats d'un hôte ne comptent qu'une fois
+					sum.Findings, sum.Hosts = 0, 0
+				} else {
 					seen[k] = true
-					merged := sum
-					if d.TLS != nil {
-						merged = d.TLS.Merge(sum)
-					}
-					d.TLS = &merged
+				}
+				if d.TLS == nil {
+					d.TLS = &model.TLSSummary{}
+				}
+				*d.TLS = d.TLS.Merge(*sum)
+				if sum.NotAfter != nil {
+					end = sum.NotAfter
 				}
 			}
-			d.Counts.Add(v.Status)
-			if v.LastCheck != nil && v.LastCheck.TLSExpiry != nil && v.Enabled &&
-				(d.TLSExpiry == nil || v.LastCheck.TLSExpiry.Before(*d.TLSExpiry)) {
-				d.TLSExpiry = v.LastCheck.TLSExpiry
+			if end != nil && (d.TLSExpiry == nil || end.Before(*d.TLSExpiry)) {
+				d.TLSExpiry = end
 			}
 		}
 		d.Status = worst(d.Counts)
