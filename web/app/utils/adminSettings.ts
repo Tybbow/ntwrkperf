@@ -53,6 +53,7 @@ export const settingsMenu: SettingsGroup[] = [
   },
   {
     id: 'exploitation', dir: 'systeme', get title() { return tr('menu.exploitation.title') }, icon: 'pulse', items: [
+      { slug: 'utilisation', get label() { return tr('menu.systeme.utilisation.label') }, get summary() { return tr('menu.systeme.utilisation.summary') } },
       { slug: 'sante', get label() { return tr('menu.systeme.sante.label') }, get summary() { return tr('menu.systeme.sante.summary') } },
       { slug: 'journaux', get label() { return tr('menu.systeme.journaux.label') }, get summary() { return tr('menu.systeme.journaux.summary') } },
       { slug: 'version', get label() { return tr('menu.systeme.version.label') }, get summary() { return tr('menu.systeme.version.summary') } },

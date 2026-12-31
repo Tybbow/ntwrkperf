@@ -3,12 +3,13 @@
 // petit écran). Les classes sp-* de ce fichier servent aux pages de réglages.
 import type { HelpEntry } from '~/utils/adminSettings'
 
-defineProps<{ title: string; intro?: string; help?: HelpEntry[] }>()
+// wide : un tableau large, sans la colonne d'aide.
+defineProps<{ title: string; intro?: string; help?: HelpEntry[]; wide?: boolean }>()
 const S = settingsLabels
 </script>
 
 <template>
-  <div class="sp">
+  <div class="sp" :class="{ wide }">
     <div class="sp-main">
       <header class="sp-head">
         <h1 class="sp-title">{{ title }}</h1>
@@ -16,7 +17,7 @@ const S = settingsLabels
       </header>
       <slot />
     </div>
-    <aside class="sp-help" :aria-label="S.help">
+    <aside v-if="!wide" class="sp-help" :aria-label="S.help">
       <h2 class="sp-help-title">{{ S.help }}</h2>
       <dl class="sp-help-list">
         <div v-for="h in help ?? []" :key="h.term">
@@ -30,6 +31,7 @@ const S = settingsLabels
 
 <style>
 .sp { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 340px); gap: 40px; align-items: start; }
+.sp.wide { grid-template-columns: minmax(0, 1fr); }
 .sp-main { min-width: 0; display: grid; gap: 28px; }
 .sp-main > * { min-width: 0; } /* un tableau large défile dans sa carte au lieu d'élargir la page (360 px) */
 .sp-head { display: grid; gap: 8px; padding-bottom: 20px; border-bottom: 1px solid var(--line); }

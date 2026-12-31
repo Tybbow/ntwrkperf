@@ -1357,7 +1357,10 @@
       "seePage": "Ver la página de esta URL",
       "suspended": "comprobaciones suspendidas",
       "stoppedAt": "Fallo: {at}",
-      "alertsSpaces": "No se aplican a las URL de los espacios, que se ajustan una por una ({n} en esta selección)."
+      "alertsSpaces": "No se aplican a las URL de los espacios, que se ajustan una por una ({n} en esta selección).",
+      "hidden": "{n} URL más en {spaces}. Su nombre y su dirección no se envían a la administración. | {n} URL más en {spaces}. Sus nombres y direcciones no se envían a la administración.",
+      "hiddenSpaces": "{n} espacio personal | {n} espacios personales",
+      "seeUsage": "Ver el uso"
     },
     "userGroups": {
       "access": "Grupos de dominios visibles",
@@ -1697,7 +1700,85 @@
       "dash": "El signo «—» indica una fase no ejecutada, con su motivo en el detalle de la etapa.",
       "measureKept": "Medición considerada: {scope}"
     },
-    "hiddenDomains": "{n} dominio de un espacio personal, no mostrado | {n} dominios de espacios personales, no mostrados"
+    "hiddenDomains": "{n} dominio de un espacio personal, no mostrado | {n} dominios de espacios personales, no mostrados",
+    "usage": {
+      "intro": "Lo que consumen el sitio y cada espacio personal. El contenido de los espacios privados no se envía a esta página: ni nombre de dominio, ni dirección, ni respuesta.",
+      "summary": "Resumen",
+      "counter": "Contador",
+      "site": "Sitio",
+      "spacesColumn": "Espacios",
+      "total": "Total",
+      "domains": "Dominios",
+      "urls": "URL",
+      "active": "Activas",
+      "paused": "En pausa",
+      "checks": "Comprobaciones en 24 horas",
+      "checksShort": "Comprobaciones 24 h",
+      "every": {
+        "min1": "URL activas, cada minuto o más a menudo",
+        "min5": "Hasta 5 minutos",
+        "min15": "Hasta 15 minutos",
+        "slower": "Más de 15 minutos"
+      },
+      "at": {
+        "min1": "{n} a 1 min o menos",
+        "min5": "{n} a 5 min o menos",
+        "min15": "{n} a 15 min o menos",
+        "slower": "{n} a más de 15 min"
+      },
+      "once": "Una URL cuenta una sola vez, en el espacio de su propietario, aunque la vean varios miembros.",
+      "window": "Comprobaciones contadas del {from} al {to}.",
+      "accounts": "{n} cuenta | {n} cuentas",
+      "spaces": "{n} espacio | {n} espacios",
+      "cap": "límite de {n} URL por espacio",
+      "list": "Cuentas y espacios",
+      "shown": "{n} de {total}",
+      "search": "Buscar una cuenta",
+      "sortBy": "Ordenar por",
+      "sort": {
+        "checks": "Comprobaciones en 24 horas",
+        "quota": "Cuota usada",
+        "last": "Último acceso más antiguo",
+        "mail": "Dirección"
+      },
+      "filter": "Filtrar las cuentas",
+      "filters": {
+        "all": "Todas",
+        "near": "Cuota al 80 % o más",
+        "idle": "Sin acceso desde hace 90 días",
+        "pending": "Invitaciones pendientes"
+      },
+      "noMatch": "Ninguna cuenta coincide.",
+      "account": "Cuenta",
+      "spaceUrls": "URL del espacio",
+      "ofMax": "{n} de {max}",
+      "frequency": "Frecuencia más corta",
+      "subscriptions": "Suscripciones",
+      "all": "Todas",
+      "detail": "Detalle",
+      "close": "Cerrar",
+      "detailOf": "Detalle de {email}",
+      "admin": "Administrador",
+      "noSpace": "Sin espacio",
+      "owner": "Propietario",
+      "ownerOf": "Propietario, {n} miembro | Propietario, {n} miembros",
+      "created": "Cuenta creada el",
+      "groups": "Grupos de usuarios",
+      "none": "Ninguno",
+      "invited": "Miembros invitados a su espacio",
+      "memberOf": "Miembro de otros espacios",
+      "countedElsewhere": "{n}, contado en su propietario | {n}, contados en sus propietarios",
+      "frequencies": "Frecuencia de las URL activas",
+      "alertSubs": "Suscripciones a las alertas",
+      "allSite": "Todos los dominios del sitio",
+      "siteDomains": "{n} dominio del sitio | {n} dominios del sitio",
+      "siteGroups": "{n} grupo del sitio | {n} grupos del sitio",
+      "spaceDomains": "{n} dominio de espacio | {n} dominios de espacio",
+      "lastLogin": "Última conexión",
+      "keyUse": "Último uso de una clave personal",
+      "noKeyUse": "Ninguna clave usada",
+      "never": "Nunca"
+    }
   },
   "banner": {
     "network": "La red del servicio de recogida está interrumpida: las comprobaciones con fallo se descartan hasta que se restablezca.",
@@ -3008,6 +3089,10 @@
       "version": {
         "label": "Versión y estado",
         "summary": "Versión instalada, estado del servicio de recogida y su última señal"
+      },
+      "utilisation": {
+        "label": "Uso de la plataforma",
+        "summary": "Lo que consumen el sitio y cada espacio personal"
       }
     },
     "securite": {

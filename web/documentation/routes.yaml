@@ -14,6 +14,7 @@ raisons:
   oidc: Échange entre le serveur web et l’API pendant une connexion avec Google ou Microsoft. Le site répond 405 à cette adresse.
   compte: Réglage de « Mon compte » ou de « Mes abonnements ». Seule la session du navigateur convient, aucune clé n’est acceptée, et ces deux pages permettent déjà de tout régler.
   journaux: Le serveur web y dépose ses propres journaux. Le site ne relaie pas cette adresse et un script n’a rien à y envoyer.
+  compteur: Sert la note de la page des URL surveillées. Le détail se lit avec l’utilisation de la plateforme.
   tableau: Compose une seule page, le tableau de bord de l’administration. Ses champs suivent l’affichage de cette page et peuvent changer avec elle. Un script lit les incidents, les URL et la santé de la plateforme avec leurs propres routes, qui sont documentées.
 
 # Publiques : un visiteur sans compte y a accès en mode Public et en mode Interne.
@@ -131,6 +132,8 @@ routes:
   GET /api/admin/system: { cat: administrative, visiteur: non, compte: non, personnelle: non, installation: oui }
   GET /api/admin/tables: { cat: administrative, visiteur: non, compte: non, personnelle: non, installation: oui }
   GET /api/admin/platform: { cat: administrative, visiteur: non, compte: non, personnelle: non, installation: oui }
+  GET /api/admin/usage: { cat: administrative, visiteur: non, compte: non, personnelle: non, installation: oui }
+  GET /api/admin/hidden-urls: { cat: administrative, visiteur: non, compte: non, personnelle: non, installation: oui, exclue: compteur }
   GET /api/settings/platform: { cat: administrative, visiteur: non, compte: non, personnelle: non, installation: oui }
   PUT /api/settings/platform: { cat: administrative, visiteur: non, compte: non, personnelle: non, installation: oui }
   GET /api/settings/dns: { cat: administrative, visiteur: non, compte: non, personnelle: non, installation: oui }

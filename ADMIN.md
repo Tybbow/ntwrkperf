@@ -31,7 +31,7 @@ L'espace d'administration est à l'adresse `/<ADMIN_PATH>`. Cette adresse n'est 
 | Site public | Mode du site, Langue du site, Affichages, Adresse et référencement | Le mode Public ou Interne (voir plus bas), la langue par défaut, les affichages de la liste et la couche des dépendances de la carte, l'adresse publique, `robots.txt` et `sitemap.xml`. |
 | Données | Base de données, Pages gardées | La taille de chaque table, la durée de conservation des mesures et celle des pages gardées (voir plus bas). |
 | Accès et sécurité | Accès à l'administration, Inscription et connexion, Comptes, Groupes d'utilisateurs, Clés et chiffrement | Qui entre et avec quels droits : la session et les essais de mot de passe, l'inscription libre et la connexion par Google ou Microsoft, les comptes et leurs groupes (voir Comptes), la présence des clés (jamais leur valeur). |
-| Exploitation | Santé de la plateforme, Journaux, Version et état | Le fonctionnement de ntwrkperf lui-même : repérer une anomalie (service de collecte, base de données, tâches de fond, envois, API, ressources), lire les journaux et préparer l'archive pour le support, puis vérifier la version installée et le dernier signal du service de collecte. |
+| Exploitation | Utilisation de la plateforme, Santé de la plateforme, Journaux, Version et état | Ce que consomment le site et chaque espace personnel (voir Utilisation de la plateforme). Le fonctionnement de ntwrkperf lui-même : repérer une anomalie (service de collecte, base de données, tâches de fond, envois, API, ressources), lire les journaux et préparer l'archive pour le support, puis vérifier la version installée et le dernier signal du service de collecte. |
 
 ### Maintenance planifiée
 
@@ -195,6 +195,14 @@ Le garde-fou « panne de mon réseau » teste le proxy lui-même au lieu d'adres
 - **Réseau du service de collecte** : si son réseau reste interrompu plus de 2 minutes, l'API prévient aussi, puis au retour avec la durée de la coupure.
 
 Ces messages partent vers les adresses « Alertes du système » (**Paramètres > Notifications > Alertes**, 5 au plus) et vers les connecteurs qui suivent tous les domaines. Un bandeau en haut du site le signale aussi, et **Paramètres > Exploitation > Version et état** montre l'état du service de collecte. Le détail (collecte, base, tâches, envois) est dans **Santé de la plateforme**, ci-dessous.
+
+### Utilisation de la plateforme
+
+**Paramètres > Exploitation > Utilisation de la plateforme** indique ce que consomment le site et chaque espace personnel : domaines, URL actives et en pause, contrôles sur les 24 dernières heures, fréquences, quota et abonnements aux alertes. La synthèse additionne le site et les espaces. La liste des comptes se trie et se filtre (quota à 80 % ou plus, sans connexion depuis 90 jours, invitations en attente), et comprend les comptes sans espace.
+
+La page donne des nombres. Elle ne reçoit ni nom de domaine, ni adresse, ni réponse d'un espace privé. Une URL compte une seule fois, dans l'espace de son propriétaire, même si plusieurs membres la voient. Les 24 heures finissent à l'ouverture de la page, et les bornes exactes sont affichées sous la synthèse. La page ne s'actualise pas seule.
+
+API : `GET /api/admin/usage` (administration).
 
 ### Santé de la plateforme
 
@@ -438,7 +446,7 @@ The administration area is at `/<ADMIN_PATH>`. That address is linked from no pa
 | Public site | Site mode, Site language, Displays, Address and search engine optimisation | Public or Internal mode (see below), the default language, the list displays and the map's dependency layer, the public address, `robots.txt` and `sitemap.xml`. |
 | Data | Database, Saved pages | The size of each table, how long measurements are kept and how long saved pages are kept (see below). |
 | Access and security | Administration access, Sign-up and sign-in, Accounts, User groups, Keys and encryption | Who gets in and with which rights: the session and password attempts, free sign-up and sign-in with Google or Microsoft, accounts and their groups (see Accounts), whether keys are set (never their value). |
-| Operations | Platform health, Logs, Version and status | How ntwrkperf itself runs: spot an anomaly (collection service, database, background tasks, sending, API, resources), read the logs and prepare the archive for support, then check the installed version and the collection service's last signal. |
+| Operations | Platform usage, Platform health, Logs, Version and status | What the site and each personal space consume (see Platform usage). How ntwrkperf itself runs: spot an anomaly (collection service, database, background tasks, sending, API, resources), read the logs and prepare the archive for support, then check the installed version and the collection service's last signal. |
 
 ### Scheduled maintenance
 
@@ -602,6 +610,14 @@ The "my network is down" safeguard tests the proxy itself instead of public addr
 - **Collection service network**: if its network stays down for more than 2 minutes, the API warns too, then again when it is back, with the outage duration.
 
 These messages go to the "System alerts" addresses (**Settings > Notifications > Alerts**, 5 at most) and to the connectors that follow every domain. A banner at the top of the site shows it as well, and **Settings > Operations > Version and status** shows the collection service's state. The details (collection, database, tasks, sending) are in **Platform health**, below.
+
+### Platform usage
+
+**Settings > Operations > Platform usage** shows what the site and each personal space consume: domains, active and paused URLs, checks over the last 24 hours, frequencies, quota and alert subscriptions. The summary adds up the site and the spaces. The list of accounts can be sorted and filtered (quota at 80 % or more, no sign-in for 90 days, pending invitations), and includes accounts without a space.
+
+The page gives numbers. It receives no domain name, address or response from a private space. A URL counts once, in its owner's space, even if several members see it. The 24 hours end when the page is opened, and the exact bounds are shown under the summary. The page does not refresh by itself.
+
+API: `GET /api/admin/usage` (administration).
 
 ### Platform health
 

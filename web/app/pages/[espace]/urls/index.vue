@@ -14,6 +14,8 @@ useHead({ title: `${L.title} · Administration · ntwrkperf` })
 const { data: monitors, error, refresh } = useAdminData<Monitor[]>('monitors')
 // La prochaine maintenance de chaque URL qui en a une (administration seulement).
 const { data: next, refresh: refreshNext } = useAdminData<Record<string, PlannedInterval>>('maintenance/next')
+// Les URL privées des espaces ne sont pas listées : l'administration n'en reçoit que le nombre.
+const { data: hidden } = useAdminData<{ urls: number; spaces: number }>('admin/hidden-urls')
 useLive(() => Promise.all([refresh(), refreshNext()]))
 const listState = useUrlsList()
 watch(() => route.query, q => (listState.query.value = q), { immediate: true })
@@ -250,6 +252,10 @@ const lastTitle = (m: Monitor) => (m.enabled && m.last_check && !m.last_check.su
         @update:page="setPage" @update:per-page="setPerPage"
       />
     </template>
+    <p v-if="hidden?.urls" class="muted hidden-urls">
+      {{ tr('adx.urls.hidden', { n: fmtInt(hidden.urls), spaces: tr('adx.urls.hiddenSpaces', { n: fmtInt(hidden.spaces) }, hidden.spaces) }, hidden.urls) }}
+      <NuxtLink prefetch-on="interaction" :to="`${root}/parametres/systeme/utilisation`" class="btn">{{ tr('adx.urls.seeUsage') }}</NuxtLink>
+    </p>
   </div>
 </template>
 
@@ -257,6 +263,7 @@ const lastTitle = (m: Monitor) => (m.enabled && m.last_check && !m.last_check.su
 .head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 16px 32px; margin-bottom: 28px; }
 .intro { margin: 10px 0 0; max-width: 62ch; text-wrap: pretty; }
 .err { color: var(--down); font-weight: 600; }
+.hidden-urls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 20px; }
 .tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin: 0 0 20px; }
 .search {
   font: inherit; width: min(100%, 340px); margin: 0; padding: 9px 12px; color: var(--ink);

@@ -1357,7 +1357,10 @@
       "seePage": "View this URL’s page",
       "suspended": "checks suspended",
       "stoppedAt": "Failed: {at}",
-      "alertsSpaces": "They do not apply to URLs in spaces, which are set one at a time ({n} in this selection)."
+      "alertsSpaces": "They do not apply to URLs in spaces, which are set one at a time ({n} in this selection).",
+      "hidden": "{n} other URL in {spaces}. Its name and address are not sent to the administration. | {n} other URLs in {spaces}. Their names and addresses are not sent to the administration.",
+      "hiddenSpaces": "{n} personal space | {n} personal spaces",
+      "seeUsage": "See the usage"
     },
     "userGroups": {
       "access": "Visible domain groups",
@@ -1697,7 +1700,85 @@
       "dash": "A “—” sign shows a phase that was not performed, with its reason in the details of the step.",
       "measureKept": "Measurement kept: {scope}"
     },
-    "hiddenDomains": "{n} domain from a personal space, not shown | {n} domains from personal spaces, not shown"
+    "hiddenDomains": "{n} domain from a personal space, not shown | {n} domains from personal spaces, not shown",
+    "usage": {
+      "intro": "What the site and each personal space consume. The content of private spaces is not sent to this page: no domain name, address or response.",
+      "summary": "Summary",
+      "counter": "Counter",
+      "site": "Site",
+      "spacesColumn": "Spaces",
+      "total": "Total",
+      "domains": "Domains",
+      "urls": "URLs",
+      "active": "Active",
+      "paused": "Paused",
+      "checks": "Checks over 24 hours",
+      "checksShort": "Checks 24 h",
+      "every": {
+        "min1": "Active URLs, every minute or more often",
+        "min5": "Up to 5 minutes",
+        "min15": "Up to 15 minutes",
+        "slower": "More than 15 minutes"
+      },
+      "at": {
+        "min1": "{n} at 1 min or less",
+        "min5": "{n} at 5 min or less",
+        "min15": "{n} at 15 min or less",
+        "slower": "{n} at more than 15 min"
+      },
+      "once": "A URL counts once, in its owner’s space, even if several members see it.",
+      "window": "Checks counted from {from} to {to}.",
+      "accounts": "{n} account | {n} accounts",
+      "spaces": "{n} space | {n} spaces",
+      "cap": "limit of {n} URLs per space",
+      "list": "Accounts and spaces",
+      "shown": "{n} of {total}",
+      "search": "Search for an account",
+      "sortBy": "Sort by",
+      "sort": {
+        "checks": "Checks over 24 hours",
+        "quota": "Quota used",
+        "last": "Oldest last sign-in",
+        "mail": "Address"
+      },
+      "filter": "Filter the accounts",
+      "filters": {
+        "all": "All",
+        "near": "Quota at 80% or more",
+        "idle": "No sign-in for 90 days",
+        "pending": "Pending invitations"
+      },
+      "noMatch": "No account matches.",
+      "account": "Account",
+      "spaceUrls": "URLs in the space",
+      "ofMax": "{n} of {max}",
+      "frequency": "Shortest frequency",
+      "subscriptions": "Subscriptions",
+      "all": "All",
+      "detail": "Details",
+      "close": "Close",
+      "detailOf": "Details of {email}",
+      "admin": "Administrator",
+      "noSpace": "No space",
+      "owner": "Owner",
+      "ownerOf": "Owner, {n} member | Owner, {n} members",
+      "created": "Account created on",
+      "groups": "User groups",
+      "none": "None",
+      "invited": "Members invited to their space",
+      "memberOf": "Member of other spaces",
+      "countedElsewhere": "{n}, counted for its owner | {n}, counted for their owners",
+      "frequencies": "Frequency of active URLs",
+      "alertSubs": "Alert subscriptions",
+      "allSite": "All the domains of the site",
+      "siteDomains": "{n} site domain | {n} site domains",
+      "siteGroups": "{n} site group | {n} site groups",
+      "spaceDomains": "{n} space domain | {n} space domains",
+      "lastLogin": "Last sign-in",
+      "keyUse": "Last use of a personal key",
+      "noKeyUse": "No key used",
+      "never": "Never"
+    }
   },
   "banner": {
     "network": "The collection service’s network is down: failed checks are set aside until it is restored.",
@@ -3008,6 +3089,10 @@
       "version": {
         "label": "Version and status",
         "summary": "Installed version, state of the collection service and its last signal"
+      },
+      "utilisation": {
+        "label": "Platform usage",
+        "summary": "What the site and each personal space consume"
       }
     },
     "securite": {

@@ -200,10 +200,15 @@ test('inscription et mon compte', () => {
 test('la santé de la plateforme et son réglage sont réservés à l\'administration', () => {
   for (const access of ['none', 'public', 'user'] as const) {
     assert.equal(allowed('GET', 'admin/platform', access), false)
+    assert.equal(allowed('GET', 'admin/usage', access), false)
+    assert.equal(allowed('GET', 'admin/hidden-urls', access), false)
     assert.equal(allowed('GET', 'settings/platform', access), false)
     assert.equal(allowed('PUT', 'settings/platform', access), false)
   }
   assert.equal(allowed('GET', 'admin/platform', 'admin'), true)
+  assert.equal(allowed('GET', 'admin/usage', 'admin'), true)
+  assert.equal(allowed('GET', 'admin/hidden-urls', 'admin'), true)
+  assert.equal(allowed('POST', 'admin/usage', 'admin'), false)
   assert.equal(allowed('GET', 'settings/platform', 'admin'), true)
   assert.equal(allowed('PUT', 'settings/platform', 'admin'), true)
   assert.equal(allowed('DELETE', 'settings/platform', 'admin'), false)

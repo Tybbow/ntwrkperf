@@ -879,3 +879,14 @@ export interface MaintenancePreview {
   duration_minutes: number
   overlaps: { name: string; start: string; end: string; mode: MaintenanceMode }[]
 }
+
+/** Utilisation de la plateforme (GET /api/admin/usage) : des nombres, jamais le contenu d'un espace. */
+export interface UsageCounts { domains: number; urls: number; active: number; paused: number; checks_24h: number; fastest: number | null; every: [number, number, number, number] }
+export interface UsageAccount {
+  id: string; email: string; admin: boolean; pending: boolean; created_at: string; last_login_at: string | null; groups: string[]
+  space: (UsageCounts & { id: string; invited: number }) | null
+  member_of: number // espaces d'autres comptes, comptés chez leur propriétaire
+  subscriptions: { all: boolean; domains: number; groups: number; space_domains: number } | null
+  last_key_used_at: string | null
+}
+export interface Usage { since: string; until: string; max_urls: number; site: UsageCounts; accounts: UsageAccount[] }

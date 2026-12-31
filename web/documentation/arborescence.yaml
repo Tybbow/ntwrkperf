@@ -1746,6 +1746,12 @@ rubriques:
                 methode: GET
                 chemin: /api/admin/stats
                 cle_personnelle: non
+              - ancre: get-api-admin-usage
+                fr: Consulter l’utilisation de la plateforme
+                en: Get the platform usage
+                methode: GET
+                chemin: /api/admin/usage
+                cle_personnelle: non
               - ancre: get-api-admin-tables
                 fr: Consulter la taille des tables
                 en: Get table sizes

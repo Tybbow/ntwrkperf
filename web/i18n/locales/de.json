@@ -1357,7 +1357,10 @@
       "seePage": "Seite dieser URL ansehen",
       "suspended": "Prüfungen ausgesetzt",
       "stoppedAt": "Fehlschlag: {at}",
-      "alertsSpaces": "Sie gelten nicht für die URLs der Bereiche, die einzeln eingestellt werden ({n} in dieser Auswahl)."
+      "alertsSpaces": "Sie gelten nicht für die URLs der Bereiche, die einzeln eingestellt werden ({n} in dieser Auswahl).",
+      "hidden": "{n} weitere URL in {spaces}. Name und Adresse werden nicht an die Verwaltung gesendet. | {n} weitere URLs in {spaces}. Namen und Adressen werden nicht an die Verwaltung gesendet.",
+      "hiddenSpaces": "{n} persönlichen Bereich | {n} persönlichen Bereichen",
+      "seeUsage": "Nutzung ansehen"
     },
     "userGroups": {
       "access": "Sichtbare Domänengruppen",
@@ -1697,7 +1700,85 @@
       "dash": "Das Zeichen „—“ steht für eine nicht ausgeführte Phase, deren Grund in den Details des Schritts steht.",
       "measureKept": "Berücksichtigte Messung: {scope}"
     },
-    "hiddenDomains": "{n} Domain aus einem persönlichen Bereich, nicht angezeigt | {n} Domains aus persönlichen Bereichen, nicht angezeigt"
+    "hiddenDomains": "{n} Domain aus einem persönlichen Bereich, nicht angezeigt | {n} Domains aus persönlichen Bereichen, nicht angezeigt",
+    "usage": {
+      "intro": "Was die Website und jeder persönliche Bereich verbrauchen. Die Inhalte privater Bereiche werden nicht an diese Seite gesendet: weder Domainname noch Adresse noch Antwort.",
+      "summary": "Übersicht",
+      "counter": "Zähler",
+      "site": "Website",
+      "spacesColumn": "Bereiche",
+      "total": "Gesamt",
+      "domains": "Domains",
+      "urls": "URLs",
+      "active": "Aktiv",
+      "paused": "Pausiert",
+      "checks": "Prüfungen in 24 Stunden",
+      "checksShort": "Prüfungen 24 h",
+      "every": {
+        "min1": "Aktive URLs, jede Minute oder öfter",
+        "min5": "Bis zu 5 Minuten",
+        "min15": "Bis zu 15 Minuten",
+        "slower": "Mehr als 15 Minuten"
+      },
+      "at": {
+        "min1": "{n} mit 1 Min. oder weniger",
+        "min5": "{n} mit 5 Min. oder weniger",
+        "min15": "{n} mit 15 Min. oder weniger",
+        "slower": "{n} mit mehr als 15 Min."
+      },
+      "once": "Eine URL zählt nur einmal, im Bereich ihres Eigentümers, auch wenn mehrere Mitglieder sie sehen.",
+      "window": "Gezählte Prüfungen von {from} bis {to}.",
+      "accounts": "{n} Konto | {n} Konten",
+      "spaces": "{n} Bereich | {n} Bereiche",
+      "cap": "Obergrenze von {n} URLs je Bereich",
+      "list": "Konten und Bereiche",
+      "shown": "{n} von {total}",
+      "search": "Konto suchen",
+      "sortBy": "Sortieren nach",
+      "sort": {
+        "checks": "Prüfungen in 24 Stunden",
+        "quota": "Genutztes Kontingent",
+        "last": "Älteste letzte Anmeldung",
+        "mail": "Adresse"
+      },
+      "filter": "Konten filtern",
+      "filters": {
+        "all": "Alle",
+        "near": "Kontingent ab 80 %",
+        "idle": "Seit 90 Tagen nicht angemeldet",
+        "pending": "Offene Einladungen"
+      },
+      "noMatch": "Kein Konto passt.",
+      "account": "Konto",
+      "spaceUrls": "URLs im Bereich",
+      "ofMax": "{n} von {max}",
+      "frequency": "Kürzestes Intervall",
+      "subscriptions": "Abonnements",
+      "all": "Alle",
+      "detail": "Details",
+      "close": "Schließen",
+      "detailOf": "Details zu {email}",
+      "admin": "Administrator",
+      "noSpace": "Kein Bereich",
+      "owner": "Eigentümer",
+      "ownerOf": "Eigentümer, {n} Mitglied | Eigentümer, {n} Mitglieder",
+      "created": "Konto angelegt am",
+      "groups": "Benutzergruppen",
+      "none": "Keine",
+      "invited": "In den Bereich eingeladene Mitglieder",
+      "memberOf": "Mitglied anderer Bereiche",
+      "countedElsewhere": "{n}, beim Eigentümer gezählt | {n}, bei den Eigentümern gezählt",
+      "frequencies": "Intervall der aktiven URLs",
+      "alertSubs": "Alarm-Abonnements",
+      "allSite": "Alle Domains der Website",
+      "siteDomains": "{n} Domain der Website | {n} Domains der Website",
+      "siteGroups": "{n} Gruppe der Website | {n} Gruppen der Website",
+      "spaceDomains": "{n} Domain eines Bereichs | {n} Domains von Bereichen",
+      "lastLogin": "Letzte Anmeldung",
+      "keyUse": "Letzte Nutzung eines persönlichen Schlüssels",
+      "noKeyUse": "Kein Schlüssel genutzt",
+      "never": "Nie"
+    }
   },
   "banner": {
     "network": "Das Netzwerk des Erfassungsdienstes ist unterbrochen: Fehlgeschlagene Prüfungen werden bis zur Wiederherstellung zurückgestellt.",
@@ -3008,6 +3089,10 @@
       "version": {
         "label": "Version und Status",
         "summary": "Installierte Version, Zustand des Erfassungsdienstes und sein letztes Lebenszeichen"
+      },
+      "utilisation": {
+        "label": "Nutzung der Plattform",
+        "summary": "Was die Website und jeder persönliche Bereich verbrauchen"
       }
     },
     "securite": {

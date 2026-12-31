@@ -61,6 +61,7 @@ Un réglage enregistré s’applique en quelques secondes, sans redémarrage. Ce
 
 | Page | Ce que vous y réglez | Article |
 |---|---|---|
+| Utilisation de la plateforme | Lecture de ce que consomment le site et chaque espace : domaines, URL, contrôles sur 24 heures, quotas | [Santé, statistiques et journaux](../api-ref-exploitation/fr.md#get-api-admin-usage) |
 | Santé de la plateforme | L’envoi des alertes du système | [Santé de la plateforme](../sante/fr.md) |
 | Journaux | Le niveau, les fichiers et l’archive pour le support | [Journaux et archive pour le support](../journaux/fr.md) |
 | Version et état | Lecture de la version et du dernier signal du service de collecte | [Mettre à jour ntwrkperf](../mettre-a-jour/fr.md) |

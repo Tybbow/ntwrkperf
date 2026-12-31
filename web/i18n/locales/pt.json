@@ -1357,7 +1357,10 @@
       "seePage": "Ver a página deste URL",
       "suspended": "verificações suspensas",
       "stoppedAt": "Falha: {at}",
-      "alertsSpaces": "Não se aplicam aos URL dos espaços, que se definem um a um ({n} nesta seleção)."
+      "alertsSpaces": "Não se aplicam aos URL dos espaços, que se definem um a um ({n} nesta seleção).",
+      "hidden": "Mais {n} URL em {spaces}. O nome e o endereço não são enviados à administração. | Mais {n} URL em {spaces}. Os nomes e endereços não são enviados à administração.",
+      "hiddenSpaces": "{n} espaço pessoal | {n} espaços pessoais",
+      "seeUsage": "Ver a utilização"
     },
     "userGroups": {
       "access": "Grupos de domínios visíveis",
@@ -1697,7 +1700,85 @@
       "dash": "O sinal «—» indica uma fase não executada, com o motivo no detalhe da etapa.",
       "measureKept": "Medição considerada: {scope}"
     },
-    "hiddenDomains": "{n} domínio de um espaço pessoal, não apresentado | {n} domínios de espaços pessoais, não apresentados"
+    "hiddenDomains": "{n} domínio de um espaço pessoal, não apresentado | {n} domínios de espaços pessoais, não apresentados",
+    "usage": {
+      "intro": "O que consomem o site e cada espaço pessoal. O conteúdo dos espaços privados não é enviado para esta página: nem nome de domínio, nem endereço, nem resposta.",
+      "summary": "Resumo",
+      "counter": "Contador",
+      "site": "Site",
+      "spacesColumn": "Espaços",
+      "total": "Total",
+      "domains": "Domínios",
+      "urls": "URL",
+      "active": "Ativos",
+      "paused": "Em pausa",
+      "checks": "Verificações em 24 horas",
+      "checksShort": "Verificações 24 h",
+      "every": {
+        "min1": "URL ativos, a cada minuto ou mais frequentemente",
+        "min5": "Até 5 minutos",
+        "min15": "Até 15 minutos",
+        "slower": "Mais de 15 minutos"
+      },
+      "at": {
+        "min1": "{n} a 1 min ou menos",
+        "min5": "{n} a 5 min ou menos",
+        "min15": "{n} a 15 min ou menos",
+        "slower": "{n} a mais de 15 min"
+      },
+      "once": "Um URL conta uma só vez, no espaço do seu proprietário, mesmo que vários membros o vejam.",
+      "window": "Verificações contadas de {from} a {to}.",
+      "accounts": "{n} conta | {n} contas",
+      "spaces": "{n} espaço | {n} espaços",
+      "cap": "limite de {n} URL por espaço",
+      "list": "Contas e espaços",
+      "shown": "{n} de {total}",
+      "search": "Procurar uma conta",
+      "sortBy": "Ordenar por",
+      "sort": {
+        "checks": "Verificações em 24 horas",
+        "quota": "Quota usada",
+        "last": "Último acesso mais antigo",
+        "mail": "Endereço"
+      },
+      "filter": "Filtrar as contas",
+      "filters": {
+        "all": "Todas",
+        "near": "Quota a 80 % ou mais",
+        "idle": "Sem acesso há 90 dias",
+        "pending": "Convites pendentes"
+      },
+      "noMatch": "Nenhuma conta corresponde.",
+      "account": "Conta",
+      "spaceUrls": "URL do espaço",
+      "ofMax": "{n} de {max}",
+      "frequency": "Frequência mais curta",
+      "subscriptions": "Subscrições",
+      "all": "Todas",
+      "detail": "Detalhe",
+      "close": "Fechar",
+      "detailOf": "Detalhe de {email}",
+      "admin": "Administrador",
+      "noSpace": "Sem espaço",
+      "owner": "Proprietário",
+      "ownerOf": "Proprietário, {n} membro | Proprietário, {n} membros",
+      "created": "Conta criada em",
+      "groups": "Grupos de utilizadores",
+      "none": "Nenhum",
+      "invited": "Membros convidados para o seu espaço",
+      "memberOf": "Membro de outros espaços",
+      "countedElsewhere": "{n}, contado no proprietário | {n}, contados nos proprietários",
+      "frequencies": "Frequência dos URL ativos",
+      "alertSubs": "Subscrições de alertas",
+      "allSite": "Todos os domínios do site",
+      "siteDomains": "{n} domínio do site | {n} domínios do site",
+      "siteGroups": "{n} grupo do site | {n} grupos do site",
+      "spaceDomains": "{n} domínio de espaço | {n} domínios de espaço",
+      "lastLogin": "Última ligação",
+      "keyUse": "Última utilização de uma chave pessoal",
+      "noKeyUse": "Nenhuma chave utilizada",
+      "never": "Nunca"
+    }
   },
   "banner": {
     "network": "A rede do serviço de recolha está interrompida: as verificações em falha são postas de lado até ao seu restabelecimento.",
@@ -3008,6 +3089,10 @@
       "version": {
         "label": "Versão e estado",
         "summary": "Versão instalada, estado do serviço de recolha e o seu último sinal"
+      },
+      "utilisation": {
+        "label": "Utilização da plataforma",
+        "summary": "O que consomem o site e cada espaço pessoal"
       }
     },
     "securite": {

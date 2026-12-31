@@ -11,7 +11,7 @@ const paths = settingsMenu.flatMap(g => g.items.map(i => settingsPath('/gestion'
 test('paramètres : six cartes, lues ligne par ligne', () => {
   assert.deepEqual(settingsMenu.map(g => g.id), ['surveillance', 'notifications', 'site', 'donnees', 'securite', 'exploitation'])
   assert.deepEqual(settingsMenu.find(g => g.id === 'securite')!.items.map(i => i.slug), ['acces', 'inscription', 'comptes', 'groupes-utilisateurs', 'cles'])
-  assert.deepEqual(settingsMenu.find(g => g.id === 'exploitation')!.items.map(i => i.slug), ['sante', 'journaux', 'version'])
+  assert.deepEqual(settingsMenu.find(g => g.id === 'exploitation')!.items.map(i => i.slug), ['utilisation', 'sante', 'journaux', 'version'])
   assert.notEqual(settingsMenu.find(g => g.id === 'exploitation')!.icon, settingsMenu.find(g => g.id === 'securite')!.icon)
 })
 
@@ -22,6 +22,7 @@ test('paramètres : les adresses d\'avant restent les mêmes, chaque page une se
     'site/mode', 'site/langue', 'site/affichages', 'site/adresse', 'donnees/base', 'donnees/pages',
     'systeme/acces', 'systeme/cles', 'systeme/journaux', 'systeme/inscription', 'systeme/comptes', 'systeme/groupes-utilisateurs',
     'systeme/sante', 'systeme/version',
+    'systeme/utilisation', // ajoutée avec l'utilisation de la plateforme
   ].map(p => `/gestion/parametres/${p}`)
   assert.deepEqual([...paths].sort(), [...before].sort())
   assert.equal(new Set(paths).size, paths.length, 'une page en double dans le sommaire')

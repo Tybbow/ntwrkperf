@@ -173,6 +173,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/admin/system", s.systemInfo)
 	mux.HandleFunc("GET /api/admin/tables", s.adminTables)
 	mux.HandleFunc("GET /api/admin/platform", s.platformHealth)
+	mux.HandleFunc("GET /api/admin/usage", s.adminUsage)
+	mux.HandleFunc("GET /api/admin/hidden-urls", s.hiddenURLs)
 	mux.HandleFunc("GET /api/settings/platform", s.getPlatformSettings)
 	mux.HandleFunc("PUT /api/settings/platform", s.putPlatformSettings)
 	mux.HandleFunc("GET /api/settings/dns", s.getDNS)
