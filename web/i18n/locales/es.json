@@ -682,14 +682,12 @@
       "clearAsk": "¿Eliminar la configuración del correo y suspender todos los envíos?",
       "cols": {
         "address": "Dirección",
-        "domains": "Dominios y grupos seguidos",
         "since": "Desde",
         "state": "Estado"
       },
       "confirmed": "confirmado",
       "envNote": "Configure el envío de correos a continuación y guarde los ajustes para activarlo.",
       "form": "Servidor de envío",
-      "groupWord": "grupo",
       "host": "Servidor SMTP",
       "hostNote": "Introduzca el nombre del servidor sin el puerto, por ejemplo ssl0.ovh.net. Deje el campo vacío para desactivar los envíos.",
       "intro": "Recibe una alerta cuando el número de fallos consecutivos alcanza el umbral definido para la URL, y otra cuando se restablece. Las alertas de lentitud requieren activar la opción «Lentitud». Las caídas simultáneas de URL de un mismo dominio se agrupan en un solo correo. Si muchos dominios se ven afectados a la vez, el mensaje señala un posible fallo del sistema de supervisión.",
@@ -719,7 +717,7 @@
       "subscribeAll": "Suscribir una dirección a todos los dominios",
       "subscribeGroup": "Suscribir una dirección a un grupo",
       "subscribers": "Suscriptores",
-      "subscribersIntro": "Cualquier visitante puede suscribirse a las alertas de caída desde la página de un dominio. En modo Privado, solo puede hacerlo una cuenta, con su propia dirección y para los dominios que ve. Las alertas se envían después de confirmar la dirección de correo. Cada mensaje incluye un enlace para darse de baja.",
+      "subscribersIntro": "Cualquier visitante puede suscribirse a las alertas de caída desde la ficha de un dominio del sitio. En modo privado, solo puede hacerlo una cuenta, con su propia dirección y para los dominios que ve. Las alertas se envían tras confirmar la dirección de correo. Cada mensaje contiene un enlace para darse de baja.",
       "test": "Enviar un correo de prueba",
       "testNote": "La prueba usa los valores del formulario, aunque no estén guardados.",
       "testSend": "Enviar",
@@ -1065,7 +1063,34 @@
       "revoke": "Retirar la autorización…",
       "revokeAsk": "¿Retirar la autorización concedida a {email}? Se suspenderán sus suscripciones a los dominios que esta dirección no puede ver.",
       "revokeConfirm": "Retirar la autorización",
-      "revokeDone": "Se ha retirado la autorización concedida a {email}."
+      "revokeDone": "Se ha retirado la autorización concedida a {email}.",
+      "search": "Buscar una dirección",
+      "filter": "Filtrar las direcciones",
+      "filters": {
+        "all": "Todas",
+        "account": "Con cuenta",
+        "address": "Sin cuenta",
+        "pending": "Sin confirmar",
+        "suspended": "Suspendidas"
+      },
+      "account": "Cuenta de usuario",
+      "noAccount": "Dirección sin cuenta",
+      "subscription": "Suscripción",
+      "selection": "Selección",
+      "groups": "Grupos",
+      "urls": "URL cubiertas",
+      "byGroup": "de ellos {n} por un grupo",
+      "granted": "Autorizada por un administrador",
+      "every": "Todos, incluidos los que se añadan después",
+      "chosenDomains": "Dominios elegidos uno a uno",
+      "chosenGroups": "Grupos elegidos",
+      "inherited": "Dominios añadidos por los grupos",
+      "inheritedNote": "Para estos dominios, la dirección recibe las alertas del grupo, no las de cada URL.",
+      "spaces": "Dominios de un espacio personal",
+      "spaceCount": "{n} dominio, sin efecto. Las alertas del sitio no cubren los espacios. | {n} dominios, sin efecto. Las alertas del sitio no cubren los espacios.",
+      "noMatch": "Ninguna dirección coincide.",
+      "urlsNote": "Los dominios y las URL cubiertos son los del sitio, contados una sola vez, incluidas las URL en pausa o sin alerta.",
+      "global": "Todos los dominios"
     },
     "acces": {
       "cookie": "Cookie de sesión",
@@ -2039,7 +2064,9 @@
     "title": "Monitorización de {name}",
     "urls": "URL supervisadas",
     "ssl": "Certificado TLS del dominio",
-    "sslOpen": "Ver el certificado y la configuración TLS"
+    "sslOpen": "Ver el certificado y la configuración TLS",
+    "spaceAlerts": "Este dominio pertenece a un espacio personal. Sus alertas no se siguen por suscripción, se configuran en {account}, apartado «Alertas por correo».",
+    "spaceAlertsLink": "Mi cuenta"
   },
   "err": {
     "bodyForbidden": "texto prohibido presente en la respuesta",
@@ -2145,6 +2172,14 @@
       "4": {
         "term": "Suspendida",
         "text": "Una suscripción suspendida no envía ninguna alerta, porque la dirección no puede, o ya no puede, ver el dominio o el grupo que sigue. Se reanuda si recupera ese derecho. «Autorizar» restablece los envíos a esta dirección sin darle acceso al sitio."
+      },
+      "5": {
+        "term": "Cobertura",
+        "text": "Las columnas «Dominios», «Grupos» y «URL cubiertas» solo cuentan las suscripciones activas. Un dominio seguido directamente y por un grupo cuenta una vez."
+      },
+      "6": {
+        "term": "Dominios de un espacio",
+        "text": "Suscribir una dirección a un dominio de un espacio personal no envía nada. Ya no se ofrece. Las creadas antes siguen registradas."
       }
     },
     "affichages": {
@@ -3620,7 +3655,9 @@
     "tabGroups": "Grupos",
     "take": "Dejar de seguir los elementos seleccionados",
     "title": "Mis suscripciones",
-    "unsaved": "Cambios sin guardar."
+    "unsaved": "Cambios sin guardar.",
+    "useless": "{name} (sin efecto)",
+    "spaces": "Los dominios de un espacio personal no se ofrecen. Sus alertas se configuran en {account}, apartado «Alertas por correo»."
   },
   "subscription": {
     "languageSaved": "Idioma de los correos guardado.",

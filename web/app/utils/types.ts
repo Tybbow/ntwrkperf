@@ -464,8 +464,12 @@ export interface Subscriber {
   all_domains: boolean
   all_limited?: boolean // « tous les domaines » se limite à ceux que voit le compte de l'adresse
   all_suspended?: boolean // « tous les domaines » est suspendu
-  domains: { id: string; name: string; suspended?: boolean }[]
+  domains: { id: string; name: string; suspended?: boolean; space?: boolean }[] // space : sans effet, voir les alertes du site
   groups: { id: string; name: string; suspended?: boolean }[]
+  account?: boolean // un compte actif porte cette adresse
+  // Ce que ses abonnements actifs touchent parmi les domaines du site (liste de l'administration). inherited : par un groupe seul,
+  // leurs noms ne venant que pour un abonné demandé seul (?id=).
+  coverage?: { domains: number; groups: number; urls: number; inherited: number; inherited_names?: string[] }
   suspended?: boolean // au moins un abonnement est suspendu ou limité
   authorized?: boolean // au moins un abonnement ne tient qu'à l'autorisation d'un administrateur
   hidden_domains?: number // ceux d'un espace que l'administration ne voit pas

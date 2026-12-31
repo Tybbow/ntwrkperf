@@ -106,7 +106,7 @@ const nothing = computed(() => !!sub.value?.suspended && !everything.value && !f
         <p v-if="sub.suspended && !sub.all_limited" class="muted">{{ t('abo.suspendedSome') }}</p>
         <ul v-if="!everything" class="domains">
           <li v-for="d in sub.domains" :key="d.id">
-            <span>{{ d.name }}</span>
+            <span>{{ d.space ? t('subs.useless', { name: d.name }) : d.name }}</span>
             <button type="button" class="btn" :disabled="busy" @click="act('unsubscribe', d.id, t('abo.stoppedDomain', { name: d.name }))">{{ t('abo.stop') }}</button>
           </li>
           <li v-for="g in sub.groups" :key="`g${g.id}`">

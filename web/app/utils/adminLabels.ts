@@ -554,12 +554,10 @@ export const adminLabels = {
     get subscribeGroup() { return tr('adm.mail.subscribeGroup') },
     get pickGroup() { return tr('adm.mail.pickGroup') },
     get pickGroupNone() { return tr('adm.mail.pickGroupNone') },
-    get groupWord() { return tr('adm.mail.groupWord') },
     addresses: (n: number) => tr('adm.fn.mailAddresses', { n }, n),
     cols: {
       get address() { return tr('adm.mail.cols.address') },
       get state() { return tr('adm.mail.cols.state') },
-      get domains() { return tr('adm.mail.cols.domains') },
       get since() { return tr('adm.mail.cols.since') },
     },
     get confirmed() { return tr('adm.mail.confirmed') },

@@ -170,7 +170,7 @@ func (s *Store) DeleteSubscriber(ctx context.Context, id model.ID) error {
 
 func (s *Store) subscribers(ctx context.Context, where string, args ...any) ([]model.Subscriber, error) {
 	rows, err := s.DB.QueryContext(ctx, `SELECT s.id, s.email, s.token, s.all_domains, s.all_granted, s.confirmed_at IS NOT NULL, s.created_at, s.language,
-			COALESCE((SELECT json_agg(json_build_object('id', d.id, 'name', d.name, 'granted', sc.granted) ORDER BY d.name)
+			COALESCE((SELECT json_agg(json_build_object('id', d.id, 'name', d.name, 'granted', sc.granted, 'space', d.space_id IS NOT NULL) ORDER BY d.name)
 				FROM subscriptions sc JOIN domains d ON d.id = sc.domain_id WHERE sc.subscriber_id = s.id), '[]'),
 			COALESCE((SELECT json_agg(json_build_object('id', g.id, 'name', g.name, 'granted', sg.granted) ORDER BY lower(g.name))
 				FROM subscriber_groups sg JOIN domain_groups g ON g.id = sg.group_id WHERE sg.subscriber_id = s.id), '[]')
@@ -194,6 +194,7 @@ func (s *Store) subscribers(ctx context.Context, where string, args ...any) ([]m
 			ID      int64  `json:"id"`
 			Name    string `json:"name"`
 			Granted bool   `json:"granted"`
+			Space   bool   `json:"space"`
 		}
 		if err := json.Unmarshal(domains, &raw); err != nil {
 			return nil, err
@@ -203,7 +204,7 @@ func (s *Store) subscribers(ctx context.Context, where string, args ...any) ([]m
 		}
 		sub.Domains = make([]model.DomainRef, len(raw))
 		for i, d := range raw {
-			sub.Domains[i] = model.DomainRef{ID: model.ID(d.ID), Name: d.Name, Granted: d.Granted}
+			sub.Domains[i] = model.DomainRef{ID: model.ID(d.ID), Name: d.Name, Granted: d.Granted, Space: d.Space}
 		}
 		sub.Groups = make([]model.GroupRef, len(rawGroups))
 		for i, g := range rawGroups {
@@ -343,6 +344,9 @@ func (s *Store) AccountSubscriptions(ctx context.Context, email string) (domains
 	return domains, groups, all, true, nil
 }
 
+// ErrSpaceAlerts : un abonnement par adresse à un domaine d'espace n'enverrait jamais rien.
+var ErrSpaceAlerts = errors.New("les alertes de ce domaine ne se suivent pas par abonnement : elles se règlent dans « Mon compte » (Alertes par e-mail)")
+
 // SetAccountSubscriptions remplace les abonnements d'un compte parmi ce qu'il peut voir (visibleDomains, visibleGroups) : les
 // domaines et groupes choisis sont suivis, les autres de ce périmètre ne le sont plus, et un abonnement à ce qu'il ne voit pas
 // (posé par l'adresse seule, ou par l'administrateur) n'est pas touché. L'adresse d'un compte est vérifiée : l'abonné est
@@ -364,6 +368,16 @@ func (s *Store) SetAccountSubscriptions(ctx context.Context, email, token, lang 
 	if err = tx.QueryRowContext(ctx, `INSERT INTO subscribers(email, token, confirmed_at, language) VALUES($1, $2, now(), $3)
 		ON CONFLICT (email) DO UPDATE SET confirmed_at = COALESCE(subscribers.confirmed_at, now()) RETURNING id`, email, token, lang).Scan(&id); err != nil {
 		return err
+	}
+	// Les alertes du site ne couvrent pas les espaces : aucun nouvel abonnement à l'un de leurs domaines. Ceux d'avant restent.
+	var useless bool
+	if err = tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM domains d WHERE d.id = ANY($2) AND d.space_id IS NOT NULL
+		AND NOT EXISTS (SELECT 1 FROM subscriptions s WHERE s.subscriber_id = $1 AND s.domain_id = d.id))`,
+		id, ints(chosenDomains)).Scan(&useless); err != nil {
+		return err
+	}
+	if useless {
+		return ErrSpaceAlerts
 	}
 	for _, q := range []struct {
 		del, ins        string

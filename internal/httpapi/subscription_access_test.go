@@ -174,10 +174,11 @@ func TestSubscriptionNeedsRights(t *testing.T) {
 		{"un visiteur suit un domaine du site", "visiteur", "v1", site, 200},
 		{"un visiteur suit tout le site", "visiteur", "v2", all, 200},
 		{"un visiteur suit un groupe", "visiteur", "v3", group, 200},
-		{"un visiteur suit le domaine public d'un espace", "visiteur", "v4", public, 200},
+		// 409 : les droits le permettent, mais un domaine d'espace ne se suit pas par abonnement (il n'enverrait rien).
+		{"le domaine public d'un espace, vu par un visiteur", "visiteur", "v4", public, 409},
 		{"un visiteur ne suit pas le domaine privé d'un espace", "visiteur", "v5", private, 404},
 		{"un autre compte non plus", "tom", own, private, 404},
-		{"un membre de l'espace, si", "eve", own, private, 200},
+		{"un membre de l'espace le voit", "eve", own, private, 409},
 		{"un membre n'y abonne pas une autre adresse", "eve", "v6", private, 403},
 	}
 	closed := []try{
@@ -193,7 +194,7 @@ func TestSubscriptionNeedsRights(t *testing.T) {
 		{"ce compte et tout le site", "lea", own, all, 403},
 		{"ce compte et l'adresse d'un autre", "lea", "v4", site, 403},
 		{"le domaine public d'un espace n'est plus public", "tom", own, public, 404},
-		{"un membre de l'espace", "eve", own, private, 200},
+		{"un membre de l'espace", "eve", own, private, 409},
 		{"un administrateur abonne qui il veut", "chef", "v5", all, 200},
 		{"un script aussi", "", "v6", other, 200},
 	}

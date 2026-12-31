@@ -162,7 +162,13 @@ const bars = computed<Bars>(() => {
           <span>{{ t('dp.title', { name: domain.name }) }}</span>
         </h1>
         <p class="muted sub"><span v-for="l in sublines" :key="l" class="line">{{ l }}</span></p>
-        <SubscribeForm :domain-id="domain.id" :domain-name="domain.name" :label="t('dp.subscribeLabel')" :own-only="isPrivate || (!!domain.space_id && !domain.is_public)" class="subscribe" />
+        <!-- Les alertes du site ne couvrent pas les espaces : pas d'abonnement par adresse, les alertes se règlent dans le compte. -->
+        <p v-if="domain.space_id" class="muted subscribe">
+          <i18n-t keypath="dp.spaceAlerts" scope="global">
+            <template #account><NuxtLinkLocale to="/compte">{{ t('dp.spaceAlertsLink') }}</NuxtLinkLocale></template>
+          </i18n-t>
+        </p>
+        <SubscribeForm v-else :domain-id="domain.id" :domain-name="domain.name" :label="t('dp.subscribeLabel')" :own-only="isPrivate" class="subscribe" />
       </header>
 
       <!-- Le certificat du domaine : un bouton visible (le petit cadenas du titre passait inaperçu). Rien sans destination https. -->

@@ -349,9 +349,11 @@ func composeAlert(cfg mail.Config, sub model.Subscriber, opens, resolves []db.No
 	if sub.AllDomains {
 		b.WriteString(i18n.T(lang, "subscribed.all") + "\n")
 	} else {
-		names := make([]string, len(sub.Domains))
-		for i, d := range sub.Domains {
-			names[i] = d.Name
+		var names []string
+		for _, d := range sub.Domains {
+			if !d.Space { // les alertes du site n'en disent rien : le citer laisserait croire le contraire
+				names = append(names, d.Name)
+			}
 		}
 		b.WriteString(i18n.T(lang, "subscribed.some", strings.Join(names, ", ")) + "\n")
 	}

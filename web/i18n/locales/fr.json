@@ -682,14 +682,12 @@
       "clearAsk": "Supprimer la configuration de la messagerie et suspendre tous les envois d’e-mails ?",
       "cols": {
         "address": "Adresse",
-        "domains": "Domaines et groupes suivis",
         "since": "Depuis",
         "state": "État"
       },
       "confirmed": "confirmé",
       "envNote": "Configurez la messagerie ci-dessous et enregistrez vos paramètres pour activer l’envoi d’e-mails.",
       "form": "Serveur d’envoi",
-      "groupWord": "groupe",
       "host": "Serveur SMTP",
       "hostNote": "Saisissez le nom du serveur sans le port, par exemple ssl0.ovh.net. Laissez ce champ vide pour désactiver les envois.",
       "intro": "Vous recevez une alerte lorsque le nombre d’échecs consécutifs atteint le seuil défini pour l’URL, puis lors du rétablissement. Les alertes de lenteur nécessitent l’activation de l’option « Lenteur ». Les pannes simultanées d’URL d’un même domaine sont regroupées dans un seul e-mail. Si de nombreux domaines sont touchés en même temps, le message signale une possible défaillance du système de surveillance.",
@@ -719,7 +717,7 @@
       "subscribeAll": "Abonner une adresse à tous les domaines",
       "subscribeGroup": "Abonner une adresse à un groupe",
       "subscribers": "Abonnés",
-      "subscribersIntro": "Chaque visiteur peut s’abonner aux alertes de panne depuis la fiche d’un domaine. En mode Privé, seul un compte le peut, avec sa propre adresse et pour les domaines qu’il voit. Les alertes sont envoyées après confirmation de l’adresse e-mail. Chaque message contient un lien de désabonnement.",
+      "subscribersIntro": "Chaque visiteur peut s’abonner aux alertes de panne depuis la fiche d’un domaine du site. En mode Privé, seul un compte le peut, avec sa propre adresse et pour les domaines qu’il voit. Les alertes sont envoyées après confirmation de l’adresse e-mail. Chaque message contient un lien de désabonnement.",
       "test": "Envoyer un e-mail de test",
       "testNote": "Le test utilise les valeurs du formulaire, même non enregistrées.",
       "testSend": "Envoyer",
@@ -1065,7 +1063,34 @@
       "revoke": "Retirer l’autorisation…",
       "revokeAsk": "Retirer l’autorisation donnée à {email} ? Ses abonnements aux domaines que cette adresse n’a pas le droit de voir seront suspendus.",
       "revokeConfirm": "Retirer l’autorisation",
-      "revokeDone": "L’autorisation donnée à {email} est retirée."
+      "revokeDone": "L’autorisation donnée à {email} est retirée.",
+      "search": "Rechercher une adresse",
+      "filter": "Filtrer les adresses",
+      "filters": {
+        "all": "Toutes",
+        "account": "Avec un compte",
+        "address": "Sans compte",
+        "pending": "Non confirmées",
+        "suspended": "Suspendues"
+      },
+      "account": "Compte utilisateur",
+      "noAccount": "Adresse sans compte",
+      "subscription": "Abonnement",
+      "selection": "Sélection",
+      "groups": "Groupes",
+      "urls": "URL couvertes",
+      "byGroup": "dont {n} par un groupe",
+      "granted": "Autorisée par un administrateur",
+      "every": "Tous, y compris ceux ajoutés plus tard",
+      "chosenDomains": "Domaines choisis un par un",
+      "chosenGroups": "Groupes choisis",
+      "inherited": "Domaines ajoutés par les groupes",
+      "inheritedNote": "Pour ces domaines, l’adresse reçoit les alertes du groupe, pas celles de chaque URL.",
+      "spaces": "Domaines d’un espace personnel",
+      "spaceCount": "{n} domaine, sans effet. Les alertes du site ne couvrent pas les espaces. | {n} domaines, sans effet. Les alertes du site ne couvrent pas les espaces.",
+      "noMatch": "Aucune adresse ne correspond.",
+      "urlsNote": "Les domaines et les URL couverts sont ceux du site, chacun compté une fois, URL en pause ou sans alerte comprises.",
+      "global": "Tous les domaines"
     },
     "acces": {
       "cookie": "Cookie de session",
@@ -2039,7 +2064,9 @@
     "title": "Monitoring pour {name}",
     "urls": "URL surveillées",
     "ssl": "Certificat TLS du domaine",
-    "sslOpen": "Voir le certificat et la configuration TLS"
+    "sslOpen": "Voir le certificat et la configuration TLS",
+    "spaceAlerts": "Ce domaine appartient à un espace personnel. Ses alertes ne se suivent pas par abonnement, elles se règlent dans {account}, rubrique « Alertes par e-mail ».",
+    "spaceAlertsLink": "Mon compte"
   },
   "err": {
     "bodyForbidden": "texte interdit présent dans la réponse",
@@ -2145,6 +2172,14 @@
       "4": {
         "term": "Suspendu",
         "text": "Un abonnement suspendu n’envoie aucune alerte, car l’adresse n’a pas ou n’a plus le droit de voir le domaine ou le groupe suivi. Il reprend si ce droit revient. « Autoriser » rétablit les envois vers cette adresse sans lui ouvrir l’accès au site."
+      },
+      "5": {
+        "term": "Couverture",
+        "text": "Les colonnes « Domaines », « Groupes » et « URL couvertes » ne comptent que les abonnements actifs. Un domaine suivi à la fois directement et par un groupe compte une fois."
+      },
+      "6": {
+        "term": "Domaines d’un espace",
+        "text": "Un abonnement par adresse à un domaine d’un espace personnel n’envoie rien. Il n’est plus proposé. Ceux créés auparavant restent enregistrés."
       }
     },
     "affichages": {
@@ -3620,7 +3655,9 @@
     "tabGroups": "Groupes",
     "take": "Ne plus suivre les éléments sélectionnés",
     "title": "Mes abonnements",
-    "unsaved": "Modifications non enregistrées."
+    "unsaved": "Modifications non enregistrées.",
+    "useless": "{name} (sans effet)",
+    "spaces": "Les domaines d’un espace personnel ne sont pas proposés. Leurs alertes se règlent dans {account}, rubrique « Alertes par e-mail »."
   },
   "subscription": {
     "languageSaved": "Langue des e-mails enregistrée.",

@@ -303,6 +303,10 @@ func (s *Server) putAccountSubs(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := s.store.SetAccountSubscriptions(r.Context(), u.Email, mail.Token(), prefs.Language, in.DomainIDs, in.GroupIDs, vd, vg); err != nil {
+		if errors.Is(err, db.ErrSpaceAlerts) {
+			writeErr(w, http.StatusConflict, err.Error())
+			return
+		}
 		dbErr(w, err)
 		return
 	}

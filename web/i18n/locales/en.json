@@ -682,14 +682,12 @@
       "clearAsk": "Delete the email configuration and stop all email sending?",
       "cols": {
         "address": "Address",
-        "domains": "Followed domains and groups",
         "since": "Since",
         "state": "Status"
       },
       "confirmed": "confirmed",
       "envNote": "Configure email sending below and save your settings to turn it on.",
       "form": "Sending server",
-      "groupWord": "group",
       "host": "SMTP server",
       "hostNote": "Enter the server name without the port, for example ssl0.ovh.net. Leave this field empty to turn sending off.",
       "intro": "You receive an alert when the number of consecutive failures reaches the threshold set for the URL, then when it recovers. Slowness alerts require the “Slowness” option to be on. Simultaneous outages of URLs in the same domain are grouped into a single email. If many domains are affected at once, the message points to a possible failure of the monitoring system.",
@@ -719,7 +717,7 @@
       "subscribeAll": "Subscribe an address to all domains",
       "subscribeGroup": "Subscribe an address to a group",
       "subscribers": "Subscribers",
-      "subscribersIntro": "Any visitor can subscribe to outage alerts from a domain’s page. In Private mode, only an account can, with its own address and for the domains it sees. Alerts are sent once the email address has been confirmed. Every message contains an unsubscribe link.",
+      "subscribersIntro": "Any visitor can subscribe to outage alerts from the page of a site domain. In Private mode, only an account can, with its own address and for the domains it sees. Alerts are sent once the email address is confirmed. Every message contains an unsubscribe link.",
       "test": "Send a test email",
       "testNote": "The test uses the values in the form, even if unsaved.",
       "testSend": "Send",
@@ -1065,7 +1063,34 @@
       "revoke": "Withdraw authorization…",
       "revokeAsk": "Withdraw the authorization given to {email}? Its subscriptions to domains this address is not allowed to see will be suspended.",
       "revokeConfirm": "Withdraw authorization",
-      "revokeDone": "The authorization given to {email} has been withdrawn."
+      "revokeDone": "The authorization given to {email} has been withdrawn.",
+      "search": "Search an address",
+      "filter": "Filter the addresses",
+      "filters": {
+        "all": "All",
+        "account": "With an account",
+        "address": "Without an account",
+        "pending": "Unconfirmed",
+        "suspended": "Suspended"
+      },
+      "account": "User account",
+      "noAccount": "Address without an account",
+      "subscription": "Subscription",
+      "selection": "Selection",
+      "groups": "Groups",
+      "urls": "URLs covered",
+      "byGroup": "including {n} through a group",
+      "granted": "Authorised by an administrator",
+      "every": "All, including those added later",
+      "chosenDomains": "Domains chosen one by one",
+      "chosenGroups": "Chosen groups",
+      "inherited": "Domains added by the groups",
+      "inheritedNote": "For these domains, the address receives the group alerts, not those of each URL.",
+      "spaces": "Domains of a personal space",
+      "spaceCount": "{n} domain, no effect. Site alerts do not cover spaces. | {n} domains, no effect. Site alerts do not cover spaces.",
+      "noMatch": "No matching address.",
+      "urlsNote": "Covered domains and URLs are those of the site, each counted once, including paused URLs and URLs without alerts.",
+      "global": "All domains"
     },
     "acces": {
       "cookie": "Session cookie",
@@ -2039,7 +2064,9 @@
     "title": "Monitoring for {name}",
     "urls": "Monitored URLs",
     "ssl": "Domain TLS certificate",
-    "sslOpen": "View the certificate and TLS configuration"
+    "sslOpen": "View the certificate and TLS configuration",
+    "spaceAlerts": "This domain belongs to a personal space. Its alerts are not followed by subscription, they are set in {account}, section “Email alerts”.",
+    "spaceAlertsLink": "My account"
   },
   "err": {
     "bodyForbidden": "forbidden text present in the response",
@@ -2145,6 +2172,14 @@
       "4": {
         "term": "Suspended",
         "text": "A suspended subscription sends no alert, because the address is not, or no longer, allowed to see the domain or group it follows. It resumes if that right returns. “Authorize” restores the emails to this address without giving it access to the site."
+      },
+      "5": {
+        "term": "Coverage",
+        "text": "The “Domains”, “Groups” and “URLs covered” columns only count active subscriptions. A domain followed both directly and through a group counts once."
+      },
+      "6": {
+        "term": "Space domains",
+        "text": "Subscribing an address to a domain of a personal space sends nothing. It is no longer offered. Those created earlier remain recorded."
       }
     },
     "affichages": {
@@ -3620,7 +3655,9 @@
     "tabGroups": "Groups",
     "take": "Stop following the selected items",
     "title": "My subscriptions",
-    "unsaved": "Unsaved changes."
+    "unsaved": "Unsaved changes.",
+    "useless": "{name} (no effect)",
+    "spaces": "Domains of a personal space are not listed. Their alerts are set in {account}, section “Email alerts”."
   },
   "subscription": {
     "languageSaved": "Email language saved.",

@@ -9,6 +9,8 @@ Abonnez une adresse pour recevoir un e-mail quand un incident s’ouvre, puis qu
 
 ## S’abonner à un domaine
 
+L’abonnement par adresse porte sur les domaines du site. Les domaines d’un espace personnel ne le proposent pas, même rendus publics. Leurs membres règlent les alertes dans « Mon compte », partie « Alertes par e-mail ». Un abonnement à un domaine d’espace créé avant cette règle reste enregistré, n’envoie rien et peut être retiré.
+
 1. Ouvrez la page du domaine.
 2. Saisissez votre adresse dans « Recevoir les alertes de panne de ce domaine par e-mail », puis choisissez « M’abonner ».
 3. Ouvrez l’e-mail reçu, suivez le lien, puis choisissez « Confirmer ».
@@ -19,11 +21,17 @@ L’adresse ne reçoit aucune alerte avant cette confirmation. Si l’e-mail n�
 
 | Moyen | Pour qui |
 |---|---|
-| « Mes abonnements », dans le menu du compte | Une personne connectée. Elle choisit des domaines et des groupes, sans e-mail de confirmation, car son adresse est déjà vérifiée. |
+| « Mes abonnements », dans le menu du compte | Une personne connectée. Elle choisit des domaines du site et des groupes, sans e-mail de confirmation, car son adresse est déjà vérifiée. |
 | « Mon compte », partie « Alertes par e-mail » | Une personne connectée. Elle reçoit les alertes de ses propres URL et des groupes qui lui sont ouverts, et choisit chaque type d’alerte. |
 | « Paramètres > Notifications > Abonnés » | L’administrateur. Il abonne une adresse à tous les domaines ou à un groupe. La personne doit confirmer. |
 
-L’abonnement à tous les domaines comprend aussi les groupes et les domaines ajoutés plus tard. Celui d’un groupe porte sur les incidents du groupe entier, selon ses [règles ET / OU](../regles-et-ou/fr.md).
+L’abonnement à tous les domaines comprend les domaines du site et les groupes, ceux ajoutés plus tard compris. Celui d’un groupe porte sur les incidents du groupe entier, selon ses [règles ET / OU](../regles-et-ou/fr.md).
+
+## Consulter les abonnés
+
+« Paramètres > Notifications > Abonnés » indique pour chaque adresse si un compte la porte, son état, le type d’abonnement, et le nombre de domaines, de groupes et d’URL couverts. La recherche et les filtres « Avec un compte », « Sans compte », « Non confirmées » et « Suspendues » réduisent la liste.
+
+Seuls les abonnements actifs et les domaines du site sont comptés. Un domaine suivi à la fois directement et par un groupe compte une fois. « Détail » sépare les domaines choisis un par un de ceux ajoutés par les groupes. Pour ces derniers, l’adresse reçoit les alertes du groupe, pas celles de chaque URL.
 
 ## Droits d’une adresse
 

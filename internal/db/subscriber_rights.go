@@ -115,6 +115,7 @@ func (r SubscriberRights) Group(sub model.Subscriber, id model.ID, within []mode
 // Mark rend l'abonné avec l'état de chacun de ses abonnements : ce que lit l'administration.
 func (r SubscriberRights) Mark(sub model.Subscriber) model.Subscriber {
 	sub.Domains, sub.Groups = slices.Clone(sub.Domains), slices.Clone(sub.Groups)
+	_, sub.Account = r.accounts[sub.Email]
 	entry := func(sees, granted bool) (suspended bool) {
 		sub.Suspended = sub.Suspended || !sees && !granted
 		sub.Authorized = sub.Authorized || !sees && granted

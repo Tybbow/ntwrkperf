@@ -82,7 +82,7 @@ const READS = [
   { path: '/api/incidents', params: 'status, domain_id, monitor_id, range, tz, limit', role: 'Incidents (outage or slowness).' },
   { path: '/api/site', params: '', role: 'The site mode (presentation: true in public mode, private: true in private mode), the default language (language), the number of domains, URLs and recorded requests, alerts (email subscription is available), views (the displays offered) and default_view (the default one).' },
   { path: '/api/settings/mail', params: '', role: 'API key required. Mail sending settings: configured or not, origin (database, or no settings), server, port, user, sender, interface address, time zone, password_set. Never the password.' },
-  { path: '/api/subscribers', params: '', role: 'API key required. The addresses subscribed to alerts, confirmed or not, with their domains and groups. suspended marks an item the address is not allowed to follow, for which nothing is sent to it.' },
+  { path: '/api/subscribers', params: 'id', role: 'API key required. The addresses subscribed to alerts, confirmed or not, with their domains and groups, account (an active account holds the address) and coverage (domains, groups, urls and inherited, the number of domains covered only through a group). With id, only that subscriber, with inherited_names, the names of those domains. suspended marks an item the address is not allowed to follow and space a domain of a personal space, for which nothing is sent to it.' },
   { path: '/api/admin/system', params: '', role: 'API key required. Installed version, Go version, presence of SECRETS_KEY and of the mail configuration (never the values), and checker: the last heartbeat of the collection service (at, started, network_down_since), null if it never started.' },
   { path: '/api/admin/tables', params: '', role: 'API key required. The size of each database table (name, rows, bytes, partitions), from largest to smallest. The raw measurements (checks) count as a single table, with the number of its daily partitions.' },
   { path: '/api/admin/platform', params: 'window (1h, 24h, 7d, 14d)', role: 'API key required. Platform health: the state of each component (components: checker, collection, database, tasks, notifications, api, with state normal, degraded, stopped, unknown or stale, reason, hint, age_seconds), the collection service\'s last state (checker: slots, result categories, histograms, tasks, sending, network, connections, resources), the window of the last 5 minutes (checker_window: coverage, reconciled), the API\'s state, the database (ping_ms, partitions), trends and the timeline (events). alert_mode: the internal alerts setting (GET and PUT /api/settings/platform). See ADMIN.md, “Platform health”.' },
@@ -128,7 +128,7 @@ const WRITES = [
   { call: 'DELETE /api/groups/dependencies/{id}', role: 'API key required. Deletes a dependency.' },
   { call: 'PUT /api/groups/{id}/alerts', role: 'API key required. Sets the group alerts. JSON body, all fields optional: down and slow (alert), down_domain, down_group, slow_domain and slow_group (“any”: one is enough, OR; “all”: all together, AND). 400 if a rule is unknown.' },
   { call: 'DELETE /api/groups/{id}', role: 'API key required. Deletes the group, not its domains.' },
-  { call: 'POST /api/subscriptions', role: 'Subscribes an address to the outages of a domain. In private mode, an account subscribes only its own address, to the domains it sees. JSON body: email and domain_id, or email and all: true for all domains, plus language (fr, en, de, es or pt: the language of the emails, that of the page by default). A new address receives a confirmation email (one every 10 minutes at most). Response: status pending, pending_recent, already or subscribed.' },
+  { call: 'POST /api/subscriptions', role: 'Subscribes an address to the outages of a domain. In private mode, an account subscribes only its own address, to the domains it sees. JSON body: email and domain_id, or email and all: true for all domains, plus language (fr, en, de, es or pt: the language of the emails, that of the page by default). A domain of a personal space answers 409: its alerts are not followed by subscription. A new address receives a confirmation email (one every 10 minutes at most). Response: status pending, pending_recent, already or subscribed.' },
   { call: 'POST /api/subscription/confirm', role: 'Confirms a subscription. JSON body: token.' },
   { call: 'POST /api/subscription/language', role: 'Changes the language of a subscriber emails. JSON body: token and language (fr, en, de, es or pt).' },
   { call: 'POST /api/subscription/unsubscribe', role: 'Stops the alerts of one domain (token, domain_id) or all of them (token alone). Response: the subscriber, or {"gone": true} if they follow nothing any more.' },
@@ -812,7 +812,8 @@ const PARAMS = [
           </p>
           <h3>Subscribing</h3>
           <p>
-            On a domain page, the field “Receive this domain's outages by email”. The administration area
+            On the page of a site domain, the field “Receive this domain's outages by email”. A domain of a personal space
+            cannot be followed by subscription, even when public: its members set the alerts in “My account”. The administration area
             (Settings > Notifications > Subscribers) subscribes an address to all domains, present and future. An address receives nothing until it has
             clicked the link in the confirmation email: nobody can register someone else's address. Each email
             contains a link to stop the alerts of one domain, or all. These links open a page where you have to
@@ -820,6 +821,11 @@ const PARAMS = [
             deleted domain takes its subscriptions with it. The language of the emails is the one chosen on the page where the person
             subscribes, and it can be changed on the “My subscription” page. In private mode, an address only receives the alerts of what its
             account sees, unless an administrator has authorized it. A subscription that is no longer allowed is suspended, not deleted.
+          </p>
+          <p>
+            The subscriber list shows, for each address, whether an account holds it and how many domains, groups and URLs its
+            active subscriptions cover, each domain counted once. For a domain added by a group, the address receives the group
+            alerts, not those of each URL.
           </p>
           <h3>Setting up sending</h3>
           <p>

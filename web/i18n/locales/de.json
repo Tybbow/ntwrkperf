@@ -682,14 +682,12 @@
       "clearAsk": "E-Mail-Konfiguration löschen und den gesamten E-Mail-Versand einstellen?",
       "cols": {
         "address": "Adresse",
-        "domains": "Verfolgte Domänen und Gruppen",
         "since": "Seit",
         "state": "Status"
       },
       "confirmed": "bestätigt",
       "envNote": "Richten Sie den E-Mail-Versand unten ein und speichern Sie die Einstellungen, um ihn zu aktivieren.",
       "form": "Versandserver",
-      "groupWord": "Gruppe",
       "host": "SMTP-Server",
       "hostNote": "Geben Sie den Servernamen ohne Port ein, zum Beispiel ssl0.ovh.net. Lassen Sie das Feld leer, um den Versand abzuschalten.",
       "intro": "Sie erhalten einen Alarm, wenn die Anzahl aufeinanderfolgender Fehlschläge den für die URL festgelegten Schwellenwert erreicht, und erneut bei der Wiederherstellung. Verlangsamungsalarme erfordern die aktivierte Option „Verlangsamung“. Gleichzeitige Ausfälle von URLs derselben Domäne werden in einer einzigen E-Mail zusammengefasst. Sind viele Domänen gleichzeitig betroffen, weist die Nachricht auf einen möglichen Fehler des Überwachungssystems hin.",
@@ -719,7 +717,7 @@
       "subscribeAll": "Eine Adresse für alle Domänen abonnieren",
       "subscribeGroup": "Eine Adresse für eine Gruppe abonnieren",
       "subscribers": "Abonnenten",
-      "subscribersIntro": "Jeder Besucher kann die Ausfallalarme einer Domäne auf ihrer Seite abonnieren. Im Modus „Privat“ kann dies nur ein Konto, mit der eigenen Adresse und für die Domänen, die es sieht. Die Alarme werden nach Bestätigung der E-Mail-Adresse gesendet. Jede Nachricht enthält einen Abmeldelink.",
+      "subscribersIntro": "Jeder Besucher kann auf der Seite einer Domäne der Website Ausfallalarme abonnieren. Im privaten Modus kann das nur ein Konto, mit seiner eigenen Adresse und für die Domänen, die es sieht. Alarme werden nach Bestätigung der E-Mail-Adresse versendet. Jede Nachricht enthält einen Abmeldelink.",
       "test": "Test-E-Mail senden",
       "testNote": "Der Test verwendet die Werte im Formular, auch wenn sie nicht gespeichert sind.",
       "testSend": "Senden",
@@ -1065,7 +1063,34 @@
       "revoke": "Zulassung aufheben …",
       "revokeAsk": "Die Zulassung für {email} aufheben? Die Abonnements für Domänen, die diese Adresse nicht sehen darf, werden ausgesetzt.",
       "revokeConfirm": "Zulassung aufheben",
-      "revokeDone": "Die Zulassung für {email} ist aufgehoben."
+      "revokeDone": "Die Zulassung für {email} ist aufgehoben.",
+      "search": "Adresse suchen",
+      "filter": "Adressen filtern",
+      "filters": {
+        "all": "Alle",
+        "account": "Mit Konto",
+        "address": "Ohne Konto",
+        "pending": "Unbestätigt",
+        "suspended": "Ausgesetzt"
+      },
+      "account": "Benutzerkonto",
+      "noAccount": "Adresse ohne Konto",
+      "subscription": "Abonnement",
+      "selection": "Auswahl",
+      "groups": "Gruppen",
+      "urls": "Abgedeckte URLs",
+      "byGroup": "davon {n} über eine Gruppe",
+      "granted": "Von einem Administrator freigegeben",
+      "every": "Alle, auch später hinzugefügte",
+      "chosenDomains": "Einzeln gewählte Domänen",
+      "chosenGroups": "Gewählte Gruppen",
+      "inherited": "Durch die Gruppen hinzugekommene Domänen",
+      "inheritedNote": "Für diese Domänen erhält die Adresse die Alarme der Gruppe, nicht die jeder URL.",
+      "spaces": "Domänen eines persönlichen Bereichs",
+      "spaceCount": "{n} Domäne, ohne Wirkung. Die Alarme der Website decken persönliche Bereiche nicht ab. | {n} Domänen, ohne Wirkung. Die Alarme der Website decken persönliche Bereiche nicht ab.",
+      "noMatch": "Keine passende Adresse.",
+      "urlsNote": "Abgedeckte Domänen und URLs sind die der Website, jede einmal gezählt, einschließlich pausierter URLs und URLs ohne Alarm.",
+      "global": "Alle Domänen"
     },
     "acces": {
       "cookie": "Sitzungs-Cookie",
@@ -2039,7 +2064,9 @@
     "title": "Monitoring für {name}",
     "urls": "Überwachte URLs",
     "ssl": "TLS-Zertifikat der Domain",
-    "sslOpen": "Zertifikat und TLS-Konfiguration ansehen"
+    "sslOpen": "Zertifikat und TLS-Konfiguration ansehen",
+    "spaceAlerts": "Diese Domäne gehört zu einem persönlichen Bereich. Ihre Alarme werden nicht abonniert, sondern unter {account}, Abschnitt „E-Mail-Alarme“, eingestellt.",
+    "spaceAlertsLink": "Mein Konto"
   },
   "err": {
     "bodyForbidden": "verbotener Text in der Antwort vorhanden",
@@ -2145,6 +2172,14 @@
       "4": {
         "term": "Ausgesetzt",
         "text": "Ein ausgesetztes Abonnement sendet keinen Alarm, weil die Adresse die abonnierte Domäne oder Gruppe nicht oder nicht mehr sehen darf. Es läuft weiter, sobald dieses Recht zurückkehrt. „Zulassen“ stellt den Versand an diese Adresse wieder her, ohne ihr Zugriff auf die Website zu geben."
+      },
+      "5": {
+        "term": "Abdeckung",
+        "text": "Die Spalten „Domänen“, „Gruppen“ und „Abgedeckte URLs“ zählen nur aktive Abonnements. Eine Domäne, die direkt und über eine Gruppe verfolgt wird, zählt einmal."
+      },
+      "6": {
+        "term": "Domänen eines Bereichs",
+        "text": "Ein Abonnement per Adresse auf eine Domäne eines persönlichen Bereichs versendet nichts. Es wird nicht mehr angeboten. Früher angelegte bleiben gespeichert."
       }
     },
     "affichages": {
@@ -3620,7 +3655,9 @@
     "tabGroups": "Gruppen",
     "take": "Ausgewählte Einträge nicht mehr verfolgen",
     "title": "Meine Abonnements",
-    "unsaved": "Nicht gespeicherte Änderungen."
+    "unsaved": "Nicht gespeicherte Änderungen.",
+    "useless": "{name} (ohne Wirkung)",
+    "spaces": "Domänen eines persönlichen Bereichs werden nicht angeboten. Ihre Alarme werden unter {account}, Abschnitt „E-Mail-Alarme“, eingestellt."
   },
   "subscription": {
     "languageSaved": "Sprache der E-Mails gespeichert.",

@@ -277,6 +277,9 @@ type Subscriber struct {
 	Language      string    `json:"language"` // langue de ses mails ("" : celle du site)
 	CreatedAt     time.Time `json:"created_at"`
 	Token         string    `json:"-"`
+	// Account : un compte actif porte cette adresse. Coverage : ce que ses abonnements touchent (liste de l'administration seule).
+	Account  bool                `json:"account,omitempty"`
+	Coverage *SubscriberCoverage `json:"coverage,omitempty"`
 
 	// Ses droits du moment (voir db.SubscriberRights), relus à chaque demande et jamais enregistrés.
 	AllGranted   bool `json:"-"`                       // un administrateur a autorisé « tous les domaines » pour cette adresse
@@ -292,6 +295,18 @@ type DomainRef struct {
 	Name      string `json:"name"`
 	Granted   bool   `json:"-"`                   // abonné : autorisé par un administrateur
 	Suspended bool   `json:"suspended,omitempty"` // abonné : l'adresse n'a pas, ou plus, le droit de le suivre
+	Space     bool   `json:"space,omitempty"`     // abonné : domaine d'un espace, dont les alertes du site ne disent rien
+}
+
+// SubscriberCoverage : ce que les abonnements actifs d'une adresse touchent parmi les domaines du site, chacun compté une fois.
+type SubscriberCoverage struct {
+	Domains int `json:"domains"`
+	Groups  int `json:"groups"`
+	URLs    int `json:"urls"` // toutes les URL de ces domaines, en pause ou sans alerte comprises
+	// Inherited : parmi Domains, ceux qui ne viennent que d'un groupe suivi : l'adresse reçoit les alertes du groupe, pas de chaque
+	// URL. Leurs noms ne sont donnés que pour un abonné demandé seul (la liste complète grossirait trop).
+	Inherited      int      `json:"inherited"`
+	InheritedNames []string `json:"inherited_names,omitempty"`
 }
 
 // Stats agrège les checks d'un monitor sur une période.

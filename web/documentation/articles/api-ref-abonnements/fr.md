@@ -51,6 +51,7 @@ curl -s -X POST "$NTWRKPERF_URL/api/subscriptions" \
 | 400 | L’adresse est invalide, aucune cible n’est donnée ou l’envoi des e-mails n’est pas configuré | Corrigez le champ, ou suivez [Configurer l’envoi des e-mails](../envoi-email/fr.md) |
 | 403 | Le compte abonne une autre adresse que la sienne, ou demande tous les domaines en mode Privé | Utilisez l’adresse du compte, ou demandez à un administrateur |
 | 404 | Le domaine ou le groupe n’existe pas, ou l’appelant ne le voit pas | Relisez l’identifiant et vérifiez les droits du compte |
+| 409 | Le domaine appartient à un espace personnel, dont les alertes ne se suivent pas par abonnement | Le propriétaire et les membres règlent les alertes dans « Mon compte » |
 | 429 | La limite horaire d’e-mails de confirmation est atteinte | Recommencez plus tard |
 | 502 | Le serveur SMTP n’a pas accepté l’e-mail | Vérifiez la configuration de l’envoi |
 
@@ -138,6 +139,10 @@ get-api-subscribers
 
 L’appel renvoie toutes les adresses abonnées, confirmées ou non, avec ce qu’elles suivent.
 
+| Paramètre | Type | Défaut | Rôle |
+|---|---|---|---|
+| `id` | identifiant | aucun | Ne renvoie que cet abonné, avec les noms des domaines qui lui viennent des groupes. La liste est vide si l’identifiant est inconnu. |
+
 ```bash titre="Appel"
 curl -s "$NTWRKPERF_URL/api/subscribers" -H "X-API-Key: $API_KEY"
 ```
@@ -152,6 +157,7 @@ curl -s "$NTWRKPERF_URL/api/subscribers" -H "X-API-Key: $API_KEY"
     "domains": [{"id": "FAz5q3b9Sx", "name": "boutique.example", "suspended": true}],
     "groups": [],
     "suspended": true,
+    "coverage": {"domains": 0, "groups": 0, "urls": 0, "inherited": 0},
     "language": "fr",
     "created_at": "2026-12-30T08:20:00Z"
   }
@@ -167,6 +173,18 @@ ntwrkperf relit les droits de chaque adresse à l’appel. Les champs suivants n
 | `all_limited` | L’abonnement à tous les domaines se limite à ceux que voit le compte de l’adresse. |
 | `suspended`, sur l’abonné | Au moins un de ses abonnements est suspendu ou limité. |
 | `authorized` | Au moins un de ses abonnements dépend de l’autorisation d’un administrateur. |
+| `space`, sur un domaine | Le domaine appartient à un espace personnel. Aucune alerte n’est envoyée par cet abonnement. |
+| `account` | Un compte actif porte cette adresse. |
+
+Chaque abonné porte aussi `coverage`, ce que ses abonnements actifs couvrent parmi les domaines du site, chaque domaine compté une fois.
+
+| Champ de `coverage` | Signification |
+|---|---|
+| `domains` | Nombre de domaines couverts, directement ou par un groupe |
+| `groups` | Nombre de groupes suivis |
+| `urls` | Nombre d’URL de ces domaines, en pause ou sans alerte comprises |
+| `inherited` | Parmi `domains`, nombre de domaines couverts seulement par un groupe |
+| `inherited_names` | Noms de ces domaines. Ce champ n’est présent que pour un abonné demandé seul avec `?id=`. |
 
 ```operation
 patch-api-subscribers-id

@@ -182,6 +182,17 @@ func (s *Server) subscribe(w http.ResponseWriter, r *http.Request) {
 	if !s.maySubscribe(w, r, email, target) {
 		return
 	}
+	if target.DomainID != 0 { // après les droits : un domaine invisible reste « introuvable »
+		space, err := s.store.DomainSpace(r.Context(), target.DomainID)
+		if err != nil {
+			dbErr(w, err)
+			return
+		}
+		if space != 0 {
+			writeErr(w, http.StatusConflict, db.ErrSpaceAlerts.Error())
+			return
+		}
+	}
 	var res db.Subscription
 	if target.GroupID > 0 {
 		res, err = s.store.SubscribeGroup(r.Context(), email, target.GroupID, mail.Token())
@@ -373,8 +384,13 @@ func withoutHidden(ctx context.Context, sub model.Subscriber) model.Subscriber {
 }
 
 // listSubscribers : GET /api/subscribers : toutes les adresses, avec l'état de chaque abonnement d'après les droits du moment.
+// ?id= : cet abonné seul, avec les noms des domaines qui lui viennent des groupes.
 func (s *Server) listSubscribers(w http.ResponseWriter, r *http.Request) {
-	list, err := s.store.MarkedSubscribers(r.Context())
+	only, ok := queryID(w, r, "id")
+	if !ok {
+		return
+	}
+	list, err := s.store.SubscribersWithCoverage(r.Context(), only)
 	if err != nil {
 		dbErr(w, err)
 		return

@@ -110,7 +110,7 @@ export const settingsHelp: Record<string, HelpEntry[]> = {
   alertes: help('alertes', 9),
   mail: help('mail', 5),
   connecteurs: help('connecteurs', 9),
-  abonnes: help('abonnes', 5),
+  abonnes: help('abonnes', 7),
   langue: help('langue', 3),
   affichages: help('affichages', 3),
   mode: help('mode', 3),

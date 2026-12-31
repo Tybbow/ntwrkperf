@@ -92,7 +92,11 @@ const labels = (kind: 'domains' | 'groups'): ShuttleLabels => ({
   shownOf: (shown, total) => t('subs.shownOf', { shown, total }),
   selected: n => t('subs.selected', n),
 })
-const domainItems = computed(() => domains.value.map(d => ({ id: d.id, name: d.name })))
+// Un domaine d'espace ne se propose plus : son abonnement n'enverrait rien. Celui d'avant reste visible, pour le retirer.
+const held = (id: string) => !!saved.value?.domain_ids.includes(id)
+const domainItems = computed(() => domains.value.filter(d => !d.space_id || held(d.id))
+  .map(d => ({ id: d.id, name: d.space_id ? t('subs.useless', { name: d.name }) : d.name })))
+const spaceDomains = computed(() => domains.value.some(d => d.space_id))
 const groupItems = computed(() => groups.value.map(g => ({ id: g.id, name: g.name })))
 
 // Des modifications non enregistrées ne se perdent pas sans prévenir.
@@ -124,6 +128,11 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warnUnload))
       </div>
       <section v-show="tab === 'domains'" id="panel-domains" role="tabpanel" aria-labelledby="tab-domains">
         <ItemShuttle v-model="chosenDomains" :items="domainItems" :labels="labels('domains')" :disabled="busy" />
+        <p v-if="spaceDomains" class="muted small space-note">
+          <i18n-t keypath="subs.spaces" scope="global">
+            <template #account><NuxtLinkLocale to="/compte">{{ t('dp.spaceAlertsLink') }}</NuxtLinkLocale></template>
+          </i18n-t>
+        </p>
       </section>
       <section v-show="tab === 'groups'" id="panel-groups" role="tabpanel" aria-labelledby="tab-groups">
         <p v-if="!groups.length" class="muted">{{ t('subs.noGroups') }}</p>
@@ -143,6 +152,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warnUnload))
 .unknown { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .subs { display: grid; gap: 16px; max-width: 980px; }
 .small { margin: 0; font-size: var(--step--1); }
+.space-note { margin-top: 10px; }
 .warn { margin: 0; color: var(--degraded); font-size: var(--step--1); }
 .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); }
 .tabs button { font: inherit; color: var(--ink-2); background: none; border: 0; border-bottom: 2px solid transparent; padding: 8px 14px; cursor: pointer; margin-bottom: -1px; }
