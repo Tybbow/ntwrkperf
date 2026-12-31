@@ -6,7 +6,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
-	"sync"
 	"testing"
 	"time"
 
@@ -88,20 +87,16 @@ func TestLookupFallsBackOnlyWhenTheServerFails(t *testing.T) {
 	missing := startFakeDNS(t, 3)
 	ctx := context.Background()
 
-	// Le principal ne répond pas : le secours donne l'adresse, et on sait lequel a répondu.
-	// Le résolveur interroge A et AAAA en parallèle : le témoin est protégé comme dans probe.run.
-	var (
-		mu   sync.Mutex
-		used string
-	)
+	// Le principal ne répond pas : le secours donne l'adresse, et l'étape sait lequel a répondu.
+	h := &hop{}
 	start := time.Now()
-	ips, err := lookupWithFallback(ctx, []string{silent.addr, good.addr}, "exemple.test", func(h string) { mu.Lock(); used = h; mu.Unlock() })
+	ips, err := lookupWithFallback(context.WithValue(ctx, hopKey{}, h), []string{silent.addr, good.addr}, "exemple.test")
 	if err != nil || len(ips) == 0 || !ips[0].IP.IsLoopback() {
 		t.Fatalf("secours : %v %v", ips, err)
 	}
-	mu.Lock()
-	got := used
-	mu.Unlock()
+	h.mu.Lock()
+	got := h.dnsServer
+	h.mu.Unlock()
 	if got != "127.0.0.1" || time.Since(start) < fallbackAfter {
 		t.Errorf("le secours aurait dû attendre le délai du principal : %v (%s)", time.Since(start), got)
 	}
@@ -110,7 +105,7 @@ func TestLookupFallsBackOnlyWhenTheServerFails(t *testing.T) {
 	for len(good.asked) > 0 {
 		<-good.asked
 	}
-	_, err = lookupWithFallback(ctx, []string{missing.addr, good.addr}, "inconnu.test", nil)
+	_, err = lookupWithFallback(ctx, []string{missing.addr, good.addr}, "inconnu.test")
 	if err == nil || !strings.Contains(err.Error(), "no such host") {
 		t.Fatalf("NXDOMAIN attendu : %v", err)
 	}
@@ -122,7 +117,7 @@ func TestLookupFallsBackOnlyWhenTheServerFails(t *testing.T) {
 	for len(silent.asked) > 0 {
 		<-silent.asked
 	}
-	_, err = lookupWithFallback(ctx, []string{good.addr, silent.addr}, "exemple.test", nil)
+	_, err = lookupWithFallback(ctx, []string{good.addr, silent.addr}, "exemple.test")
 	if err != nil || len(silent.asked) != 0 {
 		t.Errorf("principal : %v, questions au secours : %d", err, len(silent.asked))
 	}

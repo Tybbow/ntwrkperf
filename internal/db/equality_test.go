@@ -260,7 +260,7 @@ func TestSeriesAndStatsMatchReference(t *testing.T) {
 
 	// Les heures entières se lisent bien dans les cumuls (sinon ce test ne vérifierait que les mesures brutes).
 	lo := d.start
-	cut, err := s.hourlyCut(ctx, ByMonitor, d.ids, lo, d.end, time.Hour, lo, true, func(model.ID, model.Bucket) {})
+	cut, err := s.hourlyCut(ctx, ByMonitor, d.ids, lo, d.end, time.Hour, lo, true, scopeSpans{}, func(model.ID, model.Bucket) {})
 	if err != nil || !cut.Equal(d.end) {
 		t.Fatalf("cumuls lus jusqu'à %v (%v), attendu %v", cut, err, d.end)
 	}
@@ -278,14 +278,14 @@ func TestSeriesAndStatsMatchReference(t *testing.T) {
 	if _, err := s.DB.ExecContext(ctx, `UPDATE monitors SET max_total_ms = 200 WHERE id = $1`, d.ids[1]); err != nil {
 		t.Fatal(err)
 	}
-	if cut, _ := s.hourlyCut(ctx, ByMonitor, d.ids, lo, d.end, time.Hour, lo, true, func(model.ID, model.Bucket) {}); !cut.Equal(lo) {
+	if cut, _ := s.hourlyCut(ctx, ByMonitor, d.ids, lo, d.end, time.Hour, lo, true, scopeSpans{}, func(model.ID, model.Bucket) {}); !cut.Equal(lo) {
 		t.Fatalf("seuil changé : cumuls lus jusqu'à %v, attendu aucun", cut)
 	}
 	compareAll(t, s, ctx, d, "seuil changé", false)
 	if err := s.RollupChecks(ctx, model.DefaultRetention()); err != nil {
 		t.Fatal(err)
 	}
-	if cut, _ := s.hourlyCut(ctx, ByMonitor, d.ids, lo, d.end, time.Hour, lo, true, func(model.ID, model.Bucket) {}); !cut.Equal(d.end) {
+	if cut, _ := s.hourlyCut(ctx, ByMonitor, d.ids, lo, d.end, time.Hour, lo, true, scopeSpans{}, func(model.ID, model.Bucket) {}); !cut.Equal(d.end) {
 		t.Fatalf("après le recalcul : cumuls lus jusqu'à %v, attendu %v", cut, d.end)
 	}
 	compareAll(t, s, ctx, d, "seuil changé, cumuls recalculés", false)

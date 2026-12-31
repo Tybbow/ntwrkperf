@@ -69,7 +69,10 @@ func groupAlertBody(cfg mail.Config, opens, resolves []db.GroupNotice) string {
 		if n.ResolvedAt == nil {
 			continue
 		}
-		if n.Kind == "slow" {
+		if n.ClosedReason != "" {
+			fmt.Fprintf(&b, "%s\n\n  %s\n", i18n.T(lang, "g.slowCut.head", n.Group),
+				i18n.T(lang, "g.slowCut.line", clock(lang, *n.ResolvedAt, now, cfg.Location), clock(lang, n.StartedAt, now, cfg.Location)))
+		} else if n.Kind == "slow" {
 			fmt.Fprintf(&b, "%s\n\n  %s\n", i18n.T(lang, "g.slowOk.head", n.Group),
 				i18n.T(lang, "slowOk.line", clock(lang, *n.ResolvedAt, now, cfg.Location), duration(lang, n.ResolvedAt.Sub(n.StartedAt)),
 					clock(lang, n.StartedAt, now, cfg.Location)))
@@ -98,10 +101,10 @@ func groupSubject(lang string, opens, resolves []db.GroupNotice) string {
 		}
 		return i18n.T(lang, "g.labelN", strings.Join(names, ", "))
 	}
-	kinds := func(ns []db.GroupNotice, kind string) []db.GroupNotice {
+	kinds := func(ns []db.GroupNotice, kind string, cut bool) []db.GroupNotice {
 		var out []db.GroupNotice
 		for _, n := range ns {
-			if n.Kind == kind {
+			if n.Kind == kind && (n.ClosedReason != "") == cut {
 				out = append(out, n)
 			}
 		}
@@ -117,10 +120,11 @@ func groupSubject(lang string, opens, resolves []db.GroupNotice) string {
 		}
 		parts = append(parts, i18n.T(lang, "head", prefix, label(ns)))
 	}
-	add(i18n.T(lang, "label.down"), kinds(opens, "down"))
-	add(i18n.T(lang, "label.slow"), kinds(opens, "slow"))
-	add(i18n.T(lang, "label.restored"), kinds(resolves, "down"))
-	add(i18n.T(lang, "label.slowOk"), kinds(resolves, "slow"))
+	add(i18n.T(lang, "label.down"), kinds(opens, "down", false))
+	add(i18n.T(lang, "label.slow"), kinds(opens, "slow", false))
+	add(i18n.T(lang, "label.restored"), kinds(resolves, "down", false))
+	add(i18n.T(lang, "label.slowOk"), kinds(resolves, "slow", false))
+	add(i18n.T(lang, "label.slowCut"), kinds(resolves, "slow", true))
 	return strings.Join(parts, " - ")
 }
 
@@ -306,7 +310,7 @@ func composeGroupChannel(cfg mail.Config, opens, resolves []db.GroupNotice) chan
 		}
 		return cfg.Link("/domaines?groupe=" + n.GroupID.String())
 	}
-	rank := map[string]int{"resolved": 0, "slow": 1, "down": 2}
+	rank := map[string]int{"resolved": 0, "closed": 1, "slow": 2, "down": 3}
 	for _, n := range opens {
 		if rank[n.Kind] > rank[msg.Status] {
 			msg.Status = n.Kind
@@ -318,7 +322,14 @@ func composeGroupChannel(cfg mail.Config, opens, resolves []db.GroupNotice) chan
 		if n.Kind == "slow" {
 			event = "group_slow_resolved"
 		}
-		msg.Alerts = append(msg.Alerts, channel.Alert{Event: event, Name: n.Group, Cause: n.Detail, StartedAt: n.StartedAt, ResolvedAt: n.ResolvedAt, Link: link(n)})
+		if n.ClosedReason != "" {
+			event = "group_slow_closed"
+			if rank["closed"] > rank[msg.Status] {
+				msg.Status = "closed"
+			}
+		}
+		msg.Alerts = append(msg.Alerts, channel.Alert{Event: event, Name: n.Group, Cause: n.Detail, StartedAt: n.StartedAt, ResolvedAt: n.ResolvedAt,
+			ClosedReason: n.ClosedReason, Link: link(n)})
 	}
 	if len(msg.Alerts) > 0 {
 		msg.Link = msg.Alerts[0].Link

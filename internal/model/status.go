@@ -36,9 +36,13 @@ func Severity(status string) int {
 	}
 }
 
-// Violations retourne les phases du check qui dépassent les seuils du monitor.
+// Violations retourne les phases du check qui dépassent les seuils du monitor. Les seuils valent pour ce que l'URL mesure aujourd'hui :
+// une mesure d'un autre périmètre n'est pas jugée.
 func (m Monitor) Violations(c Check) []string {
 	out := []string{}
+	if !m.Comparable(c) {
+		return out
+	}
 	add := func(name string, limit *float64, v float64) {
 		if limit != nil && v > *limit {
 			out = append(out, name)

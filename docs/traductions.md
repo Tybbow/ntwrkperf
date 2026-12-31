@@ -91,7 +91,7 @@ e-mails, Alertes. Résultats :
 ## 4. Incohérences à arbitrer
 
 1. **Exemple de mail de la présentation** (`pres.mailDown`, `pres.causeDown`) : la cause affichée, « délai de résolution DNS
-   dépassé », ne correspond pas à ce qu'écrit vraiment le mail (« timeout, bloqué à l'étape DNS »). Le reste de l'exemple suit
+   dépassé », ne correspond pas à ce qu'écrit vraiment le mail (« timeout, phase DNS »). Le reste de l'exemple suit
    maintenant le vrai mail. Gardé tel que vous l'avez écrit, traduit dans le même sens.
 2. **Messages de l'API** : les messages d'erreur renvoyés par l'API (`writeErr`, 55 messages) sont en français et s'affichent
    tels quels dans toutes les langues. Il n'existe pas de mécanisme de traduction pour eux : ils restent à traiter.

@@ -7,7 +7,7 @@ import type { Check, Monitor } from '~/utils/types'
 type Key = 'ok' | 'slow' | 'stuck'
 
 const { t } = useI18n()
-const base = { monitor_id: '', id: '', checked_at: '', tls_expiry: undefined, ip: '', dns_server: '', size_bytes: 48210 }
+const base = { monitor_id: '', id: '', checked_at: '', tls_expiry: undefined, ip: '', dns_server: '', size_bytes: 48210, measure_scope: 'path' as const, redirects: 0 }
 const SAMPLES: Record<Key, { label: string; check: Check; limits: Partial<Monitor>; say: string }> = {
   ok: {
     label: 'trace.ok',
@@ -23,7 +23,8 @@ const SAMPLES: Record<Key, { label: string; check: Check; limits: Partial<Monito
   },
   stuck: {
     label: 'trace.stuck',
-    check: { ...base, success: false, status_code: 0, error: 'timeout', dns_ms: 10000, connect_ms: 0, tls_ms: 0, ttfb_ms: 0, download_ms: 0, total_ms: 10000, size_bytes: 0 },
+    check: { ...base, success: false, status_code: 0, error: 'timeout', dns_ms: 10000, connect_ms: 0, tls_ms: 0, ttfb_ms: 0, download_ms: 0, total_ms: 10000, size_bytes: 0,
+      failed_phase: 'dns', failed_step: 1, phase_states: { dns: 'interrupted', connect: 'skipped', tls: 'skipped', ttfb: 'skipped', download: 'skipped' } },
     limits: {},
     say: 'trace.sayStuck',
   },

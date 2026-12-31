@@ -3,9 +3,9 @@
 Fichier produit par `node docs/documentation/matrice.ts` à partir de `web/documentation` et de [suivi.yaml](suivi.yaml). Ne le modifiez pas
 à la main. Les codes E1, E2… renvoient à [ecarts.md](ecarts.md), la suite du chantier est dans [passation.md](passation.md).
 
-- **Pages** : 14 rubriques, 133 articles et la page Rapport, qui garde son adresse. Textes écrits : fr 148, en 0, de 0, es 0, pt 0.
+- **Pages** : 14 rubriques, 134 articles et la page Rapport, qui garde son adresse. Textes écrits : fr 149, en 0, de 0, es 0, pt 0.
 - **Langues ouvertes** : fr. Les autres gardent l’ancienne page à `/<langue>/documentation`. L’adresse d’un article y mène à la section indiquée dans la colonne « Ancienne section ».
-- **Images** : 7 pages en ont, 36 propositions pour l’étape 3.
+- **Images** : 8 pages en ont, 36 propositions pour l’étape 3.
 - **Routes** : 146, dont 128 documentées et 18 exclues avec leur raison (publique 32, authentifiee 33, administrative 71, interne 10).
 
 Colonnes : « Public » indique à qui la page s’adresse, sans exprimer un droit. Les droits de chaque appel sont dans `routes.yaml`.
@@ -81,7 +81,7 @@ les tests propres à une page : `web/tests/documentation.test.ts` contrôle tout
 | `certificat-tls` | Certificat et configuration TLS<br>`/fr/documentation/certificat-et-configuration-tls` | visiteur | site:requete/Certificat<br>site:requete/Certificat et TLS | `#requete` | fr |  | certificats valable, expiré, autosigné et chaîne incomplète |  |  | capture, détail d'un certificat sur la fiche d'une URL |
 | `point-mesure` | Choisir le point de mesure<br>`/fr/documentation/choisir-le-point-de-mesure` | visiteur | site:requete/(intro)<br>admin:Proxy<br>site:administration/Surveillance | `#requete` | fr |  |  |  |  |  |
 | `versions-http` | HTTP/1.1 et HTTP/2<br>`/fr/documentation/http-1-1-et-http-2` | visiteur | site:requete/(intro)<br>site:reussite/(intro)<br>interface:adm.form.browserHeadersHelp | `#requete` | fr |  | commande exécutée en HTTP/1.1 et HTTP/2 |  |  |  |
-| `redirections-http` | Suivre les redirections HTTP<br>`/fr/documentation/suivre-les-redirections-http` | visiteur | interface:adm.form.request<br>site:api/Écriture<br>site:requete/(intro) | `#api` | fr |  | codes 301, 302, 303, 307 et 308 avec un POST, boucle de redirections |  | E9 |  |
+| `redirections-http` | Suivre les redirections HTTP<br>`/fr/documentation/suivre-les-redirections-http` | visiteur | interface:adm.form.request<br>site:api/Écriture<br>site:requete/(intro) | `#api` | fr |  | codes 301, 302, 303, 307 et 308 avec un POST, boucle de redirections, site qui attend un cookie, parcours de 150, 250 et 100 ms dans les deux périmètres, changement de périmètre |  |  |  |
 | `famille-ip` | Résolution IPv4 et IPv6<br>`/fr/documentation/resolution-ipv4-et-ipv6` | visiteur | site:requete/(intro)<br>site:donnees/(intro)<br>interface:adm.form.targetIpHelp | `#requete` | fr |  | IPv6 sans route, depuis la machine et depuis un conteneur |  |  |  |
 | `duree-totale` | Comprendre la durée totale<br>`/fr/documentation/comprendre-la-duree-totale` | visiteur | site:requete/(intro) | `#requete` | fr |  |  |  |  |  |
 | `precision-mesures` | Unités, précision et arrondis<br>`/fr/documentation/unites-precision-et-arrondis` | visiteur | site:requete/(intro)<br>site:graphiques/Données brutes | `#requete` | fr |  |  |  |  |  |
@@ -208,6 +208,7 @@ les tests propres à une page : `web/tests/documentation.test.ts` contrôle tout
 |---|---|---|---|---|---|---|---|---|---|---|
 | `cas-pratiques` | Cas pratiques et dépannage<br>`/fr/documentation/cas-pratiques-et-depannage` | rubrique |  |  | fr |  |  |  |  |  |
 | `cas-lenteur` | Analyser une lenteur<br>`/fr/documentation/analyser-une-lenteur` | visiteur | site:requete/(intro)<br>site:indicateurs/p95<br>site:graphiques/(intro) | `#requete` | fr | figure comparaison |  |  |  |  |
+| `cas-redirections` | Identifier une lenteur due aux redirections<br>`/fr/documentation/identifier-une-lenteur-due-aux-redirections` | visiteur | interface:adm.form.request<br>site:requete/(intro) | `#requete` | fr | figure comparaison | commandes et règle nginx exécutées, parcours de 150, 250 et 100 ms mesuré |  |  |  |
 | `cas-repartiteur` | Identifier un serveur lent derrière un répartiteur<br>`/fr/documentation/identifier-un-serveur-lent-derriere-un-repartiteur` | administration | interface:adm.form.targetIpHelp<br>site:requete/(intro)<br>site:indicateurs/p95<br>site:graphiques/(intro) | `#requete` | fr |  | commandes exécutées |  |  |  |
 | `cas-proxy` | Comparer un accès direct et un accès par proxy<br>`/fr/documentation/comparer-un-acces-direct-et-un-acces-par-proxy` | administration | site:requete/(intro)<br>admin:Proxy<br>site:administration/Surveillance | `#requete` | fr |  | commandes exécutées |  | E9 |  |
 | `cas-dns` | Analyser un délai de résolution DNS<br>`/fr/documentation/analyser-un-delai-de-resolution-dns` | visiteur | site:requete/(intro)<br>site:donnees/(intro)<br>site:administration/Surveillance | `#requete` | fr |  | commandes exécutées |  |  |  |
@@ -277,7 +278,7 @@ L’ancien lien mène à « Une requête, phase par phase » (`/fr/documentation
 | Taille | `premier-controle`, `phase-telechargement` |
 | Adresse IP | `premier-controle` |
 | Serveur DNS | `premier-controle` |
-| Introduction | `requete-phases`, `phase-dns`, `phase-tcp`, `proxy-connect`, `phase-tls`, `phase-ttfb`, `phase-telechargement`, `point-mesure`, `versions-http`, `redirections-http`, `famille-ip`, `duree-totale`, `precision-mesures`, `extremes`, `cas-lenteur`, `cas-repartiteur`, `cas-proxy`, `cas-dns`, `cas-tls`, `cas-ip`, `cas-ttfb`, `cas-comparaison` |
+| Introduction | `requete-phases`, `phase-dns`, `phase-tcp`, `proxy-connect`, `phase-tls`, `phase-ttfb`, `phase-telechargement`, `point-mesure`, `versions-http`, `redirections-http`, `famille-ip`, `duree-totale`, `precision-mesures`, `extremes`, `cas-lenteur`, `cas-redirections`, `cas-repartiteur`, `cas-proxy`, `cas-dns`, `cas-tls`, `cas-ip`, `cas-ttfb`, `cas-comparaison` |
 | Certificat | `certificat-tls`, `cas-tls` |
 | Certificat et TLS | `certificat-tls`, `cas-tls` |
 

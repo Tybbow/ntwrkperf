@@ -24,11 +24,12 @@ Ajoutez une URL pour que ntwrkperf la contrôle à intervalle régulier et mesur
 
 ## Tester sans enregistrer
 
-Choisissez « Tester sans enregistrer » pour envoyer une requête réelle depuis le serveur ntwrkperf. « Résultat du test » affiche le code HTTP, la durée de chaque phase, la taille de la réponse et l’adresse IP contactée. Le test ne crée ni URL ni mesure.
+Choisissez « Tester sans enregistrer » pour envoyer une requête réelle depuis le serveur ntwrkperf. « Résultat du test » affiche le code HTTP, la durée de chaque phase, la taille de la réponse et l’adresse IP contactée. Si le test suit des redirections, il donne aussi la durée de chaque étape. Le test ne crée ni URL ni mesure.
 
 | Résultat | Suite à donner |
 |---|---|
 | Code 2xx ou 3xx | Le serveur a répondu. Vous pouvez enregistrer l’URL. |
+| « Redirection vers … non suivie, comme réglé » | L’adresse renvoie vers une autre. Surveillez l’adresse d’arrivée, ou suivez la redirection. Voir [Suivre les redirections HTTP](../redirections-http/fr.md). |
 | Code 403 ou 429 | Le site refuse peut-être les requêtes automatiques. Voir [Diagnostiquer les erreurs HTTP 403 et 429](../cas-403/fr.md). |
 | Code 5xx | Le serveur a répondu par une erreur. Ouvrez la page dans un navigateur avant d’enregistrer l’URL. |
 | Aucun code | La requête s’est arrêtée avant la réponse. Le message précise la raison, par exemple un nom de domaine inconnu ou un certificat invalide. |

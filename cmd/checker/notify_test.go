@@ -43,9 +43,10 @@ func TestNotifyOnce(t *testing.T) {
 	a1, a2 := mk("Accueil", "https://notif-a.example/"), mk("API", "https://notif-a.example/api")
 	b1 := mk("Accueil", "https://notif-b.example/")
 	since := time.Now().Add(-3 * time.Minute)
-	// Dernière requête de a1 : sans réponse, arrêtée pendant la négociation TLS.
-	if err := store.InsertCheck(ctx, &model.Check{MonitorID: a1.ID, CheckedAt: time.Now(), Error: "timeout",
-		DNSMs: 12, ConnectMs: 30, TLSMs: 10000, TotalMs: 10042}); err != nil {
+	// Dernière requête de a1 : sans réponse, coupée pendant la négociation TLS. C'est le moteur de mesure qui le dit, pas les durées.
+	cut, _ := model.PhaseReport{Executed: [6]bool{true, true, false, true}, Stop: model.PhaseTLS, Interrupted: true}.Encode()
+	if err := store.InsertCheck(ctx, &model.Check{MonitorID: a1.ID, CheckedAt: time.Now(), Error: "timeout", Scope: model.ScopeFirst, Redirects: new(int),
+		PhaseSet: &cut, DNSMs: 12, ConnectMs: 30, TLSMs: 10000, TotalMs: 10042}); err != nil {
 		t.Fatal(err)
 	}
 	for _, m := range []model.Monitor{a1, a2, b1} {
@@ -93,7 +94,7 @@ func TestNotifyOnce(t *testing.T) {
 	body := ana.Body()
 	for _, want := range []string{
 		"Panne : notif-a.example", "Accueil\n  https://notif-a.example/", "API\n  https://notif-a.example/api",
-		"(3 échecs consécutifs)", "Cause : timeout, bloqué à l’étape TLS", "Mesures : DNS 12 ms, Connexion 30 ms, TLS 10,0 s",
+		"(3 échecs consécutifs)", "Cause : timeout, phase TLS", "Mesures : DNS 12 ms, TCP 30 ms, TLS 10,0 s",
 		"Détail : https://monitoring.notif.example/monitors/", "Gérer ou arrêter ces alertes : https://monitoring.notif.example/abonnement?jeton=",
 	} {
 		if !strings.Contains(body, want) {

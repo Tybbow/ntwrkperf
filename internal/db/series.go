@@ -22,9 +22,7 @@ func (s *Store) RecentChecks(ctx context.Context, ids []model.ID, n int) (map[mo
 	if len(ids) == 0 {
 		return out, nil
 	}
-	rows, err := s.DB.QueryContext(ctx, `SELECT c.id, c.monitor_id, c.checked_at, c.success, c.status_code,
-		c.error, c.dns_ms, c.connect_ms, c.tls_ms, c.ttfb_ms, c.download_ms, c.total_ms, c.size_bytes, c.tls_expiry, c.ip, c.dns_server, c.maintenance, c.proxy_ms, c.via_proxy,
-			COALESCE(c.planned_id, 0)
+	rows, err := s.DB.QueryContext(ctx, `SELECT `+checkCols+`
 		FROM unnest($1::bigint[]) AS mid
 		CROSS JOIN LATERAL (SELECT * FROM checks WHERE monitor_id = mid ORDER BY checked_at DESC LIMIT $2) c
 		ORDER BY c.monitor_id, c.checked_at DESC`, ids, n)
@@ -42,7 +40,7 @@ func (s *Store) RecentChecks(ctx context.Context, ids []model.ID, n int) (map[mo
 	return out, rows.Err()
 }
 
-// Agg24h : uptime et p95 (checks réussis) sur 24 h.
+// Agg24h : uptime et p95 (checks réussis, comparables au dernier périmètre) sur 24 h.
 type Agg24h struct {
 	Uptime *float64
 	P95    *float64
@@ -53,11 +51,16 @@ func (s *Store) Stats24h(ctx context.Context, ids []model.ID) (map[model.ID]Agg2
 	if len(ids) == 0 {
 		return out, nil
 	}
+	logs, err := s.scopeLogs(ctx, ByMonitor, ids, time.Now())
+	if err != nil {
+		return nil, err
+	}
+	scopes, args := spansOf(logs, onePeriod), []any{ids}
 	rows, err := s.DB.QueryContext(ctx, `SELECT monitor_id,
 		100.0 * COUNT(*) FILTER (WHERE `+availableSQL("")+`) / COUNT(*),
-		percentile_cont(0.95) WITHIN GROUP (ORDER BY total_ms) FILTER (WHERE `+okSQL("")+`)
-		FROM checks WHERE monitor_id = ANY($1) AND checked_at > now() - interval '24 hours'
-		GROUP BY monitor_id`, ids)
+		percentile_cont(0.95) WITHIN GROUP (ORDER BY total_ms) FILTER (WHERE `+okSQL("")+` AND `+scopes.kept("c.")+`)
+		FROM checks c`+scopes.join("monitor_id", "checked_at", &args)+` WHERE monitor_id = ANY($1) AND checked_at > now() - interval '24 hours'
+		GROUP BY monitor_id`, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -113,10 +116,11 @@ func (s *Store) SeriesCounts(ctx context.Context, by GroupBy, ids []model.ID, fr
 }
 
 // violationsSQL : la mesure d'une URL (c = checks, m = monitors) réussie, hors maintenance, mais au-delà d'un de ses seuils.
-// Une page de maintenance n'est ni une panne ni une lenteur : elle se compte à part (colonne maintenance).
-const violationsSQL = `c.success AND NOT c.maintenance AND c.planned_id IS NULL AND (
+// Une page de maintenance n'est ni une panne ni une lenteur : elle se compte à part (colonne maintenance). Les seuils valent pour ce
+// que l'URL mesure aujourd'hui : une mesure d'un autre périmètre n'est pas jugée (model.Monitor.Violations fait de même).
+var violationsSQL = `c.success AND NOT c.maintenance AND c.planned_id IS NULL AND (
 			c.dns_ms > m.max_dns_ms OR c.connect_ms + c.proxy_ms > m.max_connect_ms OR c.tls_ms > m.max_tls_ms OR
-			c.ttfb_ms > m.max_ttfb_ms OR c.download_ms > m.max_download_ms OR c.total_ms > m.max_total_ms)`
+			c.ttfb_ms > m.max_ttfb_ms OR c.download_ms > m.max_download_ms OR c.total_ms > m.max_total_ms) AND ` + comparableSQL
 
 // Lecture d'une série, en trois parties qui ne se recouvrent jamais (chaque mesure compte une fois) :
 //
@@ -171,13 +175,28 @@ func (s *Store) series(ctx context.Context, by GroupBy, ids []model.ID, from, to
 			return nil, err
 		}
 	}
+	// Les périmètres : dans chaque tranche, seules comptent pour les durées les mesures comparables à celui en vigueur à sa fin.
+	var scopes scopeSpans
+	var logs map[model.ID]scopeLog
+	if !light {
+		var err error
+		if logs, err = s.scopeLogs(ctx, by, ids, to); err != nil {
+			return nil, err
+		}
+		scopes = spansOf(logs, func(at time.Time) time.Time { return from.Add(max(at.Sub(from), 0).Truncate(step)) })
+		if by == ByMonitor {
+			for i := range out {
+				out[i].ScopeChanges = logs[out[i].ID].within(from, to)
+			}
+		}
+	}
 	// Un cumul d'une heure remplace exactement ses mesures brutes pour des comptes (ils s'additionnent), et pour toute une
 	// tranche d'une URL qui dure une heure (son p95 et sa moyenne tronquée sont ceux de l'heure). Pas pour le p95 de plusieurs
 	// heures ni de plusieurs URL : il ne se déduit pas des p95 de chaque heure.
 	cut := plan.raw
 	if !filtered && step%time.Hour == 0 && (light || (by == ByMonitor && step == time.Hour)) {
 		var err error
-		if cut, err = s.hourlyCut(ctx, by, ids, plan.raw, to, step, from, light, put); err != nil {
+		if cut, err = s.hourlyCut(ctx, by, ids, plan.raw, to, step, from, light, scopes, put); err != nil {
 			return nil, err
 		}
 	}
@@ -185,14 +204,32 @@ func (s *Store) series(ctx context.Context, by GroupBy, ids []model.ID, from, to
 		traceSeries(ctx, step, from, to, plan.raw, cut, filtered, light, by, len(ids), len(out[0].Buckets))
 	}
 	if cut.Before(to) {
-		if err := s.rawBuckets(ctx, by, ids, from, step, cut, to, f, light, put); err != nil {
+		if err := s.rawBuckets(ctx, by, ids, from, step, cut, to, f, light, scopes, put); err != nil {
 			return nil, err
 		}
 	}
-	if err := s.addRollups(ctx, by, ids, from, step, plan, out, index); err != nil {
+	if err := s.addRollups(ctx, by, ids, from, step, plan, scopes, out, index); err != nil {
 		return nil, err
 	}
+	if by == ByMonitor && !light {
+		for i := range out {
+			out[i].MeasureScope = nameScopes(out[i].Buckets, logs[out[i].ID], step)
+		}
+	}
 	return out, nil
+}
+
+// nameScopes donne à chaque tranche d'une URL le périmètre de ses durées, et rend celui de la dernière qui en a.
+func nameScopes(buckets []model.Bucket, l scopeLog, step time.Duration) (last string) {
+	for i := range buckets {
+		if b := &buckets[i]; b.AvgTotalMs != nil {
+			if !b.Unscoped {
+				b.Scope = l.before(b.T.Add(step))
+			}
+			last = b.Scope.String()
+		}
+	}
+	return last
 }
 
 // traceSeries dit d'où vient une série : mesures brutes, cumuls ou les deux, et pourquoi le brut sert quand il sert seul.
@@ -227,7 +264,7 @@ func traceSeries(ctx context.Context, step time.Duration, from, to, rawFrom, cut
 // Le p95 et la moyenne tronquée (on écarte floor(5 %) des plus lents) se calculent ici, sur les durées de chaque tranche :
 // la base les envoie sans les trier, ce qui lui laisse agréger en parallèle, sans trier toutes les mesures de la période.
 func (s *Store) rawBuckets(ctx context.Context, by GroupBy, ids []model.ID, origin time.Time, step time.Duration, lo, hi time.Time,
-	f StatusFilter, light bool, put func(model.ID, model.Bucket)) error {
+	f StatusFilter, light bool, scopes scopeSpans, put func(model.ID, model.Bucket)) error {
 	key := string(by)
 	interval := fmt.Sprintf("%d seconds", int(step.Seconds()))
 	if light {
@@ -254,6 +291,8 @@ func (s *Store) rawBuckets(ctx context.Context, by GroupBy, ids []model.ID, orig
 		}
 		return rows.Err()
 	}
+	args := []any{ids, interval, origin, lo, hi, f.Classes, f.Codes}
+	join, kept := scopes.join("c.monitor_id", "c.checked_at", &args), scopes.kept("c.")
 	rows, err := s.DB.QueryContext(ctx, `SELECT gid, t, COUNT(*), COUNT(*) FILTER (WHERE success), COUNT(*) FILTER (WHERE slow),
 			AVG(dns_ms) FILTER (WHERE timed), AVG(connect_ms) FILTER (WHERE timed), AVG(proxy_ms) FILTER (WHERE timed),
 			AVG(tls_ms) FILTER (WHERE timed), AVG(ttfb_ms) FILTER (WHERE timed),
@@ -261,15 +300,17 @@ func (s *Store) rawBuckets(ctx context.Context, by GroupBy, ids []model.ID, orig
 			MIN(total_ms) FILTER (WHERE timed), MAX(total_ms) FILTER (WHERE timed), AVG(size_bytes) FILTER (WHERE timed),
 			AVG(px_connect_ms) FILTER (WHERE timed), array_agg(total_ms) FILTER (WHERE timed),
 			COUNT(*) FILTER (WHERE maintenance AND planned_id IS NULL), COUNT(planned_id),
-			COUNT(*) FILTER (WHERE planned_id IS NOT NULL AND NOT success), maintenance
+			COUNT(*) FILTER (WHERE planned_id IS NOT NULL AND NOT success), maintenance,
+			COALESCE(bit_or(ran) FILTER (WHERE timed), 0), COUNT(*) FILTER (WHERE excluded), COALESCE(bool_or(unscoped) FILTER (WHERE timed), false)
 		FROM (SELECT `+key+` AS gid, date_bin($2::interval, c.checked_at, $3::timestamptz) AS t, c.success,
-				(`+timedSQL("c.")+`) AS timed, (`+violationsSQL+`) AS slow, c.maintenance, c.planned_id,
+				(`+timedSQL("c.")+` AND (c.maintenance OR `+kept+`)) AS timed, (`+okSQL("c.")+` AND NOT `+kept+`) AS excluded,
+				(`+violationsSQL+`) AS slow, c.maintenance, c.planned_id, (`+ranSQL("c.")+`) AS ran, `+unscopedSQL("c.")+` AS unscoped,
 				CASE WHEN c.via_proxy THEN c.connect_ms ELSE 0 END AS px_connect_ms,
 				c.dns_ms, c.connect_ms, c.proxy_ms, c.tls_ms, c.ttfb_ms, c.download_ms, c.total_ms, c.size_bytes
-			FROM checks c JOIN monitors m ON m.id = c.monitor_id
+			FROM checks c JOIN monitors m ON m.id = c.monitor_id`+join+`
 			WHERE `+key+` = ANY($1) AND c.checked_at >= $4 AND c.checked_at < $5
 			  AND (cardinality($6::int[]) + cardinality($7::int[]) = 0 OR c.status_code / 100 = ANY($6::int[]) OR c.status_code = ANY($7::int[]))
-		) x GROUP BY 1, 2, maintenance`, ids, interval, origin, lo, hi, f.Classes, f.Codes)
+		) x GROUP BY 1, 2, maintenance`, args...)
 	if err != nil {
 		return err
 	}
@@ -281,12 +322,14 @@ func (s *Store) rawBuckets(ctx context.Context, by GroupBy, ids []model.ID, orig
 			b     model.Bucket
 			times []float64
 			maint bool
+			ran   model.PhaseSet
 		)
 		if err := rows.Scan(&id, &b.T, &b.Checks, &b.Successes, &b.Violations, &b.AvgDNSMs, &b.AvgConnect, &b.AvgProxyMs,
 			&b.AvgTLSMs, &b.AvgTTFBMs, &b.AvgDownload, &b.AvgTotalMs, &b.MinTotalMs, &b.MaxTotalMs, &b.AvgSize,
-			&b.PxConnect, types.SQLScanner(&times), &b.Maintenance, &b.Planned, &b.PlannedFail, &maint); err != nil {
+			&b.PxConnect, types.SQLScanner(&times), &b.Maintenance, &b.Planned, &b.PlannedFail, &maint, &ran, &b.Excluded, &b.Unscoped); err != nil {
 			return err
 		}
+		onlyRan(ran, &b.AvgDNSMs, &b.AvgConnect, &b.AvgProxyMs, &b.AvgTLSMs, &b.AvgTTFBMs, &b.AvgDownload)
 		slices.Sort(times)
 		b.P95TotalMs, b.TrimMeanMs = percentileCont(times, 0.95), trimmedMean(times)
 		if maint {
@@ -303,10 +346,7 @@ func asMaintenance(b model.Bucket, n int) model.Bucket {
 	out := model.Bucket{T: b.T, Checks: b.Checks, Successes: b.Successes, Violations: b.Violations,
 		Maintenance: b.Maintenance, Planned: b.Planned, PlannedFail: b.PlannedFail}
 	if n > 0 {
-		out.Maint = &model.MaintCurve{N: n, AvgDNSMs: b.AvgDNSMs, AvgConnect: b.AvgConnect, AvgProxyMs: b.AvgProxyMs,
-			AvgTLSMs: b.AvgTLSMs, AvgTTFBMs: b.AvgTTFBMs, AvgDownload: b.AvgDownload, AvgTotalMs: b.AvgTotalMs,
-			P95TotalMs: b.P95TotalMs, TrimMeanMs: b.TrimMeanMs, MinTotalMs: b.MinTotalMs, MaxTotalMs: b.MaxTotalMs,
-			AvgSize: b.AvgSize, PxConnect: b.PxConnect}
+		out.Maint = durations(b, n)
 	}
 	return out
 }
@@ -355,11 +395,12 @@ func trimmedMean(sorted []float64) *float64 {
 //     à celle des mesures brutes), rien ne s'y lit ;
 //   - le cumul a été calculé avec les seuils actuels de l'URL (colonne limits) et les règles actuelles (v ≥ 5) : sinon, ses
 //     requêtes au-delà d'un seuil ne seraient pas celles d'aujourd'hui. Un seul cumul qui ne convient pas, et toute la
-//     période se lit dans les mesures brutes (le calcul de chaque heure remet ensuite les cumuls à jour, voir refreshLimits).
+//     période se lit dans les mesures brutes (le calcul de chaque heure remet ensuite les cumuls à jour, voir refreshLimits) ;
+//   - ses mesures à garder forment la ligne entière ou une seule de ses parts : le p95 de deux parts ne se déduit pas des leurs.
 //
 // light : seulement les comptes (ils s'additionnent). Sinon (une URL, des tranches d'une heure) : toute la tranche.
 func (s *Store) hourlyCut(ctx context.Context, by GroupBy, ids []model.ID, lo, to time.Time, step time.Duration, origin time.Time,
-	light bool, put func(model.ID, model.Bucket)) (time.Time, error) {
+	light bool, scopes scopeSpans, put func(model.ID, model.Bucket)) (time.Time, error) {
 	var first, last sql.NullTime
 	var marked bool
 	if err := s.DB.QueryRowContext(ctx, `SELECT min(t), max(t), EXISTS (SELECT 1 FROM rollup_dirty d JOIN monitors m ON m.id = d.monitor_id
@@ -399,19 +440,39 @@ func (s *Store) hourlyCut(ctx context.Context, by GroupBy, ids []model.ID, lo, t
 			return
 		}
 	} else {
+		args := []any{ids, lo, cut}
+		join := scopes.join("r.monitor_id", "r.t", &args)
 		rows, err = s.DB.QueryContext(ctx, `SELECT r.monitor_id, r.t, r.checks, r.successes, r.violations, r.avg_dns_ms,
 				r.avg_connect_ms, r.avg_proxy_ms, r.avg_tls_ms, r.avg_ttfb_ms, r.avg_download_ms, r.avg_total_ms, r.p95_total_ms,
 				r.trim_mean_ms, r.min_total_ms, r.max_total_ms, r.avg_size_bytes, r.px_connect_ms, COALESCE(r.maintenance - COALESCE(r.planned_maint, 0), 0),
 				COALESCE(r.planned, 0), COALESCE(r.planned_fail, 0), r.maint_curve,
-				`+valid+`
-			FROM `+hourlyTable+` r JOIN monitors m ON m.id = r.monitor_id
-			WHERE r.monitor_id = ANY($1) AND r.t >= $2 AND r.t < $3`, ids, lo, cut)
+				`+valid+`, COALESCE(r.ran, `+fmt.Sprint(allPhases)+`), r.successes - r.maintenance, `+unscopedRollup+`, `+scopes.fits()+`, `+scopes.onePartsSQL()+`
+			FROM `+hourlyTable+` r JOIN monitors m ON m.id = r.monitor_id`+join+`
+			WHERE r.monitor_id = ANY($1) AND r.t >= $2 AND r.t < $3`, args...)
 		scan = func(rows *sql.Rows) (id model.ID, b model.Bucket, ok bool, err error) {
-			var maint []byte
-			err = rows.Scan(&id, &b.T, &b.Checks, &b.Successes, &b.Violations, &b.AvgDNSMs, &b.AvgConnect, &b.AvgProxyMs,
+			var (
+				maint, raw []byte
+				ran        model.PhaseSet
+				successes  int // hors maintenance
+				fits       bool
+			)
+			if err = rows.Scan(&id, &b.T, &b.Checks, &b.Successes, &b.Violations, &b.AvgDNSMs, &b.AvgConnect, &b.AvgProxyMs,
 				&b.AvgTLSMs, &b.AvgTTFBMs, &b.AvgDownload, &b.AvgTotalMs, &b.P95TotalMs, &b.TrimMeanMs, &b.MinTotalMs,
-				&b.MaxTotalMs, &b.AvgSize, &b.PxConnect, &b.Maintenance, &b.Planned, &b.PlannedFail, &maint, &ok)
-			if err == nil && maint != nil {
+				&b.MaxTotalMs, &b.AvgSize, &b.PxConnect, &b.Maintenance, &b.Planned, &b.PlannedFail, &maint, &ok, &ran, &successes, &b.Unscoped, &fits, &raw); err != nil {
+				return
+			}
+			onlyRan(ran, &b.AvgDNSMs, &b.AvgConnect, &b.AvgProxyMs, &b.AvgTLSMs, &b.AvgTTFBMs, &b.AvgDownload)
+			if !fits {
+				var parts []keptPart
+				if parts, err = keptParts(raw); err != nil {
+					return
+				}
+				b = model.Bucket{T: b.T, Checks: b.Checks, Successes: b.Successes, Violations: b.Violations, Maintenance: b.Maintenance,
+					Planned: b.Planned, PlannedFail: b.PlannedFail, Excluded: successes}
+				addParts(&b, 0, parts)
+				ok = ok && len(parts) <= 1
+			}
+			if maint != nil {
 				err = json.Unmarshal(maint, &b.Maint)
 			}
 			return
@@ -432,7 +493,7 @@ func (s *Store) hourlyCut(ctx context.Context, by GroupBy, ids []model.ID, lo, t
 			return lo, err
 		}
 		if !ok {
-			return lo, nil // un cumul calculé avec d'autres seuils ou d'autres règles : les mesures brutes
+			return lo, nil // un cumul calculé avec d'autres seuils ou d'autres règles, ou à prendre par morceaux : les mesures brutes
 		}
 		parts = append(parts, part{id, b})
 	}

@@ -1,17 +1,17 @@
 ---
-description: Comprenez ce que mesure la phase Connexion, pourquoi elle dépend surtout du réseau et pourquoi elle se répète à chaque contrôle.
+description: Comprenez ce que mesure la phase TCP, pourquoi elle dépend surtout du réseau et pourquoi elle se répète à chaque contrôle.
 tache: Comprendre le temps de connexion TCP
 synonymes: [TCP, SYN, connexion, distance réseau, connexion neuve, connexion réutilisée, keep-alive, reused connection, new connection, connexion refusée, connection refused, i/o timeout, dial tcp]
 verifie: 2.6.11
 ---
 
-La phase Connexion mesure l’ouverture de la connexion TCP avec le serveur du site. Sa durée est proche d’un aller-retour réseau entre le service de collecte et ce serveur.
+La phase TCP mesure l’ouverture de la connexion avec le serveur du site. Sa durée est proche d’un aller-retour réseau entre le service de collecte et ce serveur.
 
 ## Ce qui est mesuré
 
 La mesure va de la première tentative de connexion à la première connexion établie. Si le nom du site correspond à plusieurs adresses, ntwrkperf peut en essayer une autre avant de réussir. Ces essais sont compris dans la phase.
 
-Derrière un proxy, il s’agit de la connexion au proxy, pas au site.
+Derrière un proxy, il s’agit de la connexion au proxy, pas au site. Si l’administrateur a choisi de ne pas distinguer le proxy, la phase s’appelle « Connexion » et comprend aussi sa réponse. Voir [Connexion au proxy et méthode HTTP CONNECT](../proxy-connect/fr.md).
 
 ## Lire une valeur élevée
 
@@ -34,13 +34,13 @@ Cette méthode permet de comparer les contrôles entre eux, car aucun ne profite
 
 | Affichage | Signification |
 |---|---|
-| « — » | Le contrôle s’est arrêté avant cette phase, par exemple pendant la résolution DNS. |
+| « — » | Aucune connexion n’a été ouverte. Le contrôle s’est arrêté avant, par exemple pendant la résolution DNS. |
 | 0,0 ms | La connexion a duré moins de 0,05 ms. Cela arrive quand le serveur est sur la même machine ou le même réseau. Voir [Unités, précision et arrondis](../precision-mesures/fr.md). |
 
 ## Connexion impossible
 
 | Erreur | Signification |
 |---|---|
-| `connect: connection refused` | La machine répond, mais aucun programme n’écoute sur ce port. Vérifiez le port de l’URL et l’état du service. |
-| `timeout`, avec la mention « bloqué ici » sur Connexion | Aucune réponse avant le délai maximum. Vérifiez le pare-feu, le routage et l’adresse IP. |
+| `connect: connection refused`, avec la mention « en erreur » sur TCP | La machine répond, mais aucun programme n’écoute sur ce port. Vérifiez le port de l’URL et l’état du service. |
+| `timeout`, avec la mention « interrompue » sur TCP | Aucune réponse avant le délai maximum. Vérifiez le pare-feu, le routage et l’adresse IP. |
 | `no route to host` | Le réseau ne sait pas joindre cette adresse. |

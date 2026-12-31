@@ -68,7 +68,7 @@ const PHASE_ROWS = computed(() => ([
   { n: 2, key: 'connect', name: t('phase.connect.label'), what: t('pres.phaseConnect'), slow: t('pres.phaseConnectSlow') },
   { n: 3, key: 'tls', name: 'TLS', what: t('pres.phaseTls'), slow: t('pres.phaseTlsSlow') },
   { n: 4, key: 'ttfb', name: 'TTFB', what: t('pres.phaseTtfb'), slow: t('pres.phaseTtfbSlow') },
-  { n: 5, key: 'download', name: 'Download', what: t('pres.phaseDownload'), slow: t('pres.phaseDownloadSlow') },
+  { n: 5, key: 'download', name: t('phase.download.label'), what: t('pres.phaseDownload'), slow: t('pres.phaseDownloadSlow') },
 ]))
 
 const DOWNTIME = computed(() => ['uptime', 'out', 'cause', 'slow', 'hist', 'alerts'].map(k => ({ t: t(`pres.dt.${k}T`), d: t(`pres.dt.${k}D`) })))

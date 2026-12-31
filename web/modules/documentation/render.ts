@@ -18,20 +18,20 @@ export function operationBlock(o: Operation, t: Texts, anchor: string) {
 }
 
 // ---------- figures ----------
-const PHASES = ['dns', 'connect', 'proxy', 'tls', 'ttfb', 'download'] as const
+const PHASES = ['dns', 'connect', 'connection', 'proxy', 'tls', 'ttfb', 'download'] as const // connection : TCP et proxy réunis
 type Phase = (typeof PHASES)[number]
-interface Cascade { titre?: string; phases: Partial<Record<Phase, number>>; total: number; seuils?: Partial<Record<Phase, number>>; bloque?: Phase }
+interface Cascade { titre?: string; phases: Partial<Record<Phase, number>>; total: number; seuils?: Partial<Record<Phase, number>>; interrompue?: Phase }
 export type Figure = { legende: string } & (({ type: 'cascade' | 'proxy' } & Cascade) | { type: 'comparaison'; avant: Cascade; apres: Cascade } | { type: 'p95' })
 
 function cascade(f: Cascade, scale: number, t: Texts, lang: string, cls = '') {
   let start = 0, over = false, notes = 0
   const rows = PHASES.filter(p => f.phases[p] !== undefined).map((p) => {
-    const v = f.phases[p]!, blocked = f.bloque === p, missing = over
+    const v = f.phases[p]!, blocked = f.interrompue === p, missing = over
     if (blocked) over = true
     const threshold = f.seuils?.[p], above = !!threshold && v > threshold
-    const note = blocked ? t('bloqueIci') : missing ? '' : above ? t('auDela', { v: duration(threshold, lang) }) : threshold ? t('seuil', { v: duration(threshold, lang) }) : ''
+    const note = blocked ? t('interrompue') : missing ? '' : above ? t('auDela', { v: duration(threshold, lang) }) : threshold ? t('seuil', { v: duration(threshold, lang) }) : ''
     if (note) notes++
-    const bar = missing || !v ? '' : `<span style="left:${(start / scale * 100).toFixed(2)}%;width:max(2px,${(v / scale * 100).toFixed(2)}%);background:var(--phase-${p})"></span>`
+    const bar = missing || !v ? '' : `<span style="left:${(start / scale * 100).toFixed(2)}%;width:max(2px,${(v / scale * 100).toFixed(2)}%);background:var(--phase-${p === 'connection' ? 'connect' : p})"></span>`
     if (!missing) start += v
     return `<tr${above || blocked ? ' class="mark"' : ''}><th scope="row">${esc(t(`phase_${p}`))}</th><td class="track" aria-hidden="true">${bar}</td><td class="num">${missing ? '—' : duration(v, lang)}</td><td class="word">${esc(note)}</td></tr>`
   }).join('')
@@ -41,7 +41,7 @@ function cascade(f: Cascade, scale: number, t: Texts, lang: string, cls = '') {
 /** La même requête dans les trois affichages du proxy (Paramètres > Surveillance > Proxy). */
 function proxy(f: Cascade, t: Texts, lang: string, id: string) {
   const { connect = 0, proxy: px = 0, ...rest } = f.phases, sum = connect + px
-  const views = { detailed: f.phases, proxy: { ...rest, proxy: sum }, none: { ...rest, connect: sum } }
+  const views = { detailed: f.phases, proxy: { ...rest, proxy: sum }, none: { ...rest, connection: sum } }
   const names = { detailed: t('detaille'), proxy: t('phase_proxy'), none: t('aucunProxy') }
   const keys = Object.keys(views) as Array<keyof typeof views>
   return `<fieldset class="choice"><legend>${esc(t('affichage'))}</legend>${keys.map(k => `<label><input type="radio" name="${id}" value="${k}"${k === 'proxy' ? ' checked' : ''}><span>${esc(names[k])}</span></label>`).join('')}</fieldset>`

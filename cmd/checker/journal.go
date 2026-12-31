@@ -41,14 +41,19 @@ func finished(ctx context.Context, s *summary, started time.Time) {
 		if s.result == "no_response" || s.result == "interrupted" {
 			args = append(args, "err_code", logging.TextCode(c.Error))
 		}
-		for _, p := range []struct {
-			key string
-			ms  float64
-		}{{"dns_ms", c.DNSMs}, {"connect_ms", c.ConnectMs}, {"proxy_ms", c.ProxyMs}, {"tls_ms", c.TLSMs}, {"ttfb_ms", c.TTFBMs},
-			{"download_ms", c.DownloadMs}} {
-			if p.ms > 0 {
-				args = append(args, p.key, p.ms)
+		if r, ok := c.Phases(); ok { // une phase qui n'a pas eu lieu est absente ; une phase de 0 ms est écrite
+			for _, p := range model.TimedPhases {
+				if r.Ran(p) && r.State(p) != model.StateUnavailable {
+					args = append(args, p.String()+"_ms", c.PhaseMs(p))
+				}
 			}
+		}
+		args = append(args, "phase", c.FailedPhase, "measure_scope", c.MeasureScope)
+		if c.FailedStep != 0 {
+			args = append(args, "step", c.FailedStep)
+		}
+		if c.RedirectMs != nil {
+			args = append(args, "redirects", *c.Redirects, "redirect_ms", *c.RedirectMs)
 		}
 	}
 	if s.probe > 0 {

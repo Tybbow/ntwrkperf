@@ -1,7 +1,7 @@
 ---
 description: Découvrez avec quelle précision les durées sont relevées, enregistrées et affichées, et pourquoi une valeur peut apparaître à 0 ms.
 tache: Comprendre une durée affichée à 0 ms
-synonymes: [milliseconde, microseconde, arrondi, 0 ms, durée nulle, décimale, unité, Mio, zero duration, rounding]
+synonymes: [milliseconde, microseconde, arrondi, 0 ms, durée nulle, tiret, phase non exécutée, décimale, unité, Mio, zero duration, rounding, dash]
 verifie: 2.6.11
 ---
 
@@ -22,12 +22,15 @@ L’[export CSV](../export-csv/fr.md) et les [opérations de l’API](../api-ref
 
 | Affichage | Signification |
 |---|---|
-| 0,0 ms sur Connexion | Une durée très courte, inférieure à 0,05 ms, ou une étape qui n’a pas eu lieu |
-| 0,0 ms sur DNS | Aucune résolution, car l’adresse IP est imposée ou écrite dans l’URL |
-| 0,0 ms sur TLS | Une adresse en `http://` |
-| « — » | Le contrôle s’est arrêté avant cette étape. |
+| 0,0 ms | La phase a eu lieu et a duré moins de 0,05 ms, par exemple une connexion à un serveur du même réseau. |
+| « — » sur DNS | Aucune résolution, car l’adresse IP est imposée ou écrite dans l’URL |
+| « — » sur TLS | Une adresse en `http://` |
+| « — » après une erreur | Le contrôle s’est arrêté avant cette phase. |
 
-Une durée nulle n’indique donc pas une erreur de mesure. La page [Une requête, phase par phase](../requete-phases/fr.md) précise le cas de chaque étape.
+Une phase non exécutée n’a pas de durée et n’entre dans aucune moyenne. [Une requête, phase par phase](../requete-phases/fr.md) décrit les cinq états possibles.
+
+> [!NOTE]
+> Dans l’export CSV et l’API, une phase non exécutée garde la valeur 0. La colonne `etats_phases` et le champ `phase_states` la distinguent d’une durée nulle. Voir [Exporter les mesures en CSV](../export-csv/fr.md).
 
 ## Interpréter de petits écarts
 

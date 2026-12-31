@@ -110,9 +110,9 @@ const RESUME_JSON = `{
   },
   "dossier": "/srv/rapports/donnees"
 }`
-const MESURES_CSV = `domaine_id,url_id,heure_utc,succes,code,erreur,dns_ms,connexion_ms,tls_ms,ttfb_ms,download_ms,total_ms,taille_octets,ip,serveur_dns,proxy_ms,via_proxy
-FAz5q3b9Sx,1a9lrXRwQs,2026-12-08T10:03:29Z,false,503,"statut 503, erreur ""serveur""",8,15,25,143.3,10,153.4,40000,203.0.113.7,1.1.1.1,0,false
-FAz5q3b9Sx,1a9lrXRwQs,2026-12-08T10:38:29Z,true,200,,8,15,25,121.6,10,179.6,40000,203.0.113.7,1.1.1.1,0,false`
+const MESURES_CSV = `domaine_id,url_id,heure_utc,succes,code,erreur,dns_ms,connexion_ms,tls_ms,ttfb_ms,download_ms,total_ms,taille_octets,ip,serveur_dns,proxy_ms,via_proxy,redirections,redirections_ms,parcours_ms,requete_finale_ms,perimetre,etats_phases,phase_echec,etape_echec
+FAz5q3b9Sx,1a9lrXRwQs,2026-12-08T10:03:29Z,false,503,"statut 503, erreur ""serveur""",8,15,25,143.3,10,153.4,40000,203.0.113.7,1.1.1.1,0,false,0,,153.4,153.4,first_response,,,
+FAz5q3b9Sx,1a9lrXRwQs,2026-12-08T10:38:29Z,true,200,,8,15,25,121.6,10,179.6,40000,203.0.113.7,1.1.1.1,0,false,0,,179.6,179.6,first_response,,,`
 
 const CRON = `# Every night at 0:15: yesterday, and the previous month the first time
 15 0 * * *  python3 /srv/rapports/rapport_ntwrkperf.py --quiet > /srv/rapports/resume.json 2>> /srv/rapports/errors.log`
@@ -168,7 +168,7 @@ Total p95 (ms) = CALCULATE(PERCENTILE.INC(mesures[total_ms], 0.95), mesures[succ
           <ul>
             <li><strong>Did it work?</strong> Availability, by domain and by URL.</li>
             <li>
-              <strong>Was it fast?</strong> The total time, the p95, and the phase that takes the time (DNS, connection, TLS,
+              <strong>Was it fast?</strong> The total time, the p95, and the phase that takes the time (DNS, TCP, TLS,
               TTFB or download).
             </li>
             <li><strong>What changed?</strong> The comparison with the previous period.</li>
@@ -350,7 +350,9 @@ Total p95 (ms) = CALCULATE(PERCENTILE.INC(mesures[total_ms], 0.95), mesures[succ
                   <th scope="row"><code>disponibilite_2026-12-08.csv</code></th>
                   <td>
                     One row per URL: requetes, reussies, disponibilite_pct, the average times per phase (dns_ms, connexion_ms,
-                    tls_ms, ttfb_ms, download_ms), total_moyen_ms, total_p95_ms and total_max_ms.
+                    tls_ms, ttfb_ms, download_ms), total_moyen_ms, total_p95_ms and total_max_ms. perimetre tells what these
+                    durations cover, exclues how many successful checks are left out of them, and perimetre_depuis the time (UTC)
+                    of the last change of scope during the period.
                   </td>
                 </tr>
                 <tr>
@@ -362,7 +364,10 @@ Total p95 (ms) = CALCULATE(PERCENTILE.INC(mesures[total_ms], 0.95), mesures[succ
                   <td>
                     One row per request: domaine_id, url_id, heure_utc, succes, code, erreur, dns_ms, connexion_ms,
                     tls_ms, ttfb_ms, download_ms, total_ms, taille_octets, ip, serveur_dns, proxy_ms, via_proxy (the last two
-                    are for measurements made through a proxy).
+                    are for measurements made through a proxy). Then come the redirects that were followed (redirections, how
+                    many, then redirections_ms, parcours_ms and requete_finale_ms), what total_ms covers (perimetre), the phases
+                    that were not measured normally (etats_phases) and where the request stopped (phase_echec, etape_echec). An
+                    empty cell means “not applicable” or “not recorded”, never zero.
                   </td>
                 </tr>
                 <tr>
@@ -372,6 +377,10 @@ Total p95 (ms) = CALCULATE(PERCENTILE.INC(mesures[total_ms], 0.95), mesures[succ
               </tbody>
             </table>
           </div>
+          <p>
+            An update of ntwrkperf adds its columns at the end of the files. A month that is already written keeps its own. In
+            Power BI, a new column appears once the file used as the example for the query contains it.
+          </p>
           <p>Excerpt of <code>mesures_2026-12-08.csv</code>, with a failed request:</p>
           <CodeBlock :code="MESURES_CSV" lang="text" />
 
@@ -491,7 +500,7 @@ Total p95 (ms) = CALCULATE(PERCENTILE.INC(mesures[total_ms], 0.95), mesures[succ
             <dd>One bar per domain, one line per day: you can see which days caused problems.</dd>
             <dt>Performance</dt>
             <dd>
-              The time per phase (DNS, connection, TLS, TTFB, download) in stacked bars, by URL. The longest
+              The time per phase (DNS, TCP, TLS, TTFB, download) in stacked bars, by URL. The longest
               phase says where to look.
             </dd>
             <dt>Failures</dt>

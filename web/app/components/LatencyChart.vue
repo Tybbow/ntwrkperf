@@ -9,7 +9,7 @@
 import VChart from 'vue-echarts'
 import type { ShallowRef } from 'vue'
 import '~/utils/echarts-setup'
-import type { Bucket } from '~/utils/types'
+import type { Bucket, MeasureScope } from '~/utils/types'
 import type { Span } from '~/utils/zoom'
 
 const props = defineProps<{
@@ -133,6 +133,19 @@ const axis = computed(() => {
   return s && { min: s.start - half.value, max: s.end - half.value }
 })
 
+// ---- changements de périmètre ----
+// La page a coupé la courbe à chacun (Bucket.cut). Un trait les marque au même endroit et suit la plage affichée, geste compris.
+const cuts = computed(() => props.buckets.flatMap((b, i) => (b.cut ? [{ i, scopes: b.cut }] : [])))
+const scopeName = (s: MeasureScope) => tr(`scope.short.${s}`)
+const cutText = (scopes: MeasureScope[]) => `${tr('scope.cut')} (${scopes.map(scopeName).join(' → ')})`
+const marks = computed(() => {
+  const s = preview.value ?? props.view ?? props.domain
+  if (!s) return []
+  return cuts.value.map(c => ({ ...c, at: (100 * (times.value[c.i]! - s.start + half.value)) / (s.end - s.start) })).filter(m => m.at > 0 && m.at < 100)
+})
+/** Le périmètre des durées d'un intervalle, si la courbe en montre plusieurs. */
+const scopeAt = (i: number) => (cuts.value.length ? cuts.value.findLast(c => c.i < i)?.scopes.at(-1) ?? cuts.value[0]!.scopes[0]! : null)
+
 // ---- choisir une plage : glissement horizontal dans la zone de tracé ----
 // Marges fixes (et non « containLabel ») : la zone de tracé a une position connue, ce qui permet d'aligner dessous la barre
 // d'historique (slot), et de convertir les pixels en instants.
@@ -237,8 +250,9 @@ function points(value: Value) {
   const data = pointsAt(drawn.value, value)
   // Au-delà du seuil existant, hoverDot désactive déjà les symboles au repos.
   if (data.length > DOT_LIMIT) return markRaw(data)
-  // Une seule mesure dans la plage affichée : un rond la montre, même reliée à ses voisines hors du cadre.
-  const alone = props.view && hi - lo === 1 ? drawn.value.indexOf(lo) : -1
+  // Une seule mesure dans la plage affichée (une coupure ne compte pas) : un rond la montre, même reliée à ses voisines hors du cadre.
+  const first = props.buckets[lo]?.gap ? lo + 1 : lo
+  const alone = props.view && hi - first === 1 ? drawn.value.indexOf(first) : -1
   return markRaw(withDots(data).map((p, k) => (k === alone ? { ...p, itemStyle: { opacity: 1 } } : p)))
 }
 
@@ -313,12 +327,18 @@ const option = computed(() => {
         const b = props.buckets[i]
         if (!b || i < shown.value.lo || i >= shown.value.hi) return '' // la mesure la plus proche est hors de la plage affichée
         const head = `<strong>${fmtDateTime(b.t)}</strong>`
+        if (b.cut) return `${head}<br>${cutText(b.cut)}`
         if (!b.checks) return `${head}<br>${props.zeroEmpty && !b.gap ? tr('chart.noRequestCode') : tr('hist.noCheck')}`
         const rows = items.filter(i => i.value[1] != null).map(i =>
           `${i.marker} ${i.seriesName} <span style="float:right;margin-left:16px">${fmtMs(i.value[1])}</span>`)
         const fails = bucketParts(b).failures
         const maint = rows.length && drawnFromMaintenance(b) ? [`<span style="color:${col['--maint']}">${tr('chart.maintenanceValues')}</span>`] : []
-        return [head, ...maint, ...rows, `<span style="color:${col['--ink-2']}">${tr('hist.checks', { n: b.checks }, b.checks)}${fails ? `, ${tr('hist.fails', { n: fails }, fails)}` : ''}</span>`].join('<br>')
+        const scope = scopeAt(i)
+        const more = [
+          `${tr('hist.checks', { n: b.checks }, b.checks)}${fails ? `, ${tr('hist.fails', { n: fails }, fails)}` : ''}`,
+          scope ? tr('scope.line', { scope: scopeName(scope) }) : '', b.excluded ? tr('scope.bucketExcluded', { n: b.excluded }, b.excluded) : '',
+        ].filter(Boolean).map(x => `<span style="color:${col['--ink-2']}">${x}</span>`)
+        return [head, ...maint, ...rows, ...more].join('<br>')
       },
     },
     xAxis: { ...base.xAxis, min: axis.value?.min, max: axis.value?.max },
@@ -397,6 +417,12 @@ const moving = computed(() => (preview.value
           </ClientOnly>
         </div>
         <div ref="area" class="area" :style="{ left: `${GRID_LEFT}px`, right: `${GRID_RIGHT}px`, top: `${TOP}px`, bottom: `${BOTTOM}px` }">
+          <span v-for="k in marks" :key="k.i" class="cut" :style="{ left: `${k.at}%` }" role="img" :aria-label="cutText(k.scopes)" />
+          <!-- Un seul changement en vue : chaque côté dit son périmètre, au-dessus de la courbe et dans la place qu'il a. -->
+          <template v-if="marks.length === 1">
+            <span class="side" :style="{ right: `${100 - marks[0]!.at}%`, maxWidth: `${marks[0]!.at}%` }" aria-hidden="true">{{ scopeName(marks[0]!.scopes[0]!) }}</span>
+            <span class="side" :style="{ left: `${marks[0]!.at}%`, maxWidth: `${100 - marks[0]!.at}%` }" aria-hidden="true">{{ scopeName(marks[0]!.scopes.at(-1)!) }}</span>
+          </template>
           <p v-if="state" class="state" :class="{ 'down-t': state === 'failed' }" :role="state === 'failed' ? 'alert' : 'status'">{{ tr(state === 'failed' ? 'load.failed' : 'load.loading') }}</p>
           <template v-if="veil">
             <span class="veil" :style="{ left: `${veil.left}%`, width: `${veil.width}%` }" />
@@ -451,6 +477,8 @@ const moving = computed(() => (preview.value
 .area { position: absolute; pointer-events: none; }
 .state { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; color: var(--ink-2); font-size: var(--step--1); }
 .state.down-t { color: var(--down); }
+.cut { position: absolute; top: -14px; bottom: 0; margin-left: -1px; border-left: 2px dashed var(--ink); }
+.side { position: absolute; bottom: 100%; padding: 0 8px; overflow: hidden; color: var(--ink); font-size: 0.75rem; line-height: 16px; text-overflow: ellipsis; white-space: nowrap; }
 /* Posés sur la courbe, à droite de l'axe : ils ne prennent aucune place et ne cachent pas les graduations. */
 .cmds { position: absolute; top: 8px; left: 8px; display: flex; gap: 4px; pointer-events: auto; }
 .frame.selecting .cmds { visibility: hidden; }

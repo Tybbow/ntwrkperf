@@ -182,13 +182,13 @@ func startFakeProxy(t *testing.T, status string) string {
 	return ln.Addr().String()
 }
 
-// Export : les nouvelles colonnes sont à la fin, la mesure suit l'affichage choisi.
+// Export : une colonne garde sa place d'une version à l'autre (les nouvelles s'ajoutent à la fin), la mesure suit l'affichage choisi.
 func TestExportProxyColumns(t *testing.T) {
 	row := exportRow(model.Check{ConnectMs: 0, ProxyMs: 44, ViaProxy: true, IP: "10.0.0.1"})
-	if n := len(exportHeader); len(row) != n || exportHeader[n-2] != "proxy_ms" || exportHeader[n-1] != "via_proxy" || row[n-2] != "44" || row[n-1] != "true" {
+	if len(row) != len(exportHeader) || exportHeader[13] != "proxy_ms" || exportHeader[14] != "via_proxy" || row[13] != "44" || row[14] != "true" {
 		t.Fatalf("export : %v / %v", exportHeader, row)
 	}
-	if n := len(exportSummaryHeader); exportSummaryHeader[n-1] != "proxy_ms" || len(exportSummaryRow(model.Bucket{AvgProxyMs: ptr(3)})) != n {
+	if exportSummaryHeader[15] != "proxy_ms" || len(exportSummaryRow(model.Bucket{AvgProxyMs: ptr(3)})) != len(exportSummaryHeader) {
 		t.Fatal("résumés exportés")
 	}
 }

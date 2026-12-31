@@ -32,10 +32,26 @@ Pour exporter plusieurs URL à la fois, utilisez les scripts de rapport. Voir [P
 | `code` | Code HTTP reçu, 0 sans réponse |
 | `erreur` | Cause de l’échec, avec la mention `[masqué]` à la place des valeurs des paramètres d’adresse |
 | `dns_ms`, `connexion_ms`, `tls_ms`, `ttfb_ms`, `download_ms` | Durée de chaque phase, en millisecondes |
-| `total_ms` | Durée totale, en millisecondes |
+| `total_ms` | Durée totale dans le périmètre de la mesure, en millisecondes |
 | `taille_octets` | Taille du corps reçu |
 | `ip`, `serveur_dns` | Adresse contactée et serveur DNS utilisé |
 | `proxy_ms`, `via_proxy` | Durée de l’échange avec le proxy, et `true` si la requête est passée par lui |
+| `redirections`, `redirections_ms` | Nombre de redirections suivies, et leur durée cumulée |
+| `parcours_ms`, `requete_finale_ms` | Durée du parcours complet et de la dernière requête, quel que soit le périmètre. Les deux sont égales sans redirection. |
+| `perimetre` | `path` pour le parcours complet, `final` pour la requête finale, `first_response` pour la première réponse quand les redirections ne sont pas suivies |
+| `etats_phases` | Phases sans mesure complète, par exemple `dns=skipped tls=failed`. Vide si toutes ont été mesurées. |
+| `phase_echec`, `etape_echec` | Phase et étape où la requête s’est arrêtée |
+
+`etats_phases` utilise quatre valeurs, décrites dans [Une requête, phase par phase](../requete-phases/fr.md#etat-d-une-phase).
+
+| Valeur | État de la phase |
+|---|---|
+| `skipped` | Non exécutée. Sa durée vaut 0 dans le fichier. |
+| `interrupted` | Interrompue par le délai maximum |
+| `failed` | En erreur |
+| `unavailable` | Durée indisponible |
+
+Les colonnes de `redirections` à `etape_echec` sont vides pour les mesures enregistrées avant leur ajout.
 
 ### Une ligne par heure ou par jour
 
@@ -47,10 +63,12 @@ Pour exporter plusieurs URL à la fois, utilisez les scripts de rapport. Voir [P
 | `dns_ms` à `total_ms` | Durées moyennes |
 | `p95_ms`, `moyenne_tronquee_ms`, `min_ms`, `max_ms` | Autres valeurs calculées sur la durée totale |
 | `taille_octets`, `proxy_ms` | Taille moyenne et durée moyenne de l’échange avec le proxy |
+| `exclues` | Nombre de contrôles exclus des durées, car leur périmètre ne se compare pas à celui de la ligne |
+| `perimetre` | Périmètre des durées de la ligne, avec les mêmes valeurs que dans le fichier par contrôle |
 
 Ces durées sont celles du graphique. Elles comprennent les échecs dont une durée a été mesurée, alors que les indicateurs de la page ne retiennent que les contrôles réussis. Voir [Quelles mesures entrent dans les calculs ?](../population-latences/fr.md).
 
-Une cellule vide signifie qu’aucune durée n’est disponible. Elle ne vaut pas zéro.
+Dans ce fichier, une cellule vide signifie qu’aucune durée n’est disponible ou que la phase n’a eu lieu dans aucun contrôle. Elle ne vaut pas zéro.
 
 ## Mesures brutes ou agrégats
 

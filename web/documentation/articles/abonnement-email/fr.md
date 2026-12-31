@@ -58,15 +58,17 @@ Panne : boutique.example
   https://www.boutique.example/recherche
   En panne depuis 07:30 (3 échecs consécutifs)
   Cause : statut 503
-  Mesures : DNS 5 ms, Connexion 0 ms, TLS 1 ms, TTFB 130 ms, Download 0 ms
+  Mesures : DNS 5 ms, TCP < 1 ms, TLS 1 ms, TTFB 130 ms, Téléchargement < 1 ms
   Détail : https://supervision.example/monitors/DFrYqGoeVd
 ```
 
 - L’heure est celle du premier échec, dans le fuseau horaire choisi par l’administrateur.
-- « Cause » donne le code reçu, l’erreur ou la phase qui a dépassé son seuil. Un message comme « bloqué à l’étape TLS » indique où la requête s’est arrêtée.
-- « Mesures » donne la durée de chaque phase du dernier contrôle.
+- « Cause » donne le code reçu, l’erreur ou la phase qui a dépassé son seuil. « timeout, phase TLS » indique où la requête s’est arrêtée. Après une redirection, le message ajoute l’étape.
+- « Mesures » donne la durée des phases exécutées par le dernier contrôle.
 
 L’e-mail de rétablissement indique l’heure du retour et la durée de la panne, par exemple « Service rétabli à 07:34, après 4 min de panne ».
+
+L’objet « Suivi de la lenteur interrompu » annonce au contraire qu’aucun retour à la normale n’a été constaté, car le périmètre de la mesure a changé. Voir [Suivi interrompu](../incident-cycle/fr.md#suivi-interrompu).
 
 ## Regroupement des alertes
 

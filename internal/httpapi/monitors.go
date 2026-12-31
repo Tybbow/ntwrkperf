@@ -22,7 +22,7 @@ import (
 func defaultMonitor() model.Monitor {
 	return model.Monitor{
 		Method: "GET", IntervalSeconds: 300, TimeoutSeconds: 10, MaxBodyBytes: 10 << 20,
-		FollowRedirects: true, Enabled: true, AlertEnabled: true, FailureThreshold: 3, BrowserHeaders: true,
+		FollowRedirects: true, MeasureScope: model.MeasurePath, Enabled: true, AlertEnabled: true, FailureThreshold: 3, BrowserHeaders: true,
 	}
 }
 
@@ -40,6 +40,9 @@ func positive(name string, v *float64) error {
 	}
 	return nil
 }
+
+// errMeasureScope : le réglage est vérifié même sans suivi des redirections, où il ne sert pas : il resservira si on le réactive.
+var errMeasureScope = fmt.Errorf("measure_scope doit valoir %s (parcours complet) ou %s (dernière requête)", model.MeasurePath, model.MeasureFinal)
 
 func validateAlert(a *model.AlertSettings) error {
 	if a.FailureThreshold < 1 || a.FailureThreshold > model.MaxFailureThreshold {
@@ -73,6 +76,9 @@ func validateMonitor(m *model.Monitor) error {
 	}
 	if m.TimeoutSeconds < 1 || m.TimeoutSeconds > 300 {
 		return errors.New("timeout_seconds doit être entre 1 et 300")
+	}
+	if !model.ValidMeasureScope(m.MeasureScope) {
+		return errMeasureScope
 	}
 	if !validBodyTypes[m.BodyType] {
 		return errors.New("body_type invalide (json, form, text ou vide)")
@@ -275,7 +281,7 @@ func (s *Server) createMonitor(w http.ResponseWriter, r *http.Request) {
 		dbErr(w, err)
 		return
 	}
-	m.ID = 0
+	m.ID, m.ScopeOrigin = 0, model.ScopeUnknown
 	if err := validateMonitor(&m); err != nil {
 		writeErr(w, http.StatusBadRequest, err.Error())
 		return
@@ -361,7 +367,7 @@ func (s *Server) patchMonitor(w http.ResponseWriter, r *http.Request) {
 			writeErr(w, http.StatusBadRequest, err.Error())
 			return
 		}
-		m.ID, m.DomainID, m.Domain, m.CreatedAt, m.SpaceID = orig.ID, orig.DomainID, orig.Domain, orig.CreatedAt, orig.SpaceID
+		m.ID, m.DomainID, m.Domain, m.CreatedAt, m.SpaceID, m.ScopeOrigin = orig.ID, orig.DomainID, orig.Domain, orig.CreatedAt, orig.SpaceID, orig.ScopeOrigin
 		if err := validateMonitor(&m); err != nil {
 			writeErr(w, http.StatusBadRequest, err.Error())
 			return
@@ -496,7 +502,7 @@ func (s *Server) probe(w http.ResponseWriter, r *http.Request) {
 	flush()
 	logging.Debug(ctx, "", "check.finished", "Test d'une URL terminé", "origin", "test", "target_result", probe.TargetResult(m, chk),
 		"raw_write", "not_attempted", "pipeline_ms", time.Since(start))
-	writeJSON(w, http.StatusOK, probeResult{Check: chk, Response: resp})
+	writeJSON(w, http.StatusOK, probeResult{Check: chk, Response: resp, Steps: resp.Steps})
 }
 
 // probeGap : écart minimal entre deux tests d'un compte ordinaire : le serveur ne sert pas à marteler un site.
@@ -542,11 +548,12 @@ func (s *Server) monitorSettings(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, m)
 }
 
-// probeResult : la réponse de « Tester sans enregistrer » : la mesure, et ce que la réponse contenait (en-têtes,
-// titre de la page). Ce détail n'est ni enregistré ni montré au public.
+// probeResult : la réponse de « Tester sans enregistrer » : la mesure, ce que la réponse contenait (en-têtes, titre de la page) et
+// chaque étape du parcours, telle que mesurée. Ce détail n'est ni enregistré ni montré au public.
 type probeResult struct {
 	model.Check
 	Response probe.Response `json:"response"`
+	Steps    []probe.Step   `json:"steps"`
 }
 
 // maxManualTimeout : le plus long délai d'une mesure faite pendant une requête (test, « Interroger maintenant ») : le serveur
@@ -707,7 +714,7 @@ func (s *Server) monitorStats(w http.ResponseWriter, r *http.Request) {
 		dbErr(w, err)
 		return
 	}
-	shapeAvgs(&st.AvgConnectMs, &st.AvgProxyMs, st.PxConnect, s.proxyDisplay(r.Context()))
+	shapeStats(&st, s.proxyDisplay(r.Context()))
 	writeJSON(w, http.StatusOK, st)
 }
 

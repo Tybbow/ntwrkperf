@@ -406,6 +406,10 @@ function Get-Stats($u, $periode) {
     }
     $st | Add-Member -NotePropertyName since_texte -NotePropertyValue $since
     $st | Add-Member -NotePropertyName until_texte -NotePropertyValue $until
+    # Le dernier changement de périmètre de la période : les durées ne portent ensuite que sur les mesures qui lui sont comparables.
+    $changements = [regex]::Matches([regex]::Match($texte, '"scope_changes":\[[^\]]*\]').Value, '"at":"([^"]+)"')
+    $depuis = if ($changements.Count) { $changements[$changements.Count - 1].Groups[1].Value } else { $null }
+    $st | Add-Member -NotePropertyName perimetre_depuis -NotePropertyValue $depuis
     $st
 }
 
@@ -417,6 +421,7 @@ function Ligne-Disponibilite($u, $st) {
         disponibilite_pct = $st.uptime_pct; dns_ms = $st.avg_dns_ms; connexion_ms = $st.avg_connect_ms
         tls_ms = $st.avg_tls_ms; ttfb_ms = $st.avg_ttfb_ms; download_ms = $st.avg_download_ms
         total_moyen_ms = $st.avg_total_ms; total_p95_ms = $st.p95_total_ms; total_max_ms = $st.max_total_ms
+        exclues = $st.excluded_checks; perimetre = $st.measure_scope; perimetre_depuis = $st.perimetre_depuis
     }
 }
 
@@ -476,6 +481,17 @@ function Exporter($u, $periode, $sortie, $avecEntete) {
 
 function Libelle($u) { if ($u.nom) { $u.nom } else { $u.url_id } }
 
+$perimetres = @{ path = "le parcours complet"; final = "la requête finale"; first_response = "la première réponse" }
+
+# Les durées d'une période où le périmètre de la mesure a changé ne portent pas sur toutes ses mesures : il faut le savoir.
+function Signaler-Perimetre($u, $st) {
+    if (-not $st.perimetre_depuis) { return }
+    $porte = $perimetres[[string]$st.measure_scope]
+    if (-not $porte) { $porte = "le dernier périmètre" }
+    $ecartes = if ($st.excluded_checks) { Pluriel $st.excluded_checks "contrôle écarté" "contrôles écartés" } else { "aucun contrôle écarté" }
+    Alerter "$($u.domaine) · $(Libelle $u) : le périmètre de la mesure a changé pendant la période, les durées portent sur $porte ($ecartes)" "ATTENTION"
+}
+
 # La disponibilité puis les mesures de chaque URL d'un domaine.
 function Get-Monitors($urls, $periode, $connues, $sortie) {
     $lignes = New-Object 'System.Collections.Generic.List[object]'
@@ -490,6 +506,7 @@ function Get-Monitors($urls, $periode, $connues, $sortie) {
         }
         if ($st.checks) { Dire ($debutLigne + "$(Pourcent $st.uptime_pct) sur $(Pluriel $st.checks 'contrôle').") }
         else { Dire ($debutLigne + "aucun contrôle sur la période.") }
+        Signaler-Perimetre $u $st
         try {
             Dire ($debutLigne + "Téléchargement des mesures…")
             $depart = [System.Diagnostics.Stopwatch]::StartNew()

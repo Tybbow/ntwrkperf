@@ -146,6 +146,9 @@ func (c *dashCalc) monitors() ([]dashMonitor, error) {
 		if len(rc) > 0 {
 			last := rc[0]
 			dm.last, dm.violations = &last, m.Violations(last)
+			if last.ViaProxy && last.FailedPhase != "" { // la phase en échec, nommée comme sur la page de l'URL
+				shapeCheck(dm.last, c.s.proxyDisplay(c.ctx))
+			}
 		}
 		for _, k := range rc {
 			if k.Success {
@@ -392,11 +395,11 @@ func (c *dashCalc) incidents(d *model.Dashboard) error {
 	for _, i := range openURL {
 		it := model.DashIncident{Kind: "url", ID: i.ID, TargetID: i.MonitorID, Name: i.MonitorName, Domain: i.Domain, DomainID: i.DomainID, State: i.Kind, StartedAt: i.StartedAt, Error: i.LastError}
 		if m, ok := byMonitor[i.MonitorID]; ok && m.last != nil {
-			it.StatusCode, it.Violations = m.last.StatusCode, m.violations
+			it.StatusCode, it.Violations, it.ViaProxy = m.last.StatusCode, m.violations, m.last.ViaProxy
 			at := m.last.CheckedAt
 			it.LastCheckAt = &at
 			if m.last.Error != "" {
-				it.Error = m.last.Error
+				it.Error, it.FailedPhase, it.FailedStep = m.last.Error, m.last.FailedPhase, m.last.FailedStep
 			}
 		}
 		in.Items = append(in.Items, it)
@@ -437,7 +440,7 @@ func (c *dashCalc) incidents(d *model.Dashboard) error {
 		if len(in.Watch) < dashMaxWatch {
 			w := model.DashWatch{MonitorID: m.m.ID, Name: m.m.Name, Domain: m.m.Domain, Reason: reason, Streak: m.streak, Required: required}
 			if m.last != nil {
-				w.StatusCode, w.Error = m.last.StatusCode, m.last.Error
+				w.StatusCode, w.Error, w.FailedPhase, w.FailedStep = m.last.StatusCode, m.last.Error, m.last.FailedPhase, m.last.FailedStep
 			}
 			if since, err := c.s.store.StatusSince(c.ctx, m.m.ID, false); err == nil {
 				w.Since = since

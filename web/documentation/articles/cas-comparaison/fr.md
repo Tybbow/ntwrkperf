@@ -19,7 +19,7 @@ Lancez l’autre outil depuis la machine qui héberge ntwrkperf, sur la même ad
 
 `curl` donne des durées comptées depuis le début de la requête. Calculez les écarts pour retrouver les phases.
 
-```bash titre="Relever les étapes avec curl"
+```bash titre="Relever les durées avec curl"
 curl -s -o /dev/null https://www.boutique.example/ -w '%{remote_ip} en HTTP/%{http_version}
 dns=%{time_namelookup} connexion=%{time_connect} tls=%{time_appconnect}
 pret=%{time_pretransfer} premier=%{time_starttransfer} total=%{time_total}\n'
@@ -28,7 +28,7 @@ pret=%{time_pretransfer} premier=%{time_starttransfer} total=%{time_total}\n'
 | Phase de ntwrkperf | Calcul avec les valeurs de curl |
 |---|---|
 | DNS | `dns` |
-| Connexion | `connexion` moins `dns` |
+| TCP | `connexion` moins `dns` |
 | TLS | `tls` moins `connexion` |
 | TTFB | `premier` moins `pret` |
 | Téléchargement | `total` moins `premier` |
@@ -39,11 +39,11 @@ Ces calculs valent pour un accès direct, sans proxy ni redirection.
 
 | Différence | Effet |
 |---|---|
-| Un navigateur réutilise ses connexions et ses fichiers en cache. | Il saute souvent les phases DNS, Connexion et TLS. ntwrkperf les refait à chaque contrôle. |
+| Un navigateur réutilise ses connexions et ses fichiers en cache. | Il saute souvent les phases DNS, TCP et TLS. ntwrkperf les refait à chaque contrôle. |
 | Un navigateur charge aussi les images, les styles et les scripts. | Son temps décrit la page entière. ntwrkperf mesure une seule réponse. |
 | Un navigateur peut utiliser HTTP/3. | ntwrkperf s’arrête à HTTP/2. Voir [HTTP/1.1 et HTTP/2](../versions-http/fr.md). |
 | La méthode, les en-têtes ou les cookies diffèrent. | Le serveur peut renvoyer une autre page, plus lourde ou plus légère. |
-| Un seul des outils suit les redirections. | Il additionne plusieurs requêtes. Voir [Suivre les redirections HTTP](../redirections-http/fr.md). |
+| Un seul des outils suit les redirections, ou les compte dans ses durées. | Il additionne plusieurs requêtes. Avec `curl -L`, `total` correspond au parcours complet et les autres valeurs à la dernière requête. Voir [Suivre les redirections HTTP](../redirections-http/fr.md). |
 
 Comparez aussi la taille des réponses. Deux tailles éloignées indiquent souvent deux pages différentes.
 

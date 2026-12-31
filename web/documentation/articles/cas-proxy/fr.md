@@ -21,17 +21,17 @@ Une URL avec une IP imposée ne passe jamais par le proxy. Vous pouvez donc mesu
 
 ## Isoler la connexion et la réponse CONNECT
 
-Les phases ne désignent pas la même étape selon le chemin. Ce tableau vaut pour une adresse en `https://`.
+Les phases ne désignent pas la même opération selon le chemin. Ce tableau vaut pour une adresse en `https://`.
 
 | Phase | Par le proxy | Accès direct |
 |---|---|---|
 | DNS | Résolution du nom du proxy | Aucune, l’adresse est imposée |
-| Connexion | Connexion TCP au proxy | Connexion TCP au site |
+| TCP | Connexion TCP au proxy | Connexion TCP au site |
 | Proxy | Réponse à la requête `CONNECT`, qui comprend la résolution du nom et la connexion au site faites par le proxy | Aucune |
 | TLS | Négociation avec le site, à travers le tunnel | Négociation avec le site |
 | TTFB | Attente du premier octet, à travers le tunnel | Attente du premier octet |
 
-La phase Connexion par le proxy indique le temps nécessaire pour joindre le proxy. La phase Proxy indique le temps qu’il met à ouvrir le tunnel. ntwrkperf ne peut pas séparer, dans cette phase, le travail du proxy et sa connexion au site.
+La phase TCP par le proxy indique le temps nécessaire pour joindre le proxy. La phase Proxy indique le temps qu’il met à ouvrir le tunnel. ntwrkperf ne peut pas séparer, dans cette phase, le travail du proxy et sa connexion au site.
 
 ## Interpréter les écarts de trajet
 
@@ -39,9 +39,9 @@ Comparez la médiane de chaque phase sur la même période de plusieurs heures.
 
 | Ce que vous constatez | Interprétation |
 |---|---|
-| Connexion élevée par le proxy | Le trajet entre ntwrkperf et le proxy est long, ou le proxy tarde à accepter la connexion. |
-| Proxy élevé, connexion directe rapide | Le délai vient du proxy, de sa résolution DNS ou de son propre trajet vers le site. |
-| Proxy et connexion directe élevés | Le site est lui-même lent à accepter une connexion. |
+| TCP élevé par le proxy | Le trajet entre ntwrkperf et le proxy est long, ou le proxy tarde à accepter la connexion. |
+| Proxy élevé, TCP rapide en accès direct | Le délai vient du proxy, de sa résolution DNS ou de son propre trajet vers le site. |
+| Proxy élevé, TCP élevé aussi en accès direct | Le site est lui-même lent à accepter une connexion. |
 | TTFB plus élevé par le proxy, TLS comparable | Vérifiez si le proxy inspecte le trafic chiffré. |
 
 Un écart ne prouve pas à lui seul la cause. Confirmez-le avec les journaux du proxy, sur les mêmes heures. [Connexion au proxy et méthode HTTP CONNECT](../proxy-connect/fr.md) décrit chaque mesure en détail.

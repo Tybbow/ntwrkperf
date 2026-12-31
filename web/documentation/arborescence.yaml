@@ -350,8 +350,8 @@ rubriques:
             en: Follow HTTP redirects | follow-http-redirects
             acces: visiteur
             sources: ['interface:adm.form.request', 'site:api/Écriture', 'site:requete/(intro)']
-            alias: ['301', '302', '307', '308', redirection, chaîne de redirections, Location, redirect chain]
-            voir: [requete-parametres, duree-totale]
+            alias: ['301', '302', '307', '308', redirection, chaîne de redirections, Location, périmètre de la mesure, parcours complet, requête finale, redirect chain, measurement scope]
+            voir: [cas-redirections, requete-parametres, duree-totale]
           - id: famille-ip
             fr: Résolution IPv4 et IPv6 | resolution-ipv4-et-ipv6
             en: IPv4 and IPv6 resolution | ipv4-and-ipv6-resolution
@@ -1778,7 +1778,14 @@ rubriques:
             acces: visiteur
             sources: ['site:requete/(intro)', 'site:indicateurs/p95', 'site:graphiques/(intro)']
             alias: [lent, lenteur, site lent, temps de réponse, temps de réponse élevé, ralentissement, chute de performance, dégradation des performances, long à charger, diagnostic, slow website, performance drop, plus lent que d’habitude, temps de réponse inhabituel]
-            voir: [requete-phases, p95, seuils, cas-proxy, cas-repartiteur, cas-ttfb]
+            voir: [requete-phases, p95, seuils, cas-redirections, cas-proxy, cas-repartiteur, cas-ttfb]
+          - id: cas-redirections
+            fr: Identifier une lenteur due aux redirections | identifier-une-lenteur-due-aux-redirections
+            en: Identify slowness caused by redirects | identify-slowness-caused-by-redirects
+            acces: visiteur
+            sources: ['interface:adm.form.request', 'site:requete/(intro)']
+            alias: [redirections lentes, temps des redirections, part des redirections, application rapide, http vers https, slow redirect, redirect overhead]
+            voir: [redirections-http, requete-phases, cas-ttfb]
           - id: cas-repartiteur
             fr: Identifier un serveur lent derrière un répartiteur | identifier-un-serveur-lent-derriere-un-repartiteur
             en: Identify a slow backend server | identify-a-slow-backend-server

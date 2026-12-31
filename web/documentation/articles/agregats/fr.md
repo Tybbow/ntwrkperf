@@ -15,7 +15,7 @@ ntwrkperf garde chaque mesure pendant 40 jours par défaut. Au-delà, il utilise
 | Agrégats par heure | Une ligne par URL et par heure | 183 jours |
 | Agrégats par jour | Une ligne par URL et par jour | Sans limite |
 
-Un agrégat contient le nombre de contrôles et de succès, la durée moyenne de chaque phase, le minimum, le maximum, le p95 et la moyenne tronquée. Les durées de conservation se règlent dans l’administration. Voir [Conservation des mesures et des pages reçues](../conservation/fr.md).
+Un agrégat contient le nombre de contrôles et de succès, la durée moyenne de chaque phase, le minimum, le maximum, le p95 et la moyenne tronquée. Il compte aussi les redirections suivies et leur durée. Les durées de conservation se règlent dans l’administration. Voir [Conservation des mesures et des pages reçues](../conservation/fr.md).
 
 ## Valeurs exactes et valeurs estimées
 
@@ -47,6 +47,12 @@ Prenons un site en panne de 00:00 à 01:00, puis disponible de 01:00 à 02:00, c
 Le calcul est le même, mais les contrôles retenus sont différents. Lisez toujours une valeur ancienne avec sa période analysée.
 
 Une longue période peut combiner des jours, des heures et des mesures brutes. La fenêtre « Période de calcul » détaille alors chaque partie.
+
+## Changement du périmètre de la mesure
+
+Si le périmètre d’une URL change au milieu d’une heure ou d’une journée, l’agrégat garde les durées de chaque périmètre à part. Les indicateurs portent donc encore sur un seul périmètre après la suppression des mesures brutes, et le nombre de contrôles exclus reste connu.
+
+Les agrégats créés avant l’ajout de ce réglage ont un périmètre inconnu. Ils restent comptés tant que l’URL garde son périmètre d’origine. Voir [Modifier le périmètre d’une URL](../redirections-http/fr.md#modifier-le-perimetre-d-une-url).
 
 ## Obtenir une valeur exacte
 

@@ -332,7 +332,7 @@ func (s *Scheduler) loop(ctx context.Context, m model.Monitor) {
 // warnProxy écrit un avertissement quand une mesure échoue à cause du proxy (injoignable, identifiants refusés), au plus une fois
 // toutes les 5 minutes : une panne du proxy touche chaque mesure et noierait les journaux.
 func (s *Scheduler) warnProxy(ctx context.Context, m model.Monitor, c model.Check) {
-	if c.Success || !strings.Contains(c.Error, "proxy") {
+	if c.Success || !proxyFailed(c) {
 		return
 	}
 	now := time.Now().Unix()

@@ -49,7 +49,8 @@ const details = computed(() => {
   return rows
 })
 const rules = computed(() => [
-  t('sel.bounds'), t('sel.population'), t('sel.failuresRule'),
+  t('sel.bounds'), t('sel.population'),
+  props.stats?.excluded && !props.pending ? t('scope.excluded', { n: fmtInt(props.stats.excluded) }, props.stats.excluded) : '', t('sel.failuresRule'),
   props.filtered ? t('sel.filterRule') : '',
   props.step ? t(props.partial ? 'sel.slicesPartial' : 'sel.slices', { step: fmtSpan(props.step) }) : '',
 ].filter(Boolean))

@@ -114,6 +114,14 @@ func TestJiraTickets(t *testing.T) {
 	if c := (*got)[1]; c.Path != "/rest/api/2/issue/OPS-7/comment" || c.Body["body"] != "Rétabli à 14:20" {
 		t.Errorf("commentaire : %+v", c)
 	}
+	// Incident clos sans retour à la normale constaté : le commentaire, et le ticket reste ouvert.
+	seen := len(*got)
+	if err := ResolveTicket(ctx, "jira", cfg, tk, TicketData{Text: "suivi interrompu", KeepOpen: true}); err != nil {
+		t.Fatalf("ticket laissé ouvert : %v", err)
+	}
+	if n := (*got)[seen:]; len(n) != 1 || n[0].Path != "/rest/api/2/issue/OPS-7/comment" || n[0].Body["body"] != "suivi interrompu" {
+		t.Errorf("un commentaire et rien d'autre : %+v", n)
+	}
 	// Sans transition réglée : un simple commentaire, sans erreur.
 	cfg.Transition = ""
 	if err := ResolveTicket(ctx, "jira", cfg, tk, TicketData{Text: "ok"}); err != nil {
@@ -182,6 +190,14 @@ func TestServiceNowTickets(t *testing.T) {
 	}
 	if b := (*got)[1].Body; b["state"] != "6" || b["close_code"] != "Solution provided" || b["close_notes"] != "Rétabli" || (*got)[1].Path != "/api/now/table/incident/abc123" {
 		t.Errorf("résolution : %+v", (*got)[1])
+	}
+	// Incident clos sans retour à la normale constaté : une note de travail, l'état du ticket ne change pas.
+	seen := len(*got)
+	if err := ResolveTicket(ctx, "servicenow", cfg, tk, TicketData{Text: "suivi interrompu", KeepOpen: true}); err != nil {
+		t.Fatalf("ticket laissé ouvert : %v", err)
+	}
+	if n := (*got)[seen:]; len(n) != 1 || len(n[0].Body) != 1 || n[0].Body["work_notes"] != "suivi interrompu" {
+		t.Errorf("une note de travail et rien d'autre : %+v", n)
 	}
 	// Résolution refusée par une règle de l'instance : la note de travail passe, l'erreur est partielle.
 	failClose = true

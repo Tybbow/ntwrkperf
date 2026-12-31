@@ -1,10 +1,11 @@
 // Les cinq phases d'une requête HTTP, dans l'ordre où elles se produisent, et la phase du proxy quand une requête en a un.
 // Les cinq forment une séquence : une seule teinte, du plus clair au plus profond. Le proxy a sa propre couleur.
-import type { Bucket, Check, Monitor } from './types'
-import { curveBucket, fmtMs } from './format'
+import type { Bucket, Check, Monitor, PhaseKey, PhaseState, SiteInfo } from './types'
+import { curveBucket, fmtMillis, fmtMs } from './format'
+import { comparable, scopeOf } from './measureScope'
 
 export interface Phase {
-  key: 'dns' | 'connect' | 'proxy' | 'tls' | 'ttfb' | 'download'
+  key: PhaseKey
   label: string
   hint: string
   color: string // variable CSS
@@ -13,11 +14,20 @@ export interface Phase {
   limit: (m: Monitor) => number | null
 }
 
+/**
+ * Le nom d'une phase. « TCP » désigne l'ouverture de la connexion, et rien d'autre. Quand l'administration a choisi de ne pas montrer
+ * le proxy (Paramètres > Surveillance > Proxy, « Aucun »), l'API range aussi ses échanges dans cette phase : elle s'appelle « Connexion ».
+ */
+const nameOf = (key: PhaseKey) => {
+  if (key !== 'connect') return key
+  try { return useState<SiteInfo | null>('site').value?.proxy_display === 'none' ? 'connection' : key } catch { return key }
+}
+
 // label et hint sont lus à l'affichage (getters) : ils suivent la langue de la page.
-const phase = (key: Phase['key'], color: string, rest: Pick<Phase, 'check' | 'bucket' | 'limit'>): Phase => ({
+const phase = (key: PhaseKey, color: string, rest: Pick<Phase, 'check' | 'bucket' | 'limit'>): Phase => ({
   key, color, ...rest,
-  get label() { return tr(`phase.${key}.label`) },
-  get hint() { return tr(`phase.${key}.hint`) },
+  get label() { return tr(`phase.${nameOf(key)}.label`) },
+  get hint() { return tr(`phase.${nameOf(key)}.hint`) },
 })
 
 export const PHASES: Phase[] = [
@@ -30,8 +40,8 @@ export const PHASES: Phase[] = [
 
 /**
  * La phase du proxy : sa réponse à la demande CONNECT, entre la connexion et le TLS. Selon l'affichage choisi dans l'administration
- * (Paramètres > Surveillance > Proxy), elle réunit aussi la connexion au proxy (« Proxy »), ou n'existe pas (tout est dans
- * « Connexion »). Elle ne figure dans un graphique ou un tableau que si les données ont un temps de proxy.
+ * (Paramètres > Surveillance > Proxy), elle réunit aussi la connexion au proxy (« Proxy »), ou n'existe pas (voir nameOf).
+ * Elle ne figure dans un graphique ou un tableau que si les données ont un temps de proxy.
  */
 export const PROXY_PHASE: Phase = phase('proxy', 'var(--phase-proxy)', { check: c => c.proxy_ms ?? 0, bucket: b => b.avg_proxy_ms ?? null, limit: () => null })
 
@@ -57,30 +67,80 @@ export function cssVar(name: string): string {
 }
 
 /**
- * Requête sans réponse HTTP (délai dépassé, connexion refusée…) : la dernière phase atteinte,
- * c'est-à-dire celle où elle s'est arrêtée. null si la requête a obtenu une réponse.
+ * L'état d'une phase, tel que le moteur de mesure l'a relevé. undefined : mesure antérieure à cet enregistrement. Son état est alors
+ * inconnu et ne se devine pas de sa durée.
  */
-export function stalledPhase(c: Check): Phase['key'] | null {
-  if (c.status_code) return null
-  let last: Phase['key'] | null = null
-  for (const p of phasesWith(true)) if (p.check(c) > 0) last = p.key
-  return last
+export function phaseState(c: Check, key: PhaseKey): PhaseState | undefined {
+  if (!c.measure_scope) return undefined
+  if (key === 'proxy' && !c.via_proxy) return 'skipped'
+  return c.phase_states?.[key] ?? 'measured'
 }
 
-/** Durée d'une phase à afficher : « — » pour une phase jamais atteinte par une requête sans réponse. */
+/** La phase où la requête s'est arrêtée ; null si sa réponse a été lue jusqu'au bout, ou si la mesure ne le dit pas. */
+export const failedPhase = (c: Check | null | undefined): string | null => c?.failed_phase ?? null
+
+/** Durée d'une phase à afficher. « — » : elle n'a pas eu lieu, ou sa durée n'est pas connue (voir phaseNote). */
 export function phaseText(c: Check, p: Phase): string {
-  const v = p.check(c)
-  return !c.status_code && v <= 0 ? '—' : fmtMs(v)
+  const state = phaseState(c, p.key), v = p.check(c)
+  if (state === 'skipped' || state === 'unavailable' || (!state && v <= 0)) return '—'
+  return v > 0 ? fmtMs(v) : `${fmtMillis(0)}\u00a0ms`
+}
+
+/** Ce que la durée seule ne dit pas : pourquoi « — », ou comment la phase s'est terminée. undefined : mesurée normalement. */
+export function phaseNote(c: Check, p: Phase): string | undefined {
+  const state = phaseState(c, p.key), v = p.check(c)
+  if (state === 'measured' || (!state && v > 0)) return undefined
+  return tr(`phase.state.${state ?? 'unknown'}`, { ms: phaseText(c, p) })
+}
+
+/** Ce que la somme des phases n'explique pas dans la durée : préparation et envoi de la requête, intervalles entre deux phases. */
+export const unattributedMs = (c: Check): number =>
+  Math.round((c.total_ms - c.dns_ms - c.connect_ms - (c.proxy_ms ?? 0) - c.tls_ms - c.ttfb_ms - c.download_ms) * 1000) / 1000
+
+/**
+ * La phase dépasse-t-elle son seuil ? Par un proxy, celui de la connexion porte sur la connexion au proxy et sa réponse réunies, comme pour
+ * les alertes (Monitor.Violations, internal/model/status.go) : leurs deux cases sont alors marquées.
+ */
+export function overLimit(c: Check, key: PhaseKey | 'total', limitOf: (key: PhaseKey | 'total') => number | null): boolean {
+  const v = key === 'total' ? c.total_ms : phasesWith(true).find(p => p.key === key)!.check(c)
+  if (key !== 'connect' && key !== 'proxy') return v > (limitOf(key) ?? Infinity)
+  return v > 0 && c.connect_ms + (c.proxy_ms ?? 0) > (limitOf('connect') ?? Infinity)
+}
+
+/** Les seuils d'une URL pour une de ses mesures. Ils ne jugent pas une mesure d'un autre périmètre. */
+export function limitsFor(m: Monitor, c: Check): (key: PhaseKey | 'total') => number | null {
+  if (!comparable(c, scopeOf(m), m.scope_origin)) return () => null
+  return key => (key === 'total' ? m.max_total_ms : PHASES.find(p => p.key === key)?.limit(m) ?? null)
+}
+
+/** Le nom d'un seuil dépassé. Par un proxy, celui de la connexion porte sur la connexion au proxy et sa réponse réunies. */
+export function violationLabel(key: string, viaProxy?: boolean): string {
+  if (key === 'connect' && viaProxy && nameOf('connect') === 'connect') return tr('phase.connectProxy')
+  return PHASES.find(p => p.key === key)?.label ?? tr('iss.totalTime')
+}
+
+/** Où la requête s'est arrêtée : « phase DNS », et l'étape du parcours après une redirection. '' si la mesure ne le dit pas. */
+export function stoppedAt(c: Pick<Check, 'failed_phase' | 'failed_step'> | null | undefined): string {
+  const stop = c?.failed_phase
+  if (!stop) return ''
+  const phase = phasesWith(true).find(p => p.key === stop)
+  const at = phase ? tr('phase.at.phase', { phase: phase.label }) : tr(`phase.at.${stop}`)
+  return (c.failed_step ?? 1) > 1 ? tr('phase.at.step', { at, step: c.failed_step }) : at
+}
+
+/** Un message d'erreur suivi de l'endroit où la requête s'est arrêtée, s'il est connu. */
+export function errorAt(error: string, c: Pick<Check, 'failed_phase' | 'failed_step'> | null | undefined): string {
+  const at = stoppedAt(c)
+  return at ? tr('fail.stopped', { error, at }) : error
 }
 
 /**
- * Cause lisible d'un échec, pour dire où chercher : l'étape où la requête s'est arrêtée, ou ce que signifie le code
- * reçu quand toutes les phases ont abouti (le réseau et le chiffrement vont bien, c'est le serveur qui répond mal).
+ * Cause lisible d'un échec, pour dire où chercher : la phase où la requête s'est arrêtée, ou ce que signifie le code
+ * reçu quand la réponse a été lue (le réseau et le chiffrement vont bien, c'est le serveur qui répond mal).
  */
 export function failureCause(c: Check | null | undefined): string {
   if (!c) return tr('fail.noResult')
-  const st = stalledPhase(c)
-  if (st) return tr('fail.stalled', { error: errorText(c.error) || tr('fail.noResponse'), phase: phasesWith(true).find(p => p.key === st)!.label })
+  if (failedPhase(c)) return errorAt(errorText(c.error) || tr('fail.noResponse'), c)
   const code = c.status_code
   const byStatus = !c.error || c.error.startsWith('statut')
   if (code && byStatus) {

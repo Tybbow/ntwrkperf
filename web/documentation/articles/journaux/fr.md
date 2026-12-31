@@ -1,5 +1,5 @@
 ---
-description: Choisissez le niveau de détail des journaux, retrouvez toutes les étapes d’un contrôle et préparez une archive anonymisée pour demander de l’aide.
+description: Choisissez le niveau de détail des journaux, retrouvez toutes les lignes d’un contrôle et préparez une archive anonymisée pour demander de l’aide.
 tache: Lire les journaux et préparer une archive
 synonymes: [logs, log, trace, débogage, run_id, support, anonymiser, fichiers de log, debug, rotation, LOG_DIR, docker compose logs, pourquoi manque-t-il une mesure]
 verifie: 2.6.11
@@ -18,10 +18,10 @@ Chaque niveau contient les précédents. Un changement prend effet en une dizain
 | « Avertissements » | Les anomalies, comme un incident ouvert, le recours à un DNS de secours, une connexion refusée à l’administration ou un disque presque plein |
 | « Informations » | Les démarrages, les changements de réglage, les incidents et les alertes. C’est le niveau par défaut. |
 | « Débogage » | Un résumé de chaque contrôle et de chaque appel de l’application |
-| « Trace » | Chaque étape, sa durée et la décision prise |
+| « Trace » | Chaque opération, sa durée et la décision prise |
 
 > [!WARNING]
-> « Trace » s’applique à toute l’installation et reste actif après un redémarrage. Il produit environ 15 lignes et 3,4 Ko par contrôle, soit près de 500 Mo par jour pour 100 URL contrôlées chaque minute. Revenez au niveau « Informations » dès que vous avez reproduit le problème.
+> « Trace » s’applique à toute l’installation et reste actif après un redémarrage. Il produit environ 15 lignes et 3,6 Ko par contrôle, soit un peu plus de 500 Mo par jour pour 100 URL contrôlées chaque minute. Chaque redirection suivie ajoute environ 8 lignes. Revenez au niveau « Informations » dès que vous avez reproduit le problème.
 
 ## Suivre un contrôle
 
@@ -35,19 +35,32 @@ Les lignes d’un même contrôle portent le même `run_id`. Le champ `seq` donn
    docker compose logs --no-log-prefix checker | grep 'monitor_id=7ZUayEpVtQ' | tail
    ```
 
-4. Relevez le `run_id` du contrôle, puis affichez toutes ses étapes.
+4. Relevez le `run_id` du contrôle, puis affichez toutes ses lignes.
 
    ```bash
-   docker compose logs --no-log-prefix checker | grep 'run_id=e59b312fc12abd13' | sort
+   docker compose logs --no-log-prefix checker | grep 'run_id=3e1074d410a5023f' | sort
    ```
 
 La dernière ligne, `check.finished`, résume le contrôle.
 
 ```text titre="Résumé d’un contrôle"
-level=DEBUG msg="Contrôle terminé" service=worker event=check.finished run_id=e59b312fc12abd13 monitor_id=1YOl76HAcC seq=15 target_result=unexpected_status raw_write=confirmed incident=opened http_status=503 connect_ms=0.11 ttfb_ms=0.432 download_ms=0.143 pipeline_ms=15.367
+level=DEBUG msg="Contrôle terminé" service=worker event=check.finished run_id=3e1074d410a5023f monitor_id=K3xCXNOFIO seq=16 target_result=unexpected_status raw_write=confirmed incident=opened http_status=503 connect_ms=0.106 ttfb_ms=30.522 download_ms=0.116 measure_scope=path pipeline_ms=40.605
 ```
 
 Le site a répondu 503, le résultat a été enregistré et un incident s’est ouvert. Une suite qui ne commence pas à `seq=1`, ou qui saute un numéro, est incomplète.
+
+### Suivre un parcours avec redirections
+
+Au niveau « Trace », chaque requête d’un parcours porte le numéro de son étape, `step`. La ligne `http.step_completed` donne sa durée. `http.completed` donne ensuite celle des redirections et du parcours complet.
+
+```text titre="Étapes d’un contrôle, extrait"
+msg="Étape terminée" event=http.step_completed duration_ms=151.016 residual_ms=0.141 http_status=301 step=1
+msg="Étape terminée" event=http.step_completed duration_ms=251.914 residual_ms=0.154 http_status=302 step=2
+msg="Étape terminée" event=http.step_completed duration_ms=102.592 residual_ms=0.064 http_status=200 step=3
+msg="Téléchargement terminé" event=http.completed http_status=200 measure_scope=path redirects=2 redirect_ms=402.93 path_ms=505.522
+```
+
+Quand la requête s’arrête en route, les champs `phase` et `step` de `check.finished` indiquent où, au niveau « Débogage » comme au niveau « Trace ». Par exemple, `phase=dns step=2` signifie que le nom donné par la première redirection n’a pas été résolu.
 
 ### Expliquer une mesure absente
 

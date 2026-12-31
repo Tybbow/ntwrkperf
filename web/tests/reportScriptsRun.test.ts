@@ -29,9 +29,11 @@ const DOMAINS: Domain[] = [
   { id: 'DomExem004', name: 'exemple.fr', urls: [{ id: 'UrlDup0006', name: 'Autre espace', rows: 1 }] },
   { id: 'DomCon0005', name: 'con', urls: [{ id: 'UrlCon0007', name: 'Accueil', rows: 1 }] },
 ]
-const HEADER = 'heure_utc,succes,code,erreur,dns_ms,connexion_ms,tls_ms,ttfb_ms,download_ms,total_ms,taille_octets,ip,serveur_dns,proxy_ms,via_proxy'
+const HEADER = 'heure_utc,succes,code,erreur,dns_ms,connexion_ms,tls_ms,ttfb_ms,download_ms,total_ms,taille_octets,ip,serveur_dns,proxy_ms,via_proxy,'
+  + 'redirections,redirections_ms,parcours_ms,requete_finale_ms,perimetre,etats_phases,phase_echec,etape_echec'
 
 const fail = new Map<string, 'stats' | 'export' | 'cut' | 'purged'>()   // identifiant d'URL → défaut simulé
+const rescoped = new Set<string>()                                      // URL dont le périmètre a changé pendant la période
 const hidden = new Set<string>()                                        // URL retirées de la liste
 let calls: string[] = []
 let hold: { match: string; release: Promise<void> } | null = null
@@ -56,8 +58,8 @@ const BOUNDS: Record<string, [string, string]> = {
 function exportRows(u: Url, range: string): string[] {
   const day = range === 'yesterday' ? YESTERDAY : `${MONTH}-15`
   return Array.from({ length: u.rows }, (_, i) => i === 0
-    ? `${day}T10:00:0${i}Z,false,503,"statut 503, erreur ""serveur""\nsur deux lignes",8,15,25,143.3,10,153.4,40000,203.0.113.7,1.1.1.1,0,false`
-    : `${day}T10:00:0${i}Z,true,200,,8,15,25,121.6,10,179.6,40000,203.0.113.7,1.1.1.1,0,false`)
+    ? `${day}T10:00:0${i}Z,false,503,"statut 503, erreur ""serveur""\nsur deux lignes",8,15,25,143.3,10,153.4,40000,203.0.113.7,1.1.1.1,0,false,0,,153.4,153.4,final,,,`
+    : `${day}T10:00:0${i}Z,true,200,,8,15,25,121.6,10,179.6,40000,203.0.113.7,1.1.1.1,0,false,2,143.7,179.6,35.9,path,dns=skipped,,`)
 }
 
 let server: Server
@@ -91,6 +93,7 @@ before(async () => {
         uptime_pct: u.rows ? (100 * ok) / u.rows : null, avg_dns_ms: u.rows ? 8 : null, avg_connect_ms: u.rows ? 15.5 : null,
         avg_tls_ms: u.rows ? 25 : null, avg_ttfb_ms: u.rows ? 121.6 : null, avg_download_ms: u.rows ? 10 : null,
         avg_total_ms: u.rows ? 179.6 : null, p95_total_ms: u.rows ? 179.6 : null, max_total_ms: u.rows ? 179.6 : null,
+        ...(rescoped.has(u.id) ? { measure_scope: 'final', excluded_checks: 1, scope_changes: [{ at: '2026-12-10T08:00:00Z', from: 'final', to: 'path' }, { at: '2026-12-11T09:30:00.123456Z', from: 'path', to: 'final' }] } : {}),
         coverage: { resolutions: bug === 'purged' && range === 'last_month' ? ['daily', 'raw'] : ['raw'] },
       })
     }
@@ -161,7 +164,7 @@ function tree(dir: string): string[] {
     .map(e => join(e.parentPath, e.name).slice(root.length + 1).replaceAll('\\', '/')).sort()
 }
 const count = (re: RegExp) => calls.filter(c => re.test(c)).length
-const reset = () => { fail.clear(); hidden.clear(); hold = null; domainsDelay = null }
+const reset = () => { fail.clear(); rescoped.clear(); hidden.clear(); hold = null; domainsDelay = null }
 const D = (name: string) => [`${name}/disponibilite_${MONTH}.csv`, `${name}/disponibilite_${YESTERDAY}.csv`, `${name}/dossier.json`,
   `${name}/manifeste_${MONTH}.json`, `${name}/manifeste_${YESTERDAY}.json`, `${name}/mesures_${MONTH}.csv`, `${name}/mesures_${YESTERDAY}.csv`]
 const ALL = [...D('allocine.fr'), ...D('exemple.fr~DomExem002'), ...D('exemple.fr~DomExem004'), ...D('_con'), 'urls.csv'].sort()
@@ -201,6 +204,28 @@ test('rapport : les deux scripts écrivent les mêmes fichiers et le même résu
   const j = results.python!.json
   assert.deepEqual(Object.keys(j), ['acces', 'fuseau', 'periodes', 'dossier'])
   assert.deepEqual(Object.keys(j.periodes.yesterday.domaines), ['allocine.fr', 'exemple.fr (DomExem002)', 'exemple.fr (DomExem004)', 'con'])
+})
+
+test('rapport : un changement de périmètre se lit dans les deux fichiers, et s’annonce même en silence', both, async () => {
+  const files: Record<string, string[][]> = {}
+  for (const lang of LANGS) {
+    reset()
+    rescoped.add('UrlRec0002')
+    const dir = workspace({ filter: 'domainIds=DomAllo001' })
+    const r = await run(dir, lang, true)
+    assert.equal(r.code, 0, r.err)
+    const said = r.err.trim().split('\n')
+    assert.equal(said.length, 2, 'une fois par période, pour la seule URL concernée')
+    for (const l of said) assert.match(l, /ATTENTION : allocine\.fr · Recherche, « films » : le périmètre de la mesure a changé pendant la période, les durées portent sur la requête finale \(1 contrôle écarté\)/)
+    const dispo = csv(dir, `allocine.fr/disponibilite_${YESTERDAY}.csv`), last = (l: string[]) => l.slice(-3)
+    assert.deepEqual(last(dispo[0]!), ['exclues', 'perimetre', 'perimetre_depuis'])
+    assert.deepEqual(last(dispo.find(l => l.includes('UrlRec0002'))!), ['1', 'final', '2026-12-11T09:30:00.123456Z'], lang)
+    assert.deepEqual(last(dispo.find(l => l.includes('UrlAcc0001'))!), ['', '', ''], 'un serveur qui ne le dit pas ne se devine pas')
+    const mesures = csv(dir, `allocine.fr/mesures_${YESTERDAY}.csv`)
+    assert.deepEqual(mesures[2]!.slice(-8), ['2', '143.7', '179.6', '35.9', 'path', 'dns=skipped', '', ''])
+    files[lang] = [...dispo, ...mesures]
+  }
+  assert.deepEqual(files.powershell, files.python)
 })
 
 test('rapport : un mois déjà écrit est repris par l’autre langage sans le télécharger de nouveau', both, async () => {

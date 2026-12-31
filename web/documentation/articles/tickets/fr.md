@@ -44,6 +44,7 @@ Sans transition, le ticket reçoit un commentaire au rétablissement et reste à
 |---|---|---|
 | Ouverture de l’incident | Un ticket avec le titre, la cause, l’heure de début, les mesures et un lien | Le même contenu, avec l’urgence et l’impact choisis |
 | Rétablissement | Un commentaire, puis la transition de fermeture si elle est réglée | L’état « résolu », avec un code et une note de clôture |
+| [Suivi interrompu](../incident-cycle/fr.md#suivi-interrompu) d’une lenteur | Un commentaire. Le ticket reste ouvert. | Une note de travail. Le ticket reste ouvert. |
 
 La référence du ticket est enregistrée. Une nouvelle tentative après un échec ne crée donc pas de second ticket.
 

@@ -40,11 +40,15 @@ Une phase élevée indique où le temps est passé, sans prouver la cause à ell
 | Phase | Ce qui peut l’allonger | À vérifier en premier |
 |---|---|---|
 | DNS | Le serveur DNS répond plus lentement. | Le « Serveur DNS » indiqué dans « Dernière requête », puis les autres URL qui l’utilisent. |
-| Connexion | Le trajet réseau est plus long ou le serveur tarde à accepter la connexion. | L’adresse IP contactée. Un changement d’adresse peut modifier la distance réseau. |
+| TCP | Le trajet réseau est plus long ou le serveur tarde à accepter la connexion. | L’adresse IP contactée. Un changement d’adresse peut modifier la distance réseau. |
 | Proxy | Le proxy tarde à ouvrir le tunnel. | Les autres URL contrôlées à travers ce proxy. Voir [Connexion au proxy et méthode HTTP CONNECT](../proxy-connect/fr.md). |
 | TLS | Le serveur est chargé ou sa chaîne de certificats est longue. | La date du dernier changement de certificat. |
 | TTFB | L’application, sa base de données ou un intermédiaire tarde à répondre. | Les journaux et la charge du serveur au moment de la lenteur. |
 | Téléchargement | La réponse est plus lourde ou le débit est plus faible. | La taille de la réponse au début et à la fin de la période. |
+
+Si l’URL suit des redirections, une hausse peut venir d’une étape intermédiaire et non de l’application. Suivez [Identifier une lenteur due aux redirections](../cas-redirections/fr.md).
+
+Si le graphique montre un trait « Périmètre modifié », les durées placées avant et après ne couvrent pas les mêmes requêtes. Comparez alors deux moments situés du même côté.
 
 ## Déterminer l’étendue
 

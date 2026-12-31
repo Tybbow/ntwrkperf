@@ -102,14 +102,16 @@ func (s *Store) IncidentsOpenedByHour(ctx context.Context, from time.Time) (url,
 	return url, group, err
 }
 
-// RecentRecoveries : les derniers incidents résolus (URL et groupes réunis), le plus récent d'abord.
+// RecentRecoveries : les derniers incidents résolus (URL et groupes réunis), le plus récent d'abord. Un suivi arrêté sans retour à la
+// normale constaté (closed_reason) n'en est pas un.
 func (s *Store) RecentRecoveries(ctx context.Context, limit int) ([]model.DashRecovery, error) {
 	rows, err := s.DB.QueryContext(ctx, `SELECT kind, target_id, name, domain, state, started_at, resolved_at FROM (
 			SELECT 'url' AS kind, i.monitor_id AS target_id, m.name, d.name AS domain, i.kind AS state, i.started_at, i.resolved_at
-			FROM incidents i JOIN monitors m ON m.id = i.monitor_id JOIN domains d ON d.id = m.domain_id WHERE i.resolved_at IS NOT NULL
+			FROM incidents i JOIN monitors m ON m.id = i.monitor_id JOIN domains d ON d.id = m.domain_id
+			WHERE i.resolved_at IS NOT NULL AND i.closed_reason = ''
 			UNION ALL
 			SELECT 'group', i.group_id, g.name, '', i.kind, i.started_at, i.resolved_at
-			FROM group_incidents i JOIN domain_groups g ON g.id = i.group_id WHERE i.resolved_at IS NOT NULL
+			FROM group_incidents i JOIN domain_groups g ON g.id = i.group_id WHERE i.resolved_at IS NOT NULL AND i.closed_reason = ''
 		) r ORDER BY resolved_at DESC, kind, target_id LIMIT $1`, limit)
 	if err != nil {
 		return nil, err

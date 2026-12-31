@@ -10,13 +10,24 @@ import (
 	"monitoring/internal/model"
 )
 
-var phaseNames = map[string]string{
-	"dns": "DNS", "connect": "Connexion", "tls": "TLS", "ttfb": "TTFB", "download": "Download", "total": "Total",
-}
+// phaseNames : le nom des phases dans les textes que le service de collecte enregistre, en français. Les mails et le site les réécrivent
+// dans la langue du lecteur (slowCause, errorText.ts) : un nom changé ici doit y rester connu, avec l'ancien.
+var phaseNames = func() map[string]string {
+	out := map[string]string{"total": "Total"}
+	for _, p := range model.TimedPhases {
+		out[p.String()] = p.Title()
+	}
+	return out
+}()
+
+// connectAndProxy : par un proxy, le seuil de connexion vaut pour la connexion au proxy et sa réponse.
+const connectAndProxy = "TCP et proxy"
 
 // trackIncident ouvre ou ferme l'incident du monitor après chaque check.
 //   - panne ("down")   : N échecs consécutifs ; fermée au premier succès ;
-//   - lenteur ("slow") : N checks réussis consécutifs au-delà d'un seuil ; fermée au premier check normal.
+//   - lenteur ("slow") : N checks réussis consécutifs au-delà d'un seuil ; fermée au premier check normal. Si le périmètre de la mesure
+//     a changé et qu'aucune mesure du nouveau n'a été lente, rien ne dit que l'URL est redevenue rapide : l'incident se ferme avec cette
+//     raison, sans être annoncé comme un retour à la normale.
 //
 // N est le « failure_threshold » du monitor. Les pannes ne sont suivies que si les alertes de panne sont activées,
 // les lenteurs si celles de lenteur le sont (ou celles de panne : l'incident est alors noté, sans mail). Une URL en
@@ -41,6 +52,9 @@ func (s *Scheduler) trackIncident(ctx context.Context, m model.Monitor, c model.
 			msg = "Incident ouvert"
 		case "resolved":
 			msg = "Incident résolu"
+			if reason == model.ClosedScopeChanged {
+				msg = "Incident fermé sans retour à la normale constaté"
+			}
 		case "deferred":
 			msg = "Seuil d'ouverture non atteint"
 		case "ongoing":
@@ -95,10 +109,15 @@ func (s *Scheduler) trackIncident(ctx context.Context, m model.Monitor, c model.
 			reason = "still_slow"
 			return "ongoing"
 		}
-		if !s.closeIncident(ctx, m, open, c) {
+		why, err := s.closingReason(ctx, m, open)
+		if err != nil {
+			logging.Error(ctx, "", "incident.read_failed", "lecture des derniers checks", "err", err)
 			return "failed"
 		}
-		closed = "resolved"
+		if !s.closeIncident(ctx, m, open, c, why) {
+			return "failed"
+		}
+		closed, reason = "resolved", cmp.Or(why, reason)
 	}
 	if !trackDown && !trackSlow {
 		reason = "alerts_disabled"
@@ -173,7 +192,7 @@ func (s *Scheduler) slowness(m model.Monitor, c model.Check, useBaseline bool) s
 		return slowness{}
 	}
 	v := slowness{phases: m.Violations(c)}
-	if !c.Success || !useBaseline || m.MaxTotalMs != nil {
+	if !c.Success || !useBaseline || m.MaxTotalMs != nil || !m.Comparable(c) {
 		return v
 	}
 	if b, ok := s.baselines.Load().get(m.ID); ok && b.Ready {
@@ -206,12 +225,34 @@ func (s *Scheduler) openIncident(ctx context.Context, m model.Monitor, kind, msg
 	return id, nil
 }
 
-func (s *Scheduler) closeIncident(ctx context.Context, m model.Monitor, i *model.Incident, c model.Check) bool {
-	if err := s.store.ResolveIncident(ctx, i.ID, c.CheckedAt); err != nil {
+// closingReason : pourquoi un incident se ferme, si ce n'est pas sur un retour à la normale (voir model.Incident.ClosedReason). La
+// mesure d'avant celle qui le ferme est la dernière à l'avoir gardé ouvert : si elle ne se compare plus à ce que l'URL mesure
+// aujourd'hui, le changement de périmètre est la seule différence connue. Seule une URL qui en a changé demande cette lecture.
+func (s *Scheduler) closingReason(ctx context.Context, m model.Monitor, i *model.Incident) (string, error) {
+	if i.Kind != "slow" || m.ScopeOrigin == model.ScopeUnknown {
+		return "", nil
+	}
+	recent, err := s.store.RecentStateChecks(ctx, []model.ID{m.ID}, 2)
+	if err != nil {
+		return "", err
+	}
+	if last := recent[m.ID]; len(last) == 2 && !m.Comparable(last[1]) {
+		return model.ClosedScopeChanged, nil
+	}
+	return "", nil
+}
+
+func (s *Scheduler) closeIncident(ctx context.Context, m model.Monitor, i *model.Incident, c model.Check, why string) bool {
+	if err := s.store.EndIncident(ctx, i.ID, c.CheckedAt, why); err != nil {
 		logging.Error(ctx, "", "incident.resolve_failed", "fermeture de l'incident", incidentFields(ctx, m, "incident_id", i.ID, "err", err)...)
 		return false
 	}
-	logging.Info(ctx, "", "incident.resolved", "incident résolu", incidentFields(ctx, m, "incident_id", i.ID, "kind", i.Kind)...)
+	args := incidentFields(ctx, m, "incident_id", i.ID, "kind", i.Kind)
+	if why != "" {
+		logging.Info(ctx, "", "incident.resolved", "incident fermé : le périmètre de la mesure a changé", append(args, "reason", why)...)
+		return true
+	}
+	logging.Info(ctx, "", "incident.resolved", "incident résolu", args...)
 	return true
 }
 
@@ -221,7 +262,9 @@ func slowMessage(v slowness, c model.Check) string {
 	}
 	names := make([]string, len(v.phases))
 	for i, p := range v.phases {
-		names[i] = phaseNames[p]
+		if names[i] = phaseNames[p]; p == "connect" && c.ProxyMs > 0 {
+			names[i] = connectAndProxy
+		}
 	}
 	msg := "Au-delà du seuil : " + strings.Join(names, ", ")
 	if v.usual > 0 {

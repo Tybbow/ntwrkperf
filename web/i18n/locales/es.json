@@ -30,7 +30,7 @@
     "dataP": "Este sitio no muestra publicidad ni utiliza rastreadores ni servicios de terceros. Aloja sus propias fuentes y scripts. Su dirección de correo solo sirve para enviar las alertas a las que se suscribe. El envío empieza tras confirmar la dirección. Cada correo incluye un enlace para darse de baja.",
     "dataTitle": "Sus datos",
     "howP1": "El servidor que aloja ntwrkperf consulta cada URL con el intervalo definido para ella. Las solicitudes reproducen el comportamiento de Chrome en HTTP/2. Cada comprobación abre una conexión nueva para medir la resolución DNS, la conexión TCP y la negociación TLS. Los resultados reflejan las condiciones de red desde este servidor.",
-    "howP2": "Por defecto, ntwrkperf conserva el detalle de cada solicitud durante 40 días. Se necesitan varios fallos consecutivos para declarar una caída. Para cada incidente, ntwrkperf indica el paso en el que falló la solicitud o el código HTTP recibido. Consulte la {link} para conocer los métodos de cálculo.",
+    "howP2": "Por defecto, ntwrkperf conserva el detalle de cada solicitud durante 40 días. Se necesitan varios fallos consecutivos para declarar una caída. Para cada incidente, ntwrkperf indica la fase en la que se detuvo la solicitud o el código HTTP recibido. Consulte la {link} para conocer los métodos de cálculo.",
     "howTitle": "¿Cómo se realizan las mediciones?",
     "lead": "ntwrkperf supervisa la disponibilidad y el tiempo de respuesta de sitios web y API. El desglose de cada solicitud por fases permite localizar una lentitud o un fallo en la resolución DNS, la conexión TCP, la negociación TLS, la espera del primer byte o la descarga.",
     "repoLink": "el repositorio de GitHub del proyecto",
@@ -218,7 +218,7 @@
       "advanced": "Avanzado",
       "notAdmin": "No administra este espacio o esta URL.",
       "alertsByMail": "Correo:",
-      "alertsNote": "Las casillas «Caída» y «Lentitud» eligen las alertas por correo de cada URL. Una URL es lenta cuando se supera un umbral de tiempo en varias comprobaciones seguidas: los umbrales se ajustan fase por fase (DNS, conexión, TLS, TTFB, descarga, total) con «Editar».",
+      "alertsNote": "Las casillas «Caída» y «Lentitud» eligen las alertas por correo de cada URL. Una URL es lenta cuando se supera un umbral de tiempo en varias comprobaciones seguidas: los umbrales se ajustan fase por fase (DNS, TCP, TLS, TTFB, descarga, total) con «Editar».",
       "alertsNoteLink": "Active la recepción en Mi cuenta.",
       "frequencyHelp": "Intervalo mínimo de {s} segundos en un espacio.",
       "browserHeadersHelp": "Algunos sitios rechazan las peticiones sin las cabeceras habituales de los navegadores (User-Agent, Accept, Sec-Fetch-…).",
@@ -479,7 +479,7 @@
       "pollNow": "Consultar ahora",
       "polling": "Midiendo…",
       "protocol": "Protocolo",
-      "redirects": "Seguir las redirecciones",
+      "redirects": "Seguir las redirecciones HTTP",
       "regex": "Expresión regular",
       "regexHelp": "La expresión debe encontrar una coincidencia en la respuesta.",
       "request": "Solicitud",
@@ -514,7 +514,7 @@
       "urlHost": "Falta el nombre del sitio después de http(s)://.",
       "urlHttp": "La dirección debe empezar por http:// o https://.",
       "urlIncomplete": "Introduzca la dirección completa, por ejemplo https://ejemplo.es/pagina.",
-      "redirectsHelp": "Las cabeceras, la credencial y el cuerpo definidos para la URL solo se envían a las etapas que tienen el mismo protocolo, el mismo host y el mismo puerto que la URL."
+      "redirectsHelp": "Los encabezados, la credencial y el cuerpo definidos para la URL solo se envían a las etapas que tienen el mismo protocolo, el mismo host y el mismo puerto que la URL."
     },
     "groupAlerts": {
       "channels": "Conectores",
@@ -1116,7 +1116,7 @@
       "alertSlow": "Alertar también de las lentitudes",
       "checksInARow": "comprobaciones consecutivas",
       "incidentAfter": "Incidente tras",
-      "limitsHint": "Indique los umbrales en milisegundos. Deje un campo vacío para no supervisar la fase correspondiente.",
+      "limitsHint": "Indique los umbrales en milisegundos. Deje un campo vacío para no supervisar la fase correspondiente. Con un proxy, el umbral TCP se aplica a la conexión con el proxy y a su respuesta juntas.",
       "none": "ninguno",
       "slowNote": "Una solicitud se considera lenta si supera uno de los umbrales definidos. Sin umbral «Total», ntwrkperf detecta también las desviaciones importantes respecto al tiempo de respuesta habitual de la URL. Esta referencia se calcula sobre los últimos 7 días, en cuanto hay 24 h de mediciones."
     },
@@ -1261,8 +1261,8 @@
       "iconNone": "No se ha encontrado ningún icono en el sitio. Introduzca la dirección de una imagen (PNG, ICO, SVG…). Si el campo queda vacío, se vuelve a buscar el favicon del sitio.",
       "phUrl": "https://ejemplo.es/pagina",
       "responseCap": "Respuesta",
-      "verdictMaint": "En mantenimiento: la respuesta ({code}) contiene «{word}».",
-      "verdictOk": "Respuesta {code} en {ms}."
+      "verdictMaint": "En mantenimiento: la respuesta ({code}) contiene «{word}»",
+      "verdictOk": "Respuesta HTTP {code} en {ms}"
     },
     "icon": {
       "hint": "Dirección de una imagen (PNG, ICO, SVG…) mostrada en la vista Favicons. Si el campo está vacío, se busca el favicon del sitio al guardar.",
@@ -1348,8 +1348,8 @@
       "nextMaint": "Próximo mantenimiento: {time}",
       "pollDone": "{done}: respuesta {code} en {ms}.",
       "seePage": "Ver la página de esta URL",
-      "stuckAt": "Bloqueada en el paso {phase}",
-      "suspended": "comprobaciones suspendidas"
+      "suspended": "comprobaciones suspendidas",
+      "stoppedAt": "Fallo: {at}"
     },
     "userGroups": {
       "access": "Grupos de dominios visibles",
@@ -1465,7 +1465,7 @@
       "cat": {
         "timeout": "plazo",
         "dns": "DNS",
-        "connect": "conexión",
+        "connect": "TCP",
         "tls": "TLS",
         "proxy": "proxy",
         "http": "respuesta",
@@ -1642,6 +1642,52 @@
         "platform_notified": "Alerta interna",
         "platform_recovered": "Plataforma restablecida"
       }
+    },
+    "probe": {
+      "ignored": "Redirección hacia {dest} no seguida, según lo configurado. La supervisión conserva esta primera respuesta.",
+      "kept": "Tiempo considerado para la supervisión: {ms}, {scope}.",
+      "over": "Por encima del umbral de {limit}",
+      "path": "Duración del recorrido completo",
+      "redirects": "Duración acumulada de las redirecciones",
+      "final": "Duración de la solicitud final",
+      "share": "Parte del tiempo dedicada a las redirecciones",
+      "tag": "Considerado",
+      "split": "Redirecciones: {redirects}. Solicitud final: {final}.",
+      "keyRedirects": "Redirecciones",
+      "keyOut": "Redirecciones, no incluidas",
+      "keyFinal": "Solicitud final",
+      "details": "Detalle de las redirecciones",
+      "detailsOne": "Detalle de la solicitud",
+      "caption": "Cada etapa del recorrido, duraciones en milisegundos",
+      "step": "Etapa",
+      "dest": "Destino",
+      "more": "mostrar el detalle",
+      "noAnswer": "Ninguna respuesta recibida",
+      "request": "Solicitud y conexión",
+      "location": "Destino de la redirección",
+      "viaProxy": "{ip}, dirección del proxy",
+      "cert": "{name}, emitido por {issuer}, caduca el {date}",
+      "proxyTcp": "Conexión TCP con el proxy",
+      "proxyTls": "Negociación TLS con el proxy",
+      "proxyConnect": "Respuesta del proxy a la solicitud CONNECT",
+      "send": "Envío de la solicitud",
+      "unattributed": "Tiempo sin atribuir",
+      "sendIncluded": "{ms}, envío incluido",
+      "informational": "Respuestas intermedias",
+      "skippedPhases": "Fase no ejecutada | Fases no ejecutadas",
+      "because": "{phases}: {reason}",
+      "skip": {
+        "address": "dirección IP en la URL, sin resolución",
+        "forced_ip": "dirección IP impuesta, sin resolución",
+        "proxy_resolves": "nombre resuelto por el proxy",
+        "plain_http": "solicitud en http, sin cifrado",
+        "reused": "conexión reutilizada",
+        "not_reached": "solicitud detenida antes",
+        "no_tunnel": "ninguna solicitud CONNECT para una solicitud en http"
+      },
+      "sum": "Duraciones en milisegundos. Suma de las fases: {sum}. Tiempo no atribuido a una fase: {rest}. Abarca la preparación y el envío de las solicitudes, y los intervalos entre dos fases.",
+      "dash": "El signo «—» indica una fase no ejecutada, con su motivo en el detalle de la etapa.",
+      "measureKept": "Medición considerada: {scope}"
     }
   },
   "banner": {
@@ -1665,7 +1711,8 @@
     "resolved": "resuelto",
     "seeAll": "Ver todas las notificaciones",
     "titleDown": "Caída: {name}",
-    "titleSlow": "Lentitud: {name}"
+    "titleSlow": "Lentitud: {name}",
+    "closed": "seguimiento interrumpido"
   },
   "chart": {
     "barsKey": "Barras, por tramo de tiempo:",
@@ -1789,7 +1836,7 @@
       },
       "list": {
         "p1": "Cada fila muestra un dominio y sus URL. El punto indica el peor estado observado en la última comprobación (en línea, lento, con fallo, sin datos o en mantenimiento). La columna «En línea» indica cuántas URL responden. La barra «Historial» muestra los fallos en rojo, las lentitudes en amarillo y los mantenimientos en violeta en cada intervalo.",
-        "p2": "{scale} Un clic en un dominio abre el detalle de sus URL, fase por fase: DNS, conexión, TLS, espera del servidor y descarga.",
+        "p2": "{scale} Un clic en un dominio abre el detalle de sus URL, fase por fase: DNS, TCP, TLS, espera del servidor y descarga.",
         "title": "Entender la lista de dominios"
       },
       "scale": "La disponibilidad en el período elegido se basa en las comprobaciones de la página de inicio o, si no hay ninguna definida, en la media de las URL. Una interrupción entre dos comprobaciones puede pasar inadvertida. El P95 es el percentil 95 de los tiempos de respuesta de las comprobaciones correctas, sin contar el mantenimiento.",
@@ -1850,7 +1897,6 @@
     "seoDescription": "Monitorización de {name}: {urls}, tiempo de respuesta por fase e incidentes.{up}",
     "seoTitle": "{name}: disponibilidad y estado · ntwrkperf",
     "seoUp": " Disponibilidad en 24 h: {pct}.",
-    "stuck": "Bloqueado aquí: {error}",
     "sub": {
       "cert": "Certificado válido durante {n} día. | Certificado válido durante {n} días.",
       "name": "Nombre de dominio válido durante {n} día. | Nombre de dominio válido durante {n} días.",
@@ -1875,7 +1921,7 @@
       "nowSlow": "Ahora mismo, {n} URL responde con lentitud: {names}. | Ahora mismo, {n} URL responden con lentitud: {names}.",
       "p95": "El percentil 95 del tiempo de respuesta es de {ms}",
       "paused": " {n} URL está en pausa. | {n} URL están en pausa.",
-      "phases": "La tabla desglosa cada solicitud por fases (DNS, conexión TCP, TLS, espera del primer byte y descarga). Permite localizar una lentitud o, tras un fallo, identificar el último paso alcanzado.",
+      "phases": "La tabla desglosa cada solicitud por fases (DNS, TCP, TLS, espera del primer byte y descarga). Permite localizar una lentitud o, tras un fallo, identificar la fase en la que se detuvo la solicitud.",
       "urlsUp": "En {range}, la disponibilidad media observada de sus URL es del {pct}",
       "watched": "{name} se supervisa mediante {urls} ({shown}). La que se comprueba con más frecuencia se comprueba {every}."
     },
@@ -1921,17 +1967,17 @@
     "noResponse": "Sin respuesta",
     "noResult": "Sin resultado",
     "notFound": "Respuesta 404: página no encontrada",
-    "refused": "Respuesta {code}: el servidor rechaza el acceso, a menudo un filtro de robots. DNS, conexión y TLS se completaron",
+    "refused": "Respuesta {code}: el servidor rechaza el acceso, a menudo un filtro de robots. Las fases de red se completaron",
     "response": "Respuesta {code}",
-    "serverError": "Respuesta {code}: error del servidor. DNS, conexión y TLS se completaron",
-    "stalled": "{error}, bloqueado en el paso {phase}"
+    "serverError": "Respuesta {code}: error del servidor. Las fases de red se completaron",
+    "stopped": "{error} ({at})"
   },
   "footer": {
     "about": "Acerca de",
     "by": "por",
     "contact": "Contacto",
     "copyright": "© {year} ntwrkperf. Todos los derechos reservados sobre el contenido del sitio. Código fuente bajo licencia AGPL 3.0.",
-    "desc": "Supervisión HTTP, fase por fase: DNS, conexión, TLS, espera del servidor y descarga. Identifique con precisión el origen de las lentitudes y de los errores de conexión.",
+    "desc": "Supervisión HTTP, fase por fase: DNS, TCP, TLS, espera del servidor y descarga. Identifique con precisión el origen de las lentitudes y de los errores de conexión.",
     "emailAlerts": "Alertas por correo",
     "explore": "Explorar",
     "label": "Pie de página",
@@ -2034,7 +2080,7 @@
         "text": "Proteja el acceso a la administración colocando un servidor HTTPS delante de la interfaz. Consulte la sección «Go online» de INSTALL.md."
       }
     },
-    "after": "La altura total de las zonas de color representa la duración de la solicitud. Si no se recibe respuesta, el gráfico muestra las fases ya recorridas y el último paso alcanzado.",
+    "after": "La altura total de las zonas de color representa la suma de las fases, muy cercana a la duración de la solicitud. Sin respuesta, el gráfico muestra las fases recorridas, incluida aquella en la que se detuvo la solicitud.",
     "alertes": {
       "0": {
         "term": "Caída y lentitud",
@@ -2160,7 +2206,7 @@
     },
     "connect": {
       "slow": "distancia de red, cortafuegos, servidor saturado.",
-      "what": "Apertura del enlace TCP con el servidor."
+      "what": "Apertura del enlace TCP con el servidor, o con el proxy si lo hay."
     },
     "connecteurs": {
       "0": {
@@ -2252,7 +2298,7 @@
     },
     "i3": {
       "term": "Datos sin procesar",
-      "text": "En un período de 1 h a 30 días, el gráfico muestra un punto por solicitud. El modo «Datos sin procesar» y las opciones «Mínimo», «Media» y «Máximo» son excluyentes. Para una solicitud sin respuesta, las fases mostradas indican el último paso alcanzado."
+      "text": "En un período de 1 h a 30 días, el gráfico muestra un punto por solicitud. El modo «Datos sin procesar» y las opciones «Mínimo», «Media» y «Máximo» son excluyentes. Para una solicitud sin respuesta, el gráfico muestra las fases recorridas, incluida aquella en la que se detuvo."
     },
     "i4": {
       "term": "Filtro por código HTTP",
@@ -2326,7 +2372,7 @@
     "journaux": {
       "0": {
         "term": "Niveles",
-        "text": "Los niveles son acumulativos. «Información» es el nivel por defecto. «Advertencias» añade, por ejemplo, un inicio de sesión fallido en la administración, espacio en disco insuficiente o el recurso a un servidor DNS de reserva. «Depuración» escribe un resumen por comprobación y por llamada de la aplicación: resultado del destino, duraciones y estado del guardado. «Traza» añade cada paso (DNS, conexión, TLS, respuesta, escritura en la base, decisión sobre el incidente, envío de la alerta). Se aplica a toda la plataforma y sigue activo tras un reinicio, hasta que cambie de nivel. Una respuesta HTTP 503 de una URL supervisada no es un error de los servicios."
+        "text": "Los niveles son acumulativos. «Información» es el nivel por defecto. «Advertencias» añade, por ejemplo, un inicio de sesión fallido en la administración, espacio en disco insuficiente o el recurso a un servidor DNS de reserva. «Depuración» escribe un resumen por comprobación y por llamada de la aplicación: resultado del destino, duraciones y estado del guardado. «Traza» añade cada paso (DNS, TCP, TLS, respuesta, escritura en la base, decisión sobre el incidente, envío de la alerta). Se aplica a toda la plataforma y sigue activo tras un reinicio, hasta que cambie de nivel. Una respuesta HTTP 503 de una URL supervisada no es un error de los servicios."
       },
       "1": {
         "term": "Servicios",
@@ -2447,11 +2493,11 @@
       },
       "4": {
         "term": "Qué se mide",
-        "text": "Con un proxy, la fase DNS mide la resolución del nombre del proxy y la fase Conexión mide la conexión TCP con él. La dirección registrada es la del proxy, que resuelve el nombre del destino. Para un destino HTTPS, ntwrkperf mide además el tiempo de respuesta a la solicitud CONNECT. Un destino HTTP no necesita túnel CONNECT."
+        "text": "Con un proxy, la fase DNS mide la resolución del nombre del proxy y la fase TCP mide la conexión con él. La dirección registrada es la del proxy, que resuelve el nombre del destino. Para un destino HTTPS, ntwrkperf mide además el tiempo de respuesta a la solicitud CONNECT. Un destino HTTP no necesita túnel CONNECT."
       },
       "5": {
         "term": "Visualización",
-        "text": "Las dos duraciones siguen disponibles sea cual sea la visualización, también para las mediciones anteriores. «Detallada» separa la conexión al proxy de su respuesta. «Proxy» agrupa las dos duraciones en una sola fase. «Ninguna» las incluye en la fase Conexión."
+        "text": "Las dos duraciones siguen disponibles sea cual sea la visualización, también para las mediciones anteriores. «Detallada» separa la conexión al proxy de su respuesta. «Proxy» agrupa las dos duraciones en una sola fase. «Ninguna» las incluye en una fase llamada Conexión, que sustituye entonces a la fase TCP."
       },
       "6": {
         "term": "Red del servicio de recogida",
@@ -2498,6 +2544,10 @@
       "6": {
         "term": "Umbrales de tiempo",
         "text": "En milisegundos, por fase. Una fase que supera su umbral se marca como «lenta». Si el campo está vacío, la fase no se supervisa."
+      },
+      "7": {
+        "term": "Alcance de la medición",
+        "text": "Se ofrece cuando se siguen las redirecciones. «Recorrido completo» mide todas las solicitudes, «Solo la solicitud final» la última. En ambos casos, el tiempo dedicado a las redirecciones se registra aparte."
       }
     },
     "version": {
@@ -2542,7 +2592,11 @@
     },
     "i11": {
       "term": "Estadísticas de la selección",
-      "text": "Aparecen bajo el gráfico ampliado y solo abarcan el intervalo mostrado y el filtro elegido. Las duraciones se basan en las comprobaciones correctas, sin contar el mantenimiento, como los indicadores del período. En modo promediado, solo los números de comprobaciones son exactos: muestre los datos sin procesar para obtener las duraciones, la mediana y el P95."
+      "text": "Aparecen bajo el gráfico ampliado y solo abarcan el intervalo mostrado y el filtro elegido. Las duraciones se basan en las comprobaciones correctas del mismo alcance, sin contar el mantenimiento, como los indicadores del período. En modo promediado, solo los números de comprobaciones son exactos: muestre los datos sin procesar para obtener las duraciones, la mediana y el P95."
+    },
+    "i12": {
+      "term": "Línea «Alcance modificado»",
+      "text": "Señala un cambio del alcance de la medición. Antes y después de esta línea, las duraciones no abarcan las mismas solicitudes y la curva se interrumpe. Los indicadores de duración del período solo corresponden al último alcance."
     }
   },
   "hist": {
@@ -2592,7 +2646,9 @@
     "seoTitle": "Incidentes: caídas y lentitudes en curso · ntwrkperf",
     "stateOpen": "En curso",
     "stateResolved": "Resuelto",
-    "title": "Incidentes"
+    "title": "Incidentes",
+    "stateClosed": "Seguimiento interrumpido",
+    "closedScope": "El alcance de la medición ha cambiado y las nuevas duraciones no se comparan con las anteriores. No se ha constatado ninguna vuelta a la normalidad."
   },
   "iss": {
     "downSince": "Con fallo desde hace {duration}. Disponibilidad en {range}: {pct}",
@@ -3142,8 +3198,8 @@
   },
   "phase": {
     "connect": {
-      "hint": "Apertura TCP (SYN / SYN-ACK)",
-      "label": "Conexión"
+      "hint": "Conexión TCP con el servidor, o con el proxy si lo hay (SYN / SYN-ACK)",
+      "label": "TCP"
     },
     "dns": {
       "hint": "Resolución del nombre de dominio",
@@ -3151,7 +3207,7 @@
     },
     "download": {
       "hint": "Del primer al último byte",
-      "label": "Download"
+      "label": "Descarga"
     },
     "proxy": {
       "hint": "Duración de la respuesta del proxy a la solicitud CONNECT, incluida, si procede, la negociación TLS con el proxy HTTPS. Según la visualización, esta fase incluye también la conexión TCP al proxy.",
@@ -3164,6 +3220,25 @@
     "ttfb": {
       "hint": "Tiempo entre el envío de la solicitud y la recepción del primer byte (Time To First Byte)",
       "label": "TTFB"
+    },
+    "connection": {
+      "label": "Conexión",
+      "hint": "Conexión TCP y, a través de un proxy, la respuesta de este"
+    },
+    "connectProxy": "TCP y proxy",
+    "state": {
+      "skipped": "Fase no ejecutada",
+      "interrupted": "Fase interrumpida por el plazo máximo después de {ms}",
+      "failed": "Fase con error después de {ms}",
+      "unavailable": "Duración no disponible, porque la respuesta empezó antes de terminar el envío de la solicitud",
+      "unknown": "Estado de la fase no registrado para esta medición"
+    },
+    "at": {
+      "phase": "fase {phase}",
+      "setup": "preparación de la solicitud",
+      "send": "envío de la solicitud",
+      "redirect": "redirección",
+      "step": "{at}, etapa {step}"
     }
   },
   "pres": {
@@ -3211,7 +3286,7 @@
     "dt": {
       "alertsD": "Los suscriptores reciben un correo cuando se detecta una caída en el dominio y otro cuando se restablece el servicio.",
       "alertsT": "Alertas",
-      "causeD": "La página del incidente indica el último paso alcanzado o el código HTTP recibido (503, 403, 404…).",
+      "causeD": "La página del incidente indica la fase en la que se detuvo la solicitud o el código HTTP recibido (503, 403, 404…).",
       "causeT": "Causa",
       "histD": "Consulte los tiempos de respuesta medios, mínimos y máximos o el detalle de cada solicitud en un período de 1 h a 30 días. Los datos están disponibles en exportación CSV y mediante la API JSON.",
       "histT": "Historial",
@@ -3242,7 +3317,7 @@
         "q": "¿Con qué frecuencia se comprueban los sitios?"
       },
       "5": {
-        "a": "No. En caso de redirección, ntwrkperf suma las duraciones de cada fase en todos los pasos. La suma de las fases equivale al tiempo total de la solicitud.",
+        "a": "Usted elige lo que abarca la medición. «Recorrido completo» suma las duraciones de cada fase en todas las etapas. «Solo la solicitud final» conserva únicamente la última solicitud y registra aparte el tiempo dedicado a las redirecciones.",
         "q": "¿Las redirecciones distorsionan las mediciones?"
       },
       "6": {
@@ -3256,13 +3331,13 @@
     },
     "faqTitle": "Preguntas frecuentes",
     "h1": "Identifique las fases que ralentizan sus sitios y sus API",
-    "imageAlt": "Una solicitud HTTP dividida en cinco fases: DNS, conexión, TLS, TTFB y descarga",
+    "imageAlt": "Una solicitud HTTP dividida en cinco fases: DNS, TCP, TLS, TTFB y descarga",
     "inIntro": "Aloje ntwrkperf en su propio servidor para que sus equipos supervisen sus sitios y sus API. Las mediciones se quedan en su base de datos.",
     "inTitle": "Supervisión de sitios y API en su propia infraestructura",
     "installComment": "# modo del sitio, secretos aleatorios, arranque",
     "installLabel": "Comandos de instalación",
     "internalCta": "Despliegue en empresa",
-    "lead": "ntwrkperf supervisa la disponibilidad y los tiempos de respuesta de sus sitios y sus API. Siga cada paso de una solicitud HTTP, de la resolución DNS a la descarga, pasando por la conexión TCP, la negociación TLS y la espera del primer byte (TTFB). Si una solicitud falla, identifique el último paso alcanzado.",
+    "lead": "ntwrkperf supervisa la disponibilidad y los tiempos de respuesta de sus sitios y sus API. Siga cada fase de una solicitud HTTP, de la resolución DNS a la descarga, pasando por la conexión TCP, la negociación TLS y la espera del primer byte (TTFB). Si una solicitud falla, identifique la fase en la que se detuvo.",
     "live": "Esta instancia supervisa {urls} en {domains} y ha registrado {checks} solicitudes.",
     "mailDown": "Asunto: Caída: ejemplo.es\n\nCaída: ejemplo.es\n\n  Página de inicio\n  https://ejemplo.es/\n  Caído desde las 14:32 (3 fallos consecutivos)\n  Causa: tiempo agotado en la resolución DNS\n  Mediciones: DNS 10,0 s\n  Detalle: https://ntwrkperf.ejemplo/monitors/12",
     "mailDownCap": "Correo de caída (extracto)",
@@ -3270,7 +3345,7 @@
     "mailUp": "Asunto: Restablecido: ejemplo.es\n\nRestablecido: ejemplo.es\n\n  Página de inicio\n  https://ejemplo.es/\n  Servicio restablecido a las 14:51, tras 19 min\n  de caída (desde las 14:32)",
     "mailUpCap": "Correo de restablecimiento (extracto)",
     "metaDown": "3 fallos consecutivos · disponibilidad en 24 h: 88,9 %",
-    "metaSlow": "DNS, conexión y TLS siguen siendo normales",
+    "metaSlow": "DNS, TCP y TLS siguen siendo normales",
     "nowShort": "ahora",
     "outIntro": "Consulte la disponibilidad en 24 h y el historial de cada dominio. Cuando una caída o una lentitud alcanza el umbral de activación, la página del incidente indica su duración, la fase afectada y, si procede, el código HTTP recibido.",
     "outTitle": "Disponibilidad e interrupciones del servicio",
@@ -3285,11 +3360,11 @@
     "phaseTlsSlow": "Certificado o cadena de certificación mal configurados, protocolo obsoleto. La fecha de caducidad del certificado se sigue por separado.",
     "phaseTtfb": "Tiempo entre el envío de la solicitud y la recepción del primer byte.",
     "phaseTtfbSlow": "Tiempo de procesamiento de la aplicación, acceso a la base de datos o retardo de red.",
-    "phasesP1": "El desglose en cinco fases indica su contribución al tiempo de respuesta total. En caso de redirección, las duraciones de cada paso se incluyen en el cálculo.",
-    "phasesP2": "Si una solicitud falla, la marca «bloqueado aquí» indica el último paso alcanzado. Seleccione «Bloqueada» en el ejemplo anterior para ver cómo localizarlo.",
+    "phasesP1": "El desglose en cinco fases indica su contribución al tiempo de respuesta. En caso de redirección, usted elige si la medición abarca el recorrido completo o solo la solicitud final.",
+    "phasesP2": "Si una solicitud falla, la fase en la que se detuvo aparece en rojo. Seleccione «Bloqueada» en el ejemplo anterior para ver cómo localizarla.",
     "phasesTitle": "Cinco fases para localizar una lentitud",
     "readDocs": "Leer la documentación",
-    "seoDescription": "Supervise la disponibilidad de sus sitios y API. Analice los tiempos de respuesta por fase e identifique el último paso alcanzado cuando una solicitud falla.",
+    "seoDescription": "Supervise la disponibilidad de sus sitios y API. Analice los tiempos de respuesta por fase e identifique la fase en la que se detuvo una solicitud.",
     "seoTitle": "ntwrkperf: supervisión de sitios web, uptime y downtime",
     "slownessWord": "Lentitud",
     "sourceGithub": "Código fuente en GitHub",
@@ -3595,8 +3670,12 @@
   },
   "wf": {
     "over": "por encima de",
-    "stuck": "bloqueado aquí",
-    "threshold": "umbral"
+    "threshold": "umbral",
+    "failed": "con error",
+    "interrupted": "interrumpida",
+    "unattributed": "Sin atribuir",
+    "unattributedHint": "Tiempo que ninguna fase mide, como la preparación y el envío de la solicitud o el intervalo entre dos fases",
+    "overlapHint": "La suma de las fases supera el tiempo total, por lo que un mismo tiempo se cuenta en dos fases"
   },
   "zoom": {
     "shown": "Período mostrado",
@@ -3618,7 +3697,7 @@
     "checks": "Comprobaciones",
     "matching": "Incluidas en el filtro",
     "latencies": "Latencias incluidas",
-    "population": "Las duraciones corresponden a las comprobaciones correctas, sin contar el mantenimiento.",
+    "population": "Las duraciones corresponden a las comprobaciones correctas, sin contar el mantenimiento, cuyo alcance se compara con el más reciente.",
     "durations": "Detalle de las latencias",
     "rawOnly": "Disponible en datos sin procesar",
     "partial": "Las mediciones sin procesar aún conservadas empiezan el {from}. Antes de esa fecha, la selección está incompleta.",
@@ -3773,5 +3852,36 @@
       "until": "La serie termina antes de empezar.",
       "weekdays": "Elija al menos un día de la semana."
     }
+  },
+  "scope": {
+    "title": "Alcance de la medición",
+    "path": "Recorrido completo, redirecciones incluidas",
+    "final": "Solo la solicitud final",
+    "first_response": "Primera respuesta, redirecciones no seguidas",
+    "short": {
+      "path": "recorrido completo",
+      "final": "solo la solicitud final",
+      "first_response": "solo la primera respuesta"
+    },
+    "help": "Elija si los tiempos de respuesta incluyen las redirecciones o corresponden únicamente a la última solicitud realizada.",
+    "newNote": "El nuevo alcance se aplicará a las próximas mediciones. Las duraciones de las mediciones anteriores no se modificarán ni se mezclarán con las nuevas. Compruebe sus umbrales de lentitud, que se aplicarán a este alcance.",
+    "changed": "Alcance de la medición modificado el {at}.",
+    "changedMany": "Alcance de la medición modificado {n} veces en el período, la última el {at}.",
+    "fromTo": "Pasó de «{from}» a «{to}».",
+    "kept": "Las duraciones y el tamaño medio corresponden a {n} comprobación correcta con el nuevo alcance, el {from}. | Las duraciones y el tamaño medio corresponden a {n} comprobaciones correctas, del {from} al {to}.",
+    "keptNone": "Ninguna comprobación correcta tiene todavía este alcance, por lo que las duraciones no están disponibles.",
+    "excluded": "{n} comprobación correcta con otro alcance queda excluida. | {n} comprobaciones correctas con otro alcance quedan excluidas.",
+    "noneExcluded": "Ninguna comprobación correcta queda excluida, porque las demás no siguieron ninguna redirección.",
+    "undetermined": "{n} de ellas es anterior al registro del alcance. | {n} de ellas son anteriores al registro del alcance.",
+    "others": "La disponibilidad y los fallos tienen en cuenta todas las comprobaciones.",
+    "cut": "Alcance modificado",
+    "cutHint": "A cada lado de esta línea, las duraciones no abarcan las mismas solicitudes",
+    "line": "Alcance: {scope}",
+    "bucketExcluded": "{n} comprobación excluida de las duraciones | {n} comprobaciones excluidas de las duraciones",
+    "inPath": "{n} redirección incluida en la medición, es decir, {ms} ({share} del recorrido). | {n} redirecciones incluidas en la medición, es decir, {ms} ({share} del recorrido).",
+    "inFinal": "Después de {n} redirección de {ms}, no incluida en la medición. | Después de {n} redirecciones de {ms} en total, no incluidas en la medición.",
+    "ignored": "La respuesta pide una redirección, que la URL no sigue.",
+    "hops": "{n} redirección | {n} redirecciones",
+    "relearning": "en cálculo de nuevo con las mediciones del alcance actual (se necesitan al menos 24 h de mediciones y 30 solicitudes)"
   }
 }

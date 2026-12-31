@@ -74,7 +74,7 @@ const accountWindow = 24 * time.Hour
 // AccountNotices : les ouvertures et fermetures d'incidents que ce compte n'a pas encore reçues.
 func (s *Store) AccountNotices(ctx context.Context, uid model.ID) ([]Notice, error) {
 	rows, err := s.DB.QueryContext(ctx, `SELECT i.id, m.id, m.name, m.url, d.id, d.name, i.kind, i.started_at, i.resolved_at,
-			i.last_error, m.failure_threshold,
+			i.closed_reason, i.last_error, m.failure_threshold,
 			NOT EXISTS (SELECT 1 FROM user_incident_deliveries x WHERE x.user_id = $1 AND x.incident_id = i.id AND x.event = 'open'),
 			i.resolved_at IS NOT NULL AND NOT EXISTS (SELECT 1 FROM user_incident_deliveries x WHERE x.user_id = $1 AND x.incident_id = i.id AND x.event = 'resolve'),
 			EXISTS (SELECT 1 FROM maintenance_occurrences o WHERE o.monitor_id = m.id AND o.status = 'planned' AND o.starts_at <= now()
@@ -94,7 +94,7 @@ func (s *Store) AccountNotices(ctx context.Context, uid model.ID) ([]Notice, err
 	for rows.Next() {
 		var n Notice
 		if err := rows.Scan(&n.IncidentID, &n.MonitorID, &n.MonitorName, &n.URL, &n.DomainID, &n.Domain, &n.Kind,
-			&n.StartedAt, &n.ResolvedAt, safeError{&n.LastError}, &n.FailureThreshold, &n.OpenPending, &n.ResolvePending, &n.Muted); err != nil {
+			&n.StartedAt, &n.ResolvedAt, &n.ClosedReason, safeError{&n.LastError}, &n.FailureThreshold, &n.OpenPending, &n.ResolvePending, &n.Muted); err != nil {
 			return nil, err
 		}
 		out = append(out, n)
@@ -153,7 +153,7 @@ func (s *Store) RecordAccountCerts(ctx context.Context, uid model.ID, ids []mode
 
 // AccountGroupNotices : les ouvertures et fermetures d'incidents de groupe, pour les groupes de domaines ouverts à ses groupes.
 func (s *Store) AccountGroupNotices(ctx context.Context, uid model.ID) ([]GroupNotice, error) {
-	rows, err := s.DB.QueryContext(ctx, `SELECT i.id, i.group_id, g.name, i.kind, i.started_at, i.resolved_at, i.detail,
+	rows, err := s.DB.QueryContext(ctx, `SELECT i.id, i.group_id, g.name, i.kind, i.started_at, i.resolved_at, i.closed_reason, i.detail,
 			NOT EXISTS (SELECT 1 FROM user_group_deliveries x WHERE x.user_id = $1 AND x.group_incident_id = i.id AND x.event = 'open'),
 			i.resolved_at IS NOT NULL AND NOT EXISTS (SELECT 1 FROM user_group_deliveries x WHERE x.user_id = $1 AND x.group_incident_id = i.id AND x.event = 'resolve'),
 			g.alert_down, g.alert_slow, `+groupPath+`

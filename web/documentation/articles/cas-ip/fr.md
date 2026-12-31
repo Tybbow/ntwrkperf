@@ -42,12 +42,12 @@ Ouvrez les deux URL sur la même période. La page du domaine permet aussi de su
 | Phase | Ce qu’indique un écart durable |
 |---|---|
 | DNS | Les deux types d’adresses ne sont pas gardés en cache au même moment. L’écart ne dit rien du trajet. |
-| Connexion | Un des deux trajets réseau est plus long. C’est la phase la plus utile pour cette comparaison. |
-| TLS | Elle suit la phase Connexion, car elle demande un ou deux allers-retours. |
-| TTFB | Au-delà de l’écart de Connexion, les deux adresses mènent sans doute à des serveurs différents. |
+| TCP | Un des deux trajets réseau est plus long. C’est la phase la plus utile pour cette comparaison. |
+| TLS | Elle suit la phase TCP, car elle demande un ou deux allers-retours. |
+| TTFB | Au-delà de l’écart de la phase TCP, les deux adresses mènent sans doute à des serveurs différents. |
 | Téléchargement | Le débit diffère entre les deux trajets. |
 
-Comparez ensuite la disponibilité. Des échecs présents seulement en IPv6, avec « bloqué à l’étape Connexion », indiquent un problème de routage ou de pare-feu propre à cette famille.
+Comparez ensuite la disponibilité. Des échecs présents seulement en IPv6, avec la mention « phase TCP », indiquent un problème de routage ou de pare-feu propre à cette famille.
 
 ## Conclure
 

@@ -143,8 +143,8 @@ func expect(t *testing.T, name string, lines []string, want ...string) {
 	}
 }
 
-// nxDomain : un serveur DNS qui répond « ce nom n'existe pas ».
-func nxDomain(t *testing.T) string {
+// nxDomain : un serveur DNS qui répond « ce nom n'existe pas », sauf pour known, qu'il situe sur cette machine.
+func nxDomain(t *testing.T, known ...string) string {
 	pc, err := net.ListenPacket("udp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
@@ -157,14 +157,22 @@ func nxDomain(t *testing.T) string {
 			if err != nil {
 				return
 			}
-			i := 12
+			i, name := 12, []string{}
 			for i < n && buf[i] != 0 {
+				name = append(name, string(buf[i+1:min(n, i+1+int(buf[i]))]))
 				i += int(buf[i]) + 1
 			}
 			if end := i + 5; end <= n {
 				resp := append([]byte(nil), buf[:end]...)
 				resp[2], resp[3] = 0x81, 0x83
 				resp[6], resp[7], resp[8], resp[9], resp[10], resp[11] = 0, 0, 0, 0, 0, 0
+				if slices.Contains(known, strings.Join(name, ".")) {
+					resp[3] = 0x80
+					if resp[i+2] == 1 { // une adresse IPv4 : la question, puis 127.0.0.1 pour ce même nom
+						resp[7] = 1
+						resp = append(resp, 0xc0, 12, 0, 1, 0, 1, 0, 0, 0, 0, 0, 4, 127, 0, 0, 1)
+					}
+				}
 				pc.WriteTo(resp, from)
 			}
 		}
@@ -184,6 +192,8 @@ func journalTarget(t *testing.T) *httptest.Server {
 			fmt.Fprint(w, "contenu "+marker)
 		case "redirige":
 			http.Redirect(w, r, "/"+marker+"/ok?jeton="+marker, http.StatusFound)
+		case "perdue":
+			http.Redirect(w, r, "http://"+marker+".introuvable.test/", http.StatusFound)
 		case "lente":
 			time.Sleep(1500 * time.Millisecond)
 		case "tronquee":
@@ -255,19 +265,23 @@ func TestJournalScenarios(t *testing.T) {
 			"event=check.evaluated maintenance=true", "event=check.finished target_result=maintenance raw_write=confirmed"}},
 		{"assertion", base + "ok?cas=assertion", func(m *model.Monitor) { m.ExpectedBody = "motif-" + marker }, []string{
 			"event=check.evaluated failed_rule=body", "event=check.finished target_result=check_failed raw_write=confirmed http_status=200"}},
-		{"dns", "http://" + marker + ".introuvable.test/", nil, []string{"event=dns.failed", "event=http.failed phase=dns",
-			"event=check.finished target_result=no_response err_code=dns_not_found raw_write=confirmed"}},
+		{"dns", "http://" + marker + ".introuvable.test/", nil, []string{"event=dns.failed", "event=http.failed phase=dns kind=failed step=1",
+			"event=check.finished target_result=no_response err_code=dns_not_found raw_write=confirmed phase=dns step=1"}},
 		{"tls", tlsSrv.URL + "/" + marker, nil, []string{"event=tls.failed", "event=http.failed phase=tls",
 			"event=check.finished target_result=no_response err_code=tls_certificate"}},
-		{"délai", base + "lente", func(m *model.Monitor) { m.TimeoutSeconds = 1 }, []string{"event=http.failed phase=response_wait",
-			"event=check.finished target_result=no_response err_code=timeout raw_write=confirmed"}},
+		{"délai", base + "lente", func(m *model.Monitor) { m.TimeoutSeconds = 1 }, []string{"event=http.failed phase=ttfb kind=interrupted step=1",
+			"event=check.finished target_result=no_response err_code=timeout raw_write=confirmed phase=ttfb"}},
 		{"proxy", "https://cible.test/" + marker, nil, []string{"event=proxy.connect_started", "event=proxy.connect_refused proxy_status=403",
-			"event=http.failed phase=proxy_connect", "event=check.finished target_result=no_response raw_write=confirmed"}},
-		{"redirection", base + "redirige", nil, []string{"event=http.redirect redirect_index=1 http_status=302",
-			"event=check.finished target_result=success http_status=200"}},
-		{"corps tronqué", base + "tronquee", nil, []string{"event=http.headers_received http_status=200", "event=http.interrupted",
-			"event=check.finished target_result=interrupted raw_write=confirmed http_status=200"}},
-		{"coupure", base + "coupee", nil, []string{"event=http.failed phase=response_wait", "event=check.finished target_result=no_response raw_write=confirmed"}},
+			"event=http.failed phase=proxy kind=failed step=1", "event=check.finished target_result=no_response raw_write=confirmed phase=proxy"}},
+		{"redirection", base + "redirige", nil, []string{"event=tcp.connected step=1", "event=http.redirect redirect_index=1 http_status=302 step=1",
+			"event=http.step_completed http_status=302 step=1", "event=tcp.connected step=2", "event=http.step_completed http_status=200 step=2",
+			"event=http.completed measure_scope=path redirects=1", "event=check.finished target_result=success http_status=200 redirects=1"}},
+		{"redirection vers un nom introuvable", base + "perdue", nil, []string{"event=http.step_completed http_status=302 step=1",
+			"event=dns.failed step=2", "event=http.step_failed step=2 phase=dns", "event=http.failed phase=dns kind=failed step=2",
+			"event=check.finished target_result=no_response err_code=dns_not_found phase=dns step=2 redirects=1"}},
+		{"corps tronqué", base + "tronquee", nil, []string{"event=http.headers_received http_status=200", "event=http.interrupted phase=download kind=failed",
+			"event=check.finished target_result=interrupted raw_write=confirmed http_status=200 phase=download"}},
+		{"coupure", base + "coupee", nil, []string{"event=http.failed phase=ttfb kind=failed", "event=check.finished target_result=no_response raw_write=confirmed phase=ttfb"}},
 	}
 
 	monitors := make([]model.Monitor, len(scenarios))
@@ -307,6 +321,9 @@ func TestJournalScenarios(t *testing.T) {
 		for _, l := range lines {
 			if !strings.Contains(l, " monitor_id="+monitors[i].ID.String()) {
 				t.Errorf("%s : ligne sans son monitor_id : %s", sc.name, l)
+			}
+			if strings.Contains(l, " fields_dropped=") {
+				t.Errorf("%s : un champ n'est pas dans la liste de logging/fields.go : %s", sc.name, l)
 			}
 			// Une cible en échec n'est pas une erreur du service.
 			if strings.Contains(l, "level=ERROR") {

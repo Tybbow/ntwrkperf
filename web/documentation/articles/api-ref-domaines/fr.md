@@ -136,7 +136,7 @@ curl -s "$NTWRKPERF_URL/api/domains/series?range=24h&points=24&fields=counts"
 ]
 ```
 
-Chaque tranche additionne les contrôles de toutes les URL du domaine. Sans `fields=counts`, chaque tranche contient aussi les durées décrites avec la [série d’une URL](../api-ref-mesures/fr.md#get-api-monitors-id-series).
+Chaque tranche additionne les contrôles de toutes les URL du domaine. Sans `fields=counts`, chaque tranche contient aussi les durées décrites avec la [série d’une URL](../api-ref-mesures/fr.md#get-api-monitors-id-series). Chaque URL y compte avec le [périmètre de la mesure](../redirections-http/fr.md) choisi pour elle.
 
 ```operation
 get-api-domains-id
@@ -232,7 +232,8 @@ curl -s "$NTWRKPERF_URL/api/domains/FAz5q3b9Sx/series?range=24h&points=24"
     "step_seconds": 3600,
     "buckets": [
       {"t": "2026-12-29T07:00:00Z", "checks": 60, "successes": 60, "violations": 0, "avg_total_ms": 188.7, "p95_total_ms": 402.1}
-    ]
+    ],
+    "measure_scope": "path"
   }
 ]
 ```

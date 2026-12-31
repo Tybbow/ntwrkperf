@@ -2,6 +2,14 @@ import type { TlsSum } from './tlsTone'
 // Types des réponses de l'API Go (voir internal/model).
 export type Status = 'up' | 'degraded' | 'down' | 'nodata' | 'paused' | 'maintenance'
 
+export type PhaseKey = 'dns' | 'connect' | 'proxy' | 'tls' | 'ttfb' | 'download'
+/** L'état d'une phase (voir internal/model/phases.go). « measured » n'est jamais envoyé : une phase sans état a été mesurée. */
+export type PhaseState = 'measured' | 'skipped' | 'interrupted' | 'failed' | 'unavailable'
+/** Le périmètre des durées : tout le parcours, sa dernière requête, ou la première réponse (redirections non suivies). */
+export type MeasureScope = 'path' | 'final' | 'first_response'
+/** Un changement de périmètre ; at : la première mesure avec le nouveau. */
+export interface ScopeChange { at: string; from: MeasureScope; to: MeasureScope }
+
 export interface Check {
   id: string
   monitor_id: string
@@ -24,6 +32,16 @@ export interface Check {
   maintenance?: boolean // la réponse contient le mot de maintenance de l'URL : ni incident ni alerte
   trace?: boolean // la page reçue est gardée : GET /api/monitors/<id>/checks/<id>/trace
   planned_id?: string // mesure faite pendant une maintenance planifiée : ni incident ni alerte
+  // Redirections et état des phases : absents d'une mesure antérieure à leur enregistrement, ils sont alors inconnus.
+  measure_scope?: MeasureScope // ce que couvrent total_ms et les phases
+  redirects?: number // redirections suivies
+  redirect_ms?: number // du départ au début de la dernière requête ; absent sans redirection
+  redirect_ignored?: boolean // la réponse demandait une redirection que l'URL ne suit pas
+  path_ms?: number // parcours complet et dernière requête, quel que soit le périmètre ; seulement après une redirection
+  final_ms?: number
+  phase_states?: Partial<Record<PhaseKey, PhaseState>> // les phases qui n'ont pas été mesurées normalement
+  failed_phase?: string // où la requête s'est arrêtée : une phase, setup, send ou redirect
+  failed_step?: number // et à quelle étape du parcours (1 : la première requête)
 }
 
 /** Une page gardée (voir Check.trace). Le corps est en base64 : il peut ne pas être de l'UTF-8. */
@@ -40,10 +58,44 @@ export interface TraceView {
 /** GET /<admin>/_api/settings/traces */
 export interface TraceSettings { keep_hours: number; default_hours: number; max_hours: number; bytes: number; count: number }
 
-/** Réponse de « Tester sans enregistrer » : la mesure, et ce que la réponse contenait (administration seulement). */
+/** Réponse de « Tester sans enregistrer » : la mesure, ce que la réponse contenait et chaque étape du parcours (administration seulement). */
 export interface ProbeResult extends Check {
   response: { proto: string; title: string; headers: { name: string; value: string }[] }
+  steps: ProbeStep[]
 }
+
+/** Une étape du parcours, telle qu'elle a été mesurée (voir internal/probe/step.go). */
+export interface ProbeStep {
+  step: number // 1 : la première requête
+  method: string
+  url: string
+  status_code: number // 0 : aucune réponse
+  location?: string
+  proto?: string
+  ip?: string // l'adresse jointe : celle du proxy s'il y en a un
+  dns_server?: string
+  via_proxy?: boolean
+  dns_ms: number
+  connect_ms: number
+  proxy_ms?: number
+  tls_ms: number
+  ttfb_ms: number
+  download_ms: number
+  total_ms: number
+  residual_ms: number // total_ms moins la somme des phases ; négatif : un temps compté deux fois
+  send_ms?: number // envoi de la requête, compris dans residual_ms
+  proxy_tls_ms?: number // négociation TLS avec le proxy, comprise dans proxy_ms
+  proxy_connect_ms?: number // réponse à la demande CONNECT, comprise dans proxy_ms
+  phase_states?: Partial<Record<PhaseKey, PhaseState>>
+  skip_reasons?: Partial<Record<PhaseKey, SkipReason>>
+  failed_phase?: string
+  error?: string
+  informational?: number[] // codes des réponses intermédiaires (1xx)
+  tls_version?: string
+  cert?: TlsCert // le certificat du site
+  headers?: { name: string; value: string }[]
+}
+export type SkipReason = 'address' | 'forced_ip' | 'proxy_resolves' | 'plain_http' | 'reused' | 'not_reached'
 
 export interface Monitor {
   id: string
@@ -59,6 +111,8 @@ export interface Monitor {
   expected_body: string
   max_body_bytes: number
   follow_redirects: boolean
+  measure_scope: 'path' | 'final' // ce que couvrent les durées quand l'URL suit les redirections
+  scope_origin?: MeasureScope // le périmètre d'avant son premier changement ; absent : jamais changé
   enabled: boolean
   // Requête et vérifications : visibles seulement dans l'administration (le site public ne les reçoit pas).
   body?: string
@@ -169,7 +223,11 @@ export interface GroupIncident {
   started_at: string
   resolved_at: string | null
   detail: string
+  closed_reason?: ClosedReason
 }
+
+/** Pourquoi un incident est clos sans retour à la normale constaté : une lenteur suivie jusqu'au changement du périmètre de la mesure. */
+export type ClosedReason = 'scope_changed'
 
 export interface DomainSummary {
   id: string
@@ -248,8 +306,10 @@ export interface Bucket {
   min_total_ms: number | null
   max_total_ms: number | null
   avg_size_bytes: number | null
+  excluded?: number // mesures réussies écartées des durées : le périmètre a changé dans la tranche
   maint?: MaintCurve // les temps des requêtes en maintenance détectée de la tranche, pour la courbe seule (voir curveBucket)
   gap?: true // trou entre deux mesures brutes : ajouté par la page d'une URL pour couper la courbe, jamais par l'API
+  cut?: MeasureScope[] // de même, à un changement de périmètre : celui d'avant, puis chaque nouveau
 }
 
 export interface MaintCurve {
@@ -268,8 +328,16 @@ export interface MaintCurve {
   avg_size_bytes: number | null
 }
 
-export interface CodeCount { code: number; count: number } // code HTTP (0 : aucune réponse) et nombre de requêtes
-export interface Series { id: string; step_seconds: number; buckets: Bucket[]; planned?: PlannedInterval[] }
+/** Un code HTTP (0 : aucune réponse) et le nombre de requêtes qui l'ont reçu. */
+export interface CodeCount { code: number; count: number }
+export interface Series {
+  id: string
+  step_seconds: number
+  buckets: Bucket[]
+  planned?: PlannedInterval[]
+  measure_scope?: MeasureScope // périmètre des durées de la dernière tranche mesurée (séries d'une URL)
+  scope_changes?: ScopeChange[]
+}
 // Tranches réduites à leurs comptes (/api/domains/series?fields=counts) : de quoi tracer les barres d'historique.
 export type CountBucket = Pick<Bucket, 't' | 'checks' | 'successes' | 'violations' | 'maintenance' | 'maintenance_unknown' | 'planned' | 'planned_fail'>
 export interface CountSeries { id: string; step_seconds: number; buckets: CountBucket[] }
@@ -311,6 +379,19 @@ export interface Stats {
   avg_size_bytes: number | null
   estimated?: boolean // p95 et moyenne tronquée tirés des résumés : une estimation
   maintenance_unknown?: boolean // une partie de la période vient de résumés qui ne comptaient pas la maintenance
+  // Les mesures que couvrent les durées ci-dessus.
+  measure_scope?: MeasureScope // absent : aucune mesure retenue ne l'a enregistré
+  latency_checks: number // réussies hors maintenance, retenues
+  excluded_checks: number // réussies hors maintenance, écartées : leur périmètre ne se compare pas
+  undetermined_checks: number // parmi les retenues, celles dont le périmètre n'a pas été enregistré
+  latency_from: string | null
+  latency_to: string | null
+  scope_changes?: ScopeChange[]
+  redirected_checks: number
+  avg_redirect_ms?: number | null
+  avg_path_ms?: number | null
+  avg_final_ms?: number | null
+  phase_checks?: Partial<Record<PhaseKey, number>> // sur combien de mesures porte la moyenne d'une phase, quand ce ne sont pas toutes
 }
 
 // Inspection TLS d'une URL https (GET /api/monitors/{id}/tls).
@@ -359,6 +440,7 @@ export interface Incident {
   resolved_at: string | null
   last_error: string
   kind: 'down' | 'slow'
+  closed_reason?: ClosedReason
 }
 
 /** Adresse abonnée aux alertes par mail. Un abonnement suspendu n'envoie rien : l'adresse n'a pas, ou plus, le droit de le suivre. */
@@ -421,6 +503,7 @@ export interface SiteInfo {
   language: string // langue par défaut du site (fr, en, de, es, pt)
   views?: string[] // affichages de la liste proposés par le site (Paramètres > Site > Affichages)
   default_view?: string // celui d'un visiteur qui n'a rien choisi
+  proxy_display?: 'detailed' | 'proxy' | 'none' // ce que montrent les mesures faites par un proxy
   dependencies?: boolean // la carte propose la couche des dépendances entre groupes
 }
 
@@ -470,6 +553,7 @@ export interface MonitorDefaults {
   interval_seconds: number
   timeout_seconds: number
   follow_redirects: boolean
+  measure_scope: 'path' | 'final'
   browser_headers: boolean
   alert_enabled: boolean
   alert_slow: boolean
@@ -685,12 +769,13 @@ export interface DashGroups {
 
 export interface DashIncident {
   kind: 'url' | 'group'; id: string; target_id: string; name: string; domain?: string; domain_id?: string; path?: string[]
-  state: 'down' | 'slow'; started_at: string; status_code?: number; error?: string; violations?: string[]; last_check_at?: string
+  state: 'down' | 'slow'; started_at: string; status_code?: number; error?: string; failed_phase?: string; failed_step?: number
+  violations?: string[]; via_proxy?: boolean; last_check_at?: string
   counted?: number; hit?: number; url_incidents?: number
 }
 export interface DashWatch {
   monitor_id: string; name: string; domain: string; reason: 'pending' | 'alerts_off'; streak: number; required: number
-  since: string | null; status_code?: number; error?: string
+  since: string | null; status_code?: number; error?: string; failed_phase?: string; failed_step?: number
 }
 export interface DashRecovery { kind: 'url' | 'group'; target_id: string; name: string; domain?: string; path?: string[]; state: 'down' | 'slow'; started_at: string; resolved_at: string }
 export interface DashIncidents {

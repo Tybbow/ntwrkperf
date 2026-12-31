@@ -33,7 +33,7 @@ Le graphique suit le geste. Les statistiques sont calculées quand vous relâche
 
 Sous le graphique agrandi, « Statistiques de la sélection » donne le nombre de contrôles et d’échecs de la plage. En données brutes s’y ajoutent le minimum, la moyenne, le maximum, la médiane et le p95.
 
-- Les durées portent sur les contrôles réussis, hors maintenance.
+- Les durées portent sur les contrôles réussis, hors maintenance. Si la plage contient un changement du périmètre de la mesure, seuls les contrôles comparables au plus récent sont retenus.
 - Le filtre par code HTTP s’applique aussi à ces valeurs.
 - La plage comprend son début et exclut sa fin.
 - « — » signifie qu’aucun contrôle n’a été retenu pour ce calcul.

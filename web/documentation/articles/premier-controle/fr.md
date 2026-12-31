@@ -1,7 +1,7 @@
 ---
 description: Vérifiez si le site a répondu comme prévu et, sinon, à quelle étape la requête s’est arrêtée.
 tache: Comprendre le résultat d’un contrôle
-synonymes: [résultat, code HTTP, bloqué ici, adresse IP, statut, échec]
+synonymes: [résultat, code HTTP, phase interrompue, phase en erreur, adresse IP, statut, échec]
 verifie: 2.6.11
 ---
 
@@ -19,17 +19,19 @@ Sinon, le contrôle échoue et la page de l’URL affiche la raison. Un seul éc
 
 ## Les durées par phase
 
-« Dernière requête » affiche la durée de chaque phase, de la résolution DNS au téléchargement. Quand le serveur ne répond pas, la dernière phase atteinte porte la mention « bloqué ici ». Les phases suivantes affichent « — », car elles n’ont pas eu lieu.
+« Dernière requête » affiche la durée de chaque phase, de la résolution DNS au téléchargement. Quand la requête s’arrête avant la fin, la phase en cause est en rouge, avec la mention « interrompue » si le délai maximum est atteint, ou « en erreur » dans les autres cas. Les phases suivantes affichent « — », car elles n’ont pas eu lieu.
 
 ```figure
 type: cascade
 legende: Exemple d’un délai dépassé pendant la connexion. Un pare-feu, une coupure du réseau ou un serveur arrêté peuvent produire ce résultat.
-bloque: connect
+interrompue: connect
 phases: { dns: 12, connect: 9988, tls: 0, ttfb: 0, download: 0 }
 total: 10000
 ```
 
-[Une requête, phase par phase](../requete-phases/fr.md) décrit ce que mesure chaque étape.
+[Une requête, phase par phase](../requete-phases/fr.md) décrit ce que mesure chaque phase et ses états possibles.
+
+Si l’URL suit des redirections, une ligne placée au-dessus des phases indique leur nombre et leur durée. Voir [Suivre les redirections HTTP](../redirections-http/fr.md).
 
 ## Code, taille, adresse IP et serveur DNS
 
@@ -46,7 +48,7 @@ total: 10000
 |---|---|
 | Réponse 403 ou 429 | Le site refuse peut-être les requêtes automatiques. Voir [Diagnostiquer les erreurs HTTP 403 et 429](../cas-403/fr.md). |
 | Réponse 5xx | Le réseau et le chiffrement ont fonctionné. Consultez les journaux du serveur qui héberge le site. |
-| Délai dépassé | Repérez la phase marquée « bloqué ici ». |
+| Délai dépassé | Repérez la phase « interrompue ». Le message la nomme aussi, par exemple « timeout (phase TLS) ». |
 | Nom de domaine inconnu | Relisez l’adresse saisie, puis vérifiez le serveur DNS utilisé. Un nom interne demande souvent le DNS de l’entreprise. Voir [Choisir le serveur DNS](../dns-serveur/fr.md). |
 | Texte attendu introuvable | Comparez le texte saisi dans « Réponse attendue » avec la page reçue. |
 

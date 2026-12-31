@@ -197,10 +197,10 @@ func (s *Store) seriesBrut(ctx context.Context, by GroupBy, ids []model.ID, from
 	if err != nil {
 		return nil, err
 	}
-	if err := s.rawBuckets(ctx, by, ids, from, step, plan.raw, to, StatusFilter{Classes: []int{}, Codes: []int{}}, light, put); err != nil {
+	if err := s.rawBuckets(ctx, by, ids, from, step, plan.raw, to, StatusFilter{Classes: []int{}, Codes: []int{}}, light, scopeSpans{}, put); err != nil {
 		return nil, err
 	}
-	return out, s.addRollups(ctx, by, ids, from, step, plan, out, index)
+	return out, s.addRollups(ctx, by, ids, from, step, plan, scopeSpans{}, out, index)
 }
 
 // vitesseSame : la comparaison de chaque groupe de cas (voir equality_test.go).

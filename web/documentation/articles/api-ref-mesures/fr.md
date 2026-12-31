@@ -1,7 +1,7 @@
 ---
 description: Référence des appels qui lisent les mesures, les statistiques, les séries, les erreurs, l’export et l’inspection TLS d’une URL.
 tache: Lire ou exporter les mesures d’une URL
-synonymes: [checks, stats, series, errors, codes, export, trace, tls, statistiques, mesures brutes, API mesures]
+synonymes: [checks, stats, series, errors, codes, export, trace, tls, statistiques, mesures brutes, API mesures, measure_scope, phase_states, failed_phase, redirects, path_ms, final_ms, total_ms, scope_changes]
 verifie: 2.6.11
 ---
 
@@ -38,15 +38,19 @@ curl -s "$NTWRKPERF_URL/api/monitors/7ZUayEpVtQ/checks?range=yesterday&tz=Europe
     "tls_ms": 24.118,
     "ttfb_ms": 101.264,
     "download_ms": 1.307,
-    "total_ms": 140.45,
+    "total_ms": 140.702,
     "size_bytes": 6878,
     "tls_expiry": "2027-03-14T01:34:37Z",
     "ip": "192.0.2.10",
     "dns_server": "192.0.2.53",
-    "proxy_ms": 0
+    "proxy_ms": 0,
+    "redirects": 0,
+    "measure_scope": "path"
   }
 ]
 ```
+
+[Champs d’une mesure](#champs-d-une-mesure) décrit chaque champ, y compris ceux qui ne sont présents qu’après une redirection ou un échec.
 
 Sans `range` ni bornes, l’appel renvoie les mesures les plus récentes. Une valeur illisible dans `from`, `to` ou `before` est ignorée. L’API répond 400 si `range` accompagne `from` ou `to`.
 
@@ -94,11 +98,13 @@ curl -fsS "$NTWRKPERF_URL/api/monitors/7ZUayEpVtQ/export?range=yesterday&tz=Euro
 ```
 
 ```csv titre="Début du fichier"
-heure_utc,succes,code,erreur,dns_ms,connexion_ms,tls_ms,ttfb_ms,download_ms,total_ms,taille_octets,ip,serveur_dns,proxy_ms,via_proxy
-2026-12-28T23:00:07.56567Z,true,200,,7.662,11.2,24.1,69.325,1.3,113.587,6878,192.0.2.10,192.0.2.53,0,false
+heure_utc,succes,code,erreur,dns_ms,connexion_ms,tls_ms,ttfb_ms,download_ms,total_ms,taille_octets,ip,serveur_dns,proxy_ms,via_proxy,redirections,redirections_ms,parcours_ms,requete_finale_ms,perimetre,etats_phases,phase_echec,etape_echec
+2026-12-28T23:00:07.56567Z,true,200,,7.662,11.2,24.1,69.325,1.3,113.841,6878,192.0.2.10,192.0.2.53,0,false,0,,113.841,113.841,path,,,
 ```
 
-[Exporter les mesures en CSV](../export-csv/fr.md#colonnes-du-fichier) décrit les colonnes. En JSON, chaque élément a la forme d’une [mesure](#champs-d-une-mesure) ou d’une tranche de [série](#get-api-monitors-id-series).
+[Exporter les mesures en CSV](../export-csv/fr.md#colonnes-du-fichier) décrit les colonnes. En JSON, chaque élément a la forme d’une [mesure](#champs-d-une-mesure) ou d’une tranche de [série](#get-api-monitors-id-series), complétée par `measure_scope`.
+
+Une nouvelle colonne s’ajoute toujours à la fin d’une ligne. Un programme qui lit les colonnes par leur position continue donc de fonctionner.
 
 | Code | Cause | Que faire |
 |---|---|---|
@@ -136,7 +142,14 @@ curl -s "$NTWRKPERF_URL/api/monitors/7ZUayEpVtQ/stats?range=yesterday&tz=Europe/
     "effective_to": "2026-12-29T23:00:00Z",
     "resolutions": ["raw"],
     "bounds_adjusted": false
-  }
+  },
+  "measure_scope": "path",
+  "latency_checks": 1438,
+  "excluded_checks": 0,
+  "undetermined_checks": 0,
+  "latency_from": "2026-12-28T23:00:07Z",
+  "latency_to": "2026-12-29T22:59:37Z",
+  "redirected_checks": 0
 }
 ```
 
@@ -147,12 +160,51 @@ curl -s "$NTWRKPERF_URL/api/monitors/7ZUayEpVtQ/stats?range=yesterday&tz=Europe/
 | `uptime_pct` | [Disponibilité](../disponibilite/fr.md) de 0 à 100. Les contrôles en maintenance y comptent comme disponibles. |
 | `up_pct`, `down_pct`, `maintenance_pct` | Parts disponible, indisponible et en maintenance, dont la somme fait 100 |
 | `maintenance`, `maintenance_unknown` | Contrôles en maintenance, et `true` si une partie ancienne de la période ne les distingue pas |
-| `avg_dns_ms` à `avg_total_ms` | Moyennes par phase et moyenne du temps total |
+| `avg_dns_ms` à `avg_total_ms` | Moyennes par phase et moyenne du temps total. La moyenne d’une phase porte sur les contrôles où elle a eu lieu. |
+| `phase_checks` | Pour chaque phase qui n’a pas eu lieu dans tous les contrôles, le nombre de contrôles compris dans sa moyenne. Absent sinon. |
 | `min_total_ms`, `p50_total_ms`, `p95_total_ms`, `p99_total_ms`, `max_total_ms` | Minimum, médiane, p95, p99 et maximum du temps total |
 | `trim_mean_total_ms` | Moyenne sans les 5 % de contrôles les plus lents, décrite dans [Moyenne, médiane et moyenne tronquée](../moyennes/fr.md) |
 | `avg_size_bytes` | Taille moyenne des réponses |
 | `estimated` | `true` si une partie du calcul repose sur des agrégats |
 | `coverage` | Période réellement lue et niveau de détail utilisé |
+
+Ces champs décrivent la population des durées et les redirections :
+
+| Champ | Signification |
+|---|---|
+| `measure_scope` | Périmètre des durées, `path`, `final` ou `first_response`. Absent si aucun contrôle retenu ne l’a enregistré. |
+| `latency_checks` | Contrôles retenus pour les durées |
+| `excluded_checks` | Contrôles réussis exclus des durées, car leur périmètre ne se compare pas au dernier |
+| `undetermined_checks` | Parmi les contrôles retenus, ceux dont le périmètre n’a pas été enregistré |
+| `latency_from`, `latency_to` | Premier et dernier contrôles retenus |
+| `scope_changes` | Changements de périmètre pendant la période, avec `at`, `from` et `to`. Absent sans changement. |
+| `redirected_checks` | Contrôles retenus qui ont suivi au moins une redirection |
+| `avg_redirect_ms`, `avg_path_ms`, `avg_final_ms` | Durées moyennes des redirections, du parcours complet et de la requête finale pour ces contrôles. Absentes sans redirection. |
+
+L’extrait suivant vient d’une URL passée du parcours complet à la requête finale pendant la période.
+
+```json titre="Réponse après un changement de périmètre, extrait"
+{
+  "checks": 1451,
+  "successes": 1451,
+  "avg_total_ms": 108.34,
+  "measure_scope": "final",
+  "latency_checks": 371,
+  "excluded_checks": 1080,
+  "undetermined_checks": 0,
+  "latency_from": "2026-12-30T19:25:05Z",
+  "latency_to": "2026-12-31T01:34:06Z",
+  "scope_changes": [
+    {"at": "2026-12-30T19:25:05Z", "from": "path", "to": "final"}
+  ],
+  "redirected_checks": 371,
+  "avg_redirect_ms": 426.25,
+  "avg_path_ms": 534.59,
+  "avg_final_ms": 108.34
+}
+```
+
+La disponibilité porte sur les 1 451 contrôles et les durées sur les 371 derniers. [Modifier le périmètre d’une URL](../redirections-http/fr.md#modifier-le-perimetre-d-une-url) explique cette règle.
 
 Les durées ne retiennent que les contrôles réussis, hors maintenance détectée. Une valeur sans mesure vaut `null`. Sur une période ancienne, le p95 devient une estimation et `p50_total_ms` et `p99_total_ms` valent `null`, comme l’explique [Agrégats et valeurs estimées](../agregats/fr.md).
 
@@ -193,7 +245,11 @@ curl -s "$NTWRKPERF_URL/api/monitors/7ZUayEpVtQ/series?range=yesterday&tz=Europe
 }
 ```
 
-`t` donne le début de la tranche et `step_seconds` sa durée. ntwrkperf choisit cette durée d’après `points` et la fréquence des contrôles. `violations` compte les contrôles réussis au-delà d’un seuil de lenteur. Les champs `avg_dns_ms` à `avg_download_ms` donnent la moyenne de chaque phase. Une tranche sans contrôle garde des compteurs à 0 et des durées à `null`.
+`t` donne le début de la tranche et `step_seconds` sa durée. ntwrkperf choisit cette durée d’après `points` et la fréquence des contrôles. `violations` compte les contrôles réussis au-delà d’un seuil de lenteur. Une tranche sans contrôle garde des compteurs à 0 et des durées à `null`.
+
+Les champs `avg_dns_ms` à `avg_download_ms` rapportent chaque phase à tous les contrôles de la tranche. Leur somme est ainsi proche de `avg_total_ms`, pour un graphique empilé. Une phase qui n’a eu lieu dans aucun contrôle vaut `null`.
+
+La réponse contient aussi `measure_scope` et `scope_changes`, comme les [statistiques](#get-api-monitors-id-stats). Si le périmètre change dans une tranche, ses durées portent sur le nouveau et `excluded` compte les contrôles réussis qui en sont exclus.
 
 ```operation
 get-api-monitors-id-errors
@@ -293,7 +349,7 @@ Les mesures brutes, le contrôle immédiat, l’essai et `last_check` utilisent 
 | `status_code` | nombre | Code HTTP reçu, `0` sans réponse |
 | `error` | texte, absent sinon | Cause de l’échec. Si elle cite une adresse, `[masqué]` remplace les valeurs de ses paramètres |
 | `dns_ms`, `connect_ms`, `proxy_ms`, `tls_ms`, `ttfb_ms`, `download_ms` | nombre | Durée de chaque [phase](../requete-phases/fr.md), en millisecondes |
-| `total_ms` | nombre | Durée totale, en millisecondes |
+| `total_ms` | nombre | Durée totale dans le [périmètre de la mesure](#perimetre-et-etat-des-phases), en millisecondes |
 | `size_bytes` | nombre | Taille du corps reçu, en octets |
 | `tls_expiry` | date, absente sinon | Fin de validité du certificat du site |
 | `ip`, `dns_server` | texte | Adresse contactée et serveur DNS utilisé |
@@ -301,3 +357,52 @@ Les mesures brutes, le contrôle immédiat, l’essai et `last_check` utilisent 
 | `maintenance` | booléen, absent sinon | `true` si la réponse contenait le terme de maintenance |
 | `planned_id` | identifiant, absent sinon | Maintenance planifiée en cours pendant le contrôle |
 | `trace` | booléen, absent sinon | `true` si la page reçue est gardée |
+
+### Périmètre et état des phases
+
+`total_ms` et les durées des phases dépendent du périmètre appliqué par le contrôle.
+
+| `measure_scope` | Ce que couvrent `total_ms` et les phases |
+|---|---|
+| `first_response` | La première requête. L’URL ne suit pas les redirections. |
+| `path` | Toutes les requêtes, du départ de la première à la fin de la dernière |
+| `final` | La dernière requête seulement, quel que soit son résultat |
+
+Les champs suivants complètent la mesure.
+
+| Champ | Type | Signification |
+|---|---|---|
+| `redirects` | nombre | Redirections suivies, `0` sans redirection |
+| `redirect_ms` | nombre, absent sans redirection | Durée cumulée des redirections |
+| `path_ms`, `final_ms` | nombre, absents sans redirection | Durées du parcours complet et de la dernière requête, quel que soit le périmètre |
+| `phase_states` | objet, absent sinon | État des phases sans mesure complète, `skipped` (non exécutée), `interrupted`, `failed` ou `unavailable` |
+| `failed_phase` | texte, absent sinon | Où la requête s’est arrêtée, `dns`, `connect`, `proxy`, `tls`, `ttfb` ou `download`. En dehors d’une phase, `setup` (préparation), `send` (envoi) ou `redirect` (redirection refusée). |
+| `failed_step` | nombre, absent sinon | Étape où la requête s’est arrêtée, `1` pour la première requête |
+| `redirect_ignored` | booléen, absent sinon | `true` si la réponse demandait une redirection que l’URL ne suit pas |
+
+```json titre="Échec DNS après une redirection, extrait"
+{
+  "success": false,
+  "status_code": 0,
+  "dns_ms": 8.445,
+  "connect_ms": 0.134,
+  "ttfb_ms": 60.776,
+  "download_ms": 0.091,
+  "total_ms": 69.609,
+  "redirects": 1,
+  "redirect_ms": 61.097,
+  "measure_scope": "path",
+  "path_ms": 69.609,
+  "final_ms": 8.512,
+  "phase_states": {"dns": "failed", "tls": "skipped"},
+  "failed_phase": "dns",
+  "failed_step": 2
+}
+```
+
+Une phase non exécutée garde une durée de 0 dans la mesure. Pour la distinguer d’une phase très courte, appliquez cette règle.
+
+- Si `measure_scope` est présent, une phase absente de `phase_states` a été mesurée, même quand sa durée vaut 0.
+- Si `measure_scope` est absent, la mesure est antérieure à cet enregistrement. Son périmètre et l’état de ses phases sont inconnus.
+
+`total_ms` est chronométré à part et dépasse un peu la somme des phases. Voir [Comprendre la durée totale](../duree-totale/fr.md).

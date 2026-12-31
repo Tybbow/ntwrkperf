@@ -41,7 +41,7 @@ ntwrkperf ne répartit pas ses contrôles entre plusieurs machines. Pour mesurer
 2. Ajoutez la même URL avec la même méthode, la même fréquence, le même délai et les mêmes règles de validation.
 3. Comparez les mêmes périodes sur les deux installations, phase par phase.
 
-Si seules les phases DNS, Connexion et TLS diffèrent, l’écart vient du réseau. Si le TTFB diffère aussi, vérifiez que les deux points joignent le même serveur. [Exporter les mesures en CSV](../export-csv/fr.md) permet de réunir les deux séries dans un tableur.
+Si seules les phases DNS, TCP et TLS diffèrent, l’écart vient du réseau. Si le TTFB diffère aussi, vérifiez que les deux points joignent le même serveur. [Exporter les mesures en CSV](../export-csv/fr.md) permet de réunir les deux séries dans un tableur.
 
 > [!NOTE]
 > La panne d’un point de mesure ne concerne que son installation. Chacune garde ses propres données, ses incidents et ses alertes.

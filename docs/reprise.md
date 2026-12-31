@@ -2,7 +2,8 @@
 
 Pour un développeur qui reprend le projet : où vit chaque règle, comment la tester, comment livrer sans risque. Le reste est
 ailleurs et n'est pas répété ici : l'installation dans [INSTALL.md](../INSTALL.md), l'administration et les métriques internes
-dans [ADMIN.md](../ADMIN.md), les versions dans [CHANGELOG.md](../CHANGELOG.md), le vocabulaire dans [glossaire.md](glossaire.md).
+dans [ADMIN.md](../ADMIN.md), les versions dans [CHANGELOG.md](../CHANGELOG.md), le vocabulaire dans [glossaire.md](glossaire.md),
+les bornes des durées et les limites de l'instrumentation dans [mesure.md](mesure.md).
 
 ## Les pièces
 
@@ -10,9 +11,9 @@ dans [ADMIN.md](../ADMIN.md), les versions dans [CHANGELOG.md](../CHANGELOG.md),
 |---|---|---|
 | `cmd/checker` | Planifie et fait les contrôles, écrit les résultats, ouvre et ferme les incidents, envoie les mails et les connecteurs, cumule et purge, inspecte le TLS, publie son état (battement) | `main.go`, `scheduler.go`, `incidents.go`, `notify.go`, `channels.go`, `tls.go`, `telemetry.go`, `network.go` |
 | `cmd/api` | Sert l'API, surveille le checker (watchdog) et la santé de la plateforme | `main.go`, `watchdog.go`, `platform.go` |
-| `internal/probe` | Une requête HTTP découpée en phases, les redirections, la réponse attendue, la maintenance, l'inspection TLS | `probe.go`, `redirect.go`, `assert.go`, `dns.go`, `tlsinspect.go` |
-| `internal/db` | Toutes les requêtes SQL, le schéma (rejoué à chaque démarrage), les partitions, les cumuls, le plan de lecture | `schema.sql`, `queries.go`, `series.go`, `retention.go`, `tiers.go`, `populations.go`, `partition.go` |
-| `internal/model` | Les types partagés et les règles pures : état d'une URL, groupes ET / OU, parts de disponibilité | `model.go`, `status.go`, `group.go` |
+| `internal/probe` | Une requête HTTP découpée en étapes et en phases, les redirections, la réponse attendue, la maintenance, l'inspection TLS | `probe.go`, `steps.go`, `step.go`, `redirect.go`, `assert.go`, `dns.go`, `tlsinspect.go` |
+| `internal/db` | Toutes les requêtes SQL, le schéma (rejoué à chaque démarrage), les partitions, les cumuls, le plan de lecture | `schema.sql`, `queries.go`, `series.go`, `retention.go`, `tiers.go`, `populations.go`, `scopes.go`, `partition.go` |
+| `internal/model` | Les types partagés et les règles pures : état d'une URL, état des phases, périmètre d'une mesure, groupes ET / OU, parts de disponibilité | `model.go`, `status.go`, `phases.go`, `scope.go`, `group.go` |
 | `internal/httpapi` | Les routes, les droits (clé d'API, compte, visiteur), les formats de sortie (JSON, CSV) | `server.go`, `actor.go`, `monitors.go`, `domains.go`, `export.go`, `platform.go` |
 | `internal/telemetry` | L'autosurveillance : compteurs, créneaux, histogrammes, jugement de santé (pur, testable à horloge fixe) | `slots.go`, `hist.go`, `health.go` |
 | `web/server` | Le serveur Nuxt : relais vers l'API (et ce que chaque niveau d'accès peut appeler), session d'administration, connexion | `utils/relay.ts`, `utils/admin.ts`, `routes/[espace]/_api/[...path].ts` |
@@ -23,7 +24,7 @@ dans [ADMIN.md](../ADMIN.md), les versions dans [CHANGELOG.md](../CHANGELOG.md),
 ## Le chemin d'une mesure
 
 1. **Planification** : `Scheduler.sync` relit les URL actives toutes les 10 s et garde une boucle par URL (`scheduler.go`, `start`, `loop`). Un minuteur par URL ; une URL modifiée redémarre sa boucle après la fin de la mesure en cours.
-2. **Contrôle** : `probe.RunTrace` (`internal/probe/probe.go`) fait la requête, mesure les phases, vérifie la réponse attendue et repère la maintenance.
+2. **Contrôle** : `probe.RunTrace` (`internal/probe/probe.go`) fait la requête, vérifie la réponse attendue et repère la maintenance. L'enregistreur de `steps.go`, placé devant le transport, date les phases de chaque étape, puis en tire les durées du périmètre de l'URL, l'état des phases et l'endroit d'une panne.
 3. **Garde-fou réseau** : un échec alors que le checker n'atteint plus Internet est écarté (`network.go`).
 4. **Écriture** : `Store.InsertCheck` (`internal/db/queries.go`) dans la partition du jour (`partition.go`) ; la page reçue est gardée pour un échec ou une maintenance (`keepPage`).
 5. **Incident** : `trackIncident` (`cmd/checker/incidents.go`) ouvre après N échecs de suite, ferme au premier contrôle réussi ; les incidents de groupe suivent (`groups.go`).
@@ -40,6 +41,11 @@ dans [ADMIN.md](../ADMIN.md), les versions dans [CHANGELOG.md](../CHANGELOG.md),
 |---|---|---|---|
 | État d'une URL (en échec = dernier contrôle échoué, lent = N fois au-delà d'un seuil) | `model.ComputeStatus` (`internal/model/status.go`) | listes, domaines, groupes, carte | `internal/model/status_test.go` (caractérisation), `internal/db/store_test.go` |
 | Incident après N échecs de suite, maintenance ignorée | `cmd/checker/incidents.go` | mails, connecteurs, page Incidents | `incidents_test.go`, `alerts_test.go` |
+| Phase en échec : donnée par le moteur d'après les événements de l'étape, jamais déduite d'une durée ni d'un texte d'erreur | `recorder.finish` (`internal/probe/steps.go`), `Check.Failed` (`internal/model/phases.go`) | API, pages, alertes, tickets, journaux, exports, autosurveillance | `internal/probe/steps_test.go`, `late_events_test.go`, `internal/httpapi/scope_test.go`, `cmd/checker/diagnosis_test.go` |
+| Encodage de `checks.phases` : un seul fichier le connaît, une valeur enregistrée ne change jamais de sens, NULL et une valeur impossible se lisent comme inconnus | `internal/model/phases.go` | `populations.go` (masques SQL), API, exports | `internal/model/phases_test.go` |
+| Périmètre : deux durées ne se comparent que si elles couvrent la même chose. Après un changement, une lecture garde le dernier périmètre de la période et dit combien de mesures elle écarte. La disponibilité les garde toutes | `Scope.Comparable` (`internal/model/scope.go`), `internal/db/scopes.go`, table `monitor_scopes` | statistiques, séries, p95 des listes, cumuls (`classes`, `parts`), seuils, temps habituel, scripts de rapport | `internal/model/scope_test.go`, `internal/db/scopes_test.go`, `web/tests/measureScope.test.ts` |
+| Une lenteur qui se ferme parce que le périmètre a changé n'est pas un retour à la normale (`closed_reason = scope_changed`, « Suivi interrompu ») | `cmd/checker/incidents.go`, `groups.go` | mails, connecteurs, tickets, page Incidents | `cmd/checker/scope_incidents_test.go` |
+| Moyenne d'une phase : sur les mesures où elle a eu lieu. Une mesure sans état enregistré compte dans chaque phase, même à 0, comme avant | `populations.go`, `retention.go` (`ran`, `ok_runs`) | indicateurs, graphiques, exports | `internal/db/scopes_test.go`, `internal/httpapi/scope_test.go` (`TestShapeStatsMatchesShapedChecks`) |
 | Populations de latence (réussis hors maintenance / chronométrés hors maintenance) | `internal/db/populations.go` | statistiques, p95 des listes, graphiques, cumuls, temps habituel | `retention_test.go` (`TestMaintenanceStaysOutOfDurations`, `TestRollupStatsKeepSuccessOnlyDurations`) |
 | Maintenance : réussite technique sans durée (ses temps, gardés à part dans `maint`, ne servent qu'à la courbe), part à part dans les 100 % | `probe.inMaintenance`, `model.Stats.FillShares` | disponibilité, incidents, statistiques | `internal/probe/maintenance_test.go`, `retention_test.go` |
 | Maintenance planifiée : intervalles [début, fin[, jugés au départ du contrôle, suspension prioritaire, historique jamais réécrit, une mesure faite pendant une plage compte en maintenance même en échec | `internal/maintenance` (calcul des occurrences), `model.PlannedAt`, `db/maintenance.go`, `cmd/checker/maintenance.go` | checker, API, listes, barres d'historique | `internal/maintenance`, `cmd/checker/maintenance_test.go`, `httpapi/maintenance_test.go`, `db/maintenance_series_test.go` |
@@ -108,6 +114,9 @@ Vérifié sur une base jetable (une base 2.2.1 avec des mesures, passée à la v
 
 - **Deux populations de latence, pas une** : les indicateurs décrivent le service quand il répond (réussis hors maintenance) ; les graphiques montrent ce qui s'est passé (échecs chronométrés compris). Les fusionner ferait mentir l'un ou l'autre.
 - **Maintenance réussie mais sans durée** : elle ne doit ni ouvrir d'incident ni compter comme panne, et sa page rapide fausserait le p95.
+- **Pas de ligne par étape en base** : elle triplerait la place d'une mesure avec deux redirections, pour un détail que « Tester sans enregistrer » donne à la demande. Quatre colonnes suffisent aux statistiques.
+- **Une ancienne mesure garde un périmètre inconnu** : un code 301 ne dit pas si l'URL suivait les redirections. Rien n'est reconstitué.
+- **Le temps non attribué est montré, pas réparti** : l'ajouter à une phase ferait une somme juste avec une durée fausse.
 - **Tranches UTC** : un cumul est le même pour tous les fuseaux ; le jour local n'est pas un cumul (il se lit en heures).
 - **Un cumul se lit en entier** : on ne sait pas répartir ses requêtes ; les bornes réellement lues sont dites (`coverage`).
 - **Contrat JSON par exemples plutôt que génération de types** : les types TypeScript portent des commentaires et des unions que la génération perdrait ; le test compare les réponses réelles aux types, sans nouvel outil.

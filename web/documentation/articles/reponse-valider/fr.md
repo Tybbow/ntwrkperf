@@ -62,7 +62,7 @@ Saisissez une condition par ligne dans « En-têtes de réponse attendus ». `Ca
 
 ## Redirections
 
-« Suivre les redirections » détermine la réponse examinée.
+« Suivre les redirections HTTP » détermine la réponse examinée.
 
 | Réglage | Réponse examinée |
 |---|---|

@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"log/slog"
-	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -122,30 +121,32 @@ func (c *collector) end(o outcome, chk *model.Check, probeTook, writeTook time.D
 	}
 }
 
-// resultCategory range un résultat persisté dans une catégorie fermée, d'après le code et le début du message d'erreur
-// (écrit par le checker lui-même : voir internal/probe). Le message n'est jamais gardé.
+// resultCategory range un résultat persisté dans une catégorie fermée, d'après l'endroit où le moteur de mesure dit que la requête
+// s'est arrêtée. Le message d'erreur ne sert pas : ses mots ne disent pas toujours la phase en cause.
 func resultCategory(chk *model.Check) string {
-	e := strings.ToLower(chk.Error)
+	stop, _ := chk.Failed()
+	r, _ := chk.Phases()
 	switch {
 	case chk.Maintenance:
 		return "maintenance"
 	case chk.Success:
 		return "ok"
-	case strings.HasPrefix(e, "proxy"):
-		return "proxy"
-	case e == "timeout" || strings.Contains(e, "deadline exceeded") || strings.Contains(e, "timeout"):
+	case r.Interrupted:
 		return "timeout"
+	case proxyFailed(*chk):
+		return "proxy"
 	case chk.StatusCode > 0:
 		return "http" // une réponse est arrivée, mais pas celle attendue (code, texte, en-tête…)
-	case strings.Contains(e, "lookup ") || strings.Contains(e, "no such host") || strings.Contains(e, "dns"):
-		return "dns"
-	case strings.Contains(e, "tls") || strings.Contains(e, "x509") || strings.Contains(e, "certificate"):
-		return "tls"
-	case strings.Contains(e, "dial") || strings.Contains(e, "connect") || strings.Contains(e, "refused") ||
-		strings.Contains(e, "unreachable") || strings.Contains(e, "no route") || strings.Contains(e, "reset"):
-		return "connect"
+	case stop == model.PhaseDNS, stop == model.PhaseConnect, stop == model.PhaseTLS:
+		return stop.String()
 	}
 	return "other"
+}
+
+// proxyFailed : la mesure s'est arrêtée sur le proxy : connexion impossible, négociation TLS avec lui, ou tunnel refusé.
+func proxyFailed(c model.Check) bool {
+	stop, _ := c.Failed()
+	return stop == model.PhaseProxy || stop == model.PhaseConnect && c.ViaProxy
 }
 
 // synced : la relecture des URL a réussi (ou non).

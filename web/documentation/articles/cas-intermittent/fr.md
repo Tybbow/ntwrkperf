@@ -30,7 +30,7 @@ Comparez ensuite plusieurs pics entre eux.
 | Un intervalle régulier | Un cache qui expire ou une tâche répétée |
 | La même adresse IP | Un serveur précis. Voir [Identifier un serveur lent derrière un répartiteur](../cas-repartiteur/fr.md). |
 | Une phase DNS d’un peu plus de 3 secondes | Le serveur DNS principal ne répond pas toujours et un secours prend le relais. |
-| Une phase Connexion d’un peu plus de 1 seconde | Le premier paquet s’est perdu et le système l’a renvoyé une seconde plus tard. Examinez le réseau ou la charge du serveur. |
+| Une phase TCP d’un peu plus de 1 seconde | Le premier paquet s’est perdu et le système l’a renvoyé une seconde plus tard. Examinez le réseau ou la charge du serveur. |
 | Le même moment sur des sites sans lien entre eux | Le réseau ou la charge du serveur ntwrkperf |
 
 ## Vérifier la fréquence et les lacunes

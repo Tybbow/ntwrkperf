@@ -1,7 +1,7 @@
 ---
 description: Lisez les phases empilées, les courbes minimum et maximum, le p95 et la ligne de seuil du graphique d’une URL.
 tache: Lire le graphique d’une URL
-synonymes: [courbe, graphique, tranche, seuil, légende, infobulle, latence par phase, ligne orange, filtre par code, chart, graph]
+synonymes: [courbe, graphique, tranche, seuil, légende, infobulle, latence par phase, ligne orange, filtre par code, périmètre modifié, trait vertical, chart, graph]
 verifie: 2.6.11
 ---
 
@@ -50,6 +50,12 @@ Le bouton « ? » à droite de la légende ouvre un rappel de chaque élément.
 Un contrôle en échec est représenté si une durée a été mesurée, par exemple avec une réponse 503 ou un délai dépassé. Une panne fait donc souvent monter la courbe. Les indicateurs au-dessus du graphique n’utilisent que les contrôles réussis et peuvent donner des valeurs différentes.
 
 Pendant une maintenance, la courbe continue et l’infobulle indique « Mesuré pendant une maintenance ». Si la maintenance suspend les contrôles, la courbe s’interrompt.
+
+## Changement de périmètre
+
+Un trait vertical « Périmètre modifié » marque un changement du périmètre de la mesure. La courbe s’interrompt à cet endroit, car les durées placées avant et après ne couvrent pas les mêmes requêtes. Un écart de niveau de part et d’autre ne prouve donc ni un gain ni une lenteur.
+
+Dans la tranche où le changement a eu lieu, seuls les contrôles du nouveau périmètre sont représentés. Voir [Modifier le périmètre d’une URL](../redirections-http/fr.md#modifier-le-perimetre-d-une-url).
 
 ## Filtrer par code HTTP
 

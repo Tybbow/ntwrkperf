@@ -49,6 +49,7 @@ const form = reactive({
   credential_id: m?.credential_id ?? null as string | null,
   // Décoché par défaut : une redirection inattendue (page de connexion…) se voit au lieu d'être suivie.
   follow_redirects: m?.follow_redirects ?? false,
+  measure_scope: m?.measure_scope ?? 'path' as 'path' | 'final',
   trace_all: m?.trace_all ?? false,
   is_home: m?.is_home ?? false,
   alert: alertFormFrom(m),
@@ -103,6 +104,7 @@ const createPayload = () => space
   timeout_seconds: Number(form.timeout_seconds),
   expected_status: form.expected_status.trim(),
   follow_redirects: form.follow_redirects,
+  measure_scope: form.measure_scope,
   is_home: form.is_home,
   ...requestPayload(),
   ...alertPayload(form.alert),
@@ -111,6 +113,7 @@ const editPayload = (): Record<string, unknown> => ({
   ...alertPayload(form.alert),
   ...requestPayload(),
   follow_redirects: form.follow_redirects,
+  measure_scope: form.measure_scope,
   is_home: form.is_home,
   interval_seconds: Number(form.interval_seconds),
   timeout_seconds: Number(form.timeout_seconds),
@@ -159,6 +162,7 @@ onMounted(async () => {
     form.interval_seconds = d.interval_seconds
     form.timeout_seconds = d.timeout_seconds
     form.follow_redirects = d.follow_redirects
+    form.measure_scope = d.measure_scope
     form.browser_headers = d.browser_headers
     form.alert = alertFormFrom(d)
   } catch { /* valeurs d'origine */ }
@@ -184,9 +188,11 @@ const expectedSummary = computed(() => {
   const bits = [form.expected_status ? tr('mon.expectedCode', { n: form.expected_status }) : tr('mon.expectedDefault')]
   if (form.expected_body.trim() || form.body_not_contains.trim() || form.body_regex.trim() || form.json_checks.trim() || form.expected_headers.trim()) bits.push(tr('adx.form.expChecks'))
   if (form.maintenance_word.trim()) bits.push(tr('adx.form.expMaintenance', { w: form.maintenance_word.trim() }))
-  if (form.follow_redirects) bits.push(tr('adx.form.expRedirects'))
+  if (form.follow_redirects) bits.push(tr('adx.form.expRedirects'), tr(`scope.short.${form.measure_scope}`))
   return bits.join(', ')
 })
+// À la modification : les durées à venir ne couvriront plus la même chose que celles déjà mesurées.
+const newScope = computed(() => !!m && scopeOf(m) !== scopeOf(form))
 const alertsSummary = computed(() => {
   const a = form.alert
   if (!a.alert_enabled && !a.alert_slow) return tr('adx.form.alertsOff')
@@ -251,11 +257,19 @@ const limitOf = (key: string) => {
   const v = String((form.alert as Record<string, unknown>)[`max_${key}_ms`] ?? '').trim()
   return v === '' ? null : Number(v.replace(',', '.'))
 }
-const rows = computed(() => !result.value ? [] : PHASES.map(p => {
-  const v = p.check(result.value!), lim = limitOf(p.key)
-  return { key: p.key, label: p.label, value: v, slow: lim != null && v > lim }
-}))
-const totalSlow = computed(() => !result.value ? false : (limitOf('total') ?? Infinity) < result.value.total_ms)
+const rows = computed(() => {
+  const c = result.value
+  return c ? phasesWith(checksUseProxy([c])).map(p => ({ key: p.key, label: p.label, text: phaseText(c, p), note: phaseNote(c, p), slow: overLimit(c, p.key, limitOf) })) : []
+})
+const totalSlow = computed(() => !!result.value && overLimit(result.value, 'total', limitOf))
+// « Réponse HTTP 200 en 500 ms · 2 redirections » : la durée du parcours, quel que soit le temps retenu pour la surveillance.
+const verdict = computed(() => {
+  const c = result.value
+  if (!c) return ''
+  const what = c.maintenance ? tr('adx.form.verdictMaint', { code: c.status_code, word: form.maintenance_word.trim() })
+    : c.success ? tr('adx.form.verdictOk', { code: c.status_code, ms: fmtMs(c.path_ms ?? c.total_ms) }) : errorAt(errorText(c.error), c)
+  return c.redirects ? `${what} · ${tr('scope.hops', { n: c.redirects }, c.redirects)}` : what
+})
 </script>
 
 <template>
@@ -429,6 +443,8 @@ const totalSlow = computed(() => !result.value ? false : (limitOf('total') ?? In
                 <input v-model="form.follow_redirects" type="checkbox">
                 <span>{{ L.redirects }}<span v-if="!space" class="help">{{ L.redirectsHelp }}</span></span>
               </label>
+              <ScopeField v-if="form.follow_redirects" v-model="form.measure_scope" name="measure-scope" class="wide under-check" />
+              <p v-if="newScope" class="wide under-check new-scope" role="status">{{ tr('scope.newNote') }}</p>
               <label v-if="!space" class="check wide home">
                 <input v-model="form.trace_all" type="checkbox" :disabled="isPublic">
                 <span>{{ L.traceAll }}<span class="help">{{ isPublic ? L.traceAllPublic : L.traceAllHelp }}</span></span>
@@ -461,13 +477,13 @@ const totalSlow = computed(() => !result.value ? false : (limitOf('total') ?? In
 
     <section v-if="result" class="result" aria-live="polite">
       <h2 class="section-title">{{ L.testResult }}</h2>
-      <p class="verdict" :class="result.success ? 'ok' : 'ko'">
-        {{ result.maintenance ? tr('adx.form.verdictMaint', { code: result.status_code, word: form.maintenance_word.trim() }) : result.success ? tr('adx.form.verdictOk', { code: result.status_code, ms: fmtMs(result.total_ms) }) : errorText(result.error) }}
-      </p>
+      <p class="verdict" :class="result.maintenance ? 'mt' : result.success ? 'ok' : 'ko'">{{ verdict }}</p>
+      <p v-if="result.redirect_ignored" class="ignored">{{ tr('adx.probe.ignored', { dest: maskedText(result.steps[0]?.location ?? '') }) }}</p>
+      <RedirectPath v-if="result.redirects || result.failed_phase" :result="result" :limit="limitOf('total')" />
       <template v-if="result.status_code">
         <div class="table-scroll">
           <table class="grid-table checks">
-            <caption class="rt-cap">{{ L.measure }}</caption>
+            <caption class="rt-cap">{{ result.redirects ? tr('adx.probe.measureKept', { scope: tr(`scope.short.${result.measure_scope}`) }) : L.measure }}</caption>
             <thead>
               <tr>
                 <th class="r">{{ L.code }}</th>
@@ -478,7 +494,7 @@ const totalSlow = computed(() => !result.value ? false : (limitOf('total') ?? In
             <tbody>
               <tr>
                 <td class="r num" :class="{ slow: !result.success }">{{ result.status_code }}</td>
-                <td v-for="r in rows" :key="r.key" class="r num" :class="{ slow: r.slow }">{{ fmtMs(r.value) }}</td>
+                <td v-for="r in rows" :key="r.key" class="r num" :class="{ slow: r.slow }" :title="r.note">{{ r.text }}</td>
                 <td class="r num" :class="{ slow: totalSlow }">{{ fmtMs(result.total_ms) }}</td>
                 <td class="r num">{{ fmtBytes(result.size_bytes) }}</td>
                 <td class="mono nowrap">{{ result.ip || '—' }}</td>
@@ -534,6 +550,8 @@ const totalSlow = computed(() => !result.value ? false : (limitOf('total') ?? In
 textarea.input { resize: vertical; min-height: 4.5em; }
 .home { align-items: flex-start; }
 .home input { margin-top: 4px; }
+.under-check { margin-left: 28px; }
+.new-scope { padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-2); color: var(--ink); font-size: var(--step--1); max-width: 70ch; margin-top: 0; margin-bottom: 0; }
 .home .help { display: block; margin-top: 2px; font-size: var(--step--1); color: var(--ink-2); max-width: 70ch; }
 .field-err { min-height: 0; color: var(--down); font-weight: 600; }
 .field-err:empty { display: none; }
@@ -560,6 +578,8 @@ textarea.input { resize: vertical; min-height: 4.5em; }
 .verdict { font-size: var(--step-1); font-weight: 600; margin: 8px 0 16px; overflow-wrap: anywhere; }
 .verdict.ok { color: var(--up); }
 .verdict.ko { color: var(--down); }
+.verdict.mt { color: var(--maint); }
+.ignored { margin: 0 0 20px; color: var(--ink-2); max-width: 78ch; overflow-wrap: anywhere; }
 .rt { margin: 0 0 32px; }
 .rt-cap { text-align: left; font-weight: 600; color: var(--ink); padding: 0 0 8px; }
 .rt th[scope='row'] { text-align: left; font-weight: 400; color: var(--ink-2); padding: 10px 24px 10px 0; border-bottom: 1px solid var(--line-soft); vertical-align: top; width: 15rem; overflow-wrap: anywhere; }

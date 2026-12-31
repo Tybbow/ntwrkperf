@@ -5,49 +5,54 @@ import type { Check, Monitor } from '~/utils/types'
 const props = defineProps<{ check: Check; monitor: Monitor }>()
 const { t } = useI18n()
 
-// Requête sans réponse (délai dépassé, connexion refusée…) : la dernière phase atteinte est celle où ça bloque.
-const stalled = computed(() => stalledPhase(props.check))
+// La phase où la requête s'est arrêtée est en rouge. Celles qui n'ont pas eu lieu ont « — » et non une barre vide de 0 ms.
+const limits = computed(() => limitsFor(props.monitor, props.check))
 const failed = computed(() => !props.check.status_code)
-
 const rows = computed(() => {
   const c = props.check
   const total = c.total_ms || 1
   let start = 0
-  return phasesWith((c.proxy_ms ?? 0) > 0).map(p => {
-    const ms = p.check(c)
-    const limit = p.limit(props.monitor)
+  return phasesWith(checksUseProxy([c])).map(p => {
+    const ms = p.check(c), state = phaseState(c, p.key), text = phaseText(c, p)
     const row = {
-      ...p, ms, limit, over: limit != null && ms > limit, left: (start / total) * 100, width: (ms / total) * 100,
-      stuck: stalled.value === p.key,
-      unreached: failed.value && ms <= 0, // jamais atteinte : la requête s'est arrêtée avant
+      ...p, text, note: phaseNote(c, p), limit: limits.value(p.key), over: overLimit(c, p.key, limits.value), left: (start / total) * 100, width: (ms / total) * 100,
+      stop: state === 'failed' || state === 'interrupted' ? state : null, absent: text === '—',
     }
     start += ms
     return row
   })
 })
+// Ce que la somme des phases n'explique pas : montré dès que c'est lisible, et jamais réparti entre les phases.
+const rest = computed(() => unattributedMs(props.check))
+const totalLimit = computed(() => limits.value('total'))
+const totalOver = computed(() => overLimit(props.check, 'total', limits.value))
 </script>
 
 <template>
   <div class="wf">
-    <div v-for="r in rows" :key="r.key" class="row" :class="{ over: r.over, stuck: r.stuck, unreached: r.unreached }">
+    <div v-for="r in rows" :key="r.key" class="row" :class="{ over: r.over, stuck: r.stop, unreached: r.absent }" :title="r.note">
       <span class="name" :title="r.hint">{{ r.label }}</span>
       <span class="track">
-        <span class="seg" :style="{ left: `${r.left}%`, width: `max(2px, ${r.width}%)`, background: r.color }" />
+        <span v-if="!r.absent" class="seg" :style="{ left: `${r.left}%`, width: `max(2px, ${r.width}%)`, background: r.color }" />
       </span>
-      <span class="ms num">{{ r.unreached ? '—' : fmtMs(r.ms) }}</span>
-      <span class="limit" :class="{ faint: !r.over && !r.stuck }">
-        <template v-if="r.stuck">{{ t('wf.stuck') }}</template>
-        <template v-else-if="r.limit != null && !r.unreached">{{ t(r.over ? 'wf.over' : 'wf.threshold') }} {{ fmtMs(r.limit) }}</template>
+      <span class="ms num">{{ r.text }}<span v-if="r.note" class="visually-hidden">{{ r.note }}</span></span>
+      <span class="limit" :class="{ faint: !r.over && !r.stop }">
+        <template v-if="r.stop">{{ t(`wf.${r.stop}`) }}</template>
+        <template v-else-if="r.limit != null && !r.absent">{{ t(r.over ? 'wf.over' : 'wf.threshold') }} {{ fmtMs(r.limit) }}</template>
       </span>
+    </div>
+    <div v-if="Math.abs(rest) >= 0.05" class="row" :class="{ over: rest < 0 }" :title="t(rest < 0 ? 'wf.overlapHint' : 'wf.unattributedHint')">
+      <span class="name">{{ t('wf.unattributed') }}</span>
+      <span class="track none" />
+      <span class="ms num">{{ fmtMs(rest) }}<span class="visually-hidden">{{ t(rest < 0 ? 'wf.overlapHint' : 'wf.unattributedHint') }}</span></span>
+      <span class="limit" />
     </div>
     <div class="row total" :class="{ stuck: failed }">
       <span class="name">{{ t('dp.colTotal') }}</span>
       <span class="track" />
       <span class="ms num">{{ fmtMs(check.total_ms) }}</span>
-      <span class="limit" :class="{ faint: !(monitor.max_total_ms != null && check.total_ms > monitor.max_total_ms) }">
-        <template v-if="monitor.max_total_ms != null">
-          {{ t(check.total_ms > monitor.max_total_ms ? 'wf.over' : 'wf.threshold') }} {{ fmtMs(monitor.max_total_ms) }}
-        </template>
+      <span class="limit" :class="{ faint: !totalOver }">
+        <template v-if="totalLimit != null">{{ t(totalOver ? 'wf.over' : 'wf.threshold') }} {{ fmtMs(totalLimit) }}</template>
       </span>
     </div>
   </div>
@@ -69,7 +74,7 @@ const rows = computed(() => {
 .total.stuck .track { outline: 0; }
 .unreached .name { color: var(--ink-3); }
 .total { border-top: 1px solid var(--line); padding-top: 8px; margin-top: 2px; }
-.total .track { background: none; }
+.total .track, .track.none { background: none; }
 .total .name { color: var(--ink); font-weight: 600; }
 @media (max-width: 560px) {
   .row { grid-template-columns: 7rem 1fr 4rem; }

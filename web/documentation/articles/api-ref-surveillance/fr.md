@@ -1,7 +1,7 @@
 ---
 description: Référence des appels qui règlent les valeurs par défaut des nouvelles URL et les alertes communes, avec l’emplacement des paramètres HTTP.
 tache: Régler les valeurs par défaut et les alertes communes avec l’API
-synonymes: [settings, /api/settings, API réglages, API paramètres, defaults, alerts, follow_redirects, browser_headers, timeout_seconds, cert_warn_days, baseline_factor, network_guard, paramètres HTTP]
+synonymes: [settings, /api/settings, API réglages, API paramètres, defaults, alerts, follow_redirects, measure_scope, browser_headers, timeout_seconds, cert_warn_days, baseline_factor, network_guard, paramètres HTTP]
 verifie: 2.6.11
 ---
 
@@ -25,7 +25,7 @@ L’API n’a pas de route propre aux paramètres HTTP. Ce tableau indique où c
 
 | Paramètre | Où le régler | Portée |
 |---|---|---|
-| Fréquence, délai maximum, redirections, en-têtes d’un navigateur | [Valeurs par défaut](#put-api-settings-defaults) | Les prochaines URL. Les URL existantes gardent leurs valeurs. |
+| Fréquence, délai maximum, redirections, périmètre de la mesure, en-têtes d’un navigateur | [Valeurs par défaut](#put-api-settings-defaults) | Les prochaines URL. Les URL existantes gardent leurs valeurs. |
 | Serveur DNS | [`/api/settings/dns`](../api-ref-reseau/fr.md#put-api-settings-dns) | Toutes les URL, sauf celles qui ont une adresse IP imposée |
 | Proxy de sortie | [`/api/settings/proxy`](../api-ref-reseau/fr.md#put-api-settings-proxy) | Toutes les URL, sauf les hôtes de `no_proxy`, les URL des espaces personnels et celles qui ont une adresse IP imposée |
 | Vérification du réseau de mesure | [`network_guard` et `network_targets`](#put-api-settings-alerts) | Toutes les URL |
@@ -47,6 +47,7 @@ curl -s "$NTWRKPERF_URL/api/settings/defaults" -H "X-API-Key: $API_KEY"
   "interval_seconds": 300,
   "timeout_seconds": 10,
   "follow_redirects": false,
+  "measure_scope": "path",
   "browser_headers": true,
   "alert_enabled": true,
   "alert_slow": false,
@@ -74,6 +75,7 @@ L’appel enregistre les valeurs des prochaines URL. Les URL existantes ne chang
 | `interval_seconds` | nombre de 5 à 86 400 | `300` | Fréquence des contrôles |
 | `timeout_seconds` | nombre de 1 à 300 | `10` | Délai maximum d’un contrôle |
 | `follow_redirects` | booléen | `false` | Suit les redirections |
+| `measure_scope` | texte | `path` | Requêtes comprises dans les durées quand les redirections sont suivies, `path` ou `final`. Voir [Suivre les redirections HTTP](../redirections-http/fr.md). |
 | `browser_headers` | booléen | `true` | Envoie les en-têtes d’un navigateur |
 | `alert_enabled` | booléen | `true` | Active les alertes de panne |
 | `alert_slow` | booléen | `false` | Active les alertes de lenteur |

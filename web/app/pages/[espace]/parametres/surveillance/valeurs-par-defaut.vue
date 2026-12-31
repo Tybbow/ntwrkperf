@@ -11,13 +11,14 @@ const { data, error } = useAdminData<MonitorDefaults>('settings/defaults')
 
 const tab = ref<'request' | 'alerts'>('request')
 const form = reactive({
-  interval_seconds: 300, timeout_seconds: 10, follow_redirects: false, browser_headers: true,
+  interval_seconds: 300, timeout_seconds: 10, follow_redirects: false, measure_scope: 'path' as 'path' | 'final', browser_headers: true,
   alert: alertFormFrom(),
 })
 function load(d: MonitorDefaults) {
   form.interval_seconds = d.interval_seconds
   form.timeout_seconds = d.timeout_seconds
   form.follow_redirects = d.follow_redirects
+  form.measure_scope = d.measure_scope
   form.browser_headers = d.browser_headers
   form.alert = alertFormFrom(d)
 }
@@ -48,7 +49,7 @@ const save = () => run(() => api<MonitorDefaults>('settings/defaults', {
   method: 'PUT',
   body: {
     interval_seconds: Number(form.interval_seconds), timeout_seconds: Number(form.timeout_seconds),
-    follow_redirects: form.follow_redirects, browser_headers: form.browser_headers, ...alertPayload(form.alert),
+    follow_redirects: form.follow_redirects, measure_scope: form.measure_scope, browser_headers: form.browser_headers, ...alertPayload(form.alert),
   },
 }))
 const reset = () => run(() => api<MonitorDefaults>('settings/defaults', { method: 'DELETE' }))
@@ -75,7 +76,10 @@ const reset = () => run(() => api<MonitorDefaults>('settings/defaults', { method
           </div>
           <div class="sp-row">
             <span class="sp-label">{{ L.redirects }}</span>
-            <label class="sp-value"><input v-model="form.follow_redirects" type="checkbox"> {{ tr('adx.defaults.enabled') }}</label>
+            <div class="sp-value follow">
+              <label><input v-model="form.follow_redirects" type="checkbox"> {{ tr('adx.defaults.enabled') }}</label>
+              <ScopeField v-if="form.follow_redirects" v-model="form.measure_scope" name="default-scope" />
+            </div>
           </div>
           <div class="sp-row">
             <span class="sp-label">{{ tr('adx.defaults.browserHeaders') }}</span>

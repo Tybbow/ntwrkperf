@@ -28,6 +28,9 @@ type TicketData struct {
 	Title string // « Panne : Accueil (example.com) »
 	Text  string // la cause, le début, les mesures
 	Link  string // la page de l'incident dans l'interface (facultatif)
+	// KeepOpen : l'incident est clos sans retour à la normale constaté. Le ticket reçoit le commentaire et reste ouvert : c'est à une
+	// personne de conclure.
+	KeepOpen bool
 }
 
 // Ticket : le ticket créé. Ref sert à le retrouver (clé Jira, sys_id ServiceNow) et URL à l'ouvrir.
@@ -216,8 +219,8 @@ func OpenTicket(ctx context.Context, kind string, c Config, d TicketData) (Ticke
 	return Ticket{}, errors.New("type de connecteur inconnu")
 }
 
-// ResolveTicket annonce la résolution sur le ticket d'un incident : un commentaire, puis sa fermeture si le connecteur la
-// prévoit. Une fermeture qui échoue est un *PartialError : le commentaire est passé, il n'y a rien à retenter.
+// ResolveTicket annonce la fin d'un incident sur son ticket : un commentaire, puis sa fermeture si le connecteur la prévoit, sauf
+// KeepOpen. Une fermeture qui échoue est un *PartialError : le commentaire est passé, il n'y a rien à retenter.
 func ResolveTicket(ctx context.Context, kind string, c Config, t Ticket, d TicketData) error {
 	switch kind {
 	case "jira":
@@ -225,7 +228,7 @@ func ResolveTicket(ctx context.Context, kind string, c Config, t Ticket, d Ticke
 		if _, err := ticketRequest(ctx, kind, c, http.MethodPost, path+"/comment", map[string]string{"body": d.Text}); err != nil {
 			return err
 		}
-		if c.Transition != "" {
+		if c.Transition != "" && !d.KeepOpen {
 			body := map[string]any{"transition": map[string]string{"id": c.Transition}}
 			if _, err := ticketRequest(ctx, kind, c, http.MethodPost, path+"/transitions", body); err != nil {
 				return &PartialError{Msg: "commentaire ajouté, mais la fermeture du ticket " + t.Ref + " a échoué : " + err.Error()}
@@ -234,6 +237,10 @@ func ResolveTicket(ctx context.Context, kind string, c Config, t Ticket, d Ticke
 		return nil
 	case "servicenow":
 		path := "/api/now/table/" + firstOf(c.Table, "incident") + "/" + url.PathEscape(t.Ref)
+		if d.KeepOpen {
+			_, err := ticketRequest(ctx, kind, c, http.MethodPatch, path, map[string]string{"work_notes": d.Text})
+			return err
+		}
 		close := map[string]string{
 			"state": firstOf(c.ResolveCode, "6"), "close_code": "Solution provided", "close_notes": d.Text, "work_notes": d.Text,
 		}

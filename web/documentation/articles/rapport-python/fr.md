@@ -23,7 +23,7 @@ Le résumé en JSON est écrit seul sur la sortie standard. La progression et le
 
 ## Comprendre le mode silencieux
 
-`--quiet` masque la progression pour une tâche planifiée. Les erreurs, les avertissements et le résumé restent écrits. Le même réglage existe dans `config.ini` avec `progress=false`.
+`--quiet` masque la progression pour une tâche planifiée. Les erreurs, les avertissements et le résumé restent écrits. Une ligne « ATTENTION » signale par exemple une URL dont le [périmètre de la mesure](../rapport-fichiers/fr.md#changement-de-perimetre-dans-les-fichiers) a changé pendant la période. Le même réglage existe dans `config.ini` avec `progress=false`.
 
 ## Exploiter le bilan JSON
 

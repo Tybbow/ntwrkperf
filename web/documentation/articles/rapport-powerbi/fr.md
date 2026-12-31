@@ -17,6 +17,7 @@ Produisez d’abord un rapport. Voir [Produire un rapport de disponibilité](../
 4. Créez une table `mesures` de la même façon, avec le préfixe `mesures_`.
 5. Dans les deux dernières tables, écartez les chemins qui contiennent `_secours`.
 6. Gardez les jours ou les mois, jamais les deux dans la même table.
+7. Au moment de combiner les fichiers, choisissez un fichier récent comme exemple. Les plus anciens peuvent avoir moins de colonnes, et Power BI ignore celles que l’exemple ne contient pas.
 
 > [!WARNING]
 > `mesures_2026-11-15.csv` et `mesures_2026-11.csv` contiennent les mêmes contrôles. Les réunir compterait deux fois le 15 novembre. Le nom d’un fichier mensuel compte trois caractères de moins.
@@ -29,9 +30,10 @@ Dans Power Query, choisissez les types suivants.
 
 | Colonnes | Type |
 |---|---|
-| `domaine_id`, `url_id` | Texte |
+| `domaine_id`, `url_id`, `perimetre`, `etats_phases`, `phase_echec` | Texte |
 | `succes`, `page_accueil`, `via_proxy` | Vrai/Faux |
-| `heure_utc`, `debut`, `fin` | Date/Heure/Fuseau horaire |
+| `heure_utc`, `debut`, `fin`, `perimetre_depuis` | Date/Heure/Fuseau horaire |
+| `redirections`, `etape_echec`, `exclues` | Nombre entier |
 | Durées et pourcentages | Nombre décimal, avec les paramètres régionaux « Anglais (États-Unis) » |
 
 Sans ces paramètres régionaux, Power BI en français peut mal lire les décimales, écrites avec un point.
@@ -50,6 +52,8 @@ p95 total (ms) = CALCULATE(PERCENTILE.INC(mesures[total_ms], 0.95), mesures[succ
 
 `PERCENTILE.INC` utilise la même méthode de calcul que ntwrkperf. Ne calculez pas la moyenne des p95 de plusieurs jours, car elle ne donne pas le p95 de la période. Voir [Comprendre le p95](../p95/fr.md).
 
+`total_ms` dépend du périmètre de chaque URL. Pour comparer des URL qui suivent des redirections, remplacez-la par `parcours_ms`, la durée du parcours complet, ou par `requete_finale_ms`, celle de la dernière requête. Ces deux colonnes sont vides pour les mesures enregistrées avant leur ajout.
+
 > [!NOTE]
 > Si une URL a été en maintenance, ces mesures peuvent différer du site. Voir [Comprendre les dossiers et les fichiers CSV](../rapport-fichiers/fr.md#maintenances-dans-les-fichiers).
 
@@ -59,7 +63,7 @@ p95 total (ms) = CALCULATE(PERCENTILE.INC(mesures[total_ms], 0.95), mesures[succ
 |---|---|
 | Synthèse | Disponibilité, p95, nombre d’échecs et domaines sous l’objectif |
 | Disponibilité | Une barre par domaine et une ligne par jour |
-| Performances | Durée de chaque phase, en barres empilées par URL |
+| Performances | Durée de chaque phase, en barres empilées par URL, et part de `redirections_ms` dans `parcours_ms` |
 | Échecs | Codes HTTP et erreurs les plus fréquents, par domaine et par heure |
 | Détail d’une URL | Mesures et p95 de l’URL, ouverts depuis les autres pages |
 

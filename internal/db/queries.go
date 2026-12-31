@@ -7,7 +7,6 @@ import (
 	"errors"
 	"fmt"
 	"slices"
-	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgtype"
@@ -84,6 +83,9 @@ func (s *Store) UpdateMonitor(ctx context.Context, m *model.Monitor) error {
 	if err != nil {
 		return err
 	}
+	if m.MeasureScope == "" {
+		m.MeasureScope = model.MeasurePath
+	}
 	headers := []byte("{}")
 	if m.Headers != nil {
 		headers, _ = json.Marshal(m.Headers)
@@ -101,7 +103,8 @@ func (s *Store) UpdateMonitor(ctx context.Context, m *model.Monitor) error {
 	if err := rejectDuplicateTx(ctx, tx, m); err != nil {
 		return err
 	}
-	err = tx.QueryRowContext(ctx, `UPDATE monitors SET
+	// Dans SET, m.… est l'ancienne valeur : scope_origin retient le périmètre d'avant son premier changement.
+	err = tx.QueryRowContext(ctx, `UPDATE monitors m SET
 		domain_id=$2, name=$3, url=$4, method=$5, headers=$6, body=$7, interval_seconds=$8,
 		timeout_seconds=$9, expected_status=$10, expected_body=$11, max_body_bytes=$12,
 		follow_redirects=$13, enabled=$14, alert_enabled=$15, failure_threshold=$16,
@@ -109,20 +112,26 @@ func (s *Store) UpdateMonitor(ctx context.Context, m *model.Monitor) error {
 		max_download_ms=$21, max_total_ms=$22, is_home=$23,
 		body_type=$24, browser_headers=$25, target_ip=$26, ip_version=$27, insecure_tls=$28, credential_id=$29,
 		body_not_contains=$30, body_regex=$31, json_checks=$32, expected_headers=$33, trace_all=$34, alert_slow=$35, maintenance_word=$36,
+		measure_scope=$38, scope_origin=COALESCE(m.scope_origin, NULLIF(`+scopeSQL+`, $39::int)),
 		updated_at=clock_timestamp()
-		WHERE id=$1 AND updated_at=$37 RETURNING updated_at`,
+		WHERE id=$1 AND updated_at=$37 RETURNING updated_at, COALESCE(scope_origin, 0)`,
 		m.ID, m.DomainID, m.Name, m.URL, m.Method, headers, m.Body, m.IntervalSeconds,
 		m.TimeoutSeconds, m.ExpectedStatus, m.ExpectedBody, m.MaxBodyBytes,
 		m.FollowRedirects, m.Enabled, m.AlertEnabled, m.FailureThreshold,
 		m.MaxDNSMs, m.MaxConnectMs, m.MaxTLSMs, m.MaxTTFBMs, m.MaxDownloadMs, m.MaxTotalMs, m.IsHome,
 		m.BodyType, m.BrowserHeaders, m.TargetIP, m.IPVersion, m.InsecureTLS, m.CredentialID,
 		m.BodyNotContains, m.BodyRegex, m.JSONChecks, m.ExpectedHeaders, m.TraceAll,
-		m.AlertSlow, m.MaintenanceWord, m.UpdatedAt).Scan(&m.UpdatedAt)
+		m.AlertSlow, m.MaintenanceWord, m.UpdatedAt, m.MeasureScope, m.Scope()).Scan(&m.UpdatedAt, &m.ScopeOrigin)
 	if errors.Is(err, sql.ErrNoRows) {
 		return ErrMonitorChanged // modifié entre-temps, ou supprimé
 	}
 	if err != nil {
 		return err
+	}
+	if m.ScopeOrigin != model.ScopeUnknown {
+		if err := saveScope(ctx, tx, m.ID, m.Scope()); err != nil {
+			return err
+		}
 	}
 	if _, err := tx.ExecContext(ctx, deleteOrphanDomains); err != nil {
 		return err
@@ -176,14 +185,17 @@ func (s *Store) DeleteDomain(ctx context.Context, id model.ID) error {
 
 // ---------- checks ----------
 
-const checkCols = `id, monitor_id, checked_at, success, status_code, error, dns_ms, connect_ms,
-	tls_ms, ttfb_ms, download_ms, total_ms, size_bytes, tls_expiry, ip, dns_server, maintenance, proxy_ms, via_proxy,
-	COALESCE(planned_id, 0)`
+// checkCols : les colonnes d'une mesure, dans l'ordre de scanCheck. La table s'appelle c.
+const checkCols = `c.id, c.monitor_id, c.checked_at, c.success, c.status_code, c.error, c.dns_ms, c.connect_ms,
+	c.tls_ms, c.ttfb_ms, c.download_ms, c.total_ms, c.size_bytes, c.tls_expiry, c.ip, c.dns_server, c.maintenance, c.proxy_ms, c.via_proxy,
+	COALESCE(c.planned_id, 0), c.redirects, COALESCE(c.scope, 0), c.phases, c.redirect_ms`
 
 func scanCheck(sc interface{ Scan(...any) error }) (model.Check, error) {
 	var c model.Check
 	err := sc.Scan(&c.ID, &c.MonitorID, &c.CheckedAt, &c.Success, &c.StatusCode, safeError{&c.Error}, &c.DNSMs,
-		&c.ConnectMs, &c.TLSMs, &c.TTFBMs, &c.DownloadMs, &c.TotalMs, &c.SizeBytes, &c.TLSExpiry, &c.IP, &c.DNSServer, &c.Maintenance, &c.ProxyMs, &c.ViaProxy, &c.PlannedID)
+		&c.ConnectMs, &c.TLSMs, &c.TTFBMs, &c.DownloadMs, &c.TotalMs, &c.SizeBytes, &c.TLSExpiry, &c.IP, &c.DNSServer, &c.Maintenance, &c.ProxyMs, &c.ViaProxy, &c.PlannedID,
+		&c.Redirects, &c.Scope, &c.PhaseSet, &c.RedirectMs)
+	c.Describe()
 	return c, err
 }
 
@@ -194,7 +206,7 @@ func scanCheck(sc interface{ Scan(...any) error }) (model.Check, error) {
 // Les bornes absentes ne figurent pas dans la requête. Écrites en « ($2 IS NULL OR checked_at >= $2) », elles empêchent
 // PostgreSQL d'écarter les partitions hors période une fois le plan mis en cache : il parcourt alors tous les jours.
 func (s *Store) ListChecks(ctx context.Context, monitorID model.ID, from, to, before *time.Time, beforeID model.ID, limit int) ([]model.Check, error) {
-	q := `SELECT ` + checkCols + ` FROM checks WHERE monitor_id=$1`
+	q := `SELECT ` + checkCols + ` FROM checks c WHERE monitor_id=$1`
 	args := []any{monitorID}
 	for _, b := range []struct {
 		t  *time.Time
@@ -231,46 +243,124 @@ func (s *Store) ListChecks(ctx context.Context, monitorID model.ID, from, to, be
 }
 
 // MonitorStats agrège les checks de [from, to[. La partie de la période qui n'a plus de mesures brutes se lit dans les
-// cumuls (voir addRollupStats) : la disponibilité, le minimum et le maximum restent exacts, les moyennes sont pondérées,
+// cumuls (voir rollupStats) : la disponibilité, le minimum et le maximum restent exacts, les moyennes sont pondérées,
 // le p95 et la moyenne tronquée approchés, et il n'y a plus de médiane ni de p99.
+//
+// Les durées ne portent que sur les mesures comparables au périmètre en vigueur à la fin de la période (voir scopes.go).
 func (s *Store) MonitorStats(ctx context.Context, monitorID model.ID, from, to time.Time) (model.Stats, error) {
 	st := model.Stats{Since: from, Until: to}
 	plan, err := s.planTiers(ctx, ByMonitor, []model.ID{monitorID}, from, to, true, true)
 	if err != nil {
 		return st, err
 	}
-	rawFrom := plan.raw
-	st.Coverage = plan.coverage(from, to)
-	var okRaw int // requêtes réussies hors maintenance : celles dont on calcule les durées
-	ok := okSQL("")
-	// La médiane, les p95 et p99 et la moyenne tronquée (sans floor(5 %) des plus lentes) se calculent ici sur les durées, que
-	// la base envoie sans les trier : une seule lecture des mesures, sans tri en base.
-	var times []float64
-	err = s.DB.QueryRowContext(ctx, `SELECT
-		COUNT(*), COUNT(*) FILTER (WHERE `+availableSQL("")+`), COUNT(*) FILTER (WHERE `+maintenanceSQL+`), COUNT(*) FILTER (WHERE `+ok+`),
-		AVG(dns_ms) FILTER (WHERE `+ok+`), AVG(connect_ms) FILTER (WHERE `+ok+`), AVG(proxy_ms) FILTER (WHERE `+ok+`),
-		AVG(tls_ms) FILTER (WHERE `+ok+`), AVG(ttfb_ms) FILTER (WHERE `+ok+`),
-		AVG(download_ms) FILTER (WHERE `+ok+`), AVG(total_ms) FILTER (WHERE `+ok+`),
-		MIN(total_ms) FILTER (WHERE `+ok+`), MAX(total_ms) FILTER (WHERE `+ok+`), AVG(size_bytes) FILTER (WHERE `+ok+`),
-		AVG(CASE WHEN via_proxy THEN connect_ms ELSE 0 END) FILTER (WHERE `+ok+`), array_agg(total_ms) FILTER (WHERE `+ok+`)
-		FROM checks WHERE monitor_id=$1 AND checked_at >= $2 AND checked_at < $3`, monitorID, rawFrom, to).Scan(
-		&st.Checks, &st.Successes, &st.Maintenance, &okRaw, &st.AvgDNSMs, &st.AvgConnectMs, &st.AvgProxyMs, &st.AvgTLSMs, &st.AvgTTFBMs,
-		&st.AvgDownload, &st.AvgTotalMs, &st.MinTotalMs, &st.MaxTotalMs, &st.AvgSizeBytes, &st.PxConnect, pgtype.NewMap().SQLScanner(&times))
+	logs, err := s.scopeLogs(ctx, ByMonitor, []model.ID{monitorID}, to)
 	if err != nil {
 		return st, err
 	}
-	slices.Sort(times)
-	st.P50TotalMs, st.P95TotalMs, st.P99TotalMs = percentileCont(times, 0.5), percentileCont(times, 0.95), percentileCont(times, 0.99)
-	st.TrimMeanMs = trimmedMean(times)
+	scopes := logs[monitorID]
+	scope := scopes.before(to)
+	keep := scope.Comparable(scopes.origin)
+	st.Coverage, st.ScopeChanges = plan.coverage(from, to), scopes.within(from, to)
+	l, times, err := s.rawStats(ctx, &st, monitorID, plan.raw, to, keep)
+	if err != nil {
+		return st, err
+	}
+	if plan.raw.After(from) {
+		rolled, err := s.rollupStats(ctx, &st, monitorID, from, plan, keep)
+		if err != nil {
+			return st, err
+		}
+		l.add(rolled)
+	}
+	if !st.Estimated { // une médiane ne se retrouve pas depuis des cumuls
+		st.P50TotalMs, st.P99TotalMs = percentileCont(times, 0.5), percentileCont(times, 0.99)
+	}
 	if st.Checks > 0 {
 		u := 100 * float64(st.Successes) / float64(st.Checks)
 		st.UptimePct = &u
 	}
-	if rawFrom.After(from) {
-		err = s.addRollupStats(ctx, &st, monitorID, from, plan, okRaw)
+	l.fill(&st)
+	if l.n > l.unscoped {
+		st.MeasureScope = scope.String()
 	}
 	st.FillShares()
-	return st, err
+	return st, nil
+}
+
+// rawStats lit les mesures brutes de [from, to[ : leurs comptes vont dans st, leurs durées sont rendues, avec celles des requêtes
+// retenues, triées. Une ligne par classe et par état des phases (il y en a peu) : le choix des classes et des phases se fait ici,
+// avec les règles du modèle.
+//
+// La médiane, les p95 et p99 et la moyenne tronquée (sans floor(5 %) des plus lentes) se calculent ici sur les durées, que
+// la base envoie sans les trier : une seule lecture des mesures, sans tri en base.
+func (s *Store) rawStats(ctx context.Context, st *model.Stats, monitorID model.ID, from, to time.Time, keep model.ScopeClass) (latencies, []float64, error) {
+	var l latencies
+	var times []float64
+	var total, size float64
+	ok := ` FILTER (WHERE ` + okSQL("") + `)`
+	rows, err := s.DB.QueryContext(ctx, `SELECT `+classSQL("")+`, phases,
+		COUNT(*), COUNT(*) FILTER (WHERE `+availableSQL("")+`), COUNT(*) FILTER (WHERE `+maintenanceSQL+`), COUNT(*)`+ok+`,
+		SUM(dns_ms)`+ok+`, SUM(connect_ms)`+ok+`, SUM(proxy_ms)`+ok+`, SUM(tls_ms)`+ok+`, SUM(ttfb_ms)`+ok+`, SUM(download_ms)`+ok+`,
+		SUM(total_ms)`+ok+`, MIN(total_ms)`+ok+`, MAX(total_ms)`+ok+`, SUM(size_bytes)`+ok+`,
+		SUM(CASE WHEN via_proxy THEN connect_ms ELSE 0 END)`+ok+`, COUNT(*) FILTER (WHERE via_proxy AND `+okSQL("")+`),
+		SUM(redirect_ms)`+ok+`, MIN(checked_at)`+ok+`, MAX(checked_at)`+ok+`, array_agg(total_ms)`+ok+`
+		FROM checks WHERE monitor_id=$1 AND checked_at >= $2 AND checked_at < $3 GROUP BY 1, 2`, monitorID, from, to)
+	if err != nil {
+		return l, nil, err
+	}
+	defer rows.Close()
+	types := pgtype.NewMap()
+	for rows.Next() {
+		var (
+			class                            model.ScopeClass
+			phases                           *model.PhaseSet
+			checks, available, maint, n      int
+			viaProxy                         int
+			ms                               [6]sql.NullFloat64
+			sum, lo, hi, bytes, px, redirect sql.NullFloat64
+			first, last                      sql.NullTime
+			part                             []float64
+		)
+		if err := rows.Scan(&class, &phases, &checks, &available, &maint, &n, &ms[0], &ms[1], &ms[2], &ms[3], &ms[4], &ms[5],
+			&sum, &lo, &hi, &bytes, &px, &viaProxy, &redirect, &first, &last, types.SQLScanner(&part)); err != nil {
+			return l, nil, err
+		}
+		st.Checks, st.Successes, st.Maintenance = st.Checks+checks, st.Successes+available, st.Maintenance+maint
+		if n == 0 {
+			continue
+		}
+		if class&keep == 0 {
+			st.ExcludedChecks += n
+			continue
+		}
+		p := latencies{n: n, lo: &lo.Float64, hi: &hi.Float64, px: phaseSum{ms: px.Float64}, from: first.Time, to: last.Time}
+		states, known := model.Check{PhaseSet: phases}.Phases()
+		for i, ph := range model.TimedPhases {
+			if !known || states.Ran(ph) && states.State(ph) != model.StateUnavailable {
+				p.phases[i] = phaseSum{ms[i].Float64, n}
+			}
+		}
+		if known && states.Ran(model.PhaseConnect) {
+			p.px.n = viaProxy
+		}
+		switch class {
+		case model.ClassUnknown:
+			p.unscoped = n
+		case model.ClassPath:
+			p.redirected, p.redirectMs, p.pathMs = n, redirect.Float64, sum.Float64
+		case model.ClassFinal:
+			p.redirected, p.redirectMs, p.pathMs = n, redirect.Float64, sum.Float64+redirect.Float64
+		}
+		l.add(p)
+		total, size, times = total+sum.Float64, size+bytes.Float64, append(times, part...)
+	}
+	if err := rows.Err(); err != nil || l.n == 0 {
+		return l, nil, err
+	}
+	slices.Sort(times)
+	mean, bytes := total/float64(l.n), size/float64(l.n)
+	l.total, l.size, l.p95, l.trim = &mean, &bytes, percentileCont(times, 0.95), trimmedMean(times)
+	return l, times, nil
 }
 
 // okCol : la valeur d'une colonne de cumul pour les requêtes réussies (ok_*). Un cumul d'avant la version 2 (v = 1) ne l'a
@@ -283,57 +373,71 @@ func okCol(col string) string {
 // ne dit rien de la vitesse du site. Un cumul plus ancien (v = 2 ou 3) la garde, tant que ses mesures brutes sont purgées.
 const okWeight = `CASE WHEN r.v >= 4 THEN r.successes - r.maintenance WHEN r.v >= 2 THEN r.successes ELSE r.measured END`
 
-// okAvg : moyenne d'une colonne de cumul sur les requêtes réussies, pondérée par leur nombre dans chaque ligne.
-func okAvg(col string) string {
-	return `SUM(` + okCol(col) + ` * ` + okWeight + `) / NULLIF(SUM(` + okWeight + `) FILTER (WHERE ` + okCol(col) + ` IS NOT NULL), 0)`
-}
-
-// addRollupStats ajoute aux statistiques des mesures brutes celles des cumuls de [from, plan.raw[. Comme pour les mesures
-// brutes, les durées ne portent que sur les requêtes réussies (colonnes ok_* des cumuls).
-func (s *Store) addRollupStats(ctx context.Context, st *model.Stats, monitorID model.ID, from time.Time, plan tierPlan, okRaw int) error {
-	var checks, successes, weight, maintenance int
-	var maintUnknown, pxUnknown bool
-	var dns, connect, proxy, tls, ttfb, download, total, p95, trim, minMs, maxMs, size, px *float64
-	cols := `v, checks, successes, measured, avg_dns_ms, avg_connect_ms, avg_proxy_ms, avg_tls_ms, avg_ttfb_ms, avg_download_ms,
+// rollupStats lit les cumuls de [from, plan.raw[ : leurs comptes s'ajoutent à st, leurs durées sont rendues. Comme pour les mesures
+// brutes, elles ne portent que sur les requêtes réussies (colonnes ok_* des cumuls) des classes à garder : la ligne entière si elles y
+// sont toutes, ses parts sinon.
+func (s *Store) rollupStats(ctx context.Context, st *model.Stats, monitorID model.ID, from time.Time, plan tierPlan, keep model.ScopeClass) (latencies, error) {
+	const cols = `v, checks, successes, measured, avg_dns_ms, avg_connect_ms, avg_proxy_ms, avg_tls_ms, avg_ttfb_ms, avg_download_ms,
 		avg_total_ms, p95_total_ms, trim_mean_ms, min_total_ms, max_total_ms, avg_size_bytes, ok_avg_dns_ms, ok_avg_connect_ms,
 		ok_avg_proxy_ms, ok_avg_tls_ms, ok_avg_ttfb_ms, ok_avg_download_ms, ok_avg_total_ms, ok_p95_total_ms, ok_trim_mean_ms,
-		ok_min_total_ms, ok_max_total_ms, ok_avg_size_bytes, maintenance, ok_px_connect_ms, planned, planned_fail, planned_maint`
-	err := s.DB.QueryRowContext(ctx, `SELECT COALESCE(SUM(checks), 0), COALESCE(SUM(successes + COALESCE(planned_fail, 0)), 0), COALESCE(SUM(`+okWeight+`), 0),
-			`+strings.Join([]string{okAvg("avg_dns_ms"), okAvg("avg_connect_ms"), okAvg("avg_proxy_ms"), okAvg("avg_tls_ms"), okAvg("avg_ttfb_ms"),
-		okAvg("avg_download_ms"), okAvg("avg_total_ms"), okAvg("p95_total_ms"), okAvg("trim_mean_ms")}, ", ")+`,
-			MIN(`+okCol("min_total_ms")+`), MAX(`+okCol("max_total_ms")+`), `+okAvg("avg_size_bytes")+`,
-			COALESCE(SUM(maintenance + COALESCE(planned, 0) - COALESCE(planned_maint, 0)), 0),
-			COALESCE(bool_or(maintenance IS NULL), false), COALESCE(bool_or(v < 3), false),
-			SUM(ok_px_connect_ms * `+okWeight+`) / NULLIF(SUM(`+okWeight+`) FILTER (WHERE ok_px_connect_ms IS NOT NULL), 0)
-		FROM (SELECT `+cols+` FROM checks_daily WHERE monitor_id = $1 AND t >= $2 AND t < $3
-			UNION ALL SELECT `+cols+` FROM checks_hourly WHERE monitor_id = $1 AND t >= $3 AND t < $4) r`,
-		monitorID, from, plan.hourly, plan.raw).Scan(&checks, &successes, &weight, &dns, &connect, &proxy, &tls, &ttfb, &download,
-		&total, &p95, &trim, &minMs, &maxMs, &size, &maintenance, &maintUnknown, &pxUnknown, &px)
+		ok_min_total_ms, ok_max_total_ms, ok_avg_size_bytes, maintenance, ok_px_connect_ms, planned, planned_fail, planned_maint,
+		classes, ran, ok_runs, ok_redirected, ok_redirect_ms, ok_path_ms, parts`
+	unknown := fmt.Sprint(int(model.ClassUnknown))
+	fits := `COALESCE(r.classes, ` + unknown + `) & ~$5::int = 0`
+	sum := func(expr string) string { return `COALESCE(SUM(` + expr + `) FILTER (WHERE ` + fits + `), 0)` }
+	avg := func(col string) string {
+		return `SUM(` + okCol(col) + ` * ` + okWeight + `) FILTER (WHERE ` + fits + `) / NULLIF(SUM(` + okWeight + `) FILTER (WHERE ` + fits + ` AND ` + okCol(col) + ` IS NOT NULL), 0)`
+	}
+	// Combien de requêtes réussies ont eu cette phase : toutes ou aucune selon ran, sauf si ok_runs dit combien.
+	runs := func(i int) string {
+		return fmt.Sprintf(`COALESCE(r.ok_runs[%d], CASE WHEN COALESCE(r.ran, %d) & %d <> 0 THEN `+okWeight+` ELSE 0 END)`,
+			i+1, allPhases, model.PhaseBit(model.TimedPhases[i]))
+	}
+	q := `SELECT COALESCE(SUM(checks), 0), COALESCE(SUM(successes + COALESCE(planned_fail, 0)), 0),
+			COALESCE(SUM(maintenance + COALESCE(planned, 0) - COALESCE(planned_maint, 0)), 0), COALESCE(bool_or(maintenance IS NULL), false),
+			COALESCE(SUM(` + okWeight + `), 0), ` + sum(okWeight) + `, COALESCE(bool_or(v < 3), false), ` + sum(`ok_px_connect_ms * `+okWeight) + `,
+			` + sum(`COALESCE(r.ok_runs[7], CASE WHEN `+onlyProxySQL("r.")+` THEN `+okWeight+` ELSE 0 END)`) + `,
+			` + avg("avg_total_ms") + `, ` + avg("p95_total_ms") + `, ` + avg("trim_mean_ms") + `, ` + avg("avg_size_bytes") + `,
+			MIN(` + okCol("min_total_ms") + `) FILTER (WHERE ` + fits + `), MAX(` + okCol("max_total_ms") + `) FILTER (WHERE ` + fits + `),
+			` + sum(`r.ok_redirected`) + `, ` + sum(`r.ok_redirect_ms * r.ok_redirected`) + `, ` + sum(`r.ok_path_ms * r.ok_redirected`) + `,
+			` + sum(`CASE WHEN COALESCE(r.classes, `+unknown+`) = `+unknown+` THEN `+okWeight+` WHEN r.classes & `+unknown+` <> 0 THEN
+				(SELECT SUM((p->'ok'->>'n')::int) FROM jsonb_array_elements(r.parts) p WHERE (p->>'class')::int = `+unknown+`) ELSE 0 END`) + `,
+			MIN(r.t) FILTER (WHERE ` + fits + ` AND ` + okWeight + ` > 0), MAX(r.t + r.unit) FILTER (WHERE ` + fits + ` AND ` + okWeight + ` > 0),
+			jsonb_agg(jsonb_build_object('keep', $5::int, 'from', r.t, 'to', r.t + r.unit, 'parts', r.parts)) FILTER (WHERE NOT ` + fits + ` AND r.parts IS NOT NULL)`
+	for i, col := range []string{"avg_dns_ms", "avg_connect_ms", "avg_proxy_ms", "avg_tls_ms", "avg_ttfb_ms", "avg_download_ms"} {
+		q += `, ` + sum(okCol(col)+` * `+okWeight) + `, ` + sum(`CASE WHEN `+okCol(col)+` IS NULL THEN 0 ELSE `+runs(i)+` END`)
+	}
+	var (
+		l                            latencies
+		checks, successes, maint, ok int
+		maintUnknown                 bool
+		first, last                  sql.NullTime
+		parts                        []byte
+	)
+	dst := []any{&checks, &successes, &maint, &maintUnknown, &ok, &l.n, &l.pxUnknown, &l.px.ms, &l.px.n, &l.total, &l.p95, &l.trim, &l.size,
+		&l.lo, &l.hi, &l.redirected, &l.redirectMs, &l.pathMs, &l.unscoped, &first, &last, &parts}
+	for i := range l.phases {
+		dst = append(dst, &l.phases[i].ms, &l.phases[i].n)
+	}
+	err := s.DB.QueryRowContext(ctx, q+` FROM (SELECT t, interval '1 day' AS unit, `+cols+` FROM checks_daily WHERE monitor_id = $1 AND t >= $2 AND t < $3
+			UNION ALL SELECT t, interval '1 hour', `+cols+` FROM checks_hourly WHERE monitor_id = $1 AND t >= $3 AND t < $4) r`,
+		monitorID, from, plan.hourly, plan.raw, int(keep)).Scan(dst...)
 	if err != nil || checks == 0 {
-		return err
+		return latencies{}, err
 	}
-	if pxUnknown {
-		st.PxConnect = nil
-	} else {
-		st.PxConnect = pxWeighted(st.PxConnect, st.AvgConnectMs, okRaw, px, connect, weight)
+	l.from, l.to = first.Time, last.Time
+	kept, err := keptParts(parts)
+	if err != nil {
+		return l, err
 	}
-	w := okRaw // les moyennes des mesures brutes ne portent que sur les requêtes réussies, hors maintenance
-	st.AvgDNSMs, st.AvgConnectMs = weighted(st.AvgDNSMs, w, dns, weight), weighted(st.AvgConnectMs, w, connect, weight)
-	st.AvgProxyMs = weighted(st.AvgProxyMs, w, proxy, weight)
-	st.AvgTLSMs, st.AvgTTFBMs = weighted(st.AvgTLSMs, w, tls, weight), weighted(st.AvgTTFBMs, w, ttfb, weight)
-	st.AvgDownload, st.AvgTotalMs = weighted(st.AvgDownload, w, download, weight), weighted(st.AvgTotalMs, w, total, weight)
-	st.P95TotalMs, st.TrimMeanMs = weighted(st.P95TotalMs, w, p95, weight), weighted(st.TrimMeanMs, w, trim, weight)
-	st.AvgSizeBytes = weighted(st.AvgSizeBytes, w, size, weight)
-	st.MinTotalMs, st.MaxTotalMs = lower(st.MinTotalMs, minMs), higher(st.MaxTotalMs, maxMs)
-	st.P50TotalMs, st.P99TotalMs = nil, nil // une médiane ne se retrouve pas depuis des cumuls
+	for _, p := range kept {
+		l.add(p.latencies())
+	}
 	st.Estimated = true
-	st.Checks += checks
-	st.Successes += successes
-	st.Maintenance += maintenance
+	st.Checks, st.Successes, st.Maintenance = st.Checks+checks, st.Successes+successes, st.Maintenance+maint
 	st.MaintenanceUnknown = maintUnknown
-	u := 100 * float64(st.Successes) / float64(st.Checks)
-	st.UptimePct = &u
-	return nil
+	st.ExcludedChecks += ok - l.n
+	return l, nil
 }
 
 // ---------- domains ----------
@@ -358,6 +462,16 @@ const hasHomeSQL = `EXISTS (SELECT 1 FROM monitors mh WHERE mh.domain_id = d.id 
 // Disponibilité du site = celle de sa page d'accueil ; sans page d'accueil surveillée, moyenne des URL.
 // Les états (Status, Counts, TLSExpiry) sont complétés par l'API à partir des monitors.
 func (s *Store) ListDomains(ctx context.Context, id model.ID) ([]model.DomainSummary, error) {
+	var ids []model.ID // nil : tous
+	if id != 0 {
+		ids = []model.ID{id}
+	}
+	logs, err := s.scopeLogs(ctx, ByDomain, ids, time.Now())
+	if err != nil {
+		return nil, err
+	}
+	scopes, args := spansOf(logs, onePeriod), []any{id}
+	scopeJoin := scopes.join("ch.monitor_id", "ch.checked_at", &args)
 	rows, err := s.DB.QueryContext(ctx, uptimeCTE+`
 		SELECT d.id, d.name, d.created_at,
 		(SELECT COUNT(*) FROM monitors m WHERE m.domain_id = d.id),
@@ -372,11 +486,11 @@ func (s *Store) ListDomains(ctx context.Context, id model.ID) ([]model.DomainSum
 		LEFT JOIN dm ON dm.domain_id = d.id
 		LEFT JOIN domain_icons ic ON ic.domain_id = d.id
 		LEFT JOIN LATERAL (
-			SELECT percentile_cont(0.95) WITHIN GROUP (ORDER BY ch.total_ms) FILTER (WHERE `+okSQL("ch.")+`) AS p95
-			FROM checks ch JOIN monitors mc ON mc.id = ch.monitor_id
+			SELECT percentile_cont(0.95) WITHIN GROUP (ORDER BY ch.total_ms) FILTER (WHERE `+okSQL("ch.")+` AND `+scopes.kept("ch.")+`) AS p95
+			FROM checks ch JOIN monitors mc ON mc.id = ch.monitor_id`+scopeJoin+`
 			WHERE mc.domain_id = d.id AND ch.checked_at > now() - interval '24 hours') c ON true
 		WHERE ($1::bigint = 0 OR d.id = $1)
-		ORDER BY d.name`, id)
+		ORDER BY d.name`, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -447,7 +561,7 @@ func (s *Store) ListIncidents(ctx context.Context, status string, monitorID, dom
 		ids = append(ids, int64(d))
 	}
 	rows, err := s.DB.QueryContext(ctx, `SELECT i.id, i.monitor_id, m.name, m.url, d.name, d.id,
-		i.started_at, i.resolved_at, i.last_error, i.kind
+		i.started_at, i.resolved_at, i.last_error, i.kind, i.closed_reason
 		FROM incidents i JOIN monitors m ON m.id = i.monitor_id JOIN domains d ON d.id = m.domain_id
 		WHERE ($1::text = '' OR ($1 = 'open' AND i.resolved_at IS NULL) OR ($1 = 'resolved' AND i.resolved_at IS NOT NULL))
 		AND ($2::bigint = 0 OR i.monitor_id = $2) AND ($3::bigint = 0 OR m.domain_id = $3)
@@ -463,7 +577,7 @@ func (s *Store) ListIncidents(ctx context.Context, status string, monitorID, dom
 	for rows.Next() {
 		var i model.Incident
 		if err := rows.Scan(&i.ID, &i.MonitorID, &i.MonitorName, &i.URL, &i.Domain, &i.DomainID,
-			&i.StartedAt, &i.ResolvedAt, safeError{&i.LastError}, &i.Kind); err != nil {
+			&i.StartedAt, &i.ResolvedAt, safeError{&i.LastError}, &i.Kind, &i.ClosedReason); err != nil {
 			return nil, err
 		}
 		out = append(out, i)
@@ -522,7 +636,7 @@ func (s *Store) OverviewCounts(ctx context.Context) (domains, openIncidents int,
 // EachCheck appelle fn pour chaque check de [from, to[, du plus ancien au plus récent.
 // Les lignes sont lues au fil de l'eau : aucune limite, et peu de mémoire quelle que soit la période.
 func (s *Store) EachCheck(ctx context.Context, monitorID model.ID, from, to time.Time, fn func(model.Check) error) error {
-	rows, err := s.DB.QueryContext(ctx, `SELECT `+checkCols+` FROM checks
+	rows, err := s.DB.QueryContext(ctx, `SELECT `+checkCols+` FROM checks c
 		WHERE monitor_id=$1 AND checked_at >= $2 AND checked_at < $3 ORDER BY checked_at`, monitorID, from, to)
 	if err != nil {
 		return err

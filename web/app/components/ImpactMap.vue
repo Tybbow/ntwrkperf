@@ -346,7 +346,7 @@ function tipOf(p: Placed): string {
   if (n.kind === 'url') {
     const u = monitorsById.value.get(n.id)
     if (u?.last_check?.total_ms) bits.push(fmtMs(u.last_check.total_ms))
-    if (u?.status === 'down' && u.last_check?.error) bits.push(errorText(u.last_check.error))
+    if (u?.status === 'down' && u.last_check?.error) bits.push(errorAt(errorText(u.last_check.error), u.last_check))
     if (u?.status_since) bits.push(t('map.since', { dur: fmtDuration(u.status_since, now.value) }))
   } else if (n.children.length || n.kind === 'group') {
     bits.push(sumText(n))

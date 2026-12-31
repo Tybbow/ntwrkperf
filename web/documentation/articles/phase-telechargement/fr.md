@@ -5,7 +5,7 @@ synonymes: [download, débit, taille, octets, 10 Mio, bande passante, page lourd
 verifie: 2.6.11
 ---
 
-La phase Téléchargement mesure la lecture de la réponse, du premier au dernier octet lu. L’interface l’affiche sous le nom « Download ».
+La phase Téléchargement mesure la lecture de la réponse, du premier au dernier octet lu.
 
 ## Ce qui est mesuré
 
@@ -37,4 +37,4 @@ Pour qu’un tel changement fasse échouer le contrôle, ajoutez un texte attend
 | La taille a augmenté au même moment | Le contenu de la page |
 | La taille n’a pas changé | Le débit entre le service de collecte et le site, ou un serveur qui envoie sa réponse lentement |
 | TTFB très court et téléchargement long | Une réponse provisoire ou une page envoyée par morceaux. Voir [Attente du premier octet](../phase-ttfb/fr.md). |
-| La phase s’arrête sur une erreur `unexpected EOF` | Le serveur ou un intermédiaire a coupé la connexion avant la fin |
+| La phase est « en erreur » avec le message `unexpected EOF` | Le serveur ou un intermédiaire a coupé la connexion avant la fin |

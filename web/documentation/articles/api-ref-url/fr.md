@@ -1,7 +1,7 @@
 ---
 description: Référence des appels qui listent, testent, ajoutent, modifient et suppriment les URL surveillées, avec les droits de chacun.
 tache: Appeler /api/monitors
-synonymes: [monitors, /api/monitors, probe, poll, favicon, interval_seconds, alert_enabled, fail_streak, failure_threshold, API URL]
+synonymes: [monitors, /api/monitors, probe, poll, favicon, interval_seconds, alert_enabled, fail_streak, failure_threshold, measure_scope, follow_redirects, steps, API URL]
 verifie: 2.6.11
 ---
 
@@ -118,13 +118,52 @@ curl -s -X POST "$NTWRKPERF_URL/api/probe" \
   "total_ms": 105.8,
   "size_bytes": 6878,
   "ip": "192.0.2.10",
+  "redirects": 0,
+  "measure_scope": "path",
   "response": {
     "proto": "HTTP/2.0",
     "title": "Boutique",
     "headers": [{"name": "Content-Type", "value": "text/html; charset=utf-8"}]
-  }
+  },
+  "steps": [
+    {
+      "step": 1,
+      "method": "GET",
+      "url": "https://boutique.example/",
+      "status_code": 200,
+      "proto": "HTTP/2.0",
+      "ip": "192.0.2.10",
+      "dns_ms": 5.411,
+      "connect_ms": 11.2,
+      "tls_ms": 24.1,
+      "ttfb_ms": 63.765,
+      "download_ms": 1.3,
+      "total_ms": 105.8,
+      "residual_ms": 0.024,
+      "send_ms": 0.018,
+      "tls_version": "TLS 1.3"
+    }
+  ]
 }
 ```
+
+`steps` contient une entrée par requête du parcours, la dernière comprise. Ce détail n’existe que dans l’essai. Un contrôle planifié garde le nombre et la durée des redirections.
+
+| Champ de `steps` | Signification |
+|---|---|
+| `step`, `method`, `url` | Numéro de l’étape, méthode envoyée et adresse demandée |
+| `status_code`, `location` | Code reçu, `0` sans réponse, et destination demandée par la réponse |
+| `proto`, `ip`, `dns_server`, `via_proxy` | Protocole négocié, adresse contactée, serveur DNS utilisé et passage par un proxy |
+| `dns_ms` à `total_ms` | Durées de cette étape seulement |
+| `residual_ms` | `total_ms` moins la somme des phases. Une valeur négative signale un temps compté deux fois. |
+| `send_ms` | Durée d’envoi de la requête, comprise dans `residual_ms` |
+| `proxy_tls_ms`, `proxy_connect_ms` | Négociation TLS avec le proxy et réponse à la demande `CONNECT`, comprises dans `proxy_ms` |
+| `phase_states`, `failed_phase`, `error` | État des phases, phase de l’arrêt et cause, comme dans une [mesure](../api-ref-mesures/fr.md#perimetre-et-etat-des-phases) |
+| `skip_reasons` | Raison pour chaque phase non exécutée |
+| `informational` | Codes des réponses provisoires reçues, par exemple `[103]` |
+| `tls_version`, `cert`, `headers` | Version de TLS, certificat et en-têtes de la réponse |
+
+Dans les adresses et les en-têtes, `[masqué]` remplace les cookies, les jetons et les valeurs des paramètres.
 
 Un contrôle en échec renvoie aussi le code 200, avec `success` à `false` et la cause dans `error`. Avec la session d’un compte, l’essai suit les restrictions des [espaces personnels](../espaces/fr.md) et deux essais sont espacés d’au moins 5 secondes. Au-delà, l’API répond 429.
 
@@ -215,6 +254,8 @@ curl -s -X PATCH "$NTWRKPERF_URL/api/monitors/FuKP7dPweQ" \
 
 > [!NOTE]
 > L’API accepte aussi `url`, `method` et `expected_status`, que l’interface ne permet pas de modifier. L’URL garde son identifiant et ses mesures. Si l’adresse change, l’historique réunit alors les mesures des deux adresses.
+
+Un changement de `follow_redirects` ou de `measure_scope` s’applique aux contrôles suivants. Les [statistiques](../api-ref-mesures/fr.md#get-api-monitors-id-stats) ne mélangent pas les durées des deux périmètres et signalent le changement dans `scope_changes`.
 
 ```operation
 delete-api-monitors-id
@@ -351,6 +392,7 @@ Requête envoyée :
 | `browser_headers` | booléen | `true` | Envoie les en-têtes d’un navigateur |
 | `credential_id` | identifiant ou `null` | `null` | Identifiant à utiliser, décrit dans [Surveiller une URL protégée](../url-authentification/fr.md) |
 | `follow_redirects` | booléen | `true` | Suit les redirections |
+| `measure_scope` | texte | `path` | Requêtes comprises dans les durées quand les redirections sont suivies, `path` pour le parcours complet ou `final` pour la requête finale. Voir [Suivre les redirections HTTP](../redirections-http/fr.md). |
 | `target_ip` | texte | vide | Adresse IP à contacter sans résolution DNS, comme l’explique [Imposer une adresse IP de destination](../ip-imposee/fr.md) |
 | `ip_version` | texte | vide | `4` ou `6` pour imposer une famille d’adresses |
 | `insecure_tls` | booléen | `false` | Accepte un certificat non valide |
@@ -386,5 +428,6 @@ La liste et la fiche d’une URL ajoutent ces champs aux réglages.
 | `status_since` | date ou `null` | Début de l’état actuel, dans la fiche seulement |
 | `planned` | objet, absent sinon | Maintenance planifiée en cours |
 | `tls` | objet, absent sinon | Résumé de l’inspection TLS, avec `worst` (constat le plus grave), `findings` (nombre) et `not_after` (fin du certificat) |
+| `scope_origin` | texte, absent sinon | Périmètre d’origine d’une URL dont le réglage a changé, `path`, `final` ou `first_response` |
 | `icon_v` | nombre | Version de l’icône du domaine, `0` sans icône |
 | `created_at`, `updated_at` | date | Création et dernière modification |

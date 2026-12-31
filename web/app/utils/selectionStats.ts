@@ -7,7 +7,8 @@ export interface SelectionStats {
   checks: number // contrôles enregistrés dans la plage
   matching: number // dont ceux que le filtre par code HTTP retient
   failures: number // dont ceux en échec
-  latencies: number // dont ceux qui comptent dans les durées : réussis, hors maintenance
+  latencies: number // dont ceux qui comptent dans les durées : réussis, hors maintenance, de périmètre comparable
+  excluded: number // réussis hors maintenance, écartés des durées : leur périmètre ne se compare pas (voir measureScope.ts)
   first: string | null // premier et dernier contrôle retenus par le filtre, distincts des bornes de la plage
   last: string | null
   min: number | null
@@ -38,13 +39,13 @@ export function percentileCont(sorted: ArrayLike<number>, p: number): number | n
 
 /**
  * checks : du plus ancien au plus récent, sans doublon (voir mergeChecks). times : leurs instants, en millisecondes.
- * La plage est [from, to[ : un contrôle fait exactement à `to` appartient à la suivante.
+ * La plage est [from, to[ : un contrôle fait exactement à `to` appartient à la suivante. compares : sa durée couvre-t-elle la même chose ?
  */
 export function selectionStats(checks: readonly Check[], times: ArrayLike<number>, from: number, to: number,
-  keep: (statusCode: number) => boolean): SelectionStats {
+  keep: (statusCode: number) => boolean, compares: (c: Check) => boolean = () => true): SelectionStats {
   const lo = firstFrom(times, from), hi = firstFrom(times, to)
   const durations = new Float64Array(hi - lo)
-  let matching = 0, failures = 0, n = 0, sum = 0
+  let matching = 0, failures = 0, excluded = 0, n = 0, sum = 0
   let first: string | null = null, last: string | null = null
   for (let i = lo; i < hi; i++) {
     const c = checks[i]!
@@ -54,13 +55,14 @@ export function selectionStats(checks: readonly Check[], times: ArrayLike<number
     last = c.checked_at
     if (!c.success) { if (!c.planned_id) failures++ } // un échec pendant une maintenance planifiée compte en maintenance
     else if (!c.maintenance) {
+      if (!compares(c)) { excluded++; continue }
       durations[n++] = c.total_ms
       sum += c.total_ms
     }
   }
   const sorted = durations.subarray(0, n).sort() // un tableau à part : les mesures gardent leur ordre
   return {
-    checks: hi - lo, matching, failures, latencies: n, first, last,
+    checks: hi - lo, matching, failures, latencies: n, excluded, first, last,
     min: n ? sorted[0]! : null, mean: n ? sum / n : null, max: n ? sorted[n - 1]! : null,
     median: percentileCont(sorted, 0.5), p95: percentileCont(sorted, 0.95),
   }

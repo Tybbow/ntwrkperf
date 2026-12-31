@@ -88,25 +88,31 @@ func primaryDNS() string {
 	return ""
 }
 
-// resolverFor : un résolveur qui n'interroge que ce serveur (systemDNS : celui de la machine). onServer reçoit
-// l'adresse du serveur réellement interrogé ; il peut être appelé depuis plusieurs goroutines à la fois (A et AAAA).
-func resolverFor(server string, onServer func(host string)) *net.Resolver {
+// resolverFor : un résolveur qui n'interroge que ce serveur (systemDNS : celui de la machine). L'étape du contexte retient
+// l'adresse du serveur réellement interrogé ; le résolveur peut l'appeler depuis plusieurs goroutines à la fois (A et AAAA).
+func resolverFor(server string) *net.Resolver {
 	return &net.Resolver{
 		PreferGo: true,
 		Dial: func(ctx context.Context, network, address string) (net.Conn, error) {
 			if server != systemDNS {
 				address = server
 			}
-			if onServer != nil {
-				if host, _, err := net.SplitHostPort(address); err == nil {
-					onServer(host)
+			if host, _, err := net.SplitHostPort(address); err == nil {
+				if h := hopOf(ctx); h != nil {
+					h.note(func(time.Time) { h.dnsServer = host })
 				}
 			}
 			var d net.Dialer
-			return d.DialContext(ctx, network, address)
+			return d.DialContext(quiet{ctx}, network, address)
 		},
 	}
 }
+
+// quiet : un contexte sans ses valeurs, donc sans le suivi de la mesure. La connexion au serveur DNS n'est pas celle du site : sans
+// cela, elle serait signalée comme une connexion TCP.
+type quiet struct{ context.Context }
+
+func (quiet) Value(any) any { return nil }
 
 // warnFallback écrit un avertissement quand un serveur de secours a répondu à la place du principal, au plus une fois par minute :
 // une panne du principal toucherait chaque mesure et noierait les journaux.
@@ -129,21 +135,22 @@ func warnFallback(ctx context.Context, attempt int) {
 // lookupWithFallback résout un nom avec le premier serveur, puis le suivant seulement si celui-ci ne répond pas
 // (erreur, ou rien au bout de fallbackAfter). « Ce nom n'existe pas » est une réponse : un autre serveur dirait la
 // même chose, et le dernier mot revient au principal.
-func lookupWithFallback(ctx context.Context, servers []string, host string, onServer func(string)) ([]net.IPAddr, error) {
+func lookupWithFallback(ctx context.Context, servers []string, host string) ([]net.IPAddr, error) {
 	var last error
 	for i, srv := range servers {
 		actx, cancel := ctx, context.CancelFunc(func() {})
 		if i < len(servers)-1 {
 			actx, cancel = context.WithTimeout(ctx, fallbackAfter)
 		}
-		ips, err := resolverFor(srv, onServer).LookupIPAddr(actx, host)
+		ips, err := resolverFor(srv).LookupIPAddr(actx, host)
 		cancel()
 		if err == nil {
 			if i > 0 {
 				dnsFallbacks.Add(1)
 				warnFallback(ctx, i+1)
-				emit, _ := observer(ctx)
-				emit("dns.fallback", "Réponse donnée par un serveur DNS de secours", "attempt", i+1)
+				if h := hopOf(ctx); h != nil && h.note(func(time.Time) {}) {
+					h.say("dns.fallback", "Réponse donnée par un serveur DNS de secours", "attempt", i+1)
+				}
 			}
 			return ips, nil
 		}
@@ -157,8 +164,8 @@ func lookupWithFallback(ctx context.Context, servers []string, host string, onSe
 }
 
 // dialWithFallback ouvre la connexion après avoir résolu le nom avec lookupWithFallback. network : tcp, tcp4 ou tcp6.
-func dialWithFallback(ctx context.Context, d *net.Dialer, servers []string, network, host, port string, onServer func(string)) (net.Conn, error) {
-	ips, err := lookupWithFallback(ctx, servers, host, onServer)
+func dialWithFallback(ctx context.Context, d *net.Dialer, servers []string, network, host, port string) (net.Conn, error) {
+	ips, err := lookupWithFallback(ctx, servers, host)
 	if err != nil {
 		return nil, err
 	}

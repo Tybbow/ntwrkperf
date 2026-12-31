@@ -69,7 +69,7 @@ const outside = (e: MouseEvent) => { if (e.target === dialog.value) emit('close'
       <button type="button" class="close" :aria-label="tl('trace.close')" @click="dialog?.close()">{{ tl('trace.close') }}</button>
     </header>
 
-    <p v-if="check.error" class="err">{{ errorText(check.error) }}</p>
+    <p v-if="check.error" class="err">{{ errorAt(errorText(check.error), check) }}</p>
     <p v-if="failed" class="muted">{{ tl('trace.gone') }}</p>
     <LoadingSpinner v-else-if="!view" />
     <template v-else>

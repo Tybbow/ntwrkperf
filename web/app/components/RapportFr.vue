@@ -110,9 +110,9 @@ const RESUME_JSON = `{
   },
   "dossier": "/srv/rapports/donnees"
 }`
-const MESURES_CSV = `domaine_id,url_id,heure_utc,succes,code,erreur,dns_ms,connexion_ms,tls_ms,ttfb_ms,download_ms,total_ms,taille_octets,ip,serveur_dns,proxy_ms,via_proxy
-FAz5q3b9Sx,1a9lrXRwQs,2026-12-08T10:03:29Z,false,503,"statut 503, erreur ""serveur""",8,15,25,143.3,10,153.4,40000,203.0.113.7,1.1.1.1,0,false
-FAz5q3b9Sx,1a9lrXRwQs,2026-12-08T10:38:29Z,true,200,,8,15,25,121.6,10,179.6,40000,203.0.113.7,1.1.1.1,0,false`
+const MESURES_CSV = `domaine_id,url_id,heure_utc,succes,code,erreur,dns_ms,connexion_ms,tls_ms,ttfb_ms,download_ms,total_ms,taille_octets,ip,serveur_dns,proxy_ms,via_proxy,redirections,redirections_ms,parcours_ms,requete_finale_ms,perimetre,etats_phases,phase_echec,etape_echec
+FAz5q3b9Sx,1a9lrXRwQs,2026-12-08T10:03:29Z,false,503,"statut 503, erreur ""serveur""",8,15,25,143.3,10,153.4,40000,203.0.113.7,1.1.1.1,0,false,0,,153.4,153.4,first_response,,,
+FAz5q3b9Sx,1a9lrXRwQs,2026-12-08T10:38:29Z,true,200,,8,15,25,121.6,10,179.6,40000,203.0.113.7,1.1.1.1,0,false,0,,179.6,179.6,first_response,,,`
 
 const CRON = `# Chaque nuit à 0 h 15 : hier, et le mois précédent la première fois. Le résumé et les erreurs sont gardés.
 15 0 * * *  python3 /srv/rapports/rapport_ntwrkperf.py --quiet > /srv/rapports/resume.json 2>> /srv/rapports/erreurs.log`
@@ -170,7 +170,7 @@ p95 total (ms) = CALCULATE(PERCENTILE.INC(mesures[total_ms], 0.95), mesures[succ
           <ul>
             <li><strong>Le service a-t-il fonctionné ?</strong> La disponibilité, par domaine et par URL.</li>
             <li>
-              <strong>Était-ce rapide ?</strong> Le temps total, le p95, et la phase qui prend le temps (DNS, connexion, TLS,
+              <strong>Était-ce rapide ?</strong> Le temps total, le p95, et la phase qui prend le temps (DNS, TCP, TLS,
               TTFB ou téléchargement).
             </li>
             <li><strong>Qu’est-ce qui a changé ?</strong> La comparaison avec la période d’avant.</li>
@@ -354,7 +354,9 @@ p95 total (ms) = CALCULATE(PERCENTILE.INC(mesures[total_ms], 0.95), mesures[succ
                   <th scope="row"><code>disponibilite_2026-12-08.csv</code></th>
                   <td>
                     Une ligne par URL : requetes, reussies, disponibilite_pct, les temps moyens par phase (dns_ms, connexion_ms,
-                    tls_ms, ttfb_ms, download_ms), total_moyen_ms, total_p95_ms et total_max_ms.
+                    tls_ms, ttfb_ms, download_ms), total_moyen_ms, total_p95_ms et total_max_ms. perimetre indique ce que
+                    couvrent ces durées, exclues combien de contrôles réussis n’y entrent pas, et perimetre_depuis l’heure (UTC)
+                    du dernier changement de périmètre pendant la période.
                   </td>
                 </tr>
                 <tr>
@@ -366,7 +368,10 @@ p95 total (ms) = CALCULATE(PERCENTILE.INC(mesures[total_ms], 0.95), mesures[succ
                   <td>
                     Une ligne par requête : domaine_id, url_id, heure_utc, succes, code, erreur, dns_ms, connexion_ms,
                     tls_ms, ttfb_ms, download_ms, total_ms, taille_octets, ip, serveur_dns, proxy_ms, via_proxy (les deux derniers
-                    servent aux mesures faites par un proxy).
+                    servent aux mesures faites par un proxy). Viennent ensuite les redirections suivies (redirections, leur
+                    nombre, puis redirections_ms, parcours_ms et requete_finale_ms), ce que couvre total_ms (perimetre), les
+                    phases qui n’ont pas été mesurées normalement (etats_phases) et l’endroit où la requête s’est arrêtée
+                    (phase_echec, etape_echec). Une case vide veut dire « sans objet » ou « non enregistré », jamais zéro.
                   </td>
                 </tr>
                 <tr>
@@ -376,6 +381,10 @@ p95 total (ms) = CALCULATE(PERCENTILE.INC(mesures[total_ms], 0.95), mesures[succ
               </tbody>
             </table>
           </div>
+          <p>
+            Une mise à jour de ntwrkperf ajoute ses colonnes à la fin des fichiers. Un mois déjà écrit garde les siennes. Dans
+            Power BI, une nouvelle colonne apparaît quand le fichier qui sert d’exemple à la requête la contient.
+          </p>
           <p>Extrait de <code>mesures_2026-12-08.csv</code>, avec une requête en échec :</p>
           <CodeBlock :code="MESURES_CSV" lang="text" />
 
@@ -496,7 +505,7 @@ p95 total (ms) = CALCULATE(PERCENTILE.INC(mesures[total_ms], 0.95), mesures[succ
             <dd>Une barre par domaine, une ligne par jour : on voit quels jours ont posé problème.</dd>
             <dt>Performances</dt>
             <dd>
-              Le temps par phase (DNS, connexion, TLS, TTFB, téléchargement) en barres empilées, par URL. La phase la plus
+              Le temps par phase (DNS, TCP, TLS, TTFB, téléchargement) en barres empilées, par URL. La phase la plus
               longue dit où chercher.
             </dd>
             <dt>Échecs</dt>

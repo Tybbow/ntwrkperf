@@ -48,24 +48,30 @@ type Config struct {
 
 // Alert : une panne, une lenteur, un certificat qui expire ou un retour à la normale, tels que les reçoit un webhook.
 type Alert struct {
-	// down, resolved (panne finie), slow, slow_resolved (lenteur finie), certificate ou domain (nom de domaine),
-	// group_down, group_resolved, group_slow, group_slow_resolved (un groupe entier : Name est le groupe, Domain et URL sont vides)
-	Event      string     `json:"event"`
-	Domain     string     `json:"domain"`
-	MonitorID  string     `json:"monitor_id"`
-	Name       string     `json:"name"`
-	URL        string     `json:"url"`
-	Cause      string     `json:"cause,omitempty"`
-	StartedAt  time.Time  `json:"started_at"`
-	ResolvedAt *time.Time `json:"resolved_at,omitempty"`
-	ExpiresAt  *time.Time `json:"expires_at,omitempty"` // certificate, domain : fin du certificat ou du nom de domaine
-	Level      string     `json:"level,omitempty"`      // certificate, domain : warn (orange) ou crit (rouge) ; certificate : changed (autre autorité, dite dans cause)
-	Link       string     `json:"link,omitempty"`
+	// down, resolved (panne finie), slow, slow_resolved (lenteur finie), slow_closed (suivi arrêté sans retour à la normale constaté :
+	// voir closed_reason), certificate ou domain (nom de domaine), group_down, group_resolved, group_slow, group_slow_resolved,
+	// group_slow_closed (un groupe entier : Name est le groupe, Domain et URL sont vides)
+	Event     string `json:"event"`
+	Domain    string `json:"domain"`
+	MonitorID string `json:"monitor_id"`
+	Name      string `json:"name"`
+	URL       string `json:"url"`
+	Cause     string `json:"cause,omitempty"`
+	// down : la phase où la requête s'est arrêtée et son étape dans le parcours, telles que le moteur de mesure les a relevées
+	FailedPhase string     `json:"failed_phase,omitempty"`
+	FailedStep  int        `json:"failed_step,omitempty"`
+	StartedAt   time.Time  `json:"started_at"`
+	ResolvedAt  *time.Time `json:"resolved_at,omitempty"`
+	// slow_closed, group_slow_closed : scope_changed, le périmètre de la mesure a changé
+	ClosedReason string     `json:"closed_reason,omitempty"`
+	ExpiresAt    *time.Time `json:"expires_at,omitempty"` // certificate, domain : fin du certificat ou du nom de domaine
+	Level        string     `json:"level,omitempty"`      // certificate, domain : warn (orange) ou crit (rouge) ; certificate : changed (autre autorité, dite dans cause)
+	Link         string     `json:"link,omitempty"`
 }
 
 // Message : ce qui part vers un canal.
 type Message struct {
-	Status string // down, slow, certificate, domain, checker_down, network_down, resolved ou test
+	Status string // down, slow, certificate, domain, checker_down, network_down, closed (suivi arrêté sans retour à la normale), resolved ou test
 	Title  string
 	Text   string // texte brut, plusieurs lignes
 	Link   string // page à ouvrir (facultatif)
@@ -253,6 +259,8 @@ func Send(ctx context.Context, kind string, cfg Config, msg Message) error {
 			prio, tag = 4, "rotating_light"
 		case "slow", "certificate", "domain":
 			prio, tag = 3, "warning"
+		case "closed":
+			tag = "information_source"
 		case "test":
 			tag = "bell"
 		}

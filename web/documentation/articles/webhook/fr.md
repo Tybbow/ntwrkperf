@@ -25,7 +25,7 @@ Voici le corps reçu lors d’une panne sur un site d’essai.
   "source": "ntwrkperf",
   "status": "down",
   "title": "Panne : boutique.example",
-  "text": "Panne : boutique.example\n\n  Recherche\n  https://www.boutique.example/recherche\n  En panne depuis 07:30 (3 échecs consécutifs)\n  Cause : statut 503\n  Mesures : DNS 5 ms, Connexion 0 ms, TLS 1 ms, TTFB 130 ms, Download 0 ms\n  Détail : https://supervision.example/monitors/DFrYqGoeVd",
+  "text": "Panne : boutique.example\n\n  Recherche\n  https://www.boutique.example/recherche\n  En panne depuis 07:30 (3 échecs consécutifs)\n  Cause : statut 503\n  Mesures : DNS 5 ms, TCP < 1 ms, TLS 1 ms, TTFB 130 ms, Téléchargement < 1 ms\n  Détail : https://supervision.example/monitors/DFrYqGoeVd",
   "link": "https://supervision.example/monitors/DFrYqGoeVd",
   "mass": false,
   "sent_at": "2026-12-30T06:31:31Z",
@@ -57,6 +57,7 @@ Voici le corps reçu lors d’une panne sur un site d’essai.
 |---|---|
 | `down`, `slow` | Une panne ou une lenteur commence. |
 | `resolved` | Un ou plusieurs incidents sont terminés, ou le système fonctionne de nouveau. |
+| `closed` | Le suivi d’une lenteur s’est arrêté, sans retour à la normale constaté. |
 | `certificate`, `domain` | Un certificat ou un nom de domaine approche de son expiration. |
 | `checker_down`, `network_down` | Le service de collecte est arrêté, ou son réseau est coupé. |
 | `test` | Message du bouton « Tester » |
@@ -65,10 +66,17 @@ Dans `alerts`, le champ `event` précise le cas de chaque entrée.
 
 | `event` | Champs particuliers |
 |---|---|
-| `down`, `slow` | `cause`, `started_at` |
+| `down` | `cause`, `started_at`. Si la requête s’est arrêtée avant la fin, `failed_phase` donne la phase et `failed_step` son étape dans le parcours. |
+| `slow` | `cause`, `started_at` |
 | `resolved`, `slow_resolved` | `started_at`, `resolved_at` |
+| `slow_closed` | `started_at`, `resolved_at`, et `closed_reason` qui vaut `scope_changed` |
 | `certificate`, `domain` | `expires_at`, et `level` qui vaut `warn` au seuil orange ou `crit` au seuil rouge. Pour un certificat, `changed` signale un changement d’autorité. |
-| `group_down`, `group_slow`, `group_resolved`, `group_slow_resolved` | `name` contient le nom du groupe. `domain` et `url` sont vides. |
+| `group_down`, `group_slow`, `group_resolved`, `group_slow_resolved`, `group_slow_closed` | `name` contient le nom du groupe. `domain` et `url` sont vides. |
+
+`failed_phase` vaut `dns`, `connect`, `proxy`, `tls`, `ttfb` ou `download`. En dehors d’une phase, il vaut `setup` pour la préparation de la requête, `send` pour son envoi ou `redirect` pour une redirection refusée. L’étape 1 est la première requête et chaque redirection suivie en ajoute une.
+
+> [!NOTE]
+> `slow_closed` est envoyé après un changement du périmètre de la mesure. Si votre outil ferme une alerte à la réception de `slow_resolved`, prévoyez aussi ce cas. Voir [Suivi interrompu](../incident-cycle/fr.md#suivi-interrompu).
 
 ## Vérifier la signature
 

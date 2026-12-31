@@ -26,6 +26,8 @@ Pour retrouver une URL, saisissez une partie de son nom, de son adresse ou de so
 
 Le service de collecte applique les nouveaux réglages en une dizaine de secondes, sans redémarrage, puis lance un contrôle.
 
+Si vous changez « Suivre les redirections HTTP » ou « Périmètre de la mesure », les durées suivantes ne couvrent plus les mêmes requêtes. ntwrkperf les calcule alors à part. Voir [Modifier le périmètre d’une URL](../redirections-http/fr.md#modifier-le-perimetre-d-une-url).
+
 > [!WARNING]
 > L’adresse, la méthode HTTP et les codes acceptés ne se modifient pas dans l’interface. Pour les changer, supprimez l’URL et ajoutez-la de nouveau. Son historique est alors perdu.
 

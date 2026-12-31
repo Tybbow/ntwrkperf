@@ -45,7 +45,7 @@ Avec `nuxi dev`, les fichiers de langue répondent par une erreur 500 tant que l
 3. N’écrivez pas de titre de niveau 1. La description s’affiche au-dessus du premier paragraphe, qui ne doit pas la répéter.
 4. Donnez à un lien le titre exact de la page visée : `[Comprendre le p95](../p95/fr.md)`. Une opération s’adresse par son ancre : `../api-ref-reseau/fr.md#put-api-settings-dns`.
 5. Vérifiez les liens vers une section avant de changer son titre, car l’ancre change avec lui.
-6. Lancez les tests. Un nouveau texte peut passer devant un autre dans la recherche, et `web/tests/fixtures/recherches.txt` contient 152 demandes à conserver. Ajoutez-y celles du nouvel article.
+6. Lancez les tests. Un nouveau texte peut passer devant un autre dans la recherche, et `web/tests/fixtures/recherches.txt` contient 160 demandes à conserver. Ajoutez-y celles du nouvel article.
 
 Les espaces insécables sont ajoutées à la construction. Une nouvelle route de l’API doit avoir une page ou une raison d’absence dans
 `routes.yaml`, sinon `documentation.test.ts` échoue.

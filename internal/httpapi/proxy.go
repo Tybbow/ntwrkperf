@@ -46,12 +46,17 @@ func shapeCheck(c *model.Check, mode string) {
 	if !c.ViaProxy {
 		return
 	}
+	into := model.PhaseProxy
 	switch mode {
 	case db.ProxyOne:
 		c.ProxyMs, c.ConnectMs = c.ProxyMs+c.ConnectMs, 0
 	case db.ProxyNone:
 		c.ConnectMs, c.ProxyMs = c.ConnectMs+c.ProxyMs, 0
+		into = model.PhaseConnect
+	default:
+		return
 	}
+	c.MergeProxy(into) // l'état des phases suit leurs durées
 }
 
 func shapeChecks(cs []model.Check, mode string) {
@@ -86,10 +91,61 @@ func shapeAvgs(connect, prox **float64, px *float64, mode string) {
 	case db.ProxyOne:
 		v, rest := p+moved, c-moved
 		*prox, *connect = &v, &rest
+		if px != nil && rest < 1e-9 { // toutes passées par le proxy : aucune connexion directe, et non une connexion de 0 ms
+			*connect = nil
+		}
 	case db.ProxyNone:
 		v := c + p
 		*connect, *prox = &v, nil
 	}
+}
+
+// shapeStats : la même mise en forme pour les statistiques d'une période. La moyenne d'une phase y porte sur les seules mesures où elle a
+// eu lieu : ce sont les durées cumulées et le nombre de mesures qui changent de phase, jamais les moyennes.
+func shapeStats(st *model.Stats, mode string) {
+	if mode != db.ProxyOne && mode != db.ProxyNone {
+		return
+	}
+	read := func(p model.Phase, avg *float64) (float64, int) {
+		if avg == nil {
+			return 0, 0
+		}
+		n := st.PhaseCount(p, avg)
+		return *avg * float64(n), n
+	}
+	connect, nConnect := read(model.PhaseConnect, st.AvgConnectMs)
+	prox, nProxy := read(model.PhaseProxy, st.AvgProxyMs)
+	moved, nMoved := 0.0, 0 // les connexions au proxy lui-même
+	switch {
+	case st.PxConnect != nil:
+		moved, nMoved = min(*st.PxConnect*float64(st.LatencyChecks), connect), min(st.PxChecks, nConnect)
+	case nProxy > 0: // part inconnue (cumuls anciens) : toute la connexion, comme shapeAvgs
+		moved, nMoved = connect, nConnect
+	}
+	if nMoved == 0 && nProxy == 0 {
+		return // aucune mesure faite par le proxy
+	}
+	if mode == db.ProxyOne {
+		old := min(st.UnscopedChecks, nProxy) // elles comptent dans chaque phase (voir model.Stats.PxChecks)
+		connect, nConnect, prox, nProxy = connect-moved, nConnect-nMoved, prox+moved, old+max(nProxy-old, nMoved)
+	} else { // la réponse du proxy suit toujours une connexion : le nombre de connexions ne change pas
+		connect, nConnect, prox, nProxy = connect+prox, max(nConnect, nProxy), 0, 0
+	}
+	write := func(p model.Phase, avg **float64, ms float64, n int) {
+		delete(st.PhaseChecks, p.String())
+		if *avg = nil; n > 0 {
+			v := ms / float64(n)
+			*avg = &v
+			if n < st.LatencyChecks {
+				if st.PhaseChecks == nil {
+					st.PhaseChecks = map[string]int{}
+				}
+				st.PhaseChecks[p.String()] = n
+			}
+		}
+	}
+	write(model.PhaseConnect, &st.AvgConnectMs, connect, nConnect)
+	write(model.PhaseProxy, &st.AvgProxyMs, prox, nProxy)
 }
 
 func shapeBucket(b *model.Bucket, mode string) {

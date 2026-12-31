@@ -30,7 +30,7 @@
     "dataP": "This site shows no advertising and uses no trackers or third-party services. It hosts its own fonts and scripts. Your email address is used only to send the alerts you subscribe to. Sending starts once your address is confirmed. Every email contains an unsubscribe link.",
     "dataTitle": "Your data",
     "howP1": "The server hosting ntwrkperf queries each URL at the interval set for that URL. Requests mimic Chrome over HTTP/2. Each check opens a new connection so that DNS resolution, the TCP connection and the TLS handshake are measured. Results reflect network conditions as seen from this server.",
-    "howP2": "By default, ntwrkperf keeps the details of each request for 40 days. Several consecutive failures are needed before an outage is declared. For each incident, ntwrkperf shows the step at which the request failed or the HTTP code received. See the {link} for the calculation methods.",
+    "howP2": "By default, ntwrkperf keeps the details of each request for 40 days. Several consecutive failures are needed before an outage is declared. For each incident, ntwrkperf shows the phase where the request stopped or the HTTP code received. See the {link} for the calculation methods.",
     "howTitle": "How are the measurements made?",
     "lead": "ntwrkperf monitors the availability and response time of websites and APIs. Breaking each request down into phases locates a slowdown or a failure in DNS resolution, the TCP connection, the TLS handshake, the wait for the first byte or the download.",
     "repoLink": "the project’s GitHub repository",
@@ -218,7 +218,7 @@
       "advanced": "Advanced",
       "notAdmin": "You do not manage this space or this URL.",
       "alertsByMail": "Email:",
-      "alertsNote": "The “Outage” and “Slowness” boxes choose which email alerts each URL sends. A URL is slow when a time threshold is exceeded several checks in a row: thresholds are set phase by phase (DNS, connection, TLS, TTFB, download, total) with “Edit”.",
+      "alertsNote": "The “Outage” and “Slowness” boxes choose which email alerts each URL sends. A URL is slow when a time threshold is exceeded several checks in a row: thresholds are set phase by phase (DNS, TCP, TLS, TTFB, download, total) with “Edit”.",
       "alertsNoteLink": "Turn alerts on in My account.",
       "frequencyHelp": "Minimum interval of {s} seconds in a space.",
       "browserHeadersHelp": "Some sites reject requests without the usual browser headers (User-Agent, Accept, Sec-Fetch-…).",
@@ -479,7 +479,7 @@
       "pollNow": "Poll now",
       "polling": "Measuring…",
       "protocol": "Protocol",
-      "redirects": "Follow redirects",
+      "redirects": "Follow HTTP redirects",
       "regex": "Regular expression",
       "regexHelp": "The expression must find a match in the response.",
       "request": "Request",
@@ -1116,7 +1116,7 @@
       "alertSlow": "Also alert on slowness",
       "checksInARow": "consecutive checks",
       "incidentAfter": "Incident after",
-      "limitsHint": "Enter the thresholds in milliseconds. Leave a field empty to stop monitoring that phase.",
+      "limitsHint": "Enter the thresholds in milliseconds. Leave a field empty to stop monitoring that phase. With a proxy, the TCP threshold applies to the connection to the proxy and its response together.",
       "none": "none",
       "slowNote": "A request counts as slow if it exceeds one of the thresholds set. Without a “Total” threshold, ntwrkperf also detects large deviations from the URL’s usual response time. This baseline is computed over the last 7 days, once 24 h of measurements are available."
     },
@@ -1261,8 +1261,8 @@
       "iconNone": "No icon found on the site. Enter the address of an image (PNG, ICO, SVG…). If the field stays empty, the site’s favicon is searched for again.",
       "phUrl": "https://example.com/page",
       "responseCap": "Response",
-      "verdictMaint": "Under maintenance: the response ({code}) contains “{word}”.",
-      "verdictOk": "Response {code} in {ms}."
+      "verdictMaint": "Under maintenance: the response ({code}) contains “{word}”",
+      "verdictOk": "HTTP {code} response in {ms}"
     },
     "icon": {
       "hint": "Address of an image (PNG, ICO, SVG…) shown in the Favicons view. If the field is empty, the site’s favicon is searched for on saving.",
@@ -1348,8 +1348,8 @@
       "nextMaint": "Next maintenance: {time}",
       "pollDone": "{done}: response {code} in {ms}.",
       "seePage": "View this URL’s page",
-      "stuckAt": "Stuck at the {phase} step",
-      "suspended": "checks suspended"
+      "suspended": "checks suspended",
+      "stoppedAt": "Failed: {at}"
     },
     "userGroups": {
       "access": "Visible domain groups",
@@ -1465,7 +1465,7 @@
       "cat": {
         "timeout": "timeout",
         "dns": "DNS",
-        "connect": "connection",
+        "connect": "TCP",
         "tls": "TLS",
         "proxy": "proxy",
         "http": "response",
@@ -1642,6 +1642,52 @@
         "platform_notified": "Internal alert",
         "platform_recovered": "Platform restored"
       }
+    },
+    "probe": {
+      "ignored": "Redirect to {dest} not followed, as set. Monitoring keeps this first response.",
+      "kept": "Time kept for monitoring: {ms}, {scope}.",
+      "over": "Over the threshold of {limit}",
+      "path": "Duration of the full path",
+      "redirects": "Cumulative duration of redirects",
+      "final": "Duration of the final request",
+      "share": "Share of time spent on redirects",
+      "tag": "Kept",
+      "split": "Redirects: {redirects}. Final request: {final}.",
+      "keyRedirects": "Redirects",
+      "keyOut": "Redirects, not counted",
+      "keyFinal": "Final request",
+      "details": "Redirect details",
+      "detailsOne": "Request details",
+      "caption": "Each step of the path, durations in milliseconds",
+      "step": "Step",
+      "dest": "Destination",
+      "more": "show details",
+      "noAnswer": "No response received",
+      "request": "Request and connection",
+      "location": "Redirect destination",
+      "viaProxy": "{ip}, address of the proxy",
+      "cert": "{name}, issued by {issuer}, expires on {date}",
+      "proxyTcp": "TCP connection to the proxy",
+      "proxyTls": "TLS handshake with the proxy",
+      "proxyConnect": "Proxy response to the CONNECT request",
+      "send": "Sending of the request",
+      "unattributed": "Unattributed time",
+      "sendIncluded": "{ms}, sending included",
+      "informational": "Interim responses",
+      "skippedPhases": "Phase not performed | Phases not performed",
+      "because": "{phases}: {reason}",
+      "skip": {
+        "address": "IP address in the URL, no resolution",
+        "forced_ip": "forced IP address, no resolution",
+        "proxy_resolves": "name resolved by the proxy",
+        "plain_http": "http request, without encryption",
+        "reused": "connection reused",
+        "not_reached": "request stopped before it",
+        "no_tunnel": "no CONNECT request for an http request"
+      },
+      "sum": "Durations in milliseconds. Sum of the phases: {sum}. Time not attributed to a phase: {rest}. It covers the preparation and sending of the requests, and the gaps between two phases.",
+      "dash": "A “—” sign shows a phase that was not performed, with its reason in the details of the step.",
+      "measureKept": "Measurement kept: {scope}"
     }
   },
   "banner": {
@@ -1665,7 +1711,8 @@
     "resolved": "resolved",
     "seeAll": "See all notifications",
     "titleDown": "Outage: {name}",
-    "titleSlow": "Slowness: {name}"
+    "titleSlow": "Slowness: {name}",
+    "closed": "tracking interrupted"
   },
   "chart": {
     "barsKey": "Bars, by time slice:",
@@ -1789,7 +1836,7 @@
       },
       "list": {
         "p1": "Each row shows a domain and its URLs. The dot shows the worst status observed at the last check (online, slow, failing, no data or in maintenance). The “Online” column shows how many URLs respond. The “History” bar shows failures in red, slowness in yellow and maintenance in purple for each interval.",
-        "p2": "{scale} Clicking a domain opens the detail of its URLs, phase by phase: DNS, connection, TLS, server wait and download.",
+        "p2": "{scale} Clicking a domain opens the detail of its URLs, phase by phase: DNS, TCP, TLS, server wait and download.",
         "title": "Understanding the domain list"
       },
       "scale": "Availability over the chosen period is based on the checks of the home page or, if none is defined, on the average of the URLs. An interruption between two checks can go unnoticed. P95 is the 95th percentile of response times of successful checks, excluding maintenance.",
@@ -1850,7 +1897,6 @@
     "seoDescription": "Monitoring for {name}: {urls}, response time by phase and incidents.{up}",
     "seoTitle": "{name}: availability and status · ntwrkperf",
     "seoUp": " 24-hour availability: {pct}.",
-    "stuck": "Stuck here: {error}",
     "sub": {
       "cert": "Certificate valid for {n} day. | Certificate valid for {n} days.",
       "name": "Domain name valid for {n} day. | Domain name valid for {n} days.",
@@ -1875,7 +1921,7 @@
       "nowSlow": "Right now, {n} URL is responding slowly: {names}. | Right now, {n} URLs are responding slowly: {names}.",
       "p95": "The 95th percentile of response time is {ms}",
       "paused": " {n} URL is paused. | {n} URLs are paused.",
-      "phases": "The table breaks down each request into phases (DNS, TCP connection, TLS, waiting for the first byte and download). It helps locate a slowdown or, after a failure, identify the last step reached.",
+      "phases": "The table breaks down each request into phases (DNS, TCP, TLS, waiting for the first byte and download). It helps locate a slowdown or, after a failure, identify the phase where the request stopped.",
       "urlsUp": "Over {range}, the average observed availability of its URLs is {pct}",
       "watched": "{name} is monitored through {urls} ({shown}). The most frequently checked one is checked {every}."
     },
@@ -1921,17 +1967,17 @@
     "noResponse": "No response",
     "noResult": "No result",
     "notFound": "Response 404: page not found",
-    "refused": "Response {code}: the server refuses access, often a bot filter. DNS, connection and TLS succeeded",
+    "refused": "Response {code}: the server refuses access, often a bot filter. The network phases succeeded",
     "response": "Response {code}",
-    "serverError": "Response {code}: server error. DNS, connection and TLS succeeded",
-    "stalled": "{error}, stuck at the {phase} step"
+    "serverError": "Response {code}: server error. The network phases succeeded",
+    "stopped": "{error} ({at})"
   },
   "footer": {
     "about": "About",
     "by": "by",
     "contact": "Contact",
     "copyright": "© {year} ntwrkperf. All rights reserved on the site content. Source code under the AGPL 3.0 licence.",
-    "desc": "HTTP monitoring, phase by phase: DNS, connection, TLS, server wait and download. Pinpoint the origin of slowdowns and connection errors.",
+    "desc": "HTTP monitoring, phase by phase: DNS, TCP, TLS, server wait and download. Pinpoint the origin of slowdowns and connection errors.",
     "emailAlerts": "Email alerts",
     "explore": "Explore",
     "label": "Footer",
@@ -2034,7 +2080,7 @@
         "text": "Protect access to the administration by placing an HTTPS server in front of the interface. See the “Go online” section of INSTALL.md."
       }
     },
-    "after": "The total height of the coloured areas is the duration of the request. If no response is received, the chart shows the phases already completed and the last step reached.",
+    "after": "The total height of the coloured areas is the sum of the phases, very close to the duration of the request. Without a response, the chart shows the phases performed, including the one where the request stopped.",
     "alertes": {
       "0": {
         "term": "Outage and slowness",
@@ -2160,7 +2206,7 @@
     },
     "connect": {
       "slow": "network distance, firewall, overloaded server.",
-      "what": "Opening the TCP link with the server."
+      "what": "Opening the TCP link with the server, or with the proxy if there is one."
     },
     "connecteurs": {
       "0": {
@@ -2252,7 +2298,7 @@
     },
     "i3": {
       "term": "Raw data",
-      "text": "Over a period of 1 h to 30 days, the chart shows one point per request. “Raw data” mode and the “Minimum”, “Average” and “Maximum” options are mutually exclusive. For a request without a response, the phases shown indicate the last step reached."
+      "text": "Over a period of 1 h to 30 days, the chart shows one point per request. “Raw data” mode and the “Minimum”, “Average” and “Maximum” options are mutually exclusive. For a request without a response, the chart shows the phases performed, including the one where it stopped."
     },
     "i4": {
       "term": "Filter by HTTP code",
@@ -2326,7 +2372,7 @@
     "journaux": {
       "0": {
         "term": "Levels",
-        "text": "Levels are cumulative. “Information” is the default level. “Warnings” adds, for example, a failed administration sign-in, insufficient disk space or falling back to a backup DNS server. “Debug” writes one summary per check and per application call: target result, durations and whether the measurement was saved. “Trace” adds every step (DNS, connection, TLS, response, database write, incident decision, alert sending). It applies to the whole platform and stays on after a restart, until you change the level. An HTTP 503 response from a monitored URL is not a service error."
+        "text": "Levels are cumulative. “Information” is the default level. “Warnings” adds, for example, a failed administration sign-in, insufficient disk space or falling back to a backup DNS server. “Debug” writes one summary per check and per application call: target result, durations and whether the measurement was saved. “Trace” adds every step (DNS, TCP, TLS, response, database write, incident decision, alert sending). It applies to the whole platform and stays on after a restart, until you change the level. An HTTP 503 response from a monitored URL is not a service error."
       },
       "1": {
         "term": "Services",
@@ -2447,11 +2493,11 @@
       },
       "4": {
         "term": "What is measured",
-        "text": "With a proxy, the DNS phase measures the resolution of the proxy’s name and the Connection phase measures the TCP connection to it. The address recorded is the proxy’s, and the proxy resolves the target’s name. For an HTTPS target, ntwrkperf also measures the response time to the CONNECT request. An HTTP target needs no CONNECT tunnel."
+        "text": "With a proxy, the DNS phase measures the resolution of the proxy’s name and the TCP phase measures the connection to it. The address recorded is the proxy’s, and the proxy resolves the target’s name. For an HTTPS target, ntwrkperf also measures the response time to the CONNECT request. An HTTP target needs no CONNECT tunnel."
       },
       "5": {
         "term": "Display",
-        "text": "Both durations remain available whatever the display mode, including for past measurements. “Detailed” separates the proxy connection from its response. “Proxy” combines both durations in a single phase. “None” includes them in the Connection phase."
+        "text": "Both durations remain available whatever the display mode, including for past measurements. “Detailed” separates the proxy connection from its response. “Proxy” combines both durations in a single phase. “None” includes them in a phase named Connection, which then replaces the TCP phase."
       },
       "6": {
         "term": "Collection service network",
@@ -2498,6 +2544,10 @@
       "6": {
         "term": "Time thresholds",
         "text": "In milliseconds, per phase. A phase above its threshold is flagged as “slow”. If the field is empty, the phase is not monitored."
+      },
+      "7": {
+        "term": "Measurement scope",
+        "text": "Offered when redirects are followed. “Full path” measures every request, “Final request only” the last one. In both cases, the time spent on redirects is recorded separately."
       }
     },
     "version": {
@@ -2542,7 +2592,11 @@
     },
     "i11": {
       "term": "Selection statistics",
-      "text": "They appear below the zoomed chart and cover only the range shown and the chosen filter. Durations are based on successful checks, excluding maintenance, like the indicators of the period. In averaged mode, only the numbers of checks are exact: show the raw data to get the durations, the median and the P95."
+      "text": "They appear below the zoomed chart and cover only the range shown and the chosen filter. Durations are based on successful checks of the same scope, excluding maintenance, like the indicators of the period. In averaged mode, only the numbers of checks are exact: show the raw data to get the durations, the median and the P95."
+    },
+    "i12": {
+      "term": "“Scope changed” line",
+      "text": "It marks a change of measurement scope. Before and after this line, durations do not cover the same requests and the curve is broken. The duration indicators of the period only cover the latest scope."
     }
   },
   "hist": {
@@ -2592,7 +2646,9 @@
     "seoTitle": "Incidents: ongoing outages and slowdowns · ntwrkperf",
     "stateOpen": "Ongoing",
     "stateResolved": "Resolved",
-    "title": "Incidents"
+    "title": "Incidents",
+    "stateClosed": "Tracking interrupted",
+    "closedScope": "The measurement scope has changed and the new durations cannot be compared with the previous ones. No return to normal was observed."
   },
   "iss": {
     "downSince": "Failing for {duration}. Availability over {range}: {pct}",
@@ -3142,8 +3198,8 @@
   },
   "phase": {
     "connect": {
-      "hint": "TCP open (SYN / SYN-ACK)",
-      "label": "Connection"
+      "hint": "TCP connection to the server, or to the proxy if there is one (SYN / SYN-ACK)",
+      "label": "TCP"
     },
     "dns": {
       "hint": "Domain name resolution",
@@ -3164,6 +3220,25 @@
     "ttfb": {
       "hint": "Time between sending the request and receiving the first byte (Time To First Byte)",
       "label": "TTFB"
+    },
+    "connection": {
+      "label": "Connection",
+      "hint": "TCP connection and, through a proxy, its response"
+    },
+    "connectProxy": "TCP and proxy",
+    "state": {
+      "skipped": "Phase not performed",
+      "interrupted": "Phase interrupted by the maximum delay after {ms}",
+      "failed": "Phase failed after {ms}",
+      "unavailable": "Duration not available, because the response started before the request was fully sent",
+      "unknown": "Phase state not recorded for this measurement"
+    },
+    "at": {
+      "phase": "{phase} phase",
+      "setup": "request preparation",
+      "send": "sending of the request",
+      "redirect": "redirect",
+      "step": "{at}, step {step}"
     }
   },
   "pres": {
@@ -3211,7 +3286,7 @@
     "dt": {
       "alertsD": "Subscribers receive an email when an outage is detected on the domain, then when the service is restored.",
       "alertsT": "Alerts",
-      "causeD": "The incident page shows the last step reached or the HTTP code received (503, 403, 404…).",
+      "causeD": "The incident page shows the phase where the request stopped or the HTTP code received (503, 403, 404…).",
       "causeT": "Cause",
       "histD": "View average, minimum and maximum response times or the details of every request over a period of 1 h to 30 days. Data is available as a CSV export and through the JSON API.",
       "histT": "History",
@@ -3242,7 +3317,7 @@
         "q": "How often are the sites checked?"
       },
       "5": {
-        "a": "No. When a URL redirects, ntwrkperf adds up the durations of each phase across all steps. The sum of the phases equals the request’s total time.",
+        "a": "You choose what the measurement covers. “Full path” adds up the durations of each phase over all steps. “Final request only” keeps the last request alone and records the time spent on redirects separately.",
         "q": "Do redirects distort the measurements?"
       },
       "6": {
@@ -3256,13 +3331,13 @@
     },
     "faqTitle": "Frequently asked questions",
     "h1": "Identify the phases slowing down your sites and APIs",
-    "imageAlt": "An HTTP request split into five phases: DNS, connection, TLS, TTFB and download",
+    "imageAlt": "An HTTP request split into five phases: DNS, TCP, TLS, TTFB and download",
     "inIntro": "Host ntwrkperf on your own server so that your teams can monitor their sites and APIs. Measurements stay in your database.",
     "inTitle": "Site and API monitoring on your own infrastructure",
     "installComment": "# site mode, random secrets, start",
     "installLabel": "Installation commands",
     "internalCta": "Deploying in a company",
-    "lead": "ntwrkperf monitors the availability and response times of your sites and APIs. Follow each step of an HTTP request, from DNS resolution to download, through the TCP connection, the TLS handshake and the wait for the first byte (TTFB). When a request fails, identify the last step reached.",
+    "lead": "ntwrkperf monitors the availability and response times of your sites and APIs. Follow each phase of an HTTP request, from DNS resolution to download, through the TCP connection, the TLS handshake and the wait for the first byte (TTFB). When a request fails, identify the phase where it stopped.",
     "live": "This instance monitors {urls} across {domains} and has recorded {checks} requests.",
     "mailDown": "Subject: Down: example.com\n\nDown: example.com\n\n  Home page\n  https://example.com/\n  Down since 14:32 (3 consecutive failures)\n  Cause: DNS resolution timed out\n  Measurements: DNS 10.0 s\n  Details: https://ntwrkperf.example/monitors/12",
     "mailDownCap": "Outage email (excerpt)",
@@ -3270,7 +3345,7 @@
     "mailUp": "Subject: Restored: example.com\n\nRestored: example.com\n\n  Home page\n  https://example.com/\n  Service restored at 14:51, after 19 min\n  of downtime (since 14:32)",
     "mailUpCap": "Recovery email (excerpt)",
     "metaDown": "3 consecutive failures · 24-hour availability: 88.9%",
-    "metaSlow": "DNS, connection and TLS stay normal",
+    "metaSlow": "DNS, TCP and TLS stay normal",
     "nowShort": "now",
     "outIntro": "View each domain’s 24 h availability and history. When an outage or slowness reaches the trigger threshold, the incident page shows its duration, the phase concerned and, where applicable, the HTTP code received.",
     "outTitle": "Availability and service interruptions",
@@ -3285,11 +3360,11 @@
     "phaseTlsSlow": "Badly configured certificate or certificate chain, outdated protocol. The certificate’s expiry date is tracked separately.",
     "phaseTtfb": "Time between sending the request and receiving the first byte.",
     "phaseTtfbSlow": "Application processing time, database access or network delay.",
-    "phasesP1": "The breakdown into five phases shows how much each contributes to the total response time. When a URL redirects, the durations of every step are included.",
-    "phasesP2": "When a request fails, the “stuck here” marker shows the last step reached. Select “Stuck” in the example above to see how to spot it.",
+    "phasesP1": "The breakdown into five phases shows how much each contributes to the response time. When a URL redirects, you choose whether the measurement covers the full path or only the final request.",
+    "phasesP2": "When a request fails, the phase where it stopped appears in red. Select “Stuck” in the example above to see how to spot it.",
     "phasesTitle": "Five phases to locate a slowdown",
     "readDocs": "Read the documentation",
-    "seoDescription": "Monitor the availability of your sites and APIs. Analyse response times phase by phase and identify the last step reached when a request fails.",
+    "seoDescription": "Monitor the availability of your sites and APIs. Analyse response times phase by phase and identify the phase where a request stopped.",
     "seoTitle": "ntwrkperf: website monitoring, uptime and downtime",
     "slownessWord": "Slowness",
     "sourceGithub": "Source code on GitHub",
@@ -3595,8 +3670,12 @@
   },
   "wf": {
     "over": "over",
-    "stuck": "stuck here",
-    "threshold": "threshold"
+    "threshold": "threshold",
+    "failed": "failed",
+    "interrupted": "interrupted",
+    "unattributed": "Unattributed",
+    "unattributedHint": "Time that no phase measures, such as preparing and sending the request or the gap between two phases",
+    "overlapHint": "The sum of the phases exceeds the total time, so the same time is counted in two phases"
   },
   "zoom": {
     "shown": "Period shown",
@@ -3618,7 +3697,7 @@
     "checks": "Checks",
     "matching": "Matching the filter",
     "latencies": "Latencies counted",
-    "population": "Durations cover successful checks, excluding maintenance.",
+    "population": "Durations cover successful checks, excluding maintenance, whose scope is comparable with the most recent one.",
     "durations": "Latency details",
     "rawOnly": "Available in raw data",
     "partial": "The raw measurements still kept start on {from}. Before that date, the selection is incomplete.",
@@ -3773,5 +3852,36 @@
       "until": "The series ends before it starts.",
       "weekdays": "Choose at least one day of the week."
     }
+  },
+  "scope": {
+    "title": "Measurement scope",
+    "path": "Full path, redirects included",
+    "final": "Final request only",
+    "first_response": "First response, redirects not followed",
+    "short": {
+      "path": "full path",
+      "final": "final request only",
+      "first_response": "first response only"
+    },
+    "help": "Choose whether response times include the redirects or only match the last request made.",
+    "newNote": "The new scope will apply to the next measurements. The durations of previous measurements will be neither changed nor mixed with the new ones. Check your slowness thresholds, which will apply to this scope.",
+    "changed": "Measurement scope changed on {at}.",
+    "changedMany": "Measurement scope changed {n} times over the period, most recently on {at}.",
+    "fromTo": "It went from “{from}” to “{to}”.",
+    "kept": "Durations and average size cover {n} successful check with the new scope, on {from}. | Durations and average size cover {n} successful checks, from {from} to {to}.",
+    "keptNone": "No successful check has this scope yet, so durations are not available.",
+    "excluded": "{n} successful check with another scope is excluded from them. | {n} successful checks with another scope are excluded from them.",
+    "noneExcluded": "No successful check is excluded from them, because the others followed no redirect.",
+    "undetermined": "{n} of them predates the recording of the scope. | {n} of them predate the recording of the scope.",
+    "others": "Availability and failures take every check into account.",
+    "cut": "Scope changed",
+    "cutHint": "On either side of this line, durations do not cover the same requests",
+    "line": "Scope: {scope}",
+    "bucketExcluded": "{n} check excluded from durations | {n} checks excluded from durations",
+    "inPath": "{n} redirect included in the measurement, taking {ms} ({share} of the path). | {n} redirects included in the measurement, taking {ms} ({share} of the path).",
+    "inFinal": "After {n} redirect of {ms}, not counted in the measurement. | After {n} redirects totalling {ms}, not counted in the measurement.",
+    "ignored": "The response asks for a redirect, which the URL does not follow.",
+    "hops": "{n} redirect | {n} redirects",
+    "relearning": "being recomputed from the measurements of the current scope (at least 24 h of measurements and 30 requests needed)"
   }
 }

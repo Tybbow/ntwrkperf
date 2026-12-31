@@ -101,7 +101,7 @@ const help = (page: string, n: number): HelpEntry[] =>
 
 export const settingsHelp: Record<string, HelpEntry[]> = {
   identifiants: help('identifiants', 6),
-  'valeurs-par-defaut': help('valeurs-par-defaut', 7),
+  'valeurs-par-defaut': help('valeurs-par-defaut', 8),
   dns: help('dns', 6),
   alertesGroupes: help('alertesGroupes', 4),
   journaux: help('journaux', 8),

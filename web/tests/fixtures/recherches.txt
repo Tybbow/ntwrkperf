@@ -160,3 +160,11 @@ Cet espace a atteint son plafond de 10 URL. | espaces
 Une URL d'espace se mesure en GET ou HEAD. | espaces
 Les mesures sont interrompues : le service de collecte ne répond plus. | cas-collecte
 Le réseau du service de collecte est interrompu | cas-collecte alertes-systeme
+temps des redirections | redirections-http cas-redirections
+périmètre de la mesure | redirections-http
+requête finale uniquement | redirections-http
+site lent à cause des redirections | cas-redirections redirections-http
+durée du parcours complet | redirections-http duree-totale
+temps non attribué | duree-totale
+Suivi interrompu | incident-cycle
+Périmètre de la mesure modifié | redirections-http

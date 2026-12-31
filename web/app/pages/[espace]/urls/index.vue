@@ -141,8 +141,8 @@ const lastText = (m: Monitor) => {
   if (!c) return L.noReply
   if (c.maintenance) return tr('mon.maintenanceRow')
   if (c.status_code) return `${c.status_code} · ${fmtMs(c.total_ms)}`
-  const stuck = stalledPhase(c)
-  return stuck ? tr('adx.urls.stuckAt', { phase: PHASES.find(p => p.key === stuck)!.label }) : tr('fail.noResponse')
+  const at = stoppedAt(c)
+  return at ? tr('adx.urls.stoppedAt', { at }) : tr('fail.noResponse')
 }
 const lastTitle = (m: Monitor) => (m.enabled && m.last_check && !m.last_check.success && !m.last_check.planned_id ? failureCause(m.last_check) : undefined)
 </script>

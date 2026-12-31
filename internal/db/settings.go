@@ -60,6 +60,7 @@ func (s *Store) MonitorDefaults(ctx context.Context) (d model.MonitorDefaults, f
 	if err != nil || !found {
 		return d, false, err
 	}
+	d.MeasureScope = model.MeasurePath // des valeurs enregistrées avant ce réglage ne le portent pas
 	return d, true, json.Unmarshal([]byte(raw), &d)
 }
 

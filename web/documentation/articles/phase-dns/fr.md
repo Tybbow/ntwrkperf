@@ -34,9 +34,9 @@ Si le serveur répond que le nom n’existe pas, ntwrkperf n’interroge pas les
 
 La page de l’URL affiche le serveur qui a répondu, à la ligne « Serveur DNS ».
 
-## Phase DNS à zéro
+## Phase DNS non exécutée
 
-La phase vaut zéro quand aucune résolution n’a eu lieu.
+« — » remplace la durée quand aucune résolution n’a eu lieu.
 
 - Une [adresse IP est imposée](../ip-imposee/fr.md) dans les réglages de l’URL.
 - L’adresse de l’URL contient directement une adresse IP.

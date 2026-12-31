@@ -1,7 +1,7 @@
 ---
 description: Référence des appels qui listent les incidents d’URL et de groupes, avec leurs filtres par état, domaine et période.
 tache: Lister les incidents avec l’API
-synonymes: [incidents, status, open, resolved, kind, group_id, monitor_id, API incidents]
+synonymes: [incidents, status, open, resolved, kind, closed_reason, group_id, monitor_id, API incidents]
 verifie: 2.6.11
 ---
 
@@ -47,6 +47,7 @@ curl -s "$NTWRKPERF_URL/api/incidents?status=resolved&range=7d&limit=50"
 | `kind` | `down` pour une panne, `slow` pour une lenteur |
 | `resolved_at` | Fin de l’incident, ou `null` s’il est en cours |
 | `last_error` | Dernière erreur relevée pendant l’incident |
+| `closed_reason` | `scope_changed` si le suivi d’une lenteur s’est arrêté après un changement du périmètre de la mesure, sans retour à la normale constaté. Absent sinon. Voir [Suivi interrompu](../incident-cycle/fr.md#suivi-interrompu). |
 
 Une valeur inconnue dans `status` renvoie tous les incidents. Un identifiant mal écrit dans `monitor_id` ou `domain_id` donne une erreur 400. La liste n’a pas de page suivante. Pour remonter plus loin, augmentez `limit` ou limitez la liste à un domaine.
 
@@ -81,4 +82,4 @@ curl -s "$NTWRKPERF_URL/api/groups/incidents?range=30d"
 ]
 ```
 
-`detail` compte et nomme les domaines et les sous-groupes à l’origine de l’incident. Un groupe n’a d’incident que si ses [alertes](../regles-et-ou/fr.md) sont activées.
+`detail` compte et nomme les domaines et les sous-groupes à l’origine de l’incident. `closed_reason` a le même sens que pour une URL. Un groupe n’a d’incident que si ses [alertes](../regles-et-ou/fr.md) sont activées.

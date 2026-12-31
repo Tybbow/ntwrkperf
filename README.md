@@ -18,7 +18,8 @@ Chaque requête est découpée phase par phase (**DNS, connexion TCP, TLS, atten
   - le temps de réponse du serveur (TTFB, jusqu'au premier octet),
   - le temps de téléchargement des données.
 
-  S'y ajoutent le code HTTP, la taille de la réponse, l'adresse IP contactée, le serveur DNS utilisé et la date d'expiration du certificat. Quand l'URL redirige, chaque phase additionne toutes les étapes de la redirection : la somme des phases fait toujours le temps total.
+  S'y ajoutent le code HTTP, la taille de la réponse, l'adresse IP contactée, le serveur DNS utilisé et la date d'expiration du certificat. Le temps total est chronométré à part. Il dépasse un peu la somme des phases, car l'envoi de la requête et les intervalles entre deux phases n'appartiennent à aucune d'elles.
+- **Clair sur les redirections.** Vous choisissez ce que couvre la mesure : le parcours complet, redirections comprises, ou la requête finale uniquement. Le temps passé en redirections est enregistré à part dans les deux cas, et un test détaille la durée de chaque étape.
 - **Alerté.** Par mail, chacun s'abonne aux domaines qui le concernent. Les alertes partent aussi vers Slack, Teams, Discord, Telegram, ntfy ou tout outil qui reçoit un webhook.
 - **Lisible.** Les URL sont regroupées par domaine ou par groupe, avec cinq affichages : liste, grille, ruche, favicons et carte.
 - **Protégé.** Tout le monde peut consulter. Ajouter, modifier ou supprimer une URL passe par un espace d'administration (adresse secrète et mot de passe).
@@ -33,7 +34,7 @@ Chaque requête est découpée phase par phase (**DNS, connexion TCP, TLS, atten
 - Réussite vérifiée : délai maximum, codes HTTP attendus (2xx/3xx par défaut, ou une liste, une classe, une plage : `200,204`, `2xx`, `200-299`), texte attendu ou interdit, expression régulière, conditions JSON (`$.status == "ok"`) et en-têtes de réponse attendus. Le texte attendu permet par exemple de surveiller une base de données à travers une page qui s'y connecte et répond « OK ».
 - Requêtes présentées comme un navigateur (Chrome, HTTP/2) pour éviter les refus 403 ou 429 de certains sites.
 - Serveur DNS au choix (Cloudflare, Google, celui de la machine pour les noms internes, ou une adresse IP), avec jusqu'à deux serveurs de secours.
-- Bouton « Tester » pour essayer une URL avant de l'enregistrer, et « Interroger maintenant » pour la mesurer tout de suite. Fréquence libre, en secondes (5 au minimum).
+- Bouton « Tester sans enregistrer » pour essayer une URL et lire le détail de ses redirections, et « Interroger maintenant » pour la mesurer tout de suite. Fréquence libre, en secondes (5 au minimum).
 
 **Lecture**
 - Cinq langues (français, anglais, allemand, espagnol, portugais) : la langue est dans l'adresse (`/fr/`, `/en/`…), avec un sélecteur dans l'en-tête et une langue par défaut réglée dans l'administration. Les mails partent dans la langue de l'abonné.
@@ -51,7 +52,7 @@ Chaque requête est découpée phase par phase (**DNS, connexion TCP, TLS, atten
 
 - Incidents de panne et de lenteur, ouverts et fermés automatiquement. La lenteur se règle par seuils, phase par phase, ou par rapport au temps habituel de l'URL (médiane et écart des 7 derniers jours), sans seuil à régler.
 - Expiration des certificats et des noms de domaine : alerte au seuil orange puis rouge (30 et 7 jours par défaut).
-- Par mail (abonnement confirmé, un mail par domaine pour plusieurs URL tombées ensemble, étape où la requête bloque, avertissement quand une grande partie des domaines tombe d'un coup) et vers les connecteurs (webhook signé, Slack, Discord, Teams, Telegram, ntfy).
+- Par mail (abonnement confirmé, un mail par domaine pour plusieurs URL tombées ensemble, phase où la requête s'est arrêtée, avertissement quand une grande partie des domaines tombe d'un coup) et vers les connecteurs (webhook signé, Slack, Discord, Teams, Telegram, ntfy).
 - Maintenance planifiée par URL, ponctuelle ou récurrente : les contrôles continuent sans alerte ou sont suspendus, et les vues passent au violet.
 - Maintenance détectée : un mot à saisir dans « Réponse attendue ». Si la réponse le contient, ni incident ni alerte.
 - Fiabilité : un garde-fou ignore les échecs quand c'est le réseau du service de collecte qui est tombé, et l'API prévient si le service de collecte s'arrête ou perd son réseau.

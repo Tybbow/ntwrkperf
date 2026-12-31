@@ -22,7 +22,7 @@ const SECTIONS = [
 
 // Requête d'exemple pour la cascade : le TTFB dépasse son seuil de 100 ms.
 const exampleCheck = {
-  dns_ms: 18, connect_ms: 22, tls_ms: 41, ttfb_ms: 132, download_ms: 35, total_ms: 250,
+  success: true, status_code: 200, measure_scope: 'path', redirects: 0, dns_ms: 18, connect_ms: 22, tls_ms: 41, ttfb_ms: 132, download_ms: 35, total_ms: 250,
 } as Check
 const exampleMonitor = {
   max_dns_ms: null, max_connect_ms: null, max_tls_ms: null, max_ttfb_ms: 100, max_download_ms: null, max_total_ms: null,
@@ -70,7 +70,7 @@ const READS = [
   { path: '/api/monitors/{id}', params: '', role: 'Une URL, avec en plus status_since (début de l’état en cours).' },
   { path: '/api/monitors/{id}/checks', params: 'range, tz, from, to, before, before_id, limit', role: 'Journal des requêtes, de la plus récente à la plus ancienne, par pages de 1000 au plus.' },
   { path: '/api/monitors/{id}/export', params: 'range, tz, format, precision', role: 'Toutes les requêtes de la période en une seule réponse, du plus ancien au plus récent : CSV (défaut) ou JSON (format=json). precision=hour ou day renvoie à la place les résumés par heure ou par jour (requetes, reussies, depassements, moyennes par phase, p95, moyenne tronquée, min, max, taille), qui remontent bien après les mesures brutes : c’est ce qui permet de relever un mois entier (range=last_month&precision=day) même après le 9 du mois. Deux exports à la fois au plus : au-delà, 429 (réessayer quelques secondes après).' },
-  { path: '/api/monitors/{id}/stats', params: 'range, tz', role: 'Statistiques de la période : disponibilité, moyennes par phase, médiane, p95, p99, moyenne tronquée, min, max. Les requêtes se partagent en trois parts qui font 100 % : up_pct (disponibles), down_pct (indisponibles) et maintenance_pct (le site a répondu avec le mot de maintenance de l’URL), avec maintenance, le nombre de requêtes en maintenance. uptime_pct, lui, reste réussies sur requêtes : la maintenance y compte comme réussie. Au-delà des mesures brutes, les chiffres viennent des résumés par heure et par jour, sans médiane ni p99 : estimated vaut alors true (le p95 et la moyenne tronquée sont des estimations, voir Indicateurs), et maintenance_unknown vaut true si un résumé trop ancien pour compter la maintenance est lu (maintenance_pct est alors null). since et until sont les bornes demandées. coverage indique ce qui a été lu : effective_from et effective_to (UTC, [de, à[ : début du premier segment lu, fin du dernier, pas la première ni la dernière mesure), resolutions (raw, hourly, daily, de la partie la plus ancienne à la plus récente), segments (resolution, from, to : le détail d’une période qui mêle plusieurs résolutions) et bounds_adjusted (true quand la période lue n’est pas exactement la période demandée : un résumé se lit en entier, ou pas du tout). Mesures brutes seules : les bornes demandées, bounds_adjusted false. Une période sans mesure garde les bornes de ce qui a été lu, avec checks à 0.' },
+  { path: '/api/monitors/{id}/stats', params: 'range, tz', role: 'Statistiques de la période : disponibilité, moyennes par phase, médiane, p95, p99, moyenne tronquée, min, max. Les champs measure_scope, latency_checks, excluded_checks et scope_changes disent quels contrôles ont servi aux durées. Les requêtes se partagent en trois parts qui font 100 % : up_pct (disponibles), down_pct (indisponibles) et maintenance_pct (le site a répondu avec le mot de maintenance de l’URL), avec maintenance, le nombre de requêtes en maintenance. uptime_pct, lui, reste réussies sur requêtes : la maintenance y compte comme réussie. Au-delà des mesures brutes, les chiffres viennent des résumés par heure et par jour, sans médiane ni p99 : estimated vaut alors true (le p95 et la moyenne tronquée sont des estimations, voir Indicateurs), et maintenance_unknown vaut true si un résumé trop ancien pour compter la maintenance est lu (maintenance_pct est alors null). since et until sont les bornes demandées. coverage indique ce qui a été lu : effective_from et effective_to (UTC, [de, à[ : début du premier segment lu, fin du dernier, pas la première ni la dernière mesure), resolutions (raw, hourly, daily, de la partie la plus ancienne à la plus récente), segments (resolution, from, to : le détail d’une période qui mêle plusieurs résolutions) et bounds_adjusted (true quand la période lue n’est pas exactement la période demandée : un résumé se lit en entier, ou pas du tout). Mesures brutes seules : les bornes demandées, bounds_adjusted false. Une période sans mesure garde les bornes de ce qui a été lu, avec checks à 0.' },
   { path: '/api/monitors/{id}/series', params: 'range, tz, points, status', role: 'Historique de l’URL par tranche de temps : moyennes, p95, moyenne tronquée, min, max. status limite aux requêtes d’un code ou d’une classe (status=2xx,404, ou 0xx pour les requêtes sans réponse).' },
   { path: '/api/monitors/{id}/settings', params: '', role: 'Clé d’API, ou compte qui gère l’URL. Ses réglages complets, dont les vérifications de la réponse.' },
   { path: '/api/monitors/{id}/maintenance', params: 'before, before_id', role: 'Clé d’API, ou compte qui gère l’URL. Les maintenances planifiées : plage en cours (active), prochaines occurrences (upcoming), programmations (series) et historique paginé (history, history_next).' },
@@ -93,7 +93,7 @@ const READS = [
   { path: '/api/settings/alerts', params: '', role: 'Clé d’API requise. Réglages d’alerte communs : cert_alerts, cert_warn_days (orange), cert_crit_days (rouge), baseline_factor (sensibilité des lenteurs), baseline_floor_ms (écart minimal), domain_alerts, domain_warn_days, domain_crit_days (nom de domaine), network_guard et network_targets (garde-fou du réseau du checker), system_email (adresses prévenues quand le checker s’arrête), stored. Les seuils de certificat sont aussi dans GET /api/site.' },
   { path: '/api/settings/retention', params: '', role: 'Clé d’API requise. Conservation des mesures, en jours : raw_days (mesures brutes, 40 par défaut), hourly_days (résumés par heure, 183), daily_days (résumés par jour, 0 : sans limite), les valeurs d’origine (defaults), stored, et usage : lignes, octets et plus ancienne date de chaque niveau (raw, hourly, daily).' },
   { path: '/api/settings/traces', params: '', role: 'Clé d’API requise. Durée de conservation des pages gardées des requêtes réussies (keep_hours, de 1 à 720), sa valeur d’origine, l’espace occupé (bytes) et leur nombre (count).' },
-  { path: '/api/settings/defaults', params: '', role: 'Clé d’API requise. Les valeurs par défaut de l’ajout d’une URL (fréquence, délai, redirections, en-têtes de navigateur, alertes). Le champ stored est faux tant que rien n’est enregistré.' },
+  { path: '/api/settings/defaults', params: '', role: 'Clé d’API requise. Les valeurs par défaut de l’ajout d’une URL (fréquence, délai, redirections, périmètre de la mesure, en-têtes de navigateur, alertes). Le champ stored est faux tant que rien n’est enregistré.' },
   { path: '/api/admin/stats', params: '', role: 'Clé d’API requise. Les chiffres du tableau de bord de l’administration : domaines, URL, requêtes, incidents, abonnés, taille de la base.' },
   { path: '/api/users', params: '', role: 'Clé d’API requise. Les comptes : id, email, pending (invitation en attente), admin, groups, last_login_at. Jamais le mot de passe ni son empreinte.' },
   { path: '/api/user-groups', params: '', role: 'Clé d’API requise. Les groupes d’utilisateurs : id, name, description, is_admin (le groupe des administrateurs, unique), members et access (les groupes de domaines qu’il voit : group_id et level, read ou manage).' },
@@ -102,7 +102,7 @@ const READS = [
   { path: '/api/subscription', params: 'token', role: 'Un abonné retrouvé par le jeton des liens de ses e-mails (page /abonnement).' },
 ]
 const WRITES = [
-  { call: 'POST /api/probe', role: 'Clé d’API, ou compte qui gère un espace (space_id : restrictions des URL d’espace, un essai toutes les 5 secondes). Teste une URL sans l’enregistrer et renvoie la requête mesurée, avec en plus response : le protocole, le titre de la page et tous les en-têtes de la réponse.' },
+  { call: 'POST /api/probe', role: 'Clé d’API, ou compte qui gère un espace (space_id : restrictions des URL d’espace, un essai toutes les 5 secondes). Teste une URL sans l’enregistrer et renvoie la requête mesurée, avec en plus response (le protocole, le titre de la page et tous les en-têtes de la réponse) et steps, une entrée par requête du parcours.' },
   { call: 'POST /api/favicon', role: 'Clé d’API requise. Cherche le favicon d’un site sans rien enregistrer. Corps JSON : url, ou icon_url pour vérifier une image donnée au lieu de chercher. Réponse : icon_url (adresse trouvée) et preview (image en data:), tous deux vides si rien n’est trouvé, et reason, la raison quand la page du site n’a pas répondu 200 (403, 404, 5xx, site injoignable, page anti-robot) ou que l’image donnée n’est pas utilisable.' },
   { call: 'GET /api/channels', role: 'Clé d’API requise. Les connecteurs d’alerte (webhook, Slack, Discord, Teams, Telegram, ntfy, et les connecteurs de tickets jira et servicenow), sans leur adresse ni leurs jetons : seul le nom du serveur est renvoyé (hint). POST /api/channels crée un connecteur (name, kind, config, all_domains ou domain_ids, enabled), PATCH /api/channels/{id} le modifie (un secret laissé vide est conservé), DELETE le supprime. SECRETS_KEY est nécessaire.' },
   { call: 'POST /api/channels/test', role: 'Clé d’API requise. Envoie un message de test, sans rien enregistrer. Corps : kind, config, et id d’un connecteur enregistré (les champs vides de config viennent alors de lui). Répond {ok: true} ou {ok: false, error}.' },
@@ -455,9 +455,10 @@ const PARAMS = [
             connexion neuve : DNS, connexion et TLS sont donc mesurés à chaque fois, comme pour un premier visiteur (les
             caches DNS et CDN restent possibles). La somme des phases en est très proche sans lui être toujours égale :
             l’envoi de la requête (un gros corps en POST, par exemple) et de petits intervalles entre deux phases
-            n’appartiennent à aucune phase. Quand l’URL redirige, chaque phase additionne tous les sauts (l’attente de la
-            réponse de redirection compte dans le TTFB). L’IP et le code relevés sont ceux du dernier saut. Une phase à
-            zéro peut être une étape qui n’a pas eu lieu : pas de DNS avec une IP imposée, pas de TLS en HTTP.
+            n’appartiennent à aucune phase. Quand l’URL suit les redirections, « Périmètre de la mesure » décide des requêtes
+            comptées : le parcours complet, où chaque phase additionne toutes les étapes, ou la requête finale uniquement.
+            L’IP et le code relevés sont ceux de la dernière requête. Une phase qui n’a pas eu lieu affiche « — » : pas de
+            DNS avec une IP imposée, pas de TLS en HTTP.
           </p>
           <p>
             <strong>Derrière un proxy</strong> (Paramètres > Surveillance > Proxy), le DNS mesuré est celui du nom du proxy (c’est lui
@@ -465,11 +466,11 @@ const PARAMS = [
             <code>CONNECT</code> : ce temps est une phase de plus, <strong>Proxy</strong>, entre la connexion et le TLS. Elle va de la fin de
             la connexion au proxy à la fin des en-têtes de sa réponse : envoi de la demande, travail du proxy (il résout le nom du
             site et s’y connecte, sans que ces temps soient séparés) et réponse. Avec un proxy en <code>https://</code>, la négociation
-            TLS avec le proxy en fait partie, et la phase TLS reste celle du site. Le seuil de connexion s’applique à la connexion et
+            TLS avec le proxy en fait partie, et la phase TLS reste celle du site. Le seuil TCP s’applique à la connexion et
             au proxy ensemble. Le test du proxy dans l’administration mesure de la même façon, vers <code>example.com:443</code>.
             L’affichage se choisit dans l’administration : <em>détaillé</em> (la connexion au proxy et sa réponse comme deux phases),
             <em>Proxy</em> (une seule phase qui réunit les deux. Sur une moyenne, seule la connexion des requêtes passées par le
-            proxy la rejoint) ou <em>aucun</em> (tout est dans la phase Connexion). Les deux temps sont toujours enregistrés :
+            proxy la rejoint) ou <em>aucun</em> (tout est dans une phase nommée Connexion). Les deux temps sont toujours enregistrés :
             changer d’affichage ne perd rien. La phase Proxy n’apparaît dans un graphique ou un tableau que si ses données en ont un.
             Pour comparer des périodes, l’affichage détaillé est le plus sûr.
           </p>
@@ -517,9 +518,8 @@ const PARAMS = [
           </p>
           <p>
             Une requête sans réponse (délai dépassé, connexion qui n’aboutit pas, connexion refusée…) garde les temps
-            des phases atteintes. La dernière, en rouge et marquée « bloqué ici », indique où la requête s’est bloquée : pendant la
-            connexion, la négociation TLS ou l’attente du premier octet (TTFB). Les phases qui n’ont pas été
-            atteintes restent à « — ».
+            des phases atteintes. Celle où elle s’est arrêtée est en rouge, marquée « interrompue » si le délai maximum est
+            atteint, « en erreur » sinon. Les phases qui n’ont pas été atteintes restent à « — ».
           </p>
           <p>
             Les requêtes se présentent comme un navigateur (Chrome sous Windows, HTTP/2) : <code>User-Agent</code>,
@@ -676,8 +676,8 @@ const PARAMS = [
               trois boutons. Une requête sans réponse (délai dépassé…) montre les phases atteintes, pour
               voir où elle a bloqué, comme en mode moyenné. Le graphique couvre toute la période choisie, et le choix est
               gardé dans l’adresse (<code>?data=raw</code>). Les longues périodes chargent plus de points : à une requête par
-              minute, 30 j en comptent environ 43 000 (14 Mo). À une requête toutes les 10 secondes, 30 j en comptent
-              259 000 (72 Mo) : prévoyez une bonne connexion. Au-delà de 4 000 points à l’écran, seuls le minimum et le
+              minute, 30 j en comptent environ 43 000 (17 Mo). À une requête toutes les 10 secondes, 30 j en comptent
+              259 000 (100 Mo) : prévoyez une bonne connexion. Au-delà de 4 000 points à l’écran, seuls le minimum et le
               maximum réels de chaque colonne de pixels sont tracés, la courbe garde donc tous ses pics. Quand il manque des mesures,
               la courbe s’interrompt.
             </dd>
@@ -728,6 +728,11 @@ const PARAMS = [
               « ? » à droite de la légende ouvre l’aide du graphique : les cinq phases et ce que chaque courbe représente.
             </dd>
             <dt>Ligne orange</dt><dd>Seuil du temps total, s’il est défini.</dd>
+            <dt>Trait « Périmètre modifié »</dt>
+            <dd>
+              Le périmètre de la mesure a été modifié à ce moment. La courbe s’y interrompt, car les durées de part et d’autre ne
+              couvrent pas les mêmes requêtes.
+            </dd>
           </dl>
         </section>
 
@@ -785,8 +790,8 @@ const PARAMS = [
             e-mail, pas trois. Une panne ouverte et refermée entre deux passages n’envoie rien.
           </p>
           <p>
-            Pour chaque URL en panne, l’e-mail donne l’heure du début, la cause, l’étape où la requête s’est arrêtée
-            (« bloqué à l’étape TLS »), la durée de chaque phase atteinte et le lien vers la page de l’URL. L’e-mail de
+            Pour chaque URL en panne, l’e-mail donne l’heure du début, la cause, la phase où la requête s’est arrêtée
+            (« timeout, phase TLS »), la durée de chaque phase atteinte et le lien vers la page de l’URL. L’e-mail de
             retour donne la durée de la panne.
           </p>
           <p>

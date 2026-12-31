@@ -93,8 +93,7 @@ certificat-tls:
 versions-http:
   essai: commande exécutée en HTTP/1.1 et HTTP/2
 redirections-http:
-  essai: codes 301, 302, 303, 307 et 308 avec un POST, boucle de redirections
-  verifier: E9
+  essai: codes 301, 302, 303, 307 et 308 avec un POST, boucle de redirections, site qui attend un cookie, parcours de 150, 250 et 100 ms dans les deux périmètres, changement de périmètre
 famille-ip:
   essai: IPv6 sans route, depuis la machine et depuis un conteneur
 
@@ -231,6 +230,7 @@ api-ref-identifiants: { essai: opérations appelées et exemples rejoués }
 api-ref-exploitation: { essai: opérations appelées et exemples rejoués }
 
 # ---------- Cas pratiques et dépannage ----------
+cas-redirections: { essai: 'commandes et règle nginx exécutées, parcours de 150, 250 et 100 ms mesuré' }
 cas-repartiteur: { essai: commandes exécutées }
 cas-proxy: { essai: commandes exécutées, verifier: E9 }
 cas-dns: { essai: commandes exécutées }

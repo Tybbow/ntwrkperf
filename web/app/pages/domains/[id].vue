@@ -47,16 +47,13 @@ useSeoPage({
 })
 
 const seriesById = computed(() => new Map((series.value ?? []).map(s => [s.id, s])))
-// Temps d'une phase pour la dernière requête. Sans réponse HTTP (délai dépassé…), on garde les phases atteintes :
-// celle où ça bloque est en rouge, les suivantes restent à « — ».
-function phaseMs(u: Monitor, p: Phase) {
+// Temps d'une phase pour la dernière requête. Sans réponse HTTP (délai dépassé…), on garde les phases exécutées :
+// celle où la requête s'est arrêtée est en rouge, les suivantes restent à « — ».
+function phaseCell(u: Monitor, p: Phase) {
   const c = u.last_check
-  return c ? phaseText(c, p) : '—'
-}
-const stalled = (u: Monitor, p: Phase) => !!u.last_check && stalledPhase(u.last_check) === p.key
-const slow = (u: Monitor, p: Phase) => {
-  const c = u.last_check, lim = p.limit(u)
-  return !!c && c.status_code > 0 && lim != null && p.check(c) > lim
+  if (!c) return { text: '—' }
+  const stopped = failedPhase(c) === p.key
+  return { text: phaseText(c, p), stopped, slow: !stopped && overLimit(c, p.key, limitsFor(u, c)), title: stopped ? failureCause(c) : phaseNote(c, p) }
 }
 
 const certDays = computed(() => daysUntil(domain.value?.tls_expiry, now.value))
@@ -201,12 +198,12 @@ const bars = computed<Bars>(() => {
                     <StatusDot :status="u.status" />
                     <NuxtLinkLocale :to="{ path: `/monitors/${u.id}`, query: route.query }" @click.stop>{{ u.name }}</NuxtLinkLocale>
                   </div>
-                  <div class="path muted"><span class="method">{{ u.method }}</span> {{ pathOf(u.url) }}</div>
+                  <div class="path muted"><span class="method">{{ u.method }}</span> {{ pathOf(u.url) }}<span v-if="scopeOf(u) === 'final'" class="final" :title="t('scope.line', { scope: t('scope.short.final') })"> · {{ t('scope.short.final') }}</span></div>
                   <div v-if="u.status === 'down'" class="cause">{{ failureCause(u.last_check) }}</div>
                 </td>
                 <td class="r num" :class="{ 'down-t': u.last_check && !u.last_check.success && !u.last_check.planned_id }" :data-label="t('dp.colCode')">{{ u.last_check?.status_code || '—' }}</td>
-                <td v-for="p in tablePhases" :key="p.key" class="r num hide-sm" :class="{ 'deg-t': slow(u, p), 'down-t': stalled(u, p) }"
-                    :title="stalled(u, p) ? t('dp.stuck', { error: errorText(u.last_check?.error) }) : undefined">{{ phaseMs(u, p) }}</td>
+                <td v-for="{ key, x } in tablePhases.map(p => ({ key: p.key, x: phaseCell(u, p) }))" :key="key" class="r num hide-sm"
+                    :class="{ 'deg-t': x.slow, 'down-t': x.stopped }" :title="x.title">{{ x.text }}</td>
                 <td class="r num total" :class="{ 'down-t': u.last_check && !u.last_check.status_code }" :data-label="t('dp.colTotal')">{{ u.last_check?.total_ms ? fmtMs(u.last_check.total_ms) : '—' }}</td>
                 <td class="r num" :data-label="t('dom.colP95', { range: rangeLabel })">{{ orWait(urlP95(u), fmtMs) }}</td>
                 <td class="r num hide-md">{{ fmtBytes(u.last_check?.size_bytes) }}</td>

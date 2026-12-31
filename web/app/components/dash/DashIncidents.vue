@@ -33,10 +33,9 @@ const tone = computed(() => {
 })
 const stateLabel = (s: 'down' | 'slow') => statusLabel[s === 'slow' ? 'degraded' : 'down']
 const dur = (iso: string) => fmtDuration(iso, dash.now.value)
-const phaseLabel = (v: string) => (['dns', 'connect', 'tls', 'ttfb', 'download'].includes(v) ? tr(`phase.${v}.label`) : t('adm.dash.work.total'))
-function httpOrError(code: number | undefined, error: string | undefined): string {
-  if (code && (!error || error.startsWith('statut'))) return t('adm.dash.work.http', { code })
-  return errorText(error) || t('adm.dash.work.noFinding')
+function httpOrError(i: DashIncident | DashWatch): string {
+  if (i.status_code && (!i.error || i.error.startsWith('statut'))) return t('adm.dash.work.http', { code: i.status_code })
+  return i.error ? errorAt(errorText(i.error), i) : t('adm.dash.work.noFinding')
 }
 function finding(i: DashIncident): string {
   if (i.kind === 'group') {
@@ -44,8 +43,8 @@ function finding(i: DashIncident): string {
     const m = i.counted ?? 0
     return t(i.state === 'down' ? 'adm.dash.work.groupDown' : 'adm.dash.work.groupSlow', { n, m }, n)
   }
-  if (i.state === 'slow') return i.violations?.length ? t('adm.dash.work.slowPhases', { phases: i.violations.map(phaseLabel).join(', ') }) : t('adm.dash.work.slowNoPhase')
-  return httpOrError(i.status_code, i.error)
+  if (i.state === 'slow') return i.violations?.length ? t('adm.dash.work.slowPhases', { phases: i.violations.map(v => (v === 'total' ? t('adm.dash.work.total') : violationLabel(v, i.via_proxy))).join(', ') }) : t('adm.dash.work.slowNoPhase')
+  return httpOrError(i)
 }
 const urlTo = (id: string) => `${dash.root.value}/urls/${id}`
 const groupTo = (id: string) => ({ path: `${dash.root.value}/groupes`, query: { groupe: id } })
@@ -109,7 +108,7 @@ const pendingText = (w: DashWatch) => (w.reason === 'alerts_off' ? t('adm.dash.w
             <span class="kind">{{ t('adm.dash.work.url') }}</span>
             <strong>{{ w.name }}</strong>
             <span class="muted small">{{ w.domain }}</span>
-            <span class="f">{{ httpOrError(w.status_code, w.error) }} · {{ pendingText(w) }}</span>
+            <span class="f">{{ httpOrError(w) }} · {{ pendingText(w) }}</span>
             <span v-if="w.since" class="muted small num" :title="fmtDateTime(w.since)">{{ dur(w.since) }} {{ t('adm.dash.watch.since') }}</span>
             <NuxtLink prefetch-on="interaction" :to="urlTo(w.monitor_id)" :aria-label="t('adm.dash.watch.actionLabel', { name: w.name })" class="a">{{ t('adm.dash.watch.action') }}</NuxtLink>
           </li>

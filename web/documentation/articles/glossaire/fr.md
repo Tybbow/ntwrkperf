@@ -27,14 +27,18 @@ Chaque terme garde le même sens dans l’interface et dans cette documentation.
 | Fréquence | Intervalle entre deux contrôles d’une URL, en secondes. |
 | Créneau | Heure prévue d’un contrôle. Un créneau manqué n’a donné lieu à aucun contrôle. |
 | Service de collecte | Programme qui effectue les contrôles. Il se nomme `checker` dans Docker. |
-| Phase | Étape d’un contrôle, chronométrée séparément ([vue d’ensemble](../requete-phases/fr.md)). |
+| Étape | Requête d’un contrôle. La première est envoyée à l’adresse de l’URL, puis chaque redirection suivie en ajoute une ([lecture](../redirections-http/fr.md)). |
+| Requête finale | Dernière requête envoyée par un contrôle, quel que soit son résultat. |
+| Périmètre de la mesure | Requêtes comprises dans les durées d’une URL, soit le parcours complet, soit la requête finale uniquement ([choix](../redirections-http/fr.md)). L’API le nomme `measure_scope`. |
+| Phase | Partie d’une requête chronométrée séparément ([vue d’ensemble](../requete-phases/fr.md)). |
 | DNS | Phase de traduction du nom en adresse IP ([détail](../phase-dns/fr.md)). |
-| Connexion | Phase d’ouverture de la connexion TCP ([détail](../phase-tcp/fr.md)). |
+| TCP | Phase d’ouverture de la connexion avec le serveur ou le proxy ([détail](../phase-tcp/fr.md)). |
 | Proxy | Phase d’ouverture d’un tunnel par un proxy de sortie, avec la méthode `CONNECT` ([détail](../proxy-connect/fr.md)). |
 | TLS | Phase de négociation du chiffrement ([détail](../phase-tls/fr.md)). |
 | TTFB | Phase d’attente entre la fin de l’envoi de la requête et le premier octet reçu ([détail](../phase-ttfb/fr.md)). |
-| Téléchargement | Phase de lecture de la réponse, du premier au dernier octet. L’interface la nomme « Download » ([détail](../phase-telechargement/fr.md)). |
-| Temps total | Durée complète d’un contrôle ([calcul](../duree-totale/fr.md)). |
+| Téléchargement | Phase de lecture de la réponse, du premier au dernier octet ([détail](../phase-telechargement/fr.md)). |
+| Temps total | Durée d’un contrôle, dans le périmètre choisi pour l’URL ([calcul](../duree-totale/fr.md)). |
+| Temps non attribué | Différence entre le temps total et la somme des phases ([causes](../duree-totale/fr.md)). |
 | Page reçue | Réponse conservée après un échec, une maintenance détectée ou sur demande ([consultation](../cas-page/fr.md)). |
 
 ## Indicateurs
@@ -59,6 +63,7 @@ Chaque terme garde le même sens dans l’interface et dans cette documentation.
 | Échec | Contrôle dont la réponse est absente ou différente de celle attendue. Un échec isolé n’est pas une panne. |
 | Seuil | Durée au-delà de laquelle un contrôle réussi est considéré comme lent ([réglage](../seuils/fr.md)). |
 | Incident | Suite de contrôles en échec (panne) ou trop lents (lenteur), avec un début et une fin ([cycle](../incident-cycle/fr.md)). |
+| Suivi interrompu | Fin d’un incident de lenteur sans retour à la normale constaté, après un changement du périmètre de la mesure ([règle](../incident-cycle/fr.md)). |
 | Alerte | Règle qui décide si un incident est annoncé. |
 | Notification | Message envoyé ou affiché à la suite d’une alerte ([centre de notifications](../notifications-site/fr.md)). |
 | Connecteur | Envoi des alertes vers un service, comme Slack, Teams ou un webhook ([services](../connecteurs/fr.md)). |

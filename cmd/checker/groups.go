@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"log/slog"
+	"maps"
 	"time"
 
 	"monitoring/internal/db"
@@ -24,6 +25,10 @@ import (
 // état reste celui de ses dernières mesures ; après, un incident de groupe ne s'ouvre que sur des mesures faites depuis la
 // fin (une URL qui allait bien avant compte en attendant comme telle), et un incident déjà ouvert le reste tant que des
 // mesures nouvelles ne le démentent pas.
+//
+// Un changement de périmètre suit la même règle : une URL lente avant lui le reste, pour un incident ouvert, jusqu'à N mesures du
+// nouveau périmètre. Si l'incident se ferme alors sans qu'elles aient montré de lenteur, ce n'est pas un retour à la normale : il se
+// ferme avec cette raison (voir regauged). Pour ouvrir un incident, seules comptent les mesures du périmètre actuel.
 
 // urlState : l'état d'une URL pour les groupes.
 type urlState int
@@ -107,11 +112,12 @@ func groupVerdict(g db.GroupSet, states map[model.ID]urlState) (kind, detail str
 }
 
 // groupStates : l'état de chaque URL pour ouvrir un incident de groupe, et celui qui garde ouvert un incident existant. Les
-// deux sont les mêmes hors des suites d'une maintenance planifiée.
-func (s *Scheduler) groupStates(ctx context.Context, ids []model.ID, byID map[model.ID]model.Monitor, size int) (open, keep map[model.ID]urlState, err error) {
+// deux sont les mêmes hors des suites d'une maintenance planifiée. last : les mesures qui ont donné le second.
+func (s *Scheduler) groupStates(ctx context.Context, ids []model.ID, byID map[model.ID]model.Monitor, size int) (open, keep map[model.ID]urlState,
+	last map[model.ID][]model.Check, err error) {
 	fresh, err := s.store.FreshStateChecks(ctx, ids, size)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
 	var short []model.ID // pas assez de mesures depuis la dernière plage : leurs mesures d'avant servent de repli
 	for id, m := range byID {
@@ -121,20 +127,66 @@ func (s *Scheduler) groupStates(ctx context.Context, ids []model.ID, byID map[mo
 	}
 	carried, err := s.store.RecentStateChecks(ctx, short, size)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
 	open, keep = make(map[model.ID]urlState, len(ids)), make(map[model.ID]urlState, len(ids))
+	last = make(map[model.ID][]model.Check, len(ids))
 	for id, m := range byID {
 		st := s.urlStateOf(m, fresh[id])
-		open[id], keep[id] = st, st
+		open[id], keep[id], last[id] = st, st, fresh[id]
 		if st == stateUnknown {
-			keep[id] = s.urlStateOf(m, carried[id])
+			keep[id], last[id] = s.urlStateOf(m, carried[id]), carried[id]
 			if keep[id] == stateOK {
 				open[id] = stateOK
 			}
 		}
 	}
-	return open, keep, nil
+	return open, keep, last, nil
+}
+
+// regauged : les URL qu'un incident ouvert dit lentes d'après une mesure qui ne se compare plus aux leurs, leur périmètre ayant changé
+// depuis, avec la classe de cette mesure. Une URL y reste tant qu'une mesure du nouveau périmètre n'a pas montré de lenteur à son tour.
+func regauged(inc model.GroupIncident, byID map[model.ID]model.Monitor) map[model.ID]model.ScopeClass {
+	out := map[model.ID]model.ScopeClass{}
+	for id, class := range inc.SlowURLs {
+		if m, ok := byID[id]; ok && class&m.Scope().Comparable(m.ScopeOrigin) == 0 {
+			out[id] = class
+		}
+	}
+	return out
+}
+
+// settled : les N dernières mesures de l'URL se comparent à son périmètre actuel. Son état ne doit alors plus rien au précédent.
+func settled(m model.Monitor, checks []model.Check) bool {
+	n := max(1, m.FailureThreshold)
+	if len(checks) < n {
+		return false
+	}
+	for _, c := range checks[:n] {
+		if !m.Comparable(c) {
+			return false
+		}
+	}
+	return true
+}
+
+// groupURLs : les URL de chaque groupe, avec celles de ses sous-groupes.
+func groupURLs(groups []db.GroupSet) map[model.ID][]model.ID {
+	parent := map[model.ID]model.ID{}
+	for _, g := range groups {
+		parent[g.ID] = g.ParentID
+	}
+	out := map[model.ID][]model.ID{}
+	for _, g := range groups {
+		for _, d := range g.Domains {
+			for _, m := range d.Monitors {
+				for id, level := g.ID, 0; id != 0 && level < model.MaxGroupDepth; id, level = parent[id], level+1 {
+					out[id] = append(out[id], m.ID)
+				}
+			}
+		}
+	}
+	return out
 }
 
 // evalGroups ouvre, met à jour et ferme les incidents de groupe. Appelée à chaque synchronisation.
@@ -182,12 +234,50 @@ func (s *Scheduler) evalGroups(ctx context.Context) {
 			}
 		}
 	}
-	states, keep, err := s.groupStates(ctx, ids, byID, size)
+	states, keep, last, err := s.groupStates(ctx, ids, byID, size)
 	if err != nil {
 		slog.Error("lecture des mesures des groupes", "event", "group.read_failed", "err", err)
 		return
 	}
+	slowNow := map[model.ID]model.ScopeClass{} // les URL lentes, avec la classe de la mesure qui le montre
+	for id, st := range keep {
+		if st == stateSlow {
+			slowNow[id] = last[id][0].Class()
+		}
+	}
+	members := groupURLs(groups)
+	slowURLs := func(g model.ID) map[model.ID]model.ScopeClass {
+		out := map[model.ID]model.ScopeClass{}
+		for _, id := range members[g] {
+			if class, ok := slowNow[id]; ok {
+				out[id] = class
+			}
+		}
+		return out
+	}
+	changed := map[model.ID]map[model.ID]model.ScopeClass{} // par groupe
+	for _, g := range groups {
+		changed[g.ID] = regauged(open[g.ID], byID)
+		for id := range changed[g.ID] {
+			if keep[id] == stateOK && !settled(byID[id], last[id]) { // aucune mesure ne dit encore qu'elle n'est plus lente
+				keep[id] = stateSlow
+			}
+		}
+	}
 	verdicts, kept := groupVerdicts(groups, states), groupVerdicts(groups, keep)
+	// lost : l'incident se ferme seulement parce que des URL ont changé de périmètre. Si elles étaient restées lentes, il durerait.
+	lost := func(g model.ID) bool {
+		if len(changed[g]) == 0 {
+			return false
+		}
+		before := maps.Clone(keep)
+		for id := range changed[g] {
+			if before[id] == stateOK {
+				before[id] = stateSlow
+			}
+		}
+		return groupVerdicts(groups, before)[g].Kind == "slow"
+	}
 	for _, g := range groups {
 		if !known[g.ID] {
 			continue
@@ -201,23 +291,42 @@ func (s *Scheduler) evalGroups(ctx context.Context) {
 		if kind != "" {
 			detail = model.DescribeDomains(v.Names, v.Counted)
 		}
+		why := "" // pourquoi l'incident se ferme, si ce n'est pas sur un retour à la normale
+		if has && cur.Kind == "slow" && kind != "slow" && lost(g.ID) {
+			why = model.ClosedScopeChanged
+		}
 		switch {
 		case has && kind == "":
-			s.closeGroupIncident(ctx, cur, now)
+			s.closeGroupIncident(ctx, cur, now, why)
 		case has && cur.Kind != kind: // une panne qui devient lenteur, ou l'inverse : deux incidents qui se suivent
-			s.closeGroupIncident(ctx, cur, now)
-			s.openGroupIncident(ctx, g, kind, detail, now)
+			s.closeGroupIncident(ctx, cur, now, why)
+			s.openGroupIncident(ctx, g, kind, detail, now, slowURLs(g.ID))
 		case has:
 			if err := s.store.UpdateGroupIncident(ctx, cur.ID, detail); err != nil {
 				slog.Error("mise à jour d'un incident de groupe", "event", "group.update_failed", "group_id", g.ID, "incident_id", cur.ID, "err", err)
 			}
+			slow := slowURLs(g.ID)
+			for id, class := range changed[g.ID] {
+				if _, again := slow[id]; !again {
+					slow[id] = class
+				}
+			}
+			if kind == "slow" && !maps.Equal(slow, cur.SlowURLs) {
+				s.noteSlowURLs(ctx, cur.ID, slow)
+			}
 		case kind != "":
-			s.openGroupIncident(ctx, g, kind, detail, now)
+			s.openGroupIncident(ctx, g, kind, detail, now, slowURLs(g.ID))
 		}
 	}
 }
 
-func (s *Scheduler) openGroupIncident(ctx context.Context, g db.GroupSet, kind, detail string, at time.Time) {
+func (s *Scheduler) noteSlowURLs(ctx context.Context, incident model.ID, slow map[model.ID]model.ScopeClass) {
+	if err := s.store.SetSlowURLs(ctx, incident, slow); err != nil {
+		slog.Error("mise à jour d'un incident de groupe", "event", "group.update_failed", "incident_id", incident, "err", err)
+	}
+}
+
+func (s *Scheduler) openGroupIncident(ctx context.Context, g db.GroupSet, kind, detail string, at time.Time, slow map[model.ID]model.ScopeClass) {
 	id, err := s.store.StartGroupIncidentID(ctx, g.ID, kind, detail, at)
 	if err != nil {
 		slog.Error("ouverture d'un incident de groupe", "event", "group.open_failed", "group_id", g.ID, "kind", kind, "err", err)
@@ -225,12 +334,20 @@ func (s *Scheduler) openGroupIncident(ctx context.Context, g db.GroupSet, kind, 
 	}
 	if id != 0 {
 		slog.Warn("incident de groupe", "event", "group.incident_opened", "group_id", g.ID, "incident_id", id, "kind", kind, "domains", len(g.Domains))
+		if kind == "slow" {
+			s.noteSlowURLs(ctx, id, slow)
+		}
 	}
 }
 
-func (s *Scheduler) closeGroupIncident(ctx context.Context, inc model.GroupIncident, at time.Time) {
-	if err := s.store.ResolveGroupIncident(ctx, inc.ID, at); err != nil {
+func (s *Scheduler) closeGroupIncident(ctx context.Context, inc model.GroupIncident, at time.Time, why string) {
+	if err := s.store.EndGroupIncident(ctx, inc.ID, at, why); err != nil {
 		slog.Error("fermeture d'un incident de groupe", "event", "group.resolve_failed", "incident_id", inc.ID, "err", err)
+		return
+	}
+	if why != "" {
+		slog.Info("incident de groupe fermé : le périmètre de la mesure d'une URL a changé", "event", "group.incident_resolved",
+			"incident_id", inc.ID, "kind", inc.Kind, "reason", why)
 		return
 	}
 	slog.Info("incident de groupe terminé", "event", "group.incident_resolved", "incident_id", inc.ID, "kind", inc.Kind)

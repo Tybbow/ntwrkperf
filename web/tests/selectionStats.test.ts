@@ -27,7 +27,7 @@ test('une seule valeur vaut pour tous les indicateurs, aucune valeur donne « �
   const s = run([check(T0, 12.345)], T0, T0 + 1)
   assert.deepEqual([s.min, s.mean, s.max, s.median, s.p95], [12.345, 12.345, 12.345, 12.345, 12.345])
   const none = run([check(T0, 12)], T0 + 1, T0 + 1000)
-  assert.deepEqual(none, { checks: 0, matching: 0, failures: 0, latencies: 0, first: null, last: null, min: null, mean: null, max: null, median: null, p95: null })
+  assert.deepEqual(none, { checks: 0, matching: 0, failures: 0, latencies: 0, excluded: 0, first: null, last: null, min: null, mean: null, max: null, median: null, p95: null })
   assert.equal(percentileCont([], 0.5), null)
 })
 
@@ -57,6 +57,17 @@ test('filtre par code : contrôles de la plage, retenus et durées restent disti
   const s = run(checks, T0, T0 + 10, code => code >= 500)
   assert.deepEqual([s.checks, s.matching, s.failures, s.latencies], [3, 2, 2, 0])
   assert.deepEqual([s.min, s.mean, s.p95], [null, null, null], 'que des échecs : aucune durée de réussite')
+})
+
+test('périmètre : une mesure qui ne se compare pas est comptée à part, sans sortir de la disponibilité', () => {
+  const checks = [
+    check(T0, 500, { measure_scope: 'path', redirects: 2 }), check(T0 + 1, 100, { measure_scope: 'final', redirects: 2 }), check(T0 + 2, 120, { measure_scope: 'final', redirects: 2 }),
+    check(T0 + 3, 700, { measure_scope: 'path', redirects: 2, success: false, status_code: 503 }), check(T0 + 4, 900, { measure_scope: 'path', redirects: 2, maintenance: true }),
+  ]
+  const s = selectionStats(checks, checks.map(c => Date.parse(c.checked_at)), T0, T0 + 10, all, c => c.measure_scope === 'final')
+  assert.deepEqual([s.checks, s.matching, s.failures, s.latencies, s.excluded], [5, 5, 1, 2, 1], 'ni l\'échec ni la maintenance ne sont des durées écartées')
+  assert.deepEqual([s.min, s.mean, s.max], [100, 110, 120])
+  assert.equal(run(checks, T0, T0 + 10).excluded, 0)
 })
 
 test('doublons de pagination écartés, contrôles de même instant gardés', () => {

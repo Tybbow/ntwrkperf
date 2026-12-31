@@ -14,7 +14,7 @@ function pyColumns(block: string, urls: string[]): Array<[string, string]> {
   const out: Array<[string, string]> = []
   for (const m of block.matchAll(/"(\w+)":\s*([^,}]+)|\*\*u\b/g)) {
     if (m[0] === '**u') urls.forEach(k => out.push([k, `u.${k}`]))
-    else out.push([m[1]!, m[2]!.trim().replace(/\[["'](\w+)["']\]/g, '.$1')])
+    else out.push([m[1]!, m[2]!.trim().replace(/\[["'](\w+)["']\]|\.get\(["'](\w+)["']\)/g, (_, a, b) => `.${a ?? b}`)])
   }
   return out
 }
@@ -44,6 +44,8 @@ test('rapport : urls.csv et disponibilite_*.csv ont les mêmes colonnes dans les
   const stats = (cols: Array<[string, string]>) => cols.filter(([, s]) => s.startsWith('st.')).map(([k, s]) => `${k}=${s}`)
   assert.deepEqual(stats(pyDispo), stats(psDispo))
   assert.ok(stats(pyDispo).includes('total_p95_ms=st.p95_total_ms'))
+  assert.deepEqual(pyDispo.slice(-3).map(([k, s]) => `${k}=${s}`), ['exclues=st.excluded_checks', 'perimetre=st.measure_scope', 'perimetre_depuis=st.perimetre_depuis'],
+    'les colonnes ajoutées sont à la fin : les fichiers déjà écrits gardent leurs positions')
 })
 
 test('rapport : la documentation décrit les colonnes écrites', () => {

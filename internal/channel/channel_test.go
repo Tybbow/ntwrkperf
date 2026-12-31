@@ -9,6 +9,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"strings"
 	"testing"
 )
@@ -148,6 +149,15 @@ func TestNtfy(t *testing.T) {
 	}
 	if c.hdr.Get("Authorization") != "Bearer tk_secret" {
 		t.Errorf("Authorization = %q", c.hdr.Get("Authorization"))
+	}
+	// Un suivi arrêté sans retour à la normale n'a pas le signe d'un rétablissement.
+	closed := msg
+	closed.Status = "closed"
+	if err := Send(context.Background(), "ntfy", Config{URL: c.srv.URL + "/mon-sujet"}, closed); err != nil {
+		t.Fatal(err)
+	}
+	if tags := c.json(t)["tags"]; !reflect.DeepEqual(tags, []any{"information_source"}) {
+		t.Errorf("signe d'un suivi arrêté : %v", tags)
 	}
 	// Serveur sous un chemin : le sujet reste le dernier élément.
 	if err := Send(context.Background(), "ntfy", Config{URL: c.srv.URL + "/ntfy/alertes/"}, TestMessage("fr")); err != nil {

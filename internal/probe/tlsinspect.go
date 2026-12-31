@@ -74,7 +74,7 @@ func InspectTLS(ctx context.Context, m model.Monitor) model.TLSReport {
 	}
 	r.Host, r.Port = key.Host, key.Port
 	u, _ := url.Parse(m.URL)
-	dial, restricted := connDialer(m, key.Host, nil)
+	dial, restricted := connDialer(m, key.Host)
 	var px *url.URL
 	if m.TargetIP == "" && !restricted {
 		px, _ = proxy.For(&http.Request{URL: u})

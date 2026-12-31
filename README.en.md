@@ -20,7 +20,8 @@ Every request is broken down phase by phase (**DNS, TCP connection, TLS, server 
   - server response time (TTFB, up to the first byte),
   - data download time.
 
-  It also records the HTTP status code, response size, IP address reached, DNS server used and certificate expiry date. When the URL redirects, each phase adds up every step of the redirect, so the phases always add up to the total time.
+  It also records the HTTP status code, response size, IP address reached, DNS server used and certificate expiry date. The total time is measured on its own. It slightly exceeds the sum of the phases, because sending the request and the gaps between two phases belong to none of them.
+- **Clear about redirects.** You choose what the measurement covers: the full path, redirects included, or the final request only. The time spent on redirects is recorded separately in both cases, and a test details the duration of each step.
 - **Alerting.** By email, anyone subscribes to the domains they care about. Alerts also go to Slack, Teams, Discord, Telegram, ntfy or any tool that receives a webhook.
 - **Readable.** URLs are grouped by domain or by group, with five views: list, grid, honeycomb, favicons and map.
 - **Protected.** Anyone can look. Adding, changing or deleting a URL goes through an administration area (secret address and password).
@@ -35,7 +36,7 @@ Every request is broken down phase by phase (**DNS, TCP connection, TLS, server 
 - Success checked on: maximum delay, expected HTTP codes (any 2xx/3xx by default, or a list, a class or a range: `200,204`, `2xx`, `200-299`), expected or forbidden text, regular expression, JSON conditions (`$.status == "ok"`) and expected response headers. Expected text lets you monitor a database, for example, through a page that connects to it and replies "OK".
 - Requests look like a browser (Chrome, HTTP/2) to avoid 403 or 429 rejections from some sites.
 - Choice of DNS server (Cloudflare, Google, the host's own resolver for internal names, or an IP address), with up to two fallback servers.
-- "Test" button to try a URL before saving it, and "Interroger maintenant" (poll now) to measure it right away. Free interval, in seconds (5 at least).
+- "Test without saving" button to try a URL and read the details of its redirects, and "Interroger maintenant" (poll now) to measure it right away. Free interval, in seconds (5 at least).
 
 **Reading**
 - Five languages (French, English, German, Spanish, Portuguese): the language is in the address (`/fr/`, `/en/`…), with a selector in the header and a default language set in the administration. Emails go out in the subscriber's language.
@@ -53,7 +54,7 @@ Every request is broken down phase by phase (**DNS, TCP connection, TLS, server 
 
 - Outage and slowness incidents, opened and closed automatically. Slowness is set with per-phase thresholds, or compared to the URL's usual time (median and spread over the last 7 days), with no threshold to set.
 - Certificate and domain name expiry: an alert at the orange then the red threshold (30 and 7 days by default).
-- By email (confirmed subscription, one email per domain when several URLs go down together, the step where the request got stuck, a warning when a large share of domains goes down at once) and to connectors (signed webhook, Slack, Discord, Teams, Telegram, ntfy).
+- By email (confirmed subscription, one email per domain when several URLs go down together, the phase where the request stopped, a warning when a large share of domains goes down at once) and to connectors (signed webhook, Slack, Discord, Teams, Telegram, ntfy).
 - Maintenance: a word to enter in "Expected response". If the response contains it, no incident and no alert.
 - Reliability: a guard ignores failures when the collection service's own network is down, and the API warns if the collection service stops or loses its network.
 

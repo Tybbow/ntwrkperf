@@ -1,7 +1,7 @@
 ---
 description: Découvrez combien de contrôles ouvrent un incident, comment son début et sa fin sont calculés et ce qui le ferme.
 tache: Comprendre quand un incident s’ouvre
-synonymes: [incident, panne, coupure, interruption de service, lenteur, contrôles consécutifs, rétablissement, site en panne, hors service, outage, recovery, incident 1 sur 3]
+synonymes: [incident, panne, coupure, interruption de service, lenteur, contrôles consécutifs, rétablissement, site en panne, hors service, suivi interrompu, outage, recovery, incident 1 sur 3]
 verifie: 2.6.11
 ---
 
@@ -40,6 +40,12 @@ Voici une URL contrôlée chaque minute.
 
 Entre deux contrôles, l’état du site reste inconnu. La panne réelle a pu commencer après 10:00 et se terminer après 10:07.
 
+## Suivi interrompu
+
+Un incident de lenteur prend l’état « Suivi interrompu » s’il se ferme juste après un changement du périmètre de la mesure. Les nouvelles durées ne couvrent pas les mêmes requêtes que les précédentes. Elles ne prouvent donc pas que l’URL est redevenue rapide, et l’alerte envoyée le précise.
+
+Si les nouvelles durées dépassent aussi un seuil, l’incident reste ouvert. Les groupes suivent la même règle. Voir [Modifier le périmètre d’une URL](../redirections-http/fr.md#modifier-le-perimetre-d-une-url).
+
 ## Cas où aucun incident ne s’ouvre
 
 | Cas | Explication |
@@ -53,11 +59,12 @@ Une lenteur est notée en incident dès que l’une des deux cases est cochée. 
 
 ## Consulter les incidents
 
-La page « Incidents » liste les pannes et les lenteurs de la période choisie, pour les URL et pour les groupes. Vous pouvez la filtrer par domaine et par état, « En cours » ou « Résolus ». La colonne « Détail » donne la cause.
+La page « Incidents » liste les pannes et les lenteurs de la période choisie, pour les URL et pour les groupes. Vous pouvez la filtrer par domaine et par état, « En cours » ou « Résolus ». Les incidents au suivi interrompu figurent parmi les résolus. La colonne « Détail » donne la cause.
 
 | Cause affichée | Signification |
 |---|---|
-| « timeout, bloqué à l’étape TLS » | Le délai maximum a été atteint pendant cette phase. |
+| « timeout (phase TLS) » | Le délai maximum a été atteint pendant cette phase. |
+| « … (phase DNS, étape 2) » | L’URL redirige, et la phase a échoué à la deuxième requête du parcours. |
 | « statut 503 » | Le serveur a répondu avec un code qui n’était pas attendu. |
 | « Au-delà du seuil : TTFB » | Cette phase a dépassé son seuil. |
 | « Temps de réponse inhabituel » | Le temps total dépasse nettement le temps habituel de l’URL. |

@@ -46,30 +46,61 @@ Les identifiants de types différents (URL, mesure, incident) peuvent avoir le m
 **Une suite est incomplète** si elle ne commence pas à `seq=1` ou saute un rang (rotation, espace disque, file pleine). Un
 processus arrêté brutalement laisse un début sans `check.finished`.
 
-## Exemple réel : un troisième état d'incident
+## Exemple réel : une panne au deuxième échec
 
 Lignes produites par un essai local (cible fictive qui répond 503, seuil d'incident à 2), niveau Trace :
 
 ```text
-time=2026-12-24T20:32:02.977507Z level=TRACE msg="Contrôle planifié démarré" service=worker event=check.started run_id=e59b312fc12abd13 monitor_id=1YOl76HAcC seq=1 origin=scheduled scheduled_at=2026-12-24T20:32:02.976405Z interval_s=30 queue_ms=1.098
-time=2026-12-24T20:32:02.977638Z level=TRACE msg="Requête HTTP lancée" service=worker event=http.started run_id=e59b312fc12abd13 monitor_id=1YOl76HAcC seq=2 method=GET scheme=http proxy=false timeout_ms=10000 follow_redirects=true browser_headers=true forced_ip=false insecure_tls=false auth=false assertions_total=0
-time=2026-12-24T20:32:02.977684Z level=TRACE msg="Connexion TCP lancée" service=worker event=tcp.started run_id=e59b312fc12abd13 monitor_id=1YOl76HAcC seq=3 family=ipv4
-time=2026-12-24T20:32:02.977796Z level=TRACE msg="Connexion TCP établie" service=worker event=tcp.connected run_id=e59b312fc12abd13 monitor_id=1YOl76HAcC seq=4 duration_ms=0.11 family=ipv4
-time=2026-12-24T20:32:02.977851Z level=TRACE msg="Requête envoyée" service=worker event=http.request_sent run_id=e59b312fc12abd13 monitor_id=1YOl76HAcC seq=5
-time=2026-12-24T20:32:02.978343Z level=TRACE msg="Premier octet de la réponse reçu" service=worker event=http.first_byte run_id=e59b312fc12abd13 monitor_id=1YOl76HAcC seq=6 ttfb_ms=0.432
-time=2026-12-24T20:32:02.978364Z level=TRACE msg="En-têtes de réponse reçus" service=worker event=http.headers_received run_id=e59b312fc12abd13 monitor_id=1YOl76HAcC seq=7 http_status=503 protocol=HTTP/1.0 content_type=text/html reused=false
-time=2026-12-24T20:32:02.978433Z level=TRACE msg="Téléchargement terminé" service=worker event=http.completed run_id=e59b312fc12abd13 monitor_id=1YOl76HAcC seq=8 http_status=503 bytes_read=9 truncated=false download_ms=0.143 probe_ms=0.83
-time=2026-12-24T20:32:02.978438Z level=TRACE msg="Réponse non conforme aux règles du contrôle" service=worker event=check.evaluated run_id=e59b312fc12abd13 monitor_id=1YOl76HAcC seq=9 http_status=503 expected_status=false maintenance=false assertions_passed=0 assertions_total=0 failed_rule=status
-time=2026-12-24T20:32:02.982720Z level=TRACE msg="Enregistrement de la mesure dans PostgreSQL" service=bdd event=db.check.started run_id=e59b312fc12abd13 monitor_id=1YOl76HAcC seq=10 table=checks
-time=2026-12-24T20:32:02.985993Z level=TRACE msg="Mesure enregistrée" service=bdd event=db.check.completed run_id=e59b312fc12abd13 monitor_id=1YOl76HAcC seq=11 table=checks check_id=EtMkgdhYOS rows=1 raw_write=confirmed attempt=1 db_write_ms=3.272
-time=2026-12-24T20:32:02.988475Z level=TRACE msg="Page reçue conservée" service=worker event=trace.stored run_id=e59b312fc12abd13 monitor_id=1YOl76HAcC seq=12 size_bytes=118 truncated=false
-time=2026-12-24T20:32:02.992864Z level=WARN msg="incident ouvert" service=worker event=incident.opened run_id=e59b312fc12abd13 monitor_id=1YOl76HAcC seq=13 incident_id=CXGuVwpFVI kind=down threshold=2 since=2026-12-24T20:31:32.976473Z
-time=2026-12-24T20:32:02.992922Z level=TRACE msg="Incident ouvert" service=worker event=incident.evaluated run_id=e59b312fc12abd13 monitor_id=1YOl76HAcC seq=14 decision=opened reason=threshold_reached kind=down threshold=2 incident_id=CXGuVwpFVI consecutive_failures=2
-time=2026-12-24T20:32:02.992946Z level=DEBUG msg="Contrôle terminé" service=worker event=check.finished run_id=e59b312fc12abd13 monitor_id=1YOl76HAcC seq=15 target_result=unexpected_status raw_write=confirmed incident=opened check_id=EtMkgdhYOS http_status=503 connect_ms=0.11 ttfb_ms=0.432 download_ms=0.143 probe_ms=0.849 db_write_ms=3.373 pipeline_ms=15.367
+time=2026-12-31T07:29:28.072311Z level=TRACE msg="Contrôle planifié démarré" service=worker event=check.started run_id=3e1074d410a5023f monitor_id=K3xCXNOFIO seq=1 origin=scheduled scheduled_at=2026-12-31T07:29:28.071650Z interval_s=5 queue_ms=0.66
+time=2026-12-31T07:29:28.072414Z level=TRACE msg="Requête HTTP lancée" service=worker event=http.started run_id=3e1074d410a5023f monitor_id=K3xCXNOFIO seq=2 method=GET scheme=http proxy=false timeout_ms=5000 follow_redirects=true browser_headers=true forced_ip=false insecure_tls=false auth=false assertions_total=0
+time=2026-12-31T07:29:28.072455Z level=TRACE msg="Connexion TCP lancée" service=worker event=tcp.started run_id=3e1074d410a5023f monitor_id=K3xCXNOFIO seq=3 family=ipv4 step=1
+time=2026-12-31T07:29:28.072561Z level=TRACE msg="Connexion TCP établie" service=worker event=tcp.connected run_id=3e1074d410a5023f monitor_id=K3xCXNOFIO seq=4 duration_ms=0.106 family=ipv4 step=1
+time=2026-12-31T07:29:28.072606Z level=TRACE msg="Requête envoyée" service=worker event=http.request_sent run_id=3e1074d410a5023f monitor_id=K3xCXNOFIO seq=5 step=1
+time=2026-12-31T07:29:28.103132Z level=TRACE msg="Premier octet de la réponse reçu" service=worker event=http.first_byte run_id=3e1074d410a5023f monitor_id=K3xCXNOFIO seq=6 ttfb_ms=30.522 step=1
+time=2026-12-31T07:29:28.103168Z level=TRACE msg="En-têtes de réponse reçus" service=worker event=http.headers_received run_id=3e1074d410a5023f monitor_id=K3xCXNOFIO seq=7 http_status=503 protocol=HTTP/1.1 content_type=text/html reused=false step=1
+time=2026-12-31T07:29:28.103262Z level=TRACE msg="Étape terminée" service=worker event=http.step_completed run_id=3e1074d410a5023f monitor_id=K3xCXNOFIO seq=8 duration_ms=30.844 residual_ms=0.1 overlap_ms=0 http_status=503 send_ms=0.037 step=1
+time=2026-12-31T07:29:28.103266Z level=TRACE msg="Téléchargement terminé" service=worker event=http.completed run_id=3e1074d410a5023f monitor_id=K3xCXNOFIO seq=9 http_status=503 bytes_read=79 truncated=false download_ms=0.116 probe_ms=30.844 measure_scope=path redirects=0
+time=2026-12-31T07:29:28.103270Z level=TRACE msg="Réponse non conforme aux règles du contrôle" service=worker event=check.evaluated run_id=3e1074d410a5023f monitor_id=K3xCXNOFIO seq=10 http_status=503 expected_status=false maintenance=false assertions_passed=0 assertions_total=0 failed_rule=status
+time=2026-12-31T07:29:28.103371Z level=TRACE msg="Enregistrement de la mesure dans PostgreSQL" service=bdd event=db.check.started run_id=3e1074d410a5023f monitor_id=K3xCXNOFIO seq=11 table=checks
+time=2026-12-31T07:29:28.105790Z level=TRACE msg="Mesure enregistrée" service=bdd event=db.check.completed run_id=3e1074d410a5023f monitor_id=K3xCXNOFIO seq=12 table=checks check_id=HwWtb7URQy rows=1 raw_write=confirmed attempt=1 db_write_ms=2.418
+time=2026-12-31T07:29:28.107982Z level=TRACE msg="Page reçue conservée" service=worker event=trace.stored run_id=3e1074d410a5023f monitor_id=K3xCXNOFIO seq=13 size_bytes=168 truncated=false
+time=2026-12-31T07:29:28.112880Z level=WARN msg="incident ouvert" service=worker event=incident.opened run_id=3e1074d410a5023f monitor_id=K3xCXNOFIO seq=14 incident_id=74xbo6oMwg kind=down threshold=2 since=2026-12-31T07:29:23.071959Z
+time=2026-12-31T07:29:28.112957Z level=TRACE msg="Incident ouvert" service=worker event=incident.evaluated run_id=3e1074d410a5023f monitor_id=K3xCXNOFIO seq=15 decision=opened reason=threshold_reached kind=down threshold=2 incident_id=74xbo6oMwg consecutive_failures=2
+time=2026-12-31T07:29:28.112992Z level=DEBUG msg="Contrôle terminé" service=worker event=check.finished run_id=3e1074d410a5023f monitor_id=K3xCXNOFIO seq=16 target_result=unexpected_status raw_write=confirmed incident=opened check_id=HwWtb7URQy http_status=503 connect_ms=0.106 ttfb_ms=30.522 download_ms=0.116 measure_scope=path probe_ms=30.88 db_write_ms=2.467 pipeline_ms=40.605
 ```
 
-Ce qu'on en lit : la cible a répondu 503 en moins d'une milliseconde, la mesure a été écrite, c'était le deuxième échec de suite,
-l'incident a été ouvert.
+Ce qu'on en lit : la cible a répondu 503 en 31 ms, dont 30,5 ms avant le premier octet, la mesure a été écrite, c'était le
+deuxième échec de suite, l'incident a été ouvert.
+
+## Exemple réel : un parcours avec deux redirections
+
+Chaque ligne d'une requête porte `step`, le numéro de son étape. Extrait d'un contrôle qui suit deux redirections (cible
+fictive qui répond après 150, 250 et 100 ms) :
+
+```text
+time=2026-12-31T07:29:22.623183Z level=TRACE msg="Redirection suivie" service=worker event=http.redirect run_id=bb7214c337139168 monitor_id=5Wy5dXDh1q seq=7 redirect_index=1 http_status=301 same_origin=false scheme=https step=1
+time=2026-12-31T07:29:22.623261Z level=TRACE msg="Étape terminée" service=worker event=http.step_completed run_id=bb7214c337139168 monitor_id=5Wy5dXDh1q seq=8 duration_ms=151.243 residual_ms=0.283 overlap_ms=0 http_status=301 send_ms=0.05 step=1
+time=2026-12-31T07:29:22.877276Z level=TRACE msg="Redirection suivie" service=worker event=http.redirect run_id=bb7214c337139168 monitor_id=5Wy5dXDh1q seq=15 redirect_index=2 http_status=302 same_origin=false scheme=https step=2
+time=2026-12-31T07:29:22.877342Z level=TRACE msg="Étape terminée" service=worker event=http.step_completed run_id=bb7214c337139168 monitor_id=5Wy5dXDh1q seq=16 duration_ms=254.084 residual_ms=0.165 overlap_ms=0 http_status=302 send_ms=0.076 step=2
+time=2026-12-31T07:29:22.981444Z level=TRACE msg="Étape terminée" service=worker event=http.step_completed run_id=bb7214c337139168 monitor_id=5Wy5dXDh1q seq=24 duration_ms=104.087 residual_ms=0.075 overlap_ms=0 http_status=200 send_ms=0.021 step=3
+time=2026-12-31T07:29:22.981450Z level=TRACE msg="Téléchargement terminé" service=worker event=http.completed run_id=bb7214c337139168 monitor_id=5Wy5dXDh1q seq=25 http_status=200 bytes_read=55 truncated=false download_ms=0.348 probe_ms=509.414 measure_scope=path redirects=2 redirect_ms=405.327 path_ms=509.414
+time=2026-12-31T07:29:22.985946Z level=DEBUG msg="Contrôle terminé" service=worker event=check.finished run_id=bb7214c337139168 monitor_id=5Wy5dXDh1q seq=32 target_result=success raw_write=confirmed incident=ongoing exceeded=ttfb check_id=7EJMeQNe0g http_status=200 connect_ms=0.255 tls_ms=4.583 ttfb_ms=503.705 download_ms=0.348 measure_scope=path redirects=2 redirect_ms=405.327 probe_ms=509.45 db_write_ms=3.322 pipeline_ms=513.953
+```
+
+`http.step_completed` donne la durée de chaque étape. `residual_ms` est le temps qu'aucune phase ne couvre, et `overlap_ms` le
+temps que deux phases couvriraient à la fois : 0 attendu. `http.completed` donne la durée des redirections (`redirect_ms`) et
+celle du parcours complet (`path_ms`).
+
+Quand une étape échoue, `phase` et `step` disent où la requête s'est arrêtée. Ici, la première étape a répondu 302 et le nom
+de la destination est introuvable :
+
+```text
+time=2026-12-31T07:29:23.132747Z level=TRACE msg="Redirection suivie" service=worker event=http.redirect run_id=6668354ea092ea8c monitor_id=IsfSB7G5vf seq=7 redirect_index=1 http_status=302 same_origin=false scheme=http step=1
+time=2026-12-31T07:29:23.145772Z level=TRACE msg="Résolution DNS en échec" service=worker event=dns.failed run_id=6668354ea092ea8c monitor_id=IsfSB7G5vf seq=10 duration_ms=12.898 err_code=dns_not_found step=2
+time=2026-12-31T07:29:23.145788Z level=TRACE msg="Étape interrompue" service=worker event=http.step_failed run_id=6668354ea092ea8c monitor_id=IsfSB7G5vf seq=11 duration_ms=12.966 residual_ms=0.067 overlap_ms=0 phase=dns step=2
+time=2026-12-31T07:29:23.145823Z level=TRACE msg="Requête HTTP en échec" service=worker event=http.failed run_id=6668354ea092ea8c monitor_id=IsfSB7G5vf seq=12 phase=dns kind=failed step=2 err_code=dns_not_found probe_ms=73.808
+time=2026-12-31T07:29:23.148606Z level=DEBUG msg="Contrôle terminé" service=worker event=check.finished run_id=6668354ea092ea8c monitor_id=IsfSB7G5vf seq=17 target_result=no_response raw_write=confirmed incident=ongoing check_id=JggNWcgfOa err_code=dns_not_found dns_ms=12.899 connect_ms=0.199 ttfb_ms=59.996 download_ms=0.133 phase=dns measure_scope=path step=2 redirects=1 redirect_ms=60.842 probe_ms=73.864 db_write_ms=2.23 pipeline_ms=76.836
+```
 
 ## Exemples réels : ce que la base a refusé
 
@@ -118,9 +149,14 @@ PostgreSQL : le journal ne dit pas quel autre traitement était en cause.
 | `load_id`, `page` | un chargement de l'interface fait de plusieurs requêtes, et leur rang |
 | `monitor_id`, `domain_id`, `group_id`, `incident_id`, `channel_id`, `account_id`, `subscriber_id`, `check_id`, `delivery_id` | identifiants stables. `check_id` n'apparaît qu'après une écriture confirmée |
 | `scheduled_at`, `queue_ms` | départ prévu, retard du départ |
-| `dns_ms`, `connect_ms`, `proxy_ms`, `tls_ms`, `ttfb_ms`, `download_ms` | phases de la mesure, en millisecondes. Absente : la phase n'a pas eu lieu (0 n'est pas écrit) |
+| `dns_ms`, `connect_ms`, `proxy_ms`, `tls_ms`, `ttfb_ms`, `download_ms` | phases de la mesure, en millisecondes, dans le périmètre appliqué. Absente : la phase n'a pas eu lieu, ou n'a pas pu être mesurée. Une phase plus courte que la microseconde s'écrit 0 |
+| `phase`, `kind` | phase où la requête s'est arrêtée (`dns`, `connect`, `proxy`, `tls`, `ttfb`, `download`, ou `setup` avant tout échange, `send` pendant l'envoi, `redirect` pour une redirection qui ne peut pas être suivie : dix requêtes déjà faites, corps à envoyer à une autre origine). `kind` : `failed` (erreur) ou `interrupted` (délai dépassé) |
+| `step` | étape du parcours : 1 pour la première requête, puis une de plus par redirection suivie. Dans `check.finished`, celle où la requête s'est arrêtée |
+| `measure_scope` | périmètre appliqué à la mesure : `path` (parcours complet), `final` (requête finale), `first_response` (redirections non suivies) |
+| `redirects`, `redirect_ms`, `path_ms` | redirections suivies, leur durée cumulée, durée du parcours complet |
+| `residual_ms`, `overlap_ms`, `send_ms` | dans une étape : temps qu'aucune phase ne couvre, temps couvert par deux phases à la fois, durée d'envoi de la requête (compris dans `residual_ms`) |
 | `probe_ms` · `db_write_ms` · `pipeline_ms` | durée de la requête · de l'écriture (partition comprise) · de l'exécution entière. Elles se recouvrent : ne pas les additionner |
-| `duration_ms` | durée de l'étape de la ligne |
+| `duration_ms` | durée de l'opération de la ligne |
 | `http_status`, `proxy_status` | code de la cible, code du proxy à la demande CONNECT. Sans réponse, pas de `http_status` |
 | `target_result` | `success`, `unexpected_status`, `check_failed`, `interrupted`, `no_response`, `maintenance`, `discarded` |
 | `raw_write` | `confirmed`, `failed`, `unknown`, `not_attempted` |
@@ -140,11 +176,11 @@ Tout autre champ est retiré, et la ligne le signale par `fields_dropped`.
 | Préparation | `http.started` (T), `http.not_sent` (T), `config.credential_unreadable` (E) |
 | DNS | `dns.started`, `dns.completed`, `dns.failed`, `dns.fallback` (T), `dns.fallback_used` (W) |
 | Connexion | `tcp.started` · `connected` · `failed`, `proxy.dial_started` · `connected` · `failed`, `proxy.connect_started` · `connect_completed` · `connect_refused`, `tls.started` · `completed` · `failed`, `proxy.tls_started` · `tls_completed` · `tls_failed` (T) |
-| Requête et réponse | `http.request_sent`, `send_failed`, `first_byte`, `redirect`, `redirect_refused`, `redirect_ignored`, `headers_received`, `completed`, `interrupted`, `failed` (T ; `failed` donne `phase`) |
+| Requête et réponse | `http.request_sent`, `send_failed`, `first_byte`, `redirect`, `redirect_refused`, `redirect_ignored`, `headers_received`, `step_completed`, `step_failed`, `completed`, `interrupted`, `failed` (T ; `step_failed`, `interrupted` et `failed` donnent `phase`) |
 | Interprétation | `check.evaluated` (T), `proxy.measure_failed` (W), `cert.expiring` (W), `tls.recheck_requested` (T) |
 | Écriture | `db.check.started` · `completed` (T), `db.check.failed` (E), `db.partition.missing` (I), `db.rollup_late.failed` (W), `db.query` (T), `db.query_failed` (T), `db.request_failed` (E) |
 | Page gardée | `trace.stored`, `trace.skipped` (T), `trace.failed` (E) |
-| Incident | `incident.evaluated` (T), `incident.opened` (W), `incident.resolved` (I), `incident.*_failed` (E), `group.incident_opened` (W), `group.incident_resolved` (I) |
+| Incident | `incident.evaluated` (T), `incident.opened` (W), `incident.resolved` (I), `incident.*_failed` (E), `group.incident_opened` (W), `group.incident_resolved` (I). Avec `reason=scope_changed`, l'incident de lenteur se ferme parce que le périmètre de la mesure a changé, pas parce que le site a repris |
 | Alertes | `notify.started`, `skipped`, `delivery_started` (T), `delivery_accepted` (D ou I), `delivery_failed` (E), `disabled` (D ou W), `mails`, `group_mails`, `tickets`, `ticket_opened`, `ticket_resolved` (I), `mail.send_started` (T), `mail.accepted` (I), `mail.send_failed` (E) |
 | Droits des abonnés | `notify.withheld` (I) : alerte retenue faute de droit. `subscription.suspended`, `resumed` (I) après un changement de droits, `subscription.authorized`, `authorization_removed` (I), `subscription.refused` (I pour un compte, D pour un visiteur), `subscription.review_failed` (E). Au démarrage de l'API, `subscription.suspended` (W) donne le nombre d'abonnements suspendus |
 | Synthèse | `check.finished` (D) |
@@ -192,6 +228,16 @@ La durée de la requête mesurée ne s'allonge pas en Trace : la valeur plus bas
 comme un gain. Écrire les fichiers en plus de la sortie d'erreur ne change rien de mesurable en Trace (CPU 4,39 contre 4,32 ms,
 durée 5,35 contre 5,40 ms).
 
+**Depuis la mesure par étape** : un contrôle sans redirection écrit une ligne de plus au niveau Trace, `http.step_completed`, et le
+numéro d'étape. Médiane de 4 contrôles, comparée à la 2.6.11 sur la même cible :
+
+| | Trace, 2.6.11 | Trace, mesure par étape | Synthèse, 2.6.11 | Synthèse, mesure par étape |
+|---|---|---|---|---|
+| Sans redirection | 14 lignes, 3 255 octets | 15 lignes, 3 587 octets | 356 octets | 376 octets |
+| Deux redirections | 28 lignes, 5 933 octets | 31 lignes, 6 927 octets | 385 octets | 435 octets |
+
+Les tableaux qui suivent datent de la 2.6.9 : comptez environ 10 % de plus en Trace et 6 % de plus en Débogage.
+
 **Charge** : 50 URL toutes les secondes pendant 30 s (1 425 intervalles), une passe par niveau.
 
 | | Info | Débogage | Trace |
@@ -226,7 +272,7 @@ le nombre de fichiers, ou restez en Débogage et passez en Trace le temps de rep
 - Pas d'étape par étape pour l'inspection TLS, la recherche d'icônes, l'expiration des noms de domaine ni les requêtes vers les
   connecteurs : un début, une fin et l'erreur.
 - Les écritures sont en validation automatique : il n'y a pas de ligne « COMMIT ».
-- Les événements de la requête sont écrits hors du fil de la mesure, par une file de 128 lignes par exécution. File pleine :
+- Les événements de la requête sont écrits hors du fil de la mesure, par une file de 256 lignes par exécution. File pleine :
   lignes perdues et annoncées (`log.lines_lost`). Les autres lignes sont écrites sur le moment : si la sortie d'erreur du
   conteneur se bloque, le service attend, comme avant.
 - Au démarrage, le serveur web retient ses lignes (500 au plus) tant qu'il n'a pas lu le niveau. Sans réponse de l'API au bout

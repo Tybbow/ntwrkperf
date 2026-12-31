@@ -220,8 +220,8 @@ func composeChannel(cfg mail.Config, opens, resolves []db.Notice, certs []db.Cer
 		}
 		return cfg.Link("/monitors/" + id.String())
 	}
-	// Le statut du message est le plus grave de ce qu'il annonce : panne, lenteur, certificat, puis retour à la normale.
-	rank := map[string]int{"resolved": 0, "certificate": 1, "domain": 1, "slow": 2, "down": 3}
+	// Le statut du message est le plus grave de ce qu'il annonce : panne, lenteur, certificat, suivi interrompu, puis retour à la normale.
+	rank := map[string]int{"resolved": 0, "closed": 1, "certificate": 2, "domain": 2, "slow": 3, "down": 4}
 	raise := func(status string) {
 		if rank[status] > rank[msg.Status] {
 			msg.Status = status
@@ -237,8 +237,12 @@ func composeChannel(cfg mail.Config, opens, resolves []db.Notice, certs []db.Cer
 			event, cause = "slow", slowCause(cfg.Lang, n.LastError)
 		}
 		raise(event)
-		msg.Alerts = append(msg.Alerts, channel.Alert{Event: event, Domain: n.Domain, MonitorID: n.MonitorID.String(), Name: n.MonitorName,
-			URL: n.URL, Cause: cause, StartedAt: n.StartedAt, Link: link(n.MonitorID)})
+		a := channel.Alert{Event: event, Domain: n.Domain, MonitorID: n.MonitorID.String(), Name: n.MonitorName,
+			URL: n.URL, Cause: cause, StartedAt: n.StartedAt, Link: link(n.MonitorID)}
+		if event == "down" && c != nil {
+			a.FailedPhase, a.FailedStep = c.FailedPhase, c.FailedStep
+		}
+		msg.Alerts = append(msg.Alerts, a)
 	}
 	for _, c := range certs {
 		exp := c.NotAfter
@@ -256,8 +260,12 @@ func composeChannel(cfg mail.Config, opens, resolves []db.Notice, certs []db.Cer
 		if n.Kind == "slow" {
 			event = "slow_resolved"
 		}
+		if n.ClosedReason != "" {
+			event = "slow_closed"
+			raise("closed")
+		}
 		msg.Alerts = append(msg.Alerts, channel.Alert{Event: event, Domain: n.Domain, MonitorID: n.MonitorID.String(), Name: n.MonitorName,
-			URL: n.URL, StartedAt: n.StartedAt, ResolvedAt: n.ResolvedAt, Link: link(n.MonitorID)})
+			URL: n.URL, StartedAt: n.StartedAt, ResolvedAt: n.ResolvedAt, ClosedReason: n.ClosedReason, Link: link(n.MonitorID)})
 	}
 	if len(msg.Alerts) > 0 {
 		msg.Link = msg.Alerts[0].Link

@@ -4,7 +4,7 @@ import { test } from 'node:test'
 
 const g = globalThis as unknown as { langTag: () => string }
 g.langTag = () => 'fr-FR'
-const { bucketParts, bucketStack, bucketStatus, curveBucket, drawnFromMaintenance, fmtBounds, fmtPct } = await import('../app/utils/format.ts')
+const { bucketParts, bucketStack, bucketStatus, curveBucket, drawnFromMaintenance, fmtBounds, fmtMillis, fmtMs, fmtPct, fmtShare } = await import('../app/utils/format.ts')
 const nbsp = (s: string) => s.replace(/[  ]/g, ' ')
 
 test('pourcentages : 100 % et 0 % seulement quand c\'est exact', () => {
@@ -16,6 +16,17 @@ test('pourcentages : 100 % et 0 % seulement quand c\'est exact', () => {
   assert.equal(nbsp(fmtPct(100 / 10080)), '0,01 %')
   assert.equal(nbsp(fmtPct(87.5)), '87,5 %')
   assert.equal(fmtPct(null), '—')
+})
+
+test('durées : une mesure trop courte pour s\'afficher ne devient pas zéro', () => {
+  assert.deepEqual([0, 0.02, 0.049, 0.05, 0.4, 9.96, 60, -0.3].map(v => nbsp(fmtMillis(v))), ['< 0,1', '< 0,1', '< 0,1', '0,1', '0,4', '10,0', '60', '-0,3'])
+  assert.deepEqual([0, 0.02, 5, 60, 1500, null].map(v => nbsp(fmtMs(v))), ['0,0 ms', '< 0,1 ms', '5,0 ms', '60 ms', '1,50 s', '—'])
+})
+
+test('part d\'une durée dans une autre : jamais 0 % ni 100 % par arrondi, rien quand le tout est nul', () => {
+  const share = (a: number, b: number) => nbsp(fmtShare(a, b))
+  assert.deepEqual([share(400, 500), share(0, 500), share(499, 500), share(1, 500), share(500, 500)], ['80 %', '0 %', '99,80 %', '0,20 %', '100 %'])
+  assert.deepEqual([share(0, 0), share(5, -1), share(1, Number.NaN)], ['—', '—', '—'])
 })
 
 test('bornes d\'une plage : le décalage UTC est écrit seulement quand l\'heure change entre les deux', () => {

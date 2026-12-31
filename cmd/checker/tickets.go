@@ -84,12 +84,12 @@ func deliverTickets(ctx context.Context, store *db.Store, cfg mail.Config, job d
 				return err
 			}
 		case n.ResolvePending:
-			d := channel.TicketData{Text: alertBody(cfg, nil, []db.Notice{n}, nil, last, false, 0, 0)}
+			d := channel.TicketData{Text: alertBody(cfg, nil, []db.Notice{n}, nil, last, false, 0, 0), KeepOpen: n.ClosedReason != ""}
 			if err := step(resolveTicket(ctx, store, job, api, db.TicketURL, n.IncidentID, d)); err != nil {
 				return err
 			}
 			closed++
-			logging.Info(ctx, "", "notify.ticket_resolved", "ticket résolu", "incident_id", n.IncidentID, "monitor_id", n.MonitorID)
+			logging.Info(ctx, "", "notify.ticket_resolved", ticketDone(n.ClosedReason), "incident_id", n.IncidentID, "monitor_id", n.MonitorID)
 			if err := store.RecordDeliveries(ctx, job.ID, nil, []model.ID{n.IncidentID}); err != nil {
 				return err
 			}
@@ -118,12 +118,12 @@ func deliverTickets(ctx context.Context, store *db.Store, cfg mail.Config, job d
 				return err
 			}
 		case n.ResolvePending:
-			d := channel.TicketData{Text: groupAlertBody(cfg, nil, []db.GroupNotice{n})}
+			d := channel.TicketData{Text: groupAlertBody(cfg, nil, []db.GroupNotice{n}), KeepOpen: n.ClosedReason != ""}
 			if err := step(resolveTicket(ctx, store, job, api, db.TicketGroup, n.IncidentID, d)); err != nil {
 				return err
 			}
 			closed++
-			logging.Info(ctx, "", "notify.ticket_resolved", "ticket résolu", "incident_id", n.IncidentID, "group_id", n.GroupID)
+			logging.Info(ctx, "", "notify.ticket_resolved", ticketDone(n.ClosedReason), "incident_id", n.IncidentID, "group_id", n.GroupID)
 			if err := store.RecordGroupDeliveries(ctx, job.ID, nil, []model.ID{n.IncidentID}); err != nil {
 				return err
 			}
@@ -134,6 +134,14 @@ func deliverTickets(ctx context.Context, store *db.Store, cfg mail.Config, job d
 		logging.Info(ctx, "", "notify.tickets", "connecteur de tickets", "created", created, "closed", closed)
 	}
 	return nil
+}
+
+// ticketDone : le message du journal quand un incident se ferme.
+func ticketDone(closedReason string) string {
+	if closedReason != "" {
+		return "ticket commenté et laissé ouvert : aucun retour à la normale constaté"
+	}
+	return "ticket résolu"
 }
 
 func ticketTitle(lang, kind, name, domain string) string {

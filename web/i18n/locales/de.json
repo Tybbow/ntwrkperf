@@ -30,7 +30,7 @@
     "dataP": "Diese Website zeigt keine Werbung und verwendet weder Tracker noch Dienste Dritter. Schriften und Skripte werden von der Website selbst bereitgestellt. Ihre E-Mail-Adresse dient ausschließlich dem Versand der Alarme, die Sie abonnieren. Der Versand beginnt nach der Bestätigung Ihrer Adresse. Jede E-Mail enthält einen Abmeldelink.",
     "dataTitle": "Ihre Daten",
     "howP1": "Der Server, auf dem ntwrkperf läuft, fragt jede URL im für sie festgelegten Intervall ab. Die Anfragen verhalten sich wie Chrome über HTTP/2. Jede Prüfung baut eine neue Verbindung auf, damit DNS-Auflösung, TCP-Verbindung und TLS-Aushandlung gemessen werden. Die Ergebnisse spiegeln die Netzbedingungen aus Sicht dieses Servers wider.",
-    "howP2": "Standardmäßig speichert ntwrkperf die Details jeder Anfrage 40 Tage lang. Ein Ausfall wird erst nach mehreren aufeinanderfolgenden Fehlschlägen gemeldet. Zu jedem Vorfall nennt ntwrkperf den Schritt, an dem die Anfrage gescheitert ist, oder den empfangenen HTTP-Code. Die Berechnungsmethoden finden Sie in der {link}.",
+    "howP2": "Standardmäßig speichert ntwrkperf die Details jeder Anfrage 40 Tage lang. Ein Ausfall wird erst nach mehreren aufeinanderfolgenden Fehlschlägen gemeldet. Zu jedem Vorfall nennt ntwrkperf die Phase, in der die Anfrage abgebrochen ist, oder den empfangenen HTTP-Code. Die Berechnungsmethoden finden Sie in der {link}.",
     "howTitle": "Wie werden die Messungen durchgeführt?",
     "lead": "ntwrkperf überwacht die Verfügbarkeit und Antwortzeit von Websites und APIs. Die Aufschlüsselung jeder Anfrage in Phasen zeigt, ob eine Verlangsamung oder ein Fehler bei der DNS-Auflösung, der TCP-Verbindung, der TLS-Aushandlung, dem Warten auf das erste Byte oder dem Download auftritt.",
     "repoLink": "GitHub-Repository des Projekts",
@@ -218,7 +218,7 @@
       "advanced": "Erweitert",
       "notAdmin": "Sie verwalten diesen Bereich oder diese URL nicht.",
       "alertsByMail": "E-Mail:",
-      "alertsNote": "Die Kästchen „Ausfall“ und „Verlangsamung“ legen fest, welche E-Mail-Benachrichtigungen jede URL sendet. Eine URL ist langsam, wenn ein Zeitschwellenwert bei mehreren Prüfungen in Folge überschritten wird: Die Schwellenwerte werden phasenweise (DNS, Verbindung, TLS, TTFB, Download, gesamt) über „Bearbeiten“ festgelegt.",
+      "alertsNote": "Die Kästchen „Ausfall“ und „Verlangsamung“ legen fest, welche E-Mail-Benachrichtigungen jede URL sendet. Eine URL ist langsam, wenn ein Zeitschwellenwert bei mehreren Prüfungen in Folge überschritten wird: Die Schwellenwerte werden phasenweise (DNS, TCP, TLS, TTFB, Download, gesamt) über „Bearbeiten“ festgelegt.",
       "alertsNoteLink": "Benachrichtigungen unter „Mein Konto“ aktivieren.",
       "frequencyHelp": "Mindestintervall von {s} Sekunden in einem Bereich.",
       "browserHeadersHelp": "Manche Websites weisen Anfragen ohne die üblichen Browser-Header ab (User-Agent, Accept, Sec-Fetch-…).",
@@ -479,7 +479,7 @@
       "pollNow": "Jetzt abfragen",
       "polling": "Messung läuft …",
       "protocol": "Protokoll",
-      "redirects": "Weiterleitungen folgen",
+      "redirects": "HTTP-Weiterleitungen folgen",
       "regex": "Regulärer Ausdruck",
       "regexHelp": "Der Ausdruck muss in der Antwort einen Treffer finden.",
       "request": "Anfrage",
@@ -1116,7 +1116,7 @@
       "alertSlow": "Auch bei Verlangsamungen alarmieren",
       "checksInARow": "aufeinanderfolgenden Prüfungen",
       "incidentAfter": "Vorfall nach",
-      "limitsHint": "Geben Sie die Schwellenwerte in Millisekunden an. Lassen Sie ein Feld leer, um die entsprechende Phase nicht zu überwachen.",
+      "limitsHint": "Geben Sie die Schwellenwerte in Millisekunden an. Lassen Sie ein Feld leer, um die entsprechende Phase nicht zu überwachen. Mit einem Proxy gilt der TCP-Schwellenwert für die Verbindung zum Proxy und dessen Antwort zusammen.",
       "none": "keiner",
       "slowNote": "Eine Anfrage gilt als langsam, wenn sie einen der festgelegten Schwellenwerte überschreitet. Ohne Schwellenwert „Gesamt“ erkennt ntwrkperf auch deutliche Abweichungen von der üblichen Antwortzeit der URL. Diese Referenz wird über die letzten 7 Tage berechnet, sobald 24 Std. Messungen vorliegen."
     },
@@ -1261,8 +1261,8 @@
       "iconNone": "Auf der Website wurde kein Icon gefunden. Geben Sie die Adresse eines Bildes ein (PNG, ICO, SVG…). Bleibt das Feld leer, wird erneut nach dem Favicon der Website gesucht.",
       "phUrl": "https://beispiel.de/seite",
       "responseCap": "Antwort",
-      "verdictMaint": "In Wartung: Die Antwort ({code}) enthält „{word}“.",
-      "verdictOk": "Antwort {code} in {ms}."
+      "verdictMaint": "In Wartung: Die Antwort ({code}) enthält „{word}“",
+      "verdictOk": "HTTP-Antwort {code} in {ms}"
     },
     "icon": {
       "hint": "Adresse eines Bildes (PNG, ICO, SVG…), das in der Ansicht Favicons angezeigt wird. Ist das Feld leer, wird beim Speichern nach dem Favicon der Website gesucht.",
@@ -1348,8 +1348,8 @@
       "nextMaint": "Nächste Wartung: {time}",
       "pollDone": "{done}: Antwort {code} in {ms}.",
       "seePage": "Seite dieser URL ansehen",
-      "stuckAt": "Bei Schritt {phase} hängen geblieben",
-      "suspended": "Prüfungen ausgesetzt"
+      "suspended": "Prüfungen ausgesetzt",
+      "stoppedAt": "Fehlschlag: {at}"
     },
     "userGroups": {
       "access": "Sichtbare Domänengruppen",
@@ -1465,7 +1465,7 @@
       "cat": {
         "timeout": "Zeitüberschreitung",
         "dns": "DNS",
-        "connect": "Verbindung",
+        "connect": "TCP",
         "tls": "TLS",
         "proxy": "Proxy",
         "http": "Antwort",
@@ -1642,6 +1642,52 @@
         "platform_notified": "Interner Alarm",
         "platform_recovered": "Plattform wiederhergestellt"
       }
+    },
+    "probe": {
+      "ignored": "Weiterleitung zu {dest} wie eingestellt nicht verfolgt. Die Überwachung berücksichtigt diese erste Antwort.",
+      "kept": "Für die Überwachung berücksichtigte Zeit: {ms}, {scope}.",
+      "over": "Über dem Schwellenwert von {limit}",
+      "path": "Dauer des gesamten Wegs",
+      "redirects": "Gesamtdauer der Weiterleitungen",
+      "final": "Dauer der letzten Anfrage",
+      "share": "Zeitanteil der Weiterleitungen",
+      "tag": "Berücksichtigt",
+      "split": "Weiterleitungen: {redirects}. Letzte Anfrage: {final}.",
+      "keyRedirects": "Weiterleitungen",
+      "keyOut": "Weiterleitungen, nicht gezählt",
+      "keyFinal": "Letzte Anfrage",
+      "details": "Details der Weiterleitungen",
+      "detailsOne": "Details der Anfrage",
+      "caption": "Jeder Schritt des Wegs, Zeiten in Millisekunden",
+      "step": "Schritt",
+      "dest": "Ziel",
+      "more": "Details anzeigen",
+      "noAnswer": "Keine Antwort erhalten",
+      "request": "Anfrage und Verbindung",
+      "location": "Ziel der Weiterleitung",
+      "viaProxy": "{ip}, Adresse des Proxys",
+      "cert": "{name}, ausgestellt von {issuer}, läuft ab am {date}",
+      "proxyTcp": "TCP-Verbindung zum Proxy",
+      "proxyTls": "TLS-Aushandlung mit dem Proxy",
+      "proxyConnect": "Antwort des Proxys auf die CONNECT-Anfrage",
+      "send": "Senden der Anfrage",
+      "unattributed": "Nicht zugeordnete Zeit",
+      "sendIncluded": "{ms}, einschließlich Senden",
+      "informational": "Zwischenantworten",
+      "skippedPhases": "Nicht ausgeführte Phase | Nicht ausgeführte Phasen",
+      "because": "{phases}: {reason}",
+      "skip": {
+        "address": "IP-Adresse in der URL, keine Auflösung",
+        "forced_ip": "vorgegebene IP-Adresse, keine Auflösung",
+        "proxy_resolves": "Name vom Proxy aufgelöst",
+        "plain_http": "http-Anfrage, ohne Verschlüsselung",
+        "reused": "Verbindung wiederverwendet",
+        "not_reached": "Anfrage vorher abgebrochen",
+        "no_tunnel": "keine CONNECT-Anfrage für eine http-Anfrage"
+      },
+      "sum": "Zeiten in Millisekunden. Summe der Phasen: {sum}. Keiner Phase zugeordnete Zeit: {rest}. Sie umfasst das Vorbereiten und Senden der Anfragen sowie die Abstände zwischen zwei Phasen.",
+      "dash": "Das Zeichen „—“ steht für eine nicht ausgeführte Phase, deren Grund in den Details des Schritts steht.",
+      "measureKept": "Berücksichtigte Messung: {scope}"
     }
   },
   "banner": {
@@ -1665,7 +1711,8 @@
     "resolved": "behoben",
     "seeAll": "Alle Benachrichtigungen anzeigen",
     "titleDown": "Ausfall: {name}",
-    "titleSlow": "Verlangsamung: {name}"
+    "titleSlow": "Verlangsamung: {name}",
+    "closed": "Verfolgung unterbrochen"
   },
   "chart": {
     "barsKey": "Balken, pro Zeitabschnitt:",
@@ -1789,7 +1836,7 @@
       },
       "list": {
         "p1": "Jede Zeile zeigt eine Domäne und ihre URLs. Der Punkt zeigt den ungünstigsten Status bei der letzten Prüfung (online, langsam, fehlgeschlagen, keine Daten oder Wartung). Die Spalte „Online“ zeigt, wie viele URLs antworten. Die Leiste „Verlauf“ zeigt für jedes Intervall Fehlschläge rot, Verlangsamungen gelb und Wartungen violett.",
-        "p2": "{scale} Ein Klick auf eine Domäne öffnet die Details ihrer URLs, Phase für Phase: DNS, Verbindung, TLS, Serverwartezeit und Download.",
+        "p2": "{scale} Ein Klick auf eine Domäne öffnet die Details ihrer URLs, Phase für Phase: DNS, TCP, TLS, Serverwartezeit und Download.",
         "title": "Die Domänenliste verstehen"
       },
       "scale": "Die Verfügbarkeit im gewählten Zeitraum beruht auf den Prüfungen der Startseite oder, wenn keine festgelegt ist, auf dem Durchschnitt der URLs. Eine Unterbrechung zwischen zwei Prüfungen kann unbemerkt bleiben. P95 ist das 95. Perzentil der Antwortzeiten erfolgreicher Prüfungen ohne Wartung.",
@@ -1850,7 +1897,6 @@
     "seoDescription": "Monitoring für {name}: {urls}, Antwortzeit pro Phase und Vorfälle.{up}",
     "seoTitle": "{name}: Verfügbarkeit und Status · ntwrkperf",
     "seoUp": " Verfügbarkeit in 24 Std.: {pct}.",
-    "stuck": "Hier hängen geblieben: {error}",
     "sub": {
       "cert": "Zertifikat noch {n} Tag gültig. | Zertifikat noch {n} Tage gültig.",
       "name": "Domainname noch {n} Tag gültig. | Domainname noch {n} Tage gültig.",
@@ -1875,7 +1921,7 @@
       "nowSlow": "Im Moment antwortet {n} URL langsam: {names}. | Im Moment antworten {n} URLs langsam: {names}.",
       "p95": "Das 95. Perzentil der Antwortzeit beträgt {ms}",
       "paused": " {n} URL ist pausiert. | {n} URLs sind pausiert.",
-      "phases": "Die Tabelle schlüsselt jede Anfrage in Phasen auf (DNS, TCP-Verbindung, TLS, Warten auf das erste Byte und Download). So lässt sich eine Verlangsamung lokalisieren oder nach einem Fehlschlag der zuletzt erreichte Schritt bestimmen.",
+      "phases": "Die Tabelle schlüsselt jede Anfrage in Phasen auf (DNS, TCP, TLS, Warten auf das erste Byte und Download). So lässt sich eine Verlangsamung lokalisieren oder nach einem Fehlschlag die Phase bestimmen, in der die Anfrage abgebrochen ist.",
       "urlsUp": "Über {range} beträgt die durchschnittliche beobachtete Verfügbarkeit der URLs {pct}",
       "watched": "{name} wird über {urls} ({shown}) überwacht. Die am häufigsten geprüfte URL wird {every} geprüft."
     },
@@ -1921,17 +1967,17 @@
     "noResponse": "Keine Antwort",
     "noResult": "Kein Ergebnis",
     "notFound": "Antwort 404: Seite nicht gefunden",
-    "refused": "Antwort {code}: Der Server verweigert den Zugriff, oft ein Bot-Filter. DNS, Verbindung und TLS waren erfolgreich",
+    "refused": "Antwort {code}: Der Server verweigert den Zugriff, oft ein Bot-Filter. Die Netzwerkphasen waren erfolgreich",
     "response": "Antwort {code}",
-    "serverError": "Antwort {code}: Serverfehler. DNS, Verbindung und TLS waren erfolgreich",
-    "stalled": "{error}, bei Schritt {phase} hängen geblieben"
+    "serverError": "Antwort {code}: Serverfehler. Die Netzwerkphasen waren erfolgreich",
+    "stopped": "{error} ({at})"
   },
   "footer": {
     "about": "Über uns",
     "by": "von",
     "contact": "Kontakt",
     "copyright": "© {year} ntwrkperf. Alle Rechte an den Inhalten der Website vorbehalten. Quellcode unter der Lizenz AGPL 3.0.",
-    "desc": "HTTP-Überwachung, Phase für Phase: DNS, Verbindung, TLS, Serverwartezeit und Download. Finden Sie die Ursache von Verlangsamungen und Verbindungsfehlern genau heraus.",
+    "desc": "HTTP-Überwachung, Phase für Phase: DNS, TCP, TLS, Serverwartezeit und Download. Finden Sie die Ursache von Verlangsamungen und Verbindungsfehlern genau heraus.",
     "emailAlerts": "E-Mail-Alarme",
     "explore": "Entdecken",
     "label": "Fußzeile",
@@ -2034,7 +2080,7 @@
         "text": "Schützen Sie den Zugang zur Administration mit einem HTTPS-Server vor der Oberfläche. Siehe den Abschnitt „Go online“ in INSTALL.md."
       }
     },
-    "after": "Die Gesamthöhe der farbigen Flächen entspricht der Dauer der Anfrage. Ohne Antwort zeigt das Diagramm die bereits durchlaufenen Phasen und den zuletzt erreichten Schritt.",
+    "after": "Die Gesamthöhe der farbigen Flächen entspricht der Summe der Phasen und liegt sehr nahe an der Dauer der Anfrage. Ohne Antwort zeigt das Diagramm die durchlaufenen Phasen, einschließlich derjenigen, in der die Anfrage abgebrochen ist.",
     "alertes": {
       "0": {
         "term": "Ausfall und Verlangsamung",
@@ -2160,7 +2206,7 @@
     },
     "connect": {
       "slow": "Netzwerkentfernung, Firewall, überlasteter Server.",
-      "what": "Aufbau der TCP-Verbindung zum Server."
+      "what": "Aufbau der TCP-Verbindung zum Server oder, falls vorhanden, zum Proxy."
     },
     "connecteurs": {
       "0": {
@@ -2252,7 +2298,7 @@
     },
     "i3": {
       "term": "Rohdaten",
-      "text": "Über einen Zeitraum von 1 Std. bis 30 Tagen zeigt das Diagramm einen Punkt pro Anfrage. Der Modus „Rohdaten“ und die Optionen „Minimum“, „Durchschnitt“ und „Maximum“ schließen sich gegenseitig aus. Bei einer Anfrage ohne Antwort zeigen die angezeigten Phasen den zuletzt erreichten Schritt."
+      "text": "Über einen Zeitraum von 1 Std. bis 30 Tagen zeigt das Diagramm einen Punkt pro Anfrage. Der Modus „Rohdaten“ und die Optionen „Minimum“, „Durchschnitt“ und „Maximum“ schließen sich gegenseitig aus. Bei einer Anfrage ohne Antwort zeigt das Diagramm die durchlaufenen Phasen, einschließlich derjenigen, in der sie abgebrochen ist."
     },
     "i4": {
       "term": "Filter nach HTTP-Code",
@@ -2326,7 +2372,7 @@
     "journaux": {
       "0": {
         "term": "Stufen",
-        "text": "Die Stufen bauen aufeinander auf. „Informationen“ ist die Standardstufe. „Warnungen“ ergänzt zum Beispiel eine fehlgeschlagene Anmeldung an der Administration, zu wenig Speicherplatz oder den Rückgriff auf einen Ersatz-DNS-Server. „Debug“ schreibt eine Zusammenfassung je Prüfung und je Anwendungsaufruf: Ergebnis des Ziels, Dauern und Stand der Speicherung. „Trace“ ergänzt jeden Schritt (DNS, Verbindung, TLS, Antwort, Schreiben in die Datenbank, Entscheidung über den Vorfall, Versand des Alarms). Die Stufe gilt für die ganze Plattform und bleibt nach einem Neustart aktiv, bis Sie die Stufe ändern. Eine HTTP-503-Antwort einer überwachten URL ist kein Fehler der Dienste."
+        "text": "Die Stufen bauen aufeinander auf. „Informationen“ ist die Standardstufe. „Warnungen“ ergänzt zum Beispiel eine fehlgeschlagene Anmeldung an der Administration, zu wenig Speicherplatz oder den Rückgriff auf einen Ersatz-DNS-Server. „Debug“ schreibt eine Zusammenfassung je Prüfung und je Anwendungsaufruf: Ergebnis des Ziels, Dauern und Stand der Speicherung. „Trace“ ergänzt jeden Schritt (DNS, TCP, TLS, Antwort, Schreiben in die Datenbank, Entscheidung über den Vorfall, Versand des Alarms). Die Stufe gilt für die ganze Plattform und bleibt nach einem Neustart aktiv, bis Sie die Stufe ändern. Eine HTTP-503-Antwort einer überwachten URL ist kein Fehler der Dienste."
       },
       "1": {
         "term": "Dienste",
@@ -2447,11 +2493,11 @@
       },
       "4": {
         "term": "Was gemessen wird",
-        "text": "Mit einem Proxy misst die DNS-Phase die Auflösung des Proxy-Namens und die Phase Verbindung die TCP-Verbindung zu ihm. Gespeichert wird die Adresse des Proxys, der den Namen des Ziels auflöst. Bei einem HTTPS-Ziel misst ntwrkperf zusätzlich die Antwortzeit auf die CONNECT-Anfrage. Ein HTTP-Ziel benötigt keinen CONNECT-Tunnel."
+        "text": "Mit einem Proxy misst die DNS-Phase die Auflösung des Proxy-Namens und die Phase TCP die Verbindung zu ihm. Gespeichert wird die Adresse des Proxys, der den Namen des Ziels auflöst. Bei einem HTTPS-Ziel misst ntwrkperf zusätzlich die Antwortzeit auf die CONNECT-Anfrage. Ein HTTP-Ziel benötigt keinen CONNECT-Tunnel."
       },
       "5": {
         "term": "Anzeige",
-        "text": "Beide Dauern bleiben unabhängig von der Anzeige verfügbar, auch für vergangene Messungen. „Detailliert“ trennt die Verbindung zum Proxy von seiner Antwort. „Proxy“ fasst beide Dauern in einer Phase zusammen. „Keine“ rechnet sie der Phase Verbindung zu."
+        "text": "Beide Dauern bleiben unabhängig von der Anzeige verfügbar, auch für vergangene Messungen. „Detailliert“ trennt die Verbindung zum Proxy von seiner Antwort. „Proxy“ fasst beide Dauern in einer Phase zusammen. „Keine“ rechnet sie einer Phase namens Verbindung zu, die dann die Phase TCP ersetzt."
       },
       "6": {
         "term": "Netzwerk des Erfassungsdienstes",
@@ -2498,6 +2544,10 @@
       "6": {
         "term": "Zeit-Schwellenwerte",
         "text": "In Millisekunden, pro Phase. Eine Phase über ihrem Schwellenwert wird als „langsam“ gemeldet. Ist das Feld leer, wird die Phase nicht überwacht."
+      },
+      "7": {
+        "term": "Messumfang",
+        "text": "Verfügbar, wenn Weiterleitungen gefolgt wird. „Gesamter Weg“ misst alle Anfragen, „Nur die letzte Anfrage“ die letzte. In beiden Fällen wird die Zeit der Weiterleitungen getrennt erfasst."
       }
     },
     "version": {
@@ -2542,7 +2592,11 @@
     },
     "i11": {
       "term": "Statistik der Auswahl",
-      "text": "Sie erscheint unter dem vergrößerten Diagramm und bezieht sich nur auf den angezeigten Bereich und den gewählten Filter. Die Zeiten beruhen wie die Kennzahlen des Zeitraums auf erfolgreichen Prüfungen ohne Wartung. Im gemittelten Modus sind nur die Prüfungszahlen exakt: Zeigen Sie die Rohdaten an, um Zeiten, Median und P95 zu erhalten."
+      "text": "Sie erscheint unter dem vergrößerten Diagramm und bezieht sich nur auf den angezeigten Bereich und den gewählten Filter. Die Zeiten beruhen wie die Kennzahlen des Zeitraums auf erfolgreichen Prüfungen mit demselben Messumfang, ohne Wartung. Im gemittelten Modus sind nur die Prüfungszahlen exakt: Zeigen Sie die Rohdaten an, um Zeiten, Median und P95 zu erhalten."
+    },
+    "i12": {
+      "term": "Linie „Messumfang geändert“",
+      "text": "Sie zeigt eine Änderung des Messumfangs an. Vor und nach dieser Linie umfassen die Zeiten nicht dieselben Anfragen, und die Kurve ist unterbrochen. Die Zeitkennzahlen des Zeitraums beziehen sich nur auf den letzten Messumfang."
     }
   },
   "hist": {
@@ -2592,7 +2646,9 @@
     "seoTitle": "Vorfälle: aktuelle Ausfälle und Verlangsamungen · ntwrkperf",
     "stateOpen": "Laufend",
     "stateResolved": "Behoben",
-    "title": "Vorfälle"
+    "title": "Vorfälle",
+    "stateClosed": "Verfolgung unterbrochen",
+    "closedScope": "Der Messumfang wurde geändert, und die neuen Zeiten sind mit den früheren nicht vergleichbar. Eine Rückkehr zum Normalzustand wurde nicht festgestellt."
   },
   "iss": {
     "downSince": "Fehlgeschlagen seit {duration}. Verfügbarkeit über {range}: {pct}",
@@ -3142,8 +3198,8 @@
   },
   "phase": {
     "connect": {
-      "hint": "TCP-Aufbau (SYN / SYN-ACK)",
-      "label": "Verbindung"
+      "hint": "TCP-Verbindung zum Server oder, falls vorhanden, zum Proxy (SYN / SYN-ACK)",
+      "label": "TCP"
     },
     "dns": {
       "hint": "Auflösung des Domänennamens",
@@ -3164,6 +3220,25 @@
     "ttfb": {
       "hint": "Zeit zwischen dem Senden der Anfrage und dem Empfang des ersten Bytes (Time To First Byte)",
       "label": "TTFB"
+    },
+    "connection": {
+      "label": "Verbindung",
+      "hint": "TCP-Verbindung und, über einen Proxy, dessen Antwort"
+    },
+    "connectProxy": "TCP und Proxy",
+    "state": {
+      "skipped": "Phase nicht ausgeführt",
+      "interrupted": "Phase nach {ms} durch die maximale Dauer abgebrochen",
+      "failed": "Phase nach {ms} fehlgeschlagen",
+      "unavailable": "Dauer nicht verfügbar, da die Antwort vor dem vollständigen Senden der Anfrage begann",
+      "unknown": "Zustand der Phase für diese Messung nicht erfasst"
+    },
+    "at": {
+      "phase": "Phase {phase}",
+      "setup": "Vorbereitung der Anfrage",
+      "send": "Senden der Anfrage",
+      "redirect": "Weiterleitung",
+      "step": "{at}, Schritt {step}"
     }
   },
   "pres": {
@@ -3211,7 +3286,7 @@
     "dt": {
       "alertsD": "Abonnenten erhalten eine E-Mail, wenn bei der Domäne ein Ausfall erkannt wird, und erneut bei der Wiederherstellung des Dienstes.",
       "alertsT": "Alarme",
-      "causeD": "Die Seite des Vorfalls zeigt den zuletzt erreichten Schritt oder den empfangenen HTTP-Code (503, 403, 404…).",
+      "causeD": "Die Seite des Vorfalls zeigt die Phase, in der die Anfrage abgebrochen ist, oder den empfangenen HTTP-Code (503, 403, 404…).",
       "causeT": "Ursache",
       "histD": "Sehen Sie mittlere, minimale und maximale Antwortzeiten oder die Details jeder Anfrage über einen Zeitraum von 1 Std. bis 30 Tagen ein. Die Daten sind als CSV-Export und über die JSON-API verfügbar.",
       "histT": "Verlauf",
@@ -3242,7 +3317,7 @@
         "q": "Wie oft werden die Websites geprüft?"
       },
       "5": {
-        "a": "Nein. Bei einer Weiterleitung addiert ntwrkperf die Dauern jeder Phase über alle Schritte. Die Summe der Phasen entspricht der Gesamtzeit der Anfrage.",
+        "a": "Sie legen fest, was die Messung umfasst. „Gesamter Weg“ addiert die Dauern jeder Phase über alle Schritte. „Nur die letzte Anfrage“ berücksichtigt allein die letzte Anfrage und erfasst die Zeit der Weiterleitungen getrennt.",
         "q": "Verfälschen Weiterleitungen die Messungen?"
       },
       "6": {
@@ -3256,13 +3331,13 @@
     },
     "faqTitle": "Häufige Fragen",
     "h1": "Finden Sie die Phasen, die Ihre Websites und APIs ausbremsen",
-    "imageAlt": "Eine HTTP-Anfrage in fünf Phasen zerlegt: DNS, Verbindung, TLS, TTFB und Download",
+    "imageAlt": "Eine HTTP-Anfrage in fünf Phasen zerlegt: DNS, TCP, TLS, TTFB und Download",
     "inIntro": "Betreiben Sie ntwrkperf auf Ihrem eigenen Server, damit Ihre Teams ihre Websites und APIs überwachen können. Die Messungen bleiben in Ihrer Datenbank.",
     "inTitle": "Überwachung von Websites und APIs auf Ihrer eigenen Infrastruktur",
     "installComment": "# Website-Modus, Zufallsschlüssel, Start",
     "installLabel": "Installationsbefehle",
     "internalCta": "Einsatz im Unternehmen",
-    "lead": "ntwrkperf überwacht Verfügbarkeit und Antwortzeiten Ihrer Websites und APIs. Verfolgen Sie jeden Schritt einer HTTP-Anfrage, von der DNS-Auflösung bis zum Download, über TCP-Verbindung, TLS-Aushandlung und das Warten auf das erste Byte (TTFB). Schlägt eine Anfrage fehl, sehen Sie den zuletzt erreichten Schritt.",
+    "lead": "ntwrkperf überwacht Verfügbarkeit und Antwortzeiten Ihrer Websites und APIs. Verfolgen Sie jede Phase einer HTTP-Anfrage, von der DNS-Auflösung bis zum Download, über TCP-Verbindung, TLS-Aushandlung und das Warten auf das erste Byte (TTFB). Schlägt eine Anfrage fehl, sehen Sie die Phase, in der sie abgebrochen ist.",
     "live": "Diese Instanz überwacht {urls} auf {domains} und hat {checks} Anfragen aufgezeichnet.",
     "mailDown": "Betreff: Ausfall: beispiel.de\n\nAusfall: beispiel.de\n\n  Startseite\n  https://beispiel.de/\n  Ausgefallen seit 14:32 (3 aufeinanderfolgende Fehlschläge)\n  Ursache: Zeitüberschreitung bei der DNS-Auflösung\n  Messwerte: DNS 10,0 s\n  Details: https://ntwrkperf.beispiel/monitors/12",
     "mailDownCap": "Ausfall-E-Mail (Auszug)",
@@ -3270,7 +3345,7 @@
     "mailUp": "Betreff: Wiederhergestellt: beispiel.de\n\nWiederhergestellt: beispiel.de\n\n  Startseite\n  https://beispiel.de/\n  Dienst wiederhergestellt um 14:51, nach 19 Min.\n  Ausfall (seit 14:32)",
     "mailUpCap": "Wiederherstellungs-E-Mail (Auszug)",
     "metaDown": "3 aufeinanderfolgende Fehlschläge · Verfügbarkeit in 24 Std.: 88,9 %",
-    "metaSlow": "DNS, Verbindung und TLS bleiben normal",
+    "metaSlow": "DNS, TCP und TLS bleiben normal",
     "nowShort": "jetzt",
     "outIntro": "Sehen Sie Verfügbarkeit über 24 Std. und Verlauf jeder Domäne ein. Erreicht ein Ausfall oder eine Verlangsamung den Auslöseschwellenwert, zeigt die Seite des Vorfalls seine Dauer, die betroffene Phase und gegebenenfalls den empfangenen HTTP-Code.",
     "outTitle": "Verfügbarkeit und Dienstunterbrechungen",
@@ -3285,11 +3360,11 @@
     "phaseTlsSlow": "Falsch eingerichtetes Zertifikat oder falsch eingerichtete Zertifikatskette, veraltetes Protokoll. Das Ablaufdatum des Zertifikats wird getrennt überwacht.",
     "phaseTtfb": "Zeit zwischen dem Senden der Anfrage und dem Empfang des ersten Bytes.",
     "phaseTtfbSlow": "Verarbeitungszeit der Anwendung, Datenbankzugriff oder Netzverzögerung.",
-    "phasesP1": "Die Aufschlüsselung in fünf Phasen zeigt ihren Anteil an der Gesamtantwortzeit. Bei einer Weiterleitung fließen die Dauern aller Schritte in die Berechnung ein.",
-    "phasesP2": "Schlägt eine Anfrage fehl, zeigt die Markierung „hier hängen geblieben“ den zuletzt erreichten Schritt. Wählen Sie im Beispiel oben „Blockiert“, um zu sehen, wie sie sich erkennen lässt.",
+    "phasesP1": "Die Aufschlüsselung in fünf Phasen zeigt ihren Anteil an der Antwortzeit. Bei einer Weiterleitung legen Sie fest, ob die Messung den gesamten Weg oder nur die letzte Anfrage umfasst.",
+    "phasesP2": "Schlägt eine Anfrage fehl, erscheint die Phase, in der sie abgebrochen ist, in Rot. Wählen Sie im Beispiel oben „Blockiert“, um zu sehen, wie sie sich erkennen lässt.",
     "phasesTitle": "Fünf Phasen, um eine Verlangsamung zu lokalisieren",
     "readDocs": "Dokumentation lesen",
-    "seoDescription": "Überwachen Sie die Verfügbarkeit Ihrer Websites und APIs. Analysieren Sie die Antwortzeiten nach Phasen und finden Sie bei einem Fehlschlag den zuletzt erreichten Schritt.",
+    "seoDescription": "Überwachen Sie die Verfügbarkeit Ihrer Websites und APIs. Analysieren Sie die Antwortzeiten nach Phasen und finden Sie die Phase, in der eine Anfrage abgebrochen ist.",
     "seoTitle": "ntwrkperf: Website-Überwachung, Uptime und Downtime",
     "slownessWord": "Verlangsamung",
     "sourceGithub": "Quellcode auf GitHub",
@@ -3595,8 +3670,12 @@
   },
   "wf": {
     "over": "über",
-    "stuck": "hier hängen geblieben",
-    "threshold": "Schwellenwert"
+    "threshold": "Schwellenwert",
+    "failed": "fehlgeschlagen",
+    "interrupted": "abgebrochen",
+    "unattributed": "Nicht zugeordnet",
+    "unattributedHint": "Zeit, die keine Phase misst, etwa das Vorbereiten und Senden der Anfrage oder der Abstand zwischen zwei Phasen",
+    "overlapHint": "Die Summe der Phasen übersteigt die Gesamtzeit, dieselbe Zeit wird also in zwei Phasen gezählt"
   },
   "zoom": {
     "shown": "Angezeigter Zeitraum",
@@ -3618,7 +3697,7 @@
     "checks": "Prüfungen",
     "matching": "Vom Filter erfasst",
     "latencies": "Gewertete Latenzen",
-    "population": "Die Zeiten beruhen auf erfolgreichen Prüfungen ohne Wartung.",
+    "population": "Die Zeiten beruhen auf erfolgreichen Prüfungen ohne Wartung, deren Messumfang mit dem letzten vergleichbar ist.",
     "durations": "Latenzen im Detail",
     "rawOnly": "In den Rohdaten verfügbar",
     "partial": "Die noch aufbewahrten Rohmessungen beginnen am {from}. Davor ist die Auswahl unvollständig.",
@@ -3773,5 +3852,36 @@
       "until": "Die Serie endet, bevor sie beginnt.",
       "weekdays": "Wählen Sie mindestens einen Wochentag."
     }
+  },
+  "scope": {
+    "title": "Messumfang",
+    "path": "Gesamter Weg einschließlich Weiterleitungen",
+    "final": "Nur die letzte Anfrage",
+    "first_response": "Erste Antwort, Weiterleitungen nicht verfolgt",
+    "short": {
+      "path": "gesamter Weg",
+      "final": "nur die letzte Anfrage",
+      "first_response": "nur die erste Antwort"
+    },
+    "help": "Legen Sie fest, ob die Antwortzeiten die Weiterleitungen einschließen oder nur der letzten ausgeführten Anfrage entsprechen.",
+    "newNote": "Der neue Messumfang gilt für die nächsten Messungen. Die Zeiten früherer Messungen werden weder geändert noch mit den neuen vermischt. Prüfen Sie Ihre Schwellenwerte für Verlangsamungen, sie gelten dann für diesen Messumfang.",
+    "changed": "Messumfang geändert am {at}.",
+    "changedMany": "Messumfang im Zeitraum {n}-mal geändert, zuletzt am {at}.",
+    "fromTo": "Er wechselte von „{from}“ zu „{to}“.",
+    "kept": "Die Zeiten und die Durchschnittsgröße beruhen auf {n} erfolgreichen Prüfung mit dem neuen Umfang, am {from}. | Die Zeiten und die Durchschnittsgröße beruhen auf {n} erfolgreichen Prüfungen, vom {from} bis zum {to}.",
+    "keptNone": "Noch keine erfolgreiche Prüfung hat diesen Umfang, daher sind keine Zeiten verfügbar.",
+    "excluded": "{n} erfolgreiche Prüfung mit einem anderen Umfang ist davon ausgeschlossen. | {n} erfolgreiche Prüfungen mit einem anderen Umfang sind davon ausgeschlossen.",
+    "noneExcluded": "Keine erfolgreiche Prüfung ist davon ausgeschlossen, da die übrigen keiner Weiterleitung gefolgt sind.",
+    "undetermined": "{n} davon stammt aus der Zeit vor der Erfassung des Messumfangs. | {n} davon stammen aus der Zeit vor der Erfassung des Messumfangs.",
+    "others": "Verfügbarkeit und Fehlschläge berücksichtigen alle Prüfungen.",
+    "cut": "Messumfang geändert",
+    "cutHint": "Auf beiden Seiten dieser Linie umfassen die Zeiten nicht dieselben Anfragen",
+    "line": "Umfang: {scope}",
+    "bucketExcluded": "{n} Prüfung von den Zeiten ausgeschlossen | {n} Prüfungen von den Zeiten ausgeschlossen",
+    "inPath": "{n} Weiterleitung in der Messung enthalten, das sind {ms} ({share} des Wegs). | {n} Weiterleitungen in der Messung enthalten, das sind {ms} ({share} des Wegs).",
+    "inFinal": "Nach {n} Weiterleitung von {ms}, in der Messung nicht enthalten. | Nach {n} Weiterleitungen von insgesamt {ms}, in der Messung nicht enthalten.",
+    "ignored": "Die Antwort verlangt eine Weiterleitung, der die URL nicht folgt.",
+    "hops": "{n} Weiterleitung | {n} Weiterleitungen",
+    "relearning": "wird mit den Messungen des aktuellen Umfangs neu berechnet (mindestens 24 Std. Messungen und 30 Anfragen nötig)"
   }
 }

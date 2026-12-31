@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { Bucket, Check, CodeCount, ErrorGroup, Monitor, Series, Stats } from '~/utils/types'
+import type { Bucket, Check, CodeCount, ErrorGroup, MeasureScope, Monitor, ScopeChange, Series, Stats } from '~/utils/types'
 import type { Span } from '~/utils/zoom'
 
 const { t } = useI18n()
@@ -79,14 +79,13 @@ const ipChanged = (i: number) => {
 }
 
 // ---- phrase d'état ----
-const phaseName = (k: string) => PHASES.find(p => p.key === k)?.label ?? t('iss.totalTime')
 const sentence = computed(() => {
   const x = m.value
   if (!x) return ''
   const dur = x.status_since ? fmtDuration(x.status_since, now.value) : ''
   switch (x.status) {
     case 'down': return dur ? t('mon.s.downSince', { dur }) : t('mon.s.down')
-    case 'degraded': return t('mon.s.slow', { phases: x.violations.map(phaseName).join(', ') })
+    case 'degraded': return t('mon.s.slow', { phases: x.violations.map(k => violationLabel(k, x.last_check?.via_proxy)).join(', ') })
     case 'up': return dur ? t('mon.s.upSince', { dur }) : t('mon.s.up')
     case 'paused': return t('mon.s.paused')
     case 'maintenance': return t(x.planned ? 'mon.s.planned' : 'mon.s.detected')
@@ -335,6 +334,24 @@ const rawBucket = (c: Check): Bucket => {
     p95_total_ms: null, trim_mean_total_ms: null, min_total_ms: null, max_total_ms: null, avg_size_bytes: c.size_bytes,
   }
 }
+// Un changement de périmètre coupe la courbe : de part et d'autre, les durées ne couvrent pas les mêmes requêtes. indexAt donne le
+// rang du premier intervalle du nouveau périmètre ; plusieurs changements au même endroit n'en font qu'un.
+function cutsBy(changes: ScopeChange[] | undefined, indexAt: (ms: number) => number) {
+  const cuts = new Map<number, MeasureScope[]>()
+  for (const c of changes ?? []) {
+    const i = indexAt(Date.parse(c.at)), known = cuts.get(i)
+    if (known) known.push(c.to)
+    else cuts.set(i, [c.from, c.to])
+  }
+  return cuts
+}
+// En moyenne, la tranche du changement est déjà celle du nouveau périmètre (l'API écarte les autres mesures) : la coupure est à son début.
+function withCuts(s: Series | null | undefined): Bucket[] {
+  if (!s?.scope_changes?.length) return s?.buckets ?? []
+  const at = s.buckets.map(b => Date.parse(b.t)), half = (s.step_seconds * 1000) / 2
+  const cuts = cutsBy(s.scope_changes, ms => firstFrom(at, ms + 1) - 1)
+  return s.buckets.flatMap((b, i) => (i > 0 && cuts.has(i) ? [{ ...emptyBucket(new Date(at[i]! - half).toISOString()), gap: true as const, cut: cuts.get(i) }, b] : [b]))
+}
 // La cadence de l'URL, en nombres : relire la fiche sans qu'elle change ne refait pas les points (ni le graphique).
 const intervalMs = computed(() => (m.value?.interval_seconds ?? 60) * 1000)
 const timeoutMs = computed(() => (m.value?.timeout_seconds ?? 0) * 1000)
@@ -342,10 +359,12 @@ const timeoutMs = computed(() => (m.value?.timeout_seconds ?? 0) * 1000)
 const rawPoints = computed(() => {
   const at = rawTimes.value, buckets: Bucket[] = [], times: number[] = []
   const gaps = gapsAfter(at, intervalMs.value, timeoutMs.value)
+  const cuts = cutsBy(seriesSeen.value?.scope_changes, ms => firstFrom(at, ms))
   checksSeen.value.forEach((c, i) => {
-    if (gaps.has(i)) {
+    const cut = i > 0 ? cuts.get(i) : undefined
+    if (gaps.has(i) || cut) {
       const middle = Math.round((at[i - 1]! + at[i]!) / 2)
-      buckets.push({ ...emptyBucket(new Date(middle).toISOString()), gap: true })
+      buckets.push({ ...emptyBucket(new Date(middle).toISOString()), gap: true, cut })
       times.push(middle)
     }
     buckets.push(rawBucket(c))
@@ -353,11 +372,11 @@ const rawPoints = computed(() => {
   })
   return { buckets, times }
 })
-const chartBuckets = computed<Bucket[]>(() => rawOn.value ? rawPoints.value.buckets
-  : (statusParam.value ? filteredSeen.value : seriesSeen.value)?.buckets ?? [])
+const chartBuckets = computed<Bucket[]>(() => rawOn.value ? rawPoints.value.buckets : withCuts(statusParam.value ? filteredSeen.value : seriesSeen.value))
 
 // Calculé ici et non dans la page affichée : elle est redessinée à chaque image pendant un geste sur la barre.
 const chartProxy = computed(() => bucketsUseProxy(chartBuckets.value))
+const chartCut = computed(() => chartBuckets.value.some(b => b.cut))
 // Un clic sur un code relit le graphique tout de suite (sans attendre l'actualisation de 30 s).
 watch([statusParam, range, id, () => rawOn.value], loadFiltered, { immediate: true })
 // Ce que le graphique attend, ou pourquoi il est vide.
@@ -425,8 +444,15 @@ const stripWindow = computed(() => {
   const at = (ms: number) => Math.min(1, Math.max(0, (ms - d.start) / (d.end - d.start)))
   return { from: at(v.start), to: at(v.end) }
 })
+// Les durées d'une sélection ne réunissent que des mesures comparables à son dernier périmètre, comme celles de la période.
+const compares = computed(() => {
+  const origin = m.value?.scope_origin, s = seriesSeen.value
+  if (!origin || !view.value) return undefined
+  const scope = scopeBefore(view.value.end, s?.scope_changes, s?.measure_scope ?? origin)
+  return (c: Check) => comparable(c, scope, origin)
+})
 const selection = computed(() => (view.value && rawOn.value
-  ? selectionStats(checksSeen.value, rawTimes.value, view.value.start, view.value.end, matchesStatus.value) : null))
+  ? selectionStats(checksSeen.value, rawTimes.value, view.value.start, view.value.end, matchesStatus.value, compares.value) : null))
 const selectionCounts = computed(() => {
   const v = view.value
   if (!v || rawOn.value || !seriesSeen.value) return null
@@ -476,10 +502,7 @@ async function exportCsv() {
     const from = new Date(Date.now() - exportHours.value * 3600_000).toISOString()
     const name = m.value?.name ?? 'requetes' // le fichier reste celui de cette URL, même si la page change pendant l'export
     const rows = await fetchWindow(id.value, from) // l'API renvoie au plus 1000 requêtes par appel : fetchWindow remonte le temps
-    const head = ['heure_utc', 'succes', 'code', 'erreur', 'dns_ms', 'connexion_ms', 'tls_ms', 'ttfb_ms', 'download_ms', 'total_ms', 'taille_octets', 'ip', 'serveur_dns', 'proxy_ms', 'via_proxy']
-    const lines = rows.reverse().map(c => [c.checked_at, c.success, c.status_code, c.error, c.dns_ms, c.connect_ms,
-      c.tls_ms, c.ttfb_ms, c.download_ms, c.total_ms, c.size_bytes, c.ip, c.dns_server, c.proxy_ms ?? 0, c.via_proxy ?? false].map(csvCell).join(','))
-    const url = URL.createObjectURL(new Blob([[head.join(','), ...lines].join('\n') + '\n'], { type: 'text/csv;charset=utf-8' }))
+    const url = URL.createObjectURL(new Blob([checksCsv(rows.reverse())], { type: 'text/csv;charset=utf-8' }))
     const a = document.createElement('a')
     a.href = url
     a.download = `${name}-${exportHours.value}h.csv`.replace(/[^\w.-]+/g, '_')
@@ -488,6 +511,19 @@ async function exportCsv() {
   } finally {
     exporting.value = false
   }
+}
+
+// ---- redirections ----
+/** Ce que les redirections ont pris, et si la mesure les compte. '' sans redirection. */
+function redirectLine(c: Check): string {
+  if (!c.redirects) return c.redirect_ignored ? t('scope.ignored') : ''
+  const ms = fmtMs(c.redirect_ms), n = c.redirects
+  return c.measure_scope === 'final' ? t('scope.inFinal', { n, ms }, n) : t('scope.inPath', { n, ms, share: fmtShare(c.redirect_ms ?? 0, c.path_ms ?? c.total_ms) }, n)
+}
+// L'historique dit où le périmètre a changé, entre deux requêtes qui l'ont enregistré.
+const newScope = (i: number) => {
+  const to = allChecks.value[i]?.measure_scope, from = allChecks.value[i + 1]?.measure_scope
+  return from && to && from !== to ? `${t('scope.cut')} (${t(`scope.short.${from}`)} → ${t(`scope.short.${to}`)})` : ''
 }
 
 // Icône du domaine, à côté du nom de l'URL.
@@ -578,6 +614,7 @@ const nextPoll = computed(() => {
         <Metric :label="t('mon.m.failures')" :value="metric(s => `${failures} / ${s.checks}`)" :tone="failures ? 'down' : null" />
         <Metric :label="t('mon.m.avgSize')" :value="metric(s => fmtBytes(s.avg_size_bytes))" />
       </dl>
+      <ScopeNote v-if="stats" :stats="stats" />
 
       <section class="block">
         <div class="block-head">
@@ -605,7 +642,7 @@ const nextPoll = computed(() => {
           </div>
           <div class="legend-line">
             <PhaseLegend :avg="rawOn || show.avg" :min="!rawOn && show.min" :max="!rawOn && show.max" :p95="showExtras" :trim="showExtras"
-                         :selected="only" :proxy="chartProxy" @hover="hl = $event" @toggle="pick" />
+                         :selected="only" :proxy="chartProxy" :cut="chartCut" @hover="hl = $event" @toggle="pick" />
             <ChartHelp />
           </div>
         </div>
@@ -642,7 +679,8 @@ const nextPoll = computed(() => {
             <p class="muted hint">
               <ClientOnly>{{ t('mon.lastLine', { ago: fmtAgo(m.last_check.checked_at, now), code: m.last_check.status_code || t('mon.noCode'), size: fmtBytes(m.last_check.size_bytes) }) }}</ClientOnly>
             </p>
-            <p v-if="!m.last_check.status_code" class="down-t fail">{{ errorText(m.last_check.error) }}</p>
+            <p v-if="redirectLine(m.last_check)" class="muted hint after">{{ redirectLine(m.last_check) }}</p>
+            <p v-if="!m.last_check.status_code" class="down-t fail">{{ errorAt(errorText(m.last_check.error), m.last_check) }}</p>
             <Waterfall v-if="m.last_check.total_ms" :check="m.last_check" :monitor="m" />
           </template>
           <p v-else class="empty">{{ t('mon.noRequest', { n: m.interval_seconds }) }}</p>
@@ -657,13 +695,14 @@ const nextPoll = computed(() => {
                 <span :class="{ 'deg-t': nextPoll.late }"><ClientOnly>{{ nextPoll.text }}</ClientOnly></span></template>
             </dd>
             <dt>{{ t('mon.timeout') }}</dt><dd>{{ m.timeout_seconds }} s</dd>
+            <dt>{{ t('scope.title') }}</dt><dd>{{ t(`scope.${scopeOf(m)}`) }}</dd>
             <dt>{{ t('mon.expectedResponse') }}</dt><dd>{{ m.expected_status ? t('mon.expectedCode', { n: m.expected_status }) : t('mon.expectedDefault') }}</dd>
             <dt>{{ t('mon.expectedText') }}</dt><dd>{{ m.expected_body ? t('mon.quoted', { text: m.expected_body }) : t('mon.none') }}</dd>
             <dt>{{ t('mon.alertsRow') }}</dt><dd>{{ alertsText }}</dd>
-            <template v-if="m.baseline">
+            <template v-if="m.baseline || (m.alert_slow && m.scope_origin)">
               <dt>{{ t('mon.baseline') }}</dt>
-              <dd v-if="m.baseline.ready"><span class="muted">{{ t('mon.baselineText', { p50: fmtMs(m.baseline.p50_ms), n: m.baseline.samples, after: fmtMs(m.baseline.slow_after_ms), extra: m.max_total_ms != null ? t('mon.baselineExtra') : '' }) }}</span></dd>
-              <dd v-else class="muted">{{ t('mon.baselineLearning') }}</dd>
+              <dd v-if="m.baseline?.ready"><span class="muted">{{ t('mon.baselineText', { p50: fmtMs(m.baseline.p50_ms), n: m.baseline.samples, after: fmtMs(m.baseline.slow_after_ms), extra: m.max_total_ms != null ? t('mon.baselineExtra') : '' }) }}</span></dd>
+              <dd v-else class="muted">{{ t(m.scope_origin ? 'scope.relearning' : 'mon.baselineLearning') }}</dd>
             </template>
             <template v-if="m.maintenance_word"><dt>{{ t('mon.maintenanceRow') }}</dt><dd>{{ t('mon.maintenanceIf', { word: m.maintenance_word }) }}</dd></template>
             <dt>{{ t('mon.thresholds') }}</dt>
@@ -741,20 +780,23 @@ const nextPoll = computed(() => {
               </tr>
             </thead>
             <tbody>
-              <tr v-for="(c, i) in allChecks" :key="c.id">
+              <template v-for="(c, i) in allChecks" :key="c.id">
+              <tr>
                 <td class="nowrap"><LocalTime :iso="c.checked_at" /></td>
                 <td class="ip hide-sm" :class="{ changed: ipChanged(i) }"
                     :title="ipChanged(i) ? t('mon.ipChanged', { ip: allChecks[i + 1]!.ip }) : undefined">{{ c.ip || '—' }}</td>
                 <td class="r num" :class="{ 'down-t': !c.success && !c.planned_id }">{{ c.status_code || '—' }}</td>
                 <td v-for="p in tablePhases" :key="p.key" class="r num hide-sm"
-                    :class="{ 'deg-t': p.limit(m) != null && p.check(c) > p.limit(m)!, 'down-t': !c.planned_id && stalledPhase(c) === p.key }">{{ phaseText(c, p) }}</td>
+                    :class="{ 'deg-t': overLimit(c, p.key, limitsFor(m, c)), 'down-t': !c.planned_id && failedPhase(c) === p.key }" :title="phaseNote(c, p)">{{ phaseText(c, p) }}</td>
                 <td class="r num">{{ fmtMs(c.total_ms) }}</td>
                 <td class="r num hide-sm">{{ fmtBytes(c.size_bytes) }}</td>
-                <td :class="c.maintenance || c.planned_id ? 'maint-t' : c.success ? 'muted' : 'down-t'">{{ c.maintenance ? t('mon.resultMaintenance') : c.success ? t('mon.resultOk') : errorText(c.error) }}<span v-if="c.planned_id"> · {{ t('mon.resultPlanned') }}</span></td>
+                <td :class="c.maintenance || c.planned_id ? 'maint-t' : c.success ? 'muted' : 'down-t'">{{ c.maintenance ? t('mon.resultMaintenance') : c.success ? t('mon.resultOk') : errorAt(errorText(c.error), c) }}<span v-if="c.redirects" class="muted hops" :title="redirectLine(c)"> · {{ t('scope.hops', { n: c.redirects }, c.redirects) }}</span><span v-if="c.planned_id"> · {{ t('mon.resultPlanned') }}</span></td>
                 <td v-if="hasTrace" class="r">
                   <button v-if="c.trace" type="button" class="page-btn" :aria-label="t('mon.pageLabel', { time: fmtDateTime(c.checked_at) })" @click="traceOf = c">{{ t('mon.pageBtn') }}</button>
                 </td>
               </tr>
+              <tr v-if="newScope(i)" class="scope-row"><td :colspan="tablePhases.length + 7">{{ newScope(i) }}</td></tr>
+              </template>
             </tbody>
           </table>
         </div>
@@ -789,6 +831,7 @@ const nextPoll = computed(() => {
 .block { margin-top: 48px; }
 .block-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px 24px; flex-wrap: wrap; margin-bottom: 4px; }
 .hint { margin: 4px 0 16px; font-size: var(--step--1); }
+.hint.after { margin-top: -12px; }
 .legend-line { display: flex; align-items: center; gap: 10px; margin-left: auto; } /* la légende puis le « ? » restent calés à droite, au bord du graphique */
 .chart-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 24px; margin: 12px 0 12px; }
 .pickers { display: flex; gap: 6px; }
@@ -831,6 +874,8 @@ const nextPoll = computed(() => {
 .maint-t { color: var(--maint); font-weight: 600; }
 .ip { font-family: var(--font-mono); white-space: nowrap; color: var(--ink-2); }
 .ip.changed { color: var(--degraded); font-weight: 600; text-decoration: underline dotted; text-underline-offset: 3px; }
+.hops { font-weight: 400; cursor: help; }
+.scope-row td { border-bottom-style: dashed; border-bottom-color: var(--line-strong); color: var(--ink); font-weight: 600; }
 .page-btn { font: inherit; font-size: var(--step--1); color: var(--ink); background: none; border: 1px solid var(--line); border-radius: 6px; padding: 2px 10px; cursor: pointer; }
 .page-btn:hover { border-color: var(--ink-2); }
 .size { display: grid; grid-template-columns: 200px 1fr; gap: 0 32px; align-items: start; }

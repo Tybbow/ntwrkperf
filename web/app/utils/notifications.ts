@@ -22,19 +22,22 @@ export interface NotificationEntry {
   domain_id: string | null // le domaine de l'URL ; null pour un groupe
   started_at: string
   resolved_at: string | null
+  state: 'bell.open' | 'bell.resolved' | 'bell.closed' // « clos » : le périmètre de la mesure a changé, aucun rétablissement constaté
   title: string // « Panne : Accueil », « Lenteur du groupe : Production »
   detail: string
   to: string
   label: string // pour les lecteurs d'écran : ce que marque le bouton
 }
 
+const stateOf = (i: Incident | GroupIncident): NotificationEntry['state'] => (!i.resolved_at ? 'bell.open' : i.closed_reason ? 'bell.closed' : 'bell.resolved')
+
 export function buildNotifications(urls: Incident[], groups: GroupIncident[]): NotificationEntry[] {
   const fromUrls = urls.map<NotificationEntry>(i => ({
-    key: i.id, kind: i.kind, group: false, domain_id: i.domain_id, started_at: i.started_at, resolved_at: i.resolved_at, to: `/monitors/${i.monitor_id}`, label: i.monitor_name,
+    key: i.id, kind: i.kind, group: false, domain_id: i.domain_id, started_at: i.started_at, resolved_at: i.resolved_at, state: stateOf(i), to: `/monitors/${i.monitor_id}`, label: i.monitor_name,
     title: tr(i.kind === 'slow' ? 'bell.titleSlow' : 'bell.titleDown', { name: i.monitor_name }), detail: `${i.domain}${i.last_error ? ` · ${errorText(i.last_error)}` : ''}`,
   }))
   const fromGroups = groups.map<NotificationEntry>(i => ({
-    key: `g${i.id}`, kind: i.kind, group: true, domain_id: null, started_at: i.started_at, resolved_at: i.resolved_at, to: `/domaines?groupe=${i.group_id}&affichage=domaines`,
+    key: `g${i.id}`, kind: i.kind, group: true, domain_id: null, started_at: i.started_at, resolved_at: i.resolved_at, state: stateOf(i), to: `/domaines?groupe=${i.group_id}&affichage=domaines`,
     label: tr('bell.groupLabel', { name: i.group_name }), title: tr(i.kind === 'slow' ? 'bell.groupSlow' : 'bell.groupDown', { name: i.group_name }), detail: i.detail,
   }))
   return [...fromUrls, ...fromGroups]

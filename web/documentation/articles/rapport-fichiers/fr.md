@@ -51,17 +51,28 @@ Le manifeste est écrit en dernier. Sa présence confirme que les deux fichiers 
 | `dns_ms`, `connexion_ms`, `tls_ms`, `ttfb_ms`, `download_ms` | Moyenne de chaque phase, en millisecondes |
 | `total_moyen_ms`, `total_p95_ms`, `total_max_ms` | Durée totale moyenne, p95 et maximum |
 | `page_accueil` | `True` si l’URL est la page d’accueil du domaine |
+| `exclues` | Nombre de contrôles exclus des durées après un changement du périmètre de la mesure |
+| `perimetre` | Périmètre des durées, `path`, `final` ou `first_response` |
+| `perimetre_depuis` | Date du dernier changement de périmètre pendant la période. Vide sans changement. |
 
 Les colonnes de `mesures` sont celles de l’export par contrôle, précédées de `domaine_id` et `url_id`. Voir [Exporter les mesures en CSV](../export-csv/fr.md).
 
 ```csv titre="Extrait de mesures_2026-12-29.csv"
-domaine_id,url_id,heure_utc,succes,code,erreur,dns_ms,connexion_ms,tls_ms,ttfb_ms,download_ms,total_ms,taille_octets,ip,serveur_dns,proxy_ms,via_proxy
-FAz5q3b9Sx,1a9lrXRwQs,2026-12-28T23:03:37.966079Z,false,503,statut 503,3.531,0.072,2.15,120.513,0.1,126.539,102,192.0.2.10,192.0.2.53,0,false
+domaine_id,url_id,heure_utc,succes,code,erreur,dns_ms,connexion_ms,tls_ms,ttfb_ms,download_ms,total_ms,taille_octets,ip,serveur_dns,proxy_ms,via_proxy,redirections,redirections_ms,parcours_ms,requete_finale_ms,perimetre,etats_phases,phase_echec,etape_echec
+FAz5q3b9Sx,1a9lrXRwQs,2026-12-28T23:03:37.966079Z,false,503,statut 503,3.531,0.072,2.15,120.513,0.1,126.539,102,192.0.2.10,192.0.2.53,0,false,0,,126.539,126.539,first_response,,,
 ```
 
 L’heure des mesures est en UTC. Dans cet exemple, la première heure du 29 décembre à Paris apparaît à la date du 28.
 
 Les fichiers sont en UTF-8 avec BOM, avec une virgule comme séparateur et un point décimal. Une cellule vide signifie qu’aucune mesure n’est disponible.
+
+De nouvelles colonnes peuvent s’ajouter à la fin d’un fichier lors d’une mise à jour de ntwrkperf. L’ordre des autres ne change pas. Les fichiers déjà écrits gardent leurs colonnes d’origine.
+
+## Changement de périmètre dans les fichiers
+
+Si le périmètre de la mesure change pendant la période, les durées de `disponibilite` portent sur les contrôles comparables au dernier. Le script l’annonce par une ligne « ATTENTION ».
+
+`mesures` contient tous les contrôles, avec leur périmètre. Filtrez la colonne `perimetre` avant de calculer une durée, ou utilisez `parcours_ms` et `requete_finale_ms`, qui gardent le même sens pour toutes les URL. Voir [Suivre les redirections HTTP](../redirections-http/fr.md).
 
 ## Maintenances dans les fichiers
 

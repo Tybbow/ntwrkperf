@@ -1,8 +1,9 @@
+import { plain } from './helpers.ts'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 
-// errorText lit sa langue dans le contexte Nuxt : on vérifie ici les motifs et les clés, sans le démarrer.
+const { errorText } = await import('../app/utils/errorText.ts')
 const src = readFileSync(new URL('../app/utils/errorText.ts', import.meta.url), 'utf8')
 const fr = JSON.parse(readFileSync(new URL('../i18n/locales/fr.json', import.meta.url), 'utf8'))
 
@@ -37,9 +38,21 @@ test('valeur masquée : le mot du serveur est celui que l’interface traduit', 
 })
 
 test('causes de lenteur : les motifs reconnaissent le texte du checker', () => {
-  const usual = /^Plus lent que d'habitude : (.+) au lieu de (.+) en général$/
-  assert.ok(usual.test("Plus lent que d'habitude : 1,2 s au lieu de 300 ms en général"))
-  const over = /^Au-delà du seuil : ([^()]+?) \(le total est aussi plus lent que d'habitude : (.+) au lieu de (.+)\)$/
-  const m = "Au-delà du seuil : Connexion, TTFB (le total est aussi plus lent que d'habitude : 2,0 s au lieu de 400 ms)".match(over)
-  assert.deepEqual(m?.slice(1), ['Connexion, TTFB', '2,0 s', '400 ms'])
+  const read = (s: string) => plain(errorText(s))
+  assert.equal(read("Plus lent que d'habitude : 1,2 s au lieu de 300 ms en général"), 'Temps de réponse inhabituel : 1,2 s au lieu de 300 ms')
+  assert.equal(read("Au-delà du seuil : TCP, TTFB (le total est aussi plus lent que d'habitude : 2,0 s au lieu de 400 ms)"),
+    'Au-delà du seuil : TCP, TTFB (le total est aussi plus lent que d’habitude : 2,0 s au lieu de 400 ms)')
+})
+
+test('causes de lenteur : les noms de phase écrits par le checker, et ceux des versions précédentes', () => {
+  // Les noms que le checker écrit aujourd'hui, lus dans son code : chacun doit se traduire.
+  const go = readFileSync(new URL('../../internal/model/phases.go', import.meta.url), 'utf8')
+  const titles = [...(go.match(/func \(p Phase\) Title\(\)[^}]+\}/)?.[0] ?? '').matchAll(/: "([^"]+)"/g)].map(m => m[1]!)
+  assert.deepEqual(titles, ['DNS', 'TCP', 'Proxy', 'TLS', 'TTFB', 'Téléchargement'])
+  const names = src.match(/const PHASE_NAMES[^{]+\{([^}]+)\}/)?.[1] ?? ''
+  for (const t of [...titles.filter(t => t !== 'Proxy'), 'TCP et proxy']) assert.ok(new RegExp(`(^|[\\s,'])${t}'?:`).test(names), `${t} est traduit`)
+  const phases = (s: string) => plain(errorText(`Au-delà du seuil : ${s}`)).replace('Au-delà du seuil : ', '')
+  assert.equal(phases('TCP et proxy, Téléchargement'), 'TCP et proxy, Téléchargement')
+  assert.equal(phases('Connexion, Download'), 'Connexion, Téléchargement', 'incidents enregistrés avant le nom « TCP »')
+  assert.equal(phases('Total'), 'Total', 'un nom inconnu reste tel quel')
 })

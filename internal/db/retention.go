@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgtype"
@@ -222,8 +223,10 @@ const (
 	rollupVersion        = "7"
 )
 
-// limitsSQL : les seuils de lenteur d'une URL (m = monitors), dans l'ordre de la colonne limits des cumuls.
-const limitsSQL = `ARRAY[m.max_dns_ms, m.max_connect_ms, m.max_tls_ms, m.max_ttfb_ms, m.max_download_ms, m.max_total_ms]::double precision[]`
+// limitsSQL : ce qui a servi à juger les lenteurs d'une URL (m = monitors), dans l'ordre de la colonne limits des cumuls : ses seuils,
+// puis, si elle a changé de périmètre, celui de ses réglages et le premier (les seuils ne jugent que les mesures qui s'y comparent).
+var limitsSQL = `(ARRAY[m.max_dns_ms, m.max_connect_ms, m.max_tls_ms, m.max_ttfb_ms, m.max_download_ms, m.max_total_ms]::double precision[]
+	|| CASE WHEN m.scope_origin IS NULL THEN '{}'::double precision[] ELSE ARRAY[` + scopeSQL + `, m.scope_origin]::double precision[] END)`
 
 // rebuildRollups recalcule une fois, depuis les mesures brutes encore gardées, les cumuls faits par une version précédente.
 // Une tranche dont le début est déjà purgé garde son ancien cumul (v < 4) : il compte plus de requêtes que ce qui reste.
@@ -296,6 +299,115 @@ func (s *Store) rollup(ctx context.Context, table string, step time.Duration) er
 	return s.rollupRange(ctx, table, step, from, to, false, nil)
 }
 
+// measureRowSQL : une mesure (c = checks, m = monitors) telle que les cumuls la lisent. timed, measured et ok disent dans quelles
+// durées elle compte (voir populations.go), slow si elle dépasse un seuil, class et ran son périmètre et ses phases.
+var measureRowSQL = `c.success, c.maintenance, c.planned_id, (` + timedSQL("c.") + `) AS timed, (` + measuredSQL("c.") + `) AS measured,
+				(` + okSQL("c.") + `) AS ok, (` + violationsSQL + `) AS slow, ` + classSQL("c.") + ` AS class, ` + ranSQL("c.") + ` AS ran,
+				(` + ttfbKnownSQL("c.") + `) AS ttfb_known, c.phases IS NOT NULL AS recorded, CASE WHEN c.via_proxy THEN c.connect_ms ELSE 0 END AS px_connect_ms, c.via_proxy,
+				c.redirect_ms, c.total_ms + CASE WHEN c.scope = ` + fmt.Sprint(int(model.ScopeFinal)) + ` THEN c.redirect_ms ELSE 0 END AS path_ms,
+				c.dns_ms, c.connect_ms, c.proxy_ms, c.tls_ms, c.ttfb_ms, c.download_ms, c.total_ms, c.size_bytes`
+
+// trimmed : la condition de rang de la moyenne tronquée, sans floor(5 %) des plus lentes.
+func trimmed(rank, n string) string { return rank + ` <= ` + n + ` - floor(` + n + ` * 0.05)` }
+
+// curveSQL : les durées des mesures qui remplissent pop, en JSON (voir model.MaintCurve). Une phase qui n'a eu lieu dans aucune est
+// vide. trim : la condition de rang de la moyenne tronquée. ttfb : le TTFB d'une mesure.
+func curveSQL(pop, trim, ttfb, more string) string {
+	in := ` FILTER (WHERE ` + pop + `)`
+	phase := func(p model.Phase, col string) string {
+		return fmt.Sprintf(`CASE WHEN bit_or(ran)%s & %d <> 0 THEN AVG(%s)%s END`, in, model.PhaseBit(p), col, in)
+	}
+	return `jsonb_build_object('n', COUNT(*)` + in + `,
+				'avg_dns_ms', ` + phase(model.PhaseDNS, "dns_ms") + `, 'avg_connect_ms', ` + phase(model.PhaseConnect, "connect_ms") + `,
+				'avg_proxy_ms', ` + phase(model.PhaseProxy, "proxy_ms") + `, 'avg_tls_ms', ` + phase(model.PhaseTLS, "tls_ms") + `,
+				'avg_ttfb_ms', ` + phase(model.PhaseTTFB, ttfb) + `, 'avg_download_ms', ` + phase(model.PhaseDownload, "download_ms") + `,
+				'avg_total_ms', AVG(total_ms)` + in + `, 'p95_total_ms', percentile_cont(0.95) WITHIN GROUP (ORDER BY total_ms)` + in + `,
+				'trim_mean_total_ms', AVG(total_ms) FILTER (WHERE ` + pop + ` AND ` + trim + `),
+				'min_total_ms', MIN(total_ms)` + in + `, 'max_total_ms', MAX(total_ms)` + in + `,
+				'avg_size_bytes', AVG(size_bytes)` + in + `, 'px_connect_ms', AVG(px_connect_ms)` + in + more + `)`
+}
+
+// ttfbKnown : le TTFB d'une requête réussie, sans une durée relevée en partie seulement (l'autre population la garde : les phases
+// empilées d'un graphique font la durée totale).
+const ttfbKnown = `CASE WHEN ttfb_known THEN ttfb_ms ELSE 0 END`
+
+// okRunsSQL : combien de requêtes réussies ont eu chaque phase (un TTFB indisponible n'y compte pas), puis combien se sont connectées à
+// un proxy, parmi celles dont l'état des phases a été enregistré (voir model.Stats.PxChecks).
+var okRunsSQL = func() string {
+	out := make([]string, len(model.TimedPhases))
+	for i, p := range model.TimedPhases {
+		known := ""
+		if p == model.PhaseTTFB {
+			known = " AND ttfb_known"
+		}
+		out[i] = fmt.Sprintf(`COUNT(*) FILTER (WHERE ok AND ran & %d <> 0%s)::int`, model.PhaseBit(p), known)
+	}
+	return strings.Join(out, ", ") + fmt.Sprintf(`, COUNT(*) FILTER (WHERE ok AND via_proxy AND recorded AND ran & %d <> 0)::int`, model.PhaseBit(model.PhaseConnect))
+}()
+
+// usualRunsSQL : ce que les autres colonnes suffisent à dire de ces comptes : toutes les requêtes réussies, ou aucune.
+var usualRunsSQL = func() string {
+	out := make([]string, len(model.TimedPhases))
+	for i, p := range model.TimedPhases {
+		out[i] = fmt.Sprintf(`CASE WHEN z.ran & %d <> 0 THEN z.n_ok ELSE 0 END`, model.PhaseBit(p))
+	}
+	return `ARRAY[` + strings.Join(out, ", ") + `, CASE WHEN ` + onlyProxySQL("z.") + ` THEN z.n_ok ELSE 0 END]`
+}()
+
+// onlyProxySQL : sans autre précision, toutes les requêtes réussies de ce cumul se sont connectées à un proxy. Un cumul dont des mesures
+// n'ont pas enregistré l'état de leurs phases, comme ceux des versions précédentes, ne permet pas de le dire.
+func onlyProxySQL(alias string) string {
+	return fmt.Sprintf(`%sok_px_connect_ms > 0 AND COALESCE(%sclasses, %d) & %d = 0`, alias, alias, model.ClassUnknown, model.ClassUnknown)
+}
+
+// partsSQL : les durées de chaque classe d'une tranche (z) qui en mêle plusieurs, relues dans ses mesures ; NULL sinon.
+var partsSQL = `CASE WHEN z.classes & (z.classes - 1) <> 0 THEN (SELECT jsonb_agg(part) FROM (
+				SELECT jsonb_build_object('class', class,
+					'all', ` + curveSQL("measured", trimmed("rn", "n_m"), "ttfb_ms", "") + `,
+					'ok', ` + curveSQL("ok", trimmed("rn_s", "n_s"), ttfbKnown, `,
+				'runs', jsonb_build_array(`+okRunsSQL+`), 'redirected', COUNT(redirect_ms) FILTER (WHERE ok), 'redirect_ms', COALESCE(SUM(redirect_ms) FILTER (WHERE ok), 0),
+				'path_ms', COALESCE(SUM(path_ms) FILTER (WHERE ok AND redirect_ms IS NOT NULL), 0)`) + `) AS part
+				FROM (SELECT x.*, row_number() OVER (PARTITION BY class ORDER BY total_ms) AS rn, COUNT(*) OVER (PARTITION BY class) AS n_m,
+						row_number() OVER (PARTITION BY class ORDER BY NOT ok, total_ms) AS rn_s, COUNT(*) FILTER (WHERE ok) OVER (PARTITION BY class) AS n_s
+					FROM (SELECT ` + measureRowSQL + ` FROM checks c JOIN monitors m ON m.id = c.monitor_id
+						WHERE c.monitor_id = z.monitor_id AND c.checked_at >= z.t AND c.checked_at < z.t + $1::interval) x
+					WHERE measured) y
+				GROUP BY class ORDER BY class) q) END`
+
+// rollupCols : les colonnes d'un cumul et leur calcul sur les mesures d'une tranche (y, voir rollupRange), puis sur ce résultat (z).
+var rollupCols = []struct{ name, sql string }{
+	{"checks", "COUNT(*)"}, {"successes", "COUNT(*) FILTER (WHERE success)"}, {"measured", "COUNT(*) FILTER (WHERE measured)"},
+	{"violations", "COUNT(*) FILTER (WHERE slow)"},
+	{"avg_dns_ms", "AVG(dns_ms) FILTER (WHERE measured)"}, {"avg_connect_ms", "AVG(connect_ms) FILTER (WHERE measured)"},
+	{"avg_proxy_ms", "AVG(proxy_ms) FILTER (WHERE measured)"}, {"avg_tls_ms", "AVG(tls_ms) FILTER (WHERE measured)"},
+	{"avg_ttfb_ms", "AVG(ttfb_ms) FILTER (WHERE measured)"}, {"avg_download_ms", "AVG(download_ms) FILTER (WHERE measured)"},
+	{"avg_total_ms", "AVG(total_ms) FILTER (WHERE measured)"},
+	{"p95_total_ms", "percentile_cont(0.95) WITHIN GROUP (ORDER BY total_ms) FILTER (WHERE measured)"},
+	{"trim_mean_ms", "AVG(total_ms) FILTER (WHERE measured AND " + trimmed("rn", "n_m") + ")"},
+	{"min_total_ms", "MIN(total_ms) FILTER (WHERE measured)"}, {"max_total_ms", "MAX(total_ms) FILTER (WHERE measured)"},
+	{"avg_size_bytes", "AVG(size_bytes) FILTER (WHERE measured)"}, {"px_connect_ms", "AVG(px_connect_ms) FILTER (WHERE measured)"},
+	{"v", rollupVersion},
+	{"ok_avg_dns_ms", "AVG(dns_ms) FILTER (WHERE ok)"}, {"ok_avg_connect_ms", "AVG(connect_ms) FILTER (WHERE ok)"},
+	{"ok_avg_proxy_ms", "AVG(proxy_ms) FILTER (WHERE ok)"}, {"ok_avg_tls_ms", "AVG(tls_ms) FILTER (WHERE ok)"},
+	{"ok_avg_ttfb_ms", "AVG(" + ttfbKnown + ") FILTER (WHERE ok)"}, {"ok_avg_download_ms", "AVG(download_ms) FILTER (WHERE ok)"},
+	{"ok_avg_total_ms", "AVG(total_ms) FILTER (WHERE ok)"},
+	{"ok_p95_total_ms", "percentile_cont(0.95) WITHIN GROUP (ORDER BY total_ms) FILTER (WHERE ok)"},
+	{"ok_trim_mean_ms", "AVG(total_ms) FILTER (WHERE ok AND " + trimmed("rn_s", "n_s") + ")"},
+	{"ok_min_total_ms", "MIN(total_ms) FILTER (WHERE ok)"}, {"ok_max_total_ms", "MAX(total_ms) FILTER (WHERE ok)"},
+	{"ok_avg_size_bytes", "AVG(size_bytes) FILTER (WHERE ok)"}, {"ok_px_connect_ms", "AVG(px_connect_ms) FILTER (WHERE ok)"},
+	{"maintenance", "COUNT(*) FILTER (WHERE maintenance)"}, {"planned", "COUNT(planned_id)"},
+	{"planned_fail", "COUNT(*) FILTER (WHERE planned_id IS NOT NULL AND NOT success)"},
+	{"planned_maint", "COUNT(*) FILTER (WHERE planned_id IS NOT NULL AND maintenance)"},
+	{"maint_curve", "CASE WHEN bool_or(maintenance AND timed) THEN " + curveSQL("maintenance AND timed", trimmed("rn", "n_m"), "ttfb_ms", "") + " END"},
+	{"classes", "bit_or(class) FILTER (WHERE measured)"}, {"ran", "bit_or(ran) FILTER (WHERE measured)"},
+	{"ok_redirected", "NULLIF(COUNT(redirect_ms) FILTER (WHERE ok), 0)"}, {"ok_redirect_ms", "AVG(redirect_ms) FILTER (WHERE ok)"},
+	{"ok_path_ms", "AVG(path_ms) FILTER (WHERE ok AND redirect_ms IS NOT NULL)"},
+}
+
+var rollupLastCols = []struct{ name, sql string }{
+	{"limits", limitsSQL}, {"ok_runs", "NULLIF(z.runs, " + usualRunsSQL + ")"}, {"parts", partsSQL},
+}
+
 // rollupRange cumule les mesures de [from, to[ par tranche de `step`. Une tranche déjà cumulée n'est remplacée que par un
 // cumul qui compte plus de requêtes (des mesures purgées entre-temps ne l'appauvrissent jamais) ; rebuild : aussi par un
 // cumul qui en compte autant (recalcul d'une formule).
@@ -310,6 +422,9 @@ func (s *Store) rollup(ctx context.Context, table string, step time.Duration) er
 // successes (la disponibilité), et leurs temps sont gardés à part dans maint_curve (voir model.MaintCurve) : la courbe les
 // dessine quand la tranche n'a rien d'autre.
 //
+// Les deux réunissent tous les périmètres : un cumul ne dépend pas des changements de réglage. Une tranche qui en mêle plusieurs
+// garde aussi les durées de chacun dans parts (voir scopes.go).
+//
 // limits garde les seuils avec lesquels les violations ont été comptées. monitors : seulement ces URL (nil : toutes).
 func (s *Store) rollupRange(ctx context.Context, table string, step time.Duration, from, to time.Time, rebuild bool, monitors []model.ID) error {
 	replace := `EXCLUDED.checks > ` + table + `.checks`
@@ -319,84 +434,36 @@ func (s *Store) rollupRange(ctx context.Context, table string, step time.Duratio
 	if monitors == nil {
 		monitors = []model.ID{}
 	}
+	var names, inner, outer, set []string
+	for _, c := range rollupCols {
+		names, inner, outer = append(names, c.name), append(inner, c.sql+` AS `+c.name), append(outer, `z.`+c.name)
+	}
+	for _, c := range rollupLastCols {
+		names, outer = append(names, c.name), append(outer, c.sql)
+	}
+	for _, n := range names {
+		set = append(set, n+` = EXCLUDED.`+n)
+	}
 	start := time.Now()
 	window := []any{"table", table, "resolution", resolution(step), "from_utc", from, "to_utc", to}
 	logging.Trace(ctx, logging.ServiceDB, "rollup.started", "Calcul des agrégats lancé", window...)
-	res, err := s.DB.ExecContext(ctx, `INSERT INTO `+table+` (monitor_id, t, checks, successes, measured, violations,
-			avg_dns_ms, avg_connect_ms, avg_tls_ms, avg_ttfb_ms, avg_download_ms, avg_total_ms,
-			p95_total_ms, trim_mean_ms, min_total_ms, max_total_ms, avg_size_bytes, avg_proxy_ms,
-			v, ok_avg_dns_ms, ok_avg_connect_ms, ok_avg_proxy_ms, ok_avg_tls_ms, ok_avg_ttfb_ms, ok_avg_download_ms, ok_avg_total_ms,
-			ok_p95_total_ms, ok_trim_mean_ms, ok_min_total_ms, ok_max_total_ms, ok_avg_size_bytes,
-			maintenance, px_connect_ms, ok_px_connect_ms, limits, planned, planned_fail, planned_maint, maint_curve)
+	res, err := s.DB.ExecContext(ctx, `INSERT INTO `+table+` (monitor_id, t, `+strings.Join(names, ", ")+`)
 		WITH x AS (
-			SELECT c.monitor_id, date_bin($1::interval, c.checked_at, timestamptz '1970-01-01 00:00:00+00') AS t, c.success,
-				(`+measuredSQL("c.")+`) AS measured, (`+okSQL("c.")+`) AS ok, (`+timedSQL("c.")+`) AS timed, c.maintenance, c.planned_id,
-				CASE WHEN c.via_proxy THEN c.connect_ms ELSE 0 END AS px_connect_ms,
-				c.dns_ms, c.connect_ms, c.proxy_ms, c.tls_ms, c.ttfb_ms, c.download_ms, c.total_ms, c.size_bytes,
-				m.max_dns_ms, m.max_connect_ms, m.max_tls_ms, m.max_ttfb_ms, m.max_download_ms, m.max_total_ms
+			SELECT c.monitor_id, date_bin($1::interval, c.checked_at, timestamptz '1970-01-01 00:00:00+00') AS t, `+measureRowSQL+`
 			FROM checks c JOIN monitors m ON m.id = c.monitor_id
 			WHERE c.checked_at >= $2 AND c.checked_at < $3 AND (cardinality($4::bigint[]) = 0 OR c.monitor_id = ANY($4))
 		), y AS (
-			-- rn, n_ok : le rang parmi les requêtes chronométrées, à part selon la maintenance (les mesurées ; celles en maintenance).
+			-- rn, n_m : le rang parmi les requêtes chronométrées, à part selon la maintenance (les mesurées ; celles en maintenance).
 			SELECT x.*, row_number() OVER (PARTITION BY monitor_id, t, maintenance ORDER BY NOT timed, total_ms) AS rn,
-				COUNT(*) FILTER (WHERE timed) OVER (PARTITION BY monitor_id, t, maintenance) AS n_ok,
+				COUNT(*) FILTER (WHERE timed) OVER (PARTITION BY monitor_id, t, maintenance) AS n_m,
 				row_number() OVER (PARTITION BY monitor_id, t ORDER BY NOT ok, total_ms) AS rn_s,
 				COUNT(*) FILTER (WHERE ok) OVER (PARTITION BY monitor_id, t) AS n_s
 			FROM x
 		)
-		SELECT monitor_id, t, COUNT(*), COUNT(*) FILTER (WHERE success), COUNT(*) FILTER (WHERE measured),
-			COUNT(*) FILTER (WHERE success AND NOT maintenance AND planned_id IS NULL AND (
-				dns_ms > max_dns_ms OR connect_ms + proxy_ms > max_connect_ms OR tls_ms > max_tls_ms OR
-				ttfb_ms > max_ttfb_ms OR download_ms > max_download_ms OR total_ms > max_total_ms)),
-			AVG(dns_ms) FILTER (WHERE measured), AVG(connect_ms) FILTER (WHERE measured),
-			AVG(tls_ms) FILTER (WHERE measured), AVG(ttfb_ms) FILTER (WHERE measured),
-			AVG(download_ms) FILTER (WHERE measured), AVG(total_ms) FILTER (WHERE measured),
-			percentile_cont(0.95) WITHIN GROUP (ORDER BY total_ms) FILTER (WHERE measured),
-			AVG(total_ms) FILTER (WHERE measured AND rn <= n_ok - floor(n_ok * 0.05)),
-			MIN(total_ms) FILTER (WHERE measured), MAX(total_ms) FILTER (WHERE measured), AVG(size_bytes) FILTER (WHERE measured),
-			AVG(proxy_ms) FILTER (WHERE measured),
-			7, AVG(dns_ms) FILTER (WHERE ok), AVG(connect_ms) FILTER (WHERE ok), AVG(proxy_ms) FILTER (WHERE ok),
-			AVG(tls_ms) FILTER (WHERE ok), AVG(ttfb_ms) FILTER (WHERE ok), AVG(download_ms) FILTER (WHERE ok),
-			AVG(total_ms) FILTER (WHERE ok),
-			percentile_cont(0.95) WITHIN GROUP (ORDER BY total_ms) FILTER (WHERE ok),
-			AVG(total_ms) FILTER (WHERE ok AND rn_s <= n_s - floor(n_s * 0.05)),
-			MIN(total_ms) FILTER (WHERE ok), MAX(total_ms) FILTER (WHERE ok), AVG(size_bytes) FILTER (WHERE ok),
-			COUNT(*) FILTER (WHERE maintenance), AVG(px_connect_ms) FILTER (WHERE measured), AVG(px_connect_ms) FILTER (WHERE ok),
-			ARRAY[MIN(max_dns_ms), MIN(max_connect_ms), MIN(max_tls_ms), MIN(max_ttfb_ms), MIN(max_download_ms), MIN(max_total_ms)],
-			COUNT(planned_id), COUNT(*) FILTER (WHERE planned_id IS NOT NULL AND NOT success),
-			COUNT(*) FILTER (WHERE planned_id IS NOT NULL AND maintenance),
-			CASE WHEN bool_or(maintenance AND timed) THEN jsonb_build_object(
-				'n', COUNT(*) FILTER (WHERE maintenance AND timed),
-				'avg_dns_ms', AVG(dns_ms) FILTER (WHERE maintenance AND timed),
-				'avg_connect_ms', AVG(connect_ms) FILTER (WHERE maintenance AND timed),
-				'avg_proxy_ms', AVG(proxy_ms) FILTER (WHERE maintenance AND timed),
-				'avg_tls_ms', AVG(tls_ms) FILTER (WHERE maintenance AND timed),
-				'avg_ttfb_ms', AVG(ttfb_ms) FILTER (WHERE maintenance AND timed),
-				'avg_download_ms', AVG(download_ms) FILTER (WHERE maintenance AND timed),
-				'avg_total_ms', AVG(total_ms) FILTER (WHERE maintenance AND timed),
-				'p95_total_ms', percentile_cont(0.95) WITHIN GROUP (ORDER BY total_ms) FILTER (WHERE maintenance AND timed),
-				'trim_mean_total_ms', AVG(total_ms) FILTER (WHERE maintenance AND timed AND rn <= n_ok - floor(n_ok * 0.05)),
-				'min_total_ms', MIN(total_ms) FILTER (WHERE maintenance AND timed),
-				'max_total_ms', MAX(total_ms) FILTER (WHERE maintenance AND timed),
-				'avg_size_bytes', AVG(size_bytes) FILTER (WHERE maintenance AND timed),
-				'px_connect_ms', AVG(px_connect_ms) FILTER (WHERE maintenance AND timed)) END
-		FROM y GROUP BY 1, 2
-		ON CONFLICT (monitor_id, t) DO UPDATE SET checks = EXCLUDED.checks, successes = EXCLUDED.successes,
-			measured = EXCLUDED.measured, violations = EXCLUDED.violations, avg_dns_ms = EXCLUDED.avg_dns_ms,
-			avg_connect_ms = EXCLUDED.avg_connect_ms, avg_tls_ms = EXCLUDED.avg_tls_ms, avg_ttfb_ms = EXCLUDED.avg_ttfb_ms,
-			avg_download_ms = EXCLUDED.avg_download_ms, avg_total_ms = EXCLUDED.avg_total_ms,
-			p95_total_ms = EXCLUDED.p95_total_ms, trim_mean_ms = EXCLUDED.trim_mean_ms,
-			min_total_ms = EXCLUDED.min_total_ms, max_total_ms = EXCLUDED.max_total_ms, avg_size_bytes = EXCLUDED.avg_size_bytes,
-			avg_proxy_ms = EXCLUDED.avg_proxy_ms, v = EXCLUDED.v,
-			ok_avg_dns_ms = EXCLUDED.ok_avg_dns_ms, ok_avg_connect_ms = EXCLUDED.ok_avg_connect_ms,
-			ok_avg_proxy_ms = EXCLUDED.ok_avg_proxy_ms, ok_avg_tls_ms = EXCLUDED.ok_avg_tls_ms, ok_avg_ttfb_ms = EXCLUDED.ok_avg_ttfb_ms,
-			ok_avg_download_ms = EXCLUDED.ok_avg_download_ms, ok_avg_total_ms = EXCLUDED.ok_avg_total_ms,
-			ok_p95_total_ms = EXCLUDED.ok_p95_total_ms, ok_trim_mean_ms = EXCLUDED.ok_trim_mean_ms,
-			ok_min_total_ms = EXCLUDED.ok_min_total_ms, ok_max_total_ms = EXCLUDED.ok_max_total_ms,
-			ok_avg_size_bytes = EXCLUDED.ok_avg_size_bytes, maintenance = EXCLUDED.maintenance,
-			px_connect_ms = EXCLUDED.px_connect_ms, ok_px_connect_ms = EXCLUDED.ok_px_connect_ms, limits = EXCLUDED.limits,
-			planned = EXCLUDED.planned, planned_fail = EXCLUDED.planned_fail, planned_maint = EXCLUDED.planned_maint,
-			maint_curve = EXCLUDED.maint_curve
+		SELECT z.monitor_id, z.t, `+strings.Join(outer, ", ")+`
+		FROM (SELECT monitor_id, t, COUNT(*) FILTER (WHERE ok)::int AS n_ok, ARRAY[`+okRunsSQL+`] AS runs, `+strings.Join(inner, ", ")+`
+			FROM y GROUP BY 1, 2) z JOIN monitors m ON m.id = z.monitor_id
+		ON CONFLICT (monitor_id, t) DO UPDATE SET `+strings.Join(set, ", ")+`
 			WHERE `+replace,
 		fmt.Sprintf("%d seconds", int(step.Seconds())), from, to, monitors)
 	if err != nil {

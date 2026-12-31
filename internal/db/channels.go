@@ -360,7 +360,7 @@ const channelWindow = 24 * time.Hour
 // les incidents nés après la création du canal, et ceux des domaines qu'il suit.
 func (s *Store) ChannelNotices(ctx context.Context, ch model.Channel) ([]Notice, error) {
 	rows, err := s.DB.QueryContext(ctx, `SELECT i.id, m.id, m.name, m.url, d.id, d.name, i.kind, i.started_at, i.resolved_at,
-			i.last_error, m.failure_threshold,
+			i.closed_reason, i.last_error, m.failure_threshold,
 			NOT EXISTS (SELECT 1 FROM channel_deliveries x WHERE x.channel_id = $1 AND x.incident_id = i.id AND x.event = 'open'),
 			i.resolved_at IS NOT NULL AND NOT EXISTS (SELECT 1 FROM channel_deliveries x WHERE x.channel_id = $1 AND x.incident_id = i.id AND x.event = 'resolve'),
 			EXISTS (SELECT 1 FROM maintenance_occurrences o WHERE o.monitor_id = m.id AND o.status = 'planned' AND o.starts_at <= now()
@@ -379,7 +379,7 @@ func (s *Store) ChannelNotices(ctx context.Context, ch model.Channel) ([]Notice,
 	for rows.Next() {
 		var n Notice
 		if err := rows.Scan(&n.IncidentID, &n.MonitorID, &n.MonitorName, &n.URL, &n.DomainID, &n.Domain, &n.Kind,
-			&n.StartedAt, &n.ResolvedAt, safeError{&n.LastError}, &n.FailureThreshold, &n.OpenPending, &n.ResolvePending, &n.Muted); err != nil {
+			&n.StartedAt, &n.ResolvedAt, &n.ClosedReason, safeError{&n.LastError}, &n.FailureThreshold, &n.OpenPending, &n.ResolvePending, &n.Muted); err != nil {
 			return nil, err
 		}
 		out = append(out, n)

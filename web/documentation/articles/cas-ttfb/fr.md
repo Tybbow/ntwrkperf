@@ -9,7 +9,7 @@ Suivez ces étapes quand le TTFB est élevé alors que les phases précédentes 
 
 ## Situer le début de la mesure
 
-ntwrkperf déclenche cette mesure quand la requête est entièrement envoyée et l’arrête au premier octet reçu. Elle contient donc toujours un aller-retour réseau, proche de la durée de la phase Connexion.
+ntwrkperf déclenche cette mesure quand la requête est entièrement envoyée et l’arrête au premier octet reçu. Elle contient donc toujours un aller-retour réseau, proche de la durée de la phase TCP.
 
 Retirez cette durée du TTFB pour estimer l’attente côté serveur. Avec 12 ms de connexion et 480 ms de TTFB, il reste environ 468 ms entre l’arrivée de la requête et le départ de la réponse.
 
@@ -49,6 +49,8 @@ Cette durée ne figure pas toujours dans le journal. Avec nginx, ajoutez `$reque
 
 ## Traiter une absence de réponse
 
-« timeout, bloqué à l’étape TTFB » signifie que la connexion et le chiffrement ont abouti, mais que rien n’est arrivé avant le délai maximum. Augmenter ce délai ne corrige pas le serveur. Cela permet seulement de savoir s’il finit par répondre.
+« timeout (phase TTFB) » signifie que la connexion et le chiffrement ont abouti, mais que rien n’est arrivé avant le délai maximum. Augmenter ce délai ne corrige pas le serveur. Cela permet seulement de savoir s’il finit par répondre.
+
+Si l’URL suit des redirections, l’attente de chaque étape est comprise dans le TTFB du parcours complet. [Identifier une lenteur due aux redirections](../cas-redirections/fr.md) permet de les séparer.
 
 [Attente du premier octet](../phase-ttfb/fr.md) décrit la mesure en détail. Pour être averti d’une nouvelle hausse, [réglez un seuil](../seuils/fr.md) sur le TTFB.

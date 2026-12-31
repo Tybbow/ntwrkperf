@@ -22,6 +22,9 @@ type Response struct {
 	Proto   string   `json:"proto"`   // HTTP/1.1, HTTP/2.0…
 	Title   string   `json:"title"`   // contenu de <title>, vide si la page n'en a pas
 	Headers []Header `json:"headers"` // tous les en-têtes, par ordre alphabétique ; un par valeur (Set-Cookie…), voir headerList
+	Steps   []Step   `json:"-"`       // le parcours, réponse finale comprise ; l'API le donne à côté de la réponse
+
+	raw *recorder // le relevé brut, que les tests vérifient sans passer par ses calculs
 }
 
 // headerList range les en-têtes par nom : une carte Go n'a pas d'ordre, et l'ordre d'origine du serveur est perdu. Les valeurs qui

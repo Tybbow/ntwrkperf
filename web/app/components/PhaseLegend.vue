@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Légende du graphique de latence. Survoler une entrée la met en surbrillance ;
 // cliquer dessus n'affiche plus que les entrées choisies (plusieurs possibles, re-cliquer pour retirer).
-const props = withDefaults(defineProps<{ avg?: boolean; min?: boolean; max?: boolean; p95?: boolean; trim?: boolean; selected?: string[]; proxy?: boolean }>(), { avg: true, selected: () => [] })
+const props = withDefaults(defineProps<{ avg?: boolean; min?: boolean; max?: boolean; p95?: boolean; trim?: boolean; selected?: string[]; proxy?: boolean; cut?: boolean }>(), { avg: true, selected: () => [] })
 const { t } = useI18n()
 const phases = computed(() => phasesWith(!!props.proxy))
 const emit = defineEmits<{ hover: [name: string | null]; toggle: [name: string] }>()
@@ -34,6 +34,7 @@ const on = (name: string) => ({
     <li v-if="trim" class="trim" :title="t('chart.trimHint')" tabindex="0" v-bind="on(SERIES.trim)">
       <span class="line dotted" aria-hidden="true" />{{ SERIES.trim }}
     </li>
+    <li v-if="cut" class="cut" :title="t('scope.cutHint')"><span class="bar" aria-hidden="true" />{{ t('scope.cut') }}</li>
   </ul>
 </template>
 
@@ -49,4 +50,6 @@ const on = (name: string) => ({
 .min { color: var(--ink-2); }
 .max, .p95 { color: var(--ink); }
 .trim { color: var(--ink-2); }
+.legend .cut { cursor: help; }
+.bar { height: 14px; margin: 0 4px; border-left: 2px dashed var(--ink); }
 </style>

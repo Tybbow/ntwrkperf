@@ -25,15 +25,17 @@ Un contrôle interrompu affiche les phases qu’il a atteintes. Si presque toute
 
 La courbe s’interrompt quand des contrôles manquent, sans relier les points de part et d’autre. Il peut s’agir d’une pause, d’un arrêt du service de collecte ou d’une maintenance qui suspend les contrôles. Voir [Interpréter une période sans données](../absence-donnees/fr.md).
 
+Elle s’interrompt aussi au trait « Périmètre modifié », car les durées placées de part et d’autre ne couvrent pas les mêmes requêtes.
+
 ## Longues périodes
 
 Le graphique charge toutes les mesures de la période. Le volume dépend de la fréquence.
 
 | Fréquence | Mesures sur 30 jours | Volume chargé |
 |---|---|---|
-| 5 minutes | 8 640 | Environ 3 Mo |
-| 1 minute | 43 200 | Environ 14 Mo |
-| 10 secondes | 259 200 | Environ 72 Mo |
+| 5 minutes | 8 640 | Environ 3,5 Mo |
+| 1 minute | 43 200 | Environ 17 Mo |
+| 10 secondes | 259 200 | Environ 100 Mo |
 
 Au-delà de 4 000 points à l’écran, le graphique trace le minimum et le maximum de chaque colonne de pixels. Aucun pic ne disparaît. Pour revoir chaque point, [sélectionnez une plage plus courte](../zoom-selection/fr.md).
 

@@ -145,18 +145,19 @@ const (
 
 // RefreshBaselines recalcule le temps habituel (médiane et p95 des requêtes réussies, hors maintenance, des 7 derniers
 // jours) des URL actives qui alertent sur les lenteurs, ou dont un groupe en alerte. Une lecture dans l'index (monitor_id, checked_at) par URL.
+// Seules comptent les mesures comparables à ce que l'URL mesure aujourd'hui : un changement de périmètre fait recommencer l'apprentissage.
 func (s *Store) RefreshBaselines(ctx context.Context) error {
-	_, err := s.DB.ExecContext(ctx, `INSERT INTO monitor_baselines (monitor_id, computed_at, first_at, samples, p50_ms, p95_ms)
+	_, err := s.DB.ExecContext(ctx, `INSERT INTO monitor_baselines (monitor_id, computed_at, first_at, samples, p50_ms, p95_ms, scope)
 		SELECT c.monitor_id, now(), min(c.checked_at), count(*),
 		       percentile_cont(0.5) WITHIN GROUP (ORDER BY c.total_ms),
-		       percentile_cont(0.95) WITHIN GROUP (ORDER BY c.total_ms)
+		       percentile_cont(0.95) WITHIN GROUP (ORDER BY c.total_ms), MIN(`+scopeSQL+`)
 		FROM checks c JOIN monitors m ON m.id = c.monitor_id AND m.enabled
 			AND (m.alert_slow OR EXISTS (SELECT 1 FROM domain_group_all_members gm JOIN domain_groups g ON g.id = gm.group_id AND g.alert_slow
 			                             WHERE gm.domain_id = m.domain_id))
-		WHERE `+okSQL("c.")+` AND c.checked_at > now() - make_interval(secs => $1)
+		WHERE `+okSQL("c.")+` AND c.checked_at > now() - make_interval(secs => $1) AND `+comparableSQL+`
 		GROUP BY c.monitor_id
 		ON CONFLICT (monitor_id) DO UPDATE SET computed_at = EXCLUDED.computed_at, first_at = EXCLUDED.first_at,
-			samples = EXCLUDED.samples, p50_ms = EXCLUDED.p50_ms, p95_ms = EXCLUDED.p95_ms`, baselineWindow.Seconds())
+			samples = EXCLUDED.samples, p50_ms = EXCLUDED.p50_ms, p95_ms = EXCLUDED.p95_ms, scope = EXCLUDED.scope`, baselineWindow.Seconds())
 	return err
 }
 
@@ -165,9 +166,13 @@ func readyBaseline(b model.Baseline, now time.Time) model.Baseline {
 	return b
 }
 
+// baselineFrom : les temps habituels qui valent encore. Un calcul fait avec un autre périmètre que celui de l'URL ne juge plus rien ; un
+// calcul antérieur à cet enregistrement vaut tant qu'elle n'en a pas changé.
+var baselineFrom = ` FROM monitor_baselines b JOIN monitors m ON m.id = b.monitor_id AND (m.scope_origin IS NULL OR b.scope = ` + scopeSQL + `)`
+
 // Baselines : le temps habituel de chaque URL qui en a un.
 func (s *Store) Baselines(ctx context.Context) (map[model.ID]model.Baseline, error) {
-	rows, err := s.DB.QueryContext(ctx, `SELECT monitor_id, samples, p50_ms, p95_ms, first_at, computed_at FROM monitor_baselines`)
+	rows, err := s.DB.QueryContext(ctx, `SELECT b.monitor_id, b.samples, b.p50_ms, b.p95_ms, b.first_at, b.computed_at`+baselineFrom)
 	if err != nil {
 		return nil, err
 	}
@@ -188,8 +193,8 @@ func (s *Store) Baselines(ctx context.Context) (map[model.ID]model.Baseline, err
 // GetBaseline : le temps habituel d'une URL, nil s'il n'est pas encore calculé.
 func (s *Store) GetBaseline(ctx context.Context, id model.ID) (*model.Baseline, error) {
 	var b model.Baseline
-	err := s.DB.QueryRowContext(ctx, `SELECT samples, p50_ms, p95_ms, first_at, computed_at FROM monitor_baselines
-		WHERE monitor_id = $1`, id).Scan(&b.Samples, &b.P50Ms, &b.P95Ms, &b.FirstAt, &b.ComputedAt)
+	err := s.DB.QueryRowContext(ctx, `SELECT b.samples, b.p50_ms, b.p95_ms, b.first_at, b.computed_at`+baselineFrom+`
+		WHERE b.monitor_id = $1`, id).Scan(&b.Samples, &b.P50Ms, &b.P95Ms, &b.FirstAt, &b.ComputedAt)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, nil

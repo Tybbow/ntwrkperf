@@ -34,7 +34,7 @@ Pour chercher la valeur extrême d’une phase, affichez les données brutes et 
 5. Dans la liste « Requêtes », retrouvez la même heure pour lire le code, l’adresse IP et le résultat.
 
 > [!NOTE]
-> Le maximum du graphique peut dépasser celui de l’indicateur. Le graphique affiche aussi les contrôles en échec dont une durée a été mesurée.
+> Le maximum du graphique peut dépasser celui de l’indicateur. Le graphique affiche aussi les contrôles en échec dont une durée a été mesurée, et ceux d’avant un changement du périmètre de la mesure.
 
 ## Sur une longue période
 

@@ -110,7 +110,7 @@ onBeforeUnmount(() => observer?.disconnect())
             <span class="detail">{{ i.detail }}</span>
             <span class="when">
               <ClientOnly>{{ fmtAgo(i.started_at, now) }}</ClientOnly>
-              · {{ t(i.resolved_at ? 'bell.resolved' : 'bell.open') }}
+              · {{ t(i.state) }}
             </span>
           </span>
         </NuxtLinkLocale>

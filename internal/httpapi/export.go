@@ -14,15 +14,42 @@ import (
 	"monitoring/internal/model"
 )
 
-// proxy_ms et via_proxy sont à la fin : un script qui lit les colonnes par leur place n'est pas dérangé.
+// Une nouvelle colonne s'ajoute à la fin : un script qui lit les autres par leur place n'est pas dérangé. Les colonnes de phase valent 0
+// quand la phase n'a pas eu lieu, comme avant : etats_phases le dit.
 var exportHeader = []string{"heure_utc", "succes", "code", "erreur", "dns_ms", "connexion_ms", "tls_ms",
-	"ttfb_ms", "download_ms", "total_ms", "taille_octets", "ip", "serveur_dns", "proxy_ms", "via_proxy"}
+	"ttfb_ms", "download_ms", "total_ms", "taille_octets", "ip", "serveur_dns", "proxy_ms", "via_proxy",
+	"redirections", "redirections_ms", "parcours_ms", "requete_finale_ms", "perimetre", "etats_phases", "phase_echec", "etape_echec"}
 
 func exportRow(c model.Check) []string {
 	f := func(v float64) string { return strconv.FormatFloat(v, 'f', -1, 64) }
-	return []string{c.CheckedAt.UTC().Format(time.RFC3339Nano), strconv.FormatBool(c.Success), strconv.Itoa(c.StatusCode),
+	row := []string{c.CheckedAt.UTC().Format(time.RFC3339Nano), strconv.FormatBool(c.Success), strconv.Itoa(c.StatusCode),
 		csvText(c.Error), f(c.DNSMs), f(c.ConnectMs), f(c.TLSMs), f(c.TTFBMs), f(c.DownloadMs), f(c.TotalMs),
 		strconv.FormatInt(c.SizeBytes, 10), csvText(c.IP), csvText(c.DNSServer), f(c.ProxyMs), strconv.FormatBool(c.ViaProxy)}
+	var redirects, redirect, whole, last, step string // vides : inconnu, ou sans objet
+	if c.Redirects != nil {
+		redirects = strconv.Itoa(*c.Redirects)
+	}
+	if c.RedirectMs != nil {
+		redirect = f(*c.RedirectMs)
+	}
+	if path, final, ok := c.PathTimes(); ok {
+		whole, last = f(path), f(final)
+	}
+	if c.FailedStep > 0 {
+		step = strconv.Itoa(c.FailedStep)
+	}
+	return append(row, redirects, redirect, whole, last, c.MeasureScope, phaseStates(c), c.FailedPhase, step)
+}
+
+// phaseStates : « dns=skipped tls=failed », dans l'ordre du parcours ; vide quand chaque phase a été mesurée.
+func phaseStates(c model.Check) string {
+	var out []string
+	for p := model.PhaseDNS; p <= model.PhaseRedirect; p++ {
+		if st, ok := c.PhaseStates[p.String()]; ok {
+			out = append(out, p.String()+"="+string(st))
+		}
+	}
+	return strings.Join(out, " ")
 }
 
 // csvText neutralise un texte qu'un tableur prendrait pour une formule (=, +, -, @, tabulation, retour chariot au début) :
@@ -37,7 +64,13 @@ func csvText(s string) string {
 // Résumés par heure ou par jour (precision=hour ou day) : la même tranche que les graphiques, pour les périodes plus
 // anciennes que les mesures brutes.
 var exportSummaryHeader = []string{"heure_utc", "requetes", "reussies", "depassements", "dns_ms", "connexion_ms", "tls_ms", "ttfb_ms",
-	"download_ms", "total_ms", "p95_ms", "moyenne_tronquee_ms", "min_ms", "max_ms", "taille_octets", "proxy_ms"}
+	"download_ms", "total_ms", "p95_ms", "moyenne_tronquee_ms", "min_ms", "max_ms", "taille_octets", "proxy_ms", "exclues", "perimetre"}
+
+// exportSummary : un résumé en JSON, avec le périmètre de ses durées.
+type exportSummary struct {
+	model.Bucket
+	MeasureScope string `json:"measure_scope,omitempty"`
+}
 
 func exportSummaryRow(b model.Bucket) []string {
 	f := func(v *float64) string {
@@ -49,7 +82,7 @@ func exportSummaryRow(b model.Bucket) []string {
 	n := strconv.Itoa
 	return []string{b.T.UTC().Format(time.RFC3339), n(b.Checks), n(b.Successes), n(b.Violations), f(b.AvgDNSMs), f(b.AvgConnect),
 		f(b.AvgTLSMs), f(b.AvgTTFBMs), f(b.AvgDownload), f(b.AvgTotalMs), f(b.P95TotalMs), f(b.TrimMeanMs), f(b.MinTotalMs),
-		f(b.MaxTotalMs), f(b.AvgSize), f(b.AvgProxyMs)}
+		f(b.MaxTotalMs), f(b.AvgSize), f(b.AvgProxyMs), n(b.Excluded), b.Scope.String()}
 }
 
 // exportName : nom du fichier téléchargé. L'identifiant est celui que montre l'API, jamais le numéro interne.
@@ -87,7 +120,7 @@ func (s *Server) exportSummaries(r *http.Request, id model.ID, daily bool, from,
 		}
 		shapeBucket(&b, mode)
 		b.Maint = nil // les temps en maintenance ne servent qu'à la courbe : l'export ne les donne pas
-		if err := write(exportSummaryRow(b), b); err != nil {
+		if err := write(exportSummaryRow(b), exportSummary{b, b.Scope.String()}); err != nil {
 			return err
 		}
 	}

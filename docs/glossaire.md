@@ -21,7 +21,10 @@ autre, c'est qu'il s'agit d'une autre chose. Équivalents : anglais (en), allema
 | Créneau | Le moment prévu d'un contrôle : un par intervalle. Un créneau *manqué* n'a jamais démarré (le contrôle précédent débordait). | slot |
 | Mesure | Les durées relevées par un contrôle, phase par phase. | measurement |
 | Requête | La requête HTTP elle-même (« 95 % des requêtes »), quand on parle du trafic plutôt que de la vérification. | request |
-| Phases | DNS, connexion (TCP), TLS, attente du serveur (TTFB, jusqu'au premier octet), téléchargement ; *Proxy* quand un proxy est utilisé (sa réponse au CONNECT, et la négociation TLS avec lui pour un proxy https). | phases |
+| Étape | Une requête du parcours d'un contrôle. La première, puis une par redirection suivie. La dernière est la *requête finale*, quel que soit son résultat. | step, final request |
+| Périmètre de la mesure | Ce que couvrent les durées d'une URL qui suit les redirections : le parcours complet (défaut) ou la requête finale uniquement. Sans suivi, la première réponse. Dans l'API : `measure_scope`. | measurement scope |
+| Temps non attribué | Le temps total moins la somme des phases : préparation et envoi de la requête, intervalles entre deux phases. Affiché, jamais réparti. | unattributed time |
+| Phases | DNS, TCP, TLS, attente du serveur (TTFB, jusqu'au premier octet), téléchargement ; *Proxy* quand un proxy est utilisé (sa réponse au CONNECT, et la négociation TLS avec lui pour un proxy https). | phases |
 | Disponibilité (observée) | Part des contrôles disponibles sur la période. Elle repose sur les contrôles effectués : une interruption entre deux contrôles peut passer inaperçue. Disponibilité, indisponibilité et maintenance font 100 %. | availability |
 | p95 | Le temps sous lequel 95 % des contrôles ont répondu. Population : les contrôles réussis hors maintenance (indicateurs, listes) ; les contrôles chronométrés, échecs compris et maintenance exclue (graphiques). « ≈ » : estimé depuis des résumés. | p95 |
 | Période demandée, période analysée | Ce que l'on a choisi, et ce qui a réellement été lu : un résumé d'une heure ou d'un jour se lit en entier. Bouton « Période de calcul ». Différent de « ≈ ». | requested / analysed period |

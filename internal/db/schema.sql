@@ -804,3 +804,51 @@ ALTER TABLE checks_daily ADD COLUMN IF NOT EXISTS planned INT, ADD COLUMN IF NOT
 -- qu'à la courbe. NULL : aucune, ou cumul fait avant cette version.
 ALTER TABLE checks_hourly ADD COLUMN IF NOT EXISTS maint_curve JSONB;
 ALTER TABLE checks_daily ADD COLUMN IF NOT EXISTS maint_curve JSONB;
+
+-- Périmètre des mesures quand une URL demande une redirection. checks : redirects (redirections suivies), scope (périmètre appliqué :
+-- 1 parcours complet, 2 dernière requête, 3 première réponse), phases (état des phases, encodé par internal/model/phases.go) et
+-- redirect_ms (du départ au début de la dernière requête ; NULL sans redirection). NULL partout : mesure antérieure, dont le périmètre et
+-- l'état des phases ne sont pas connus. Colonnes nullables sans défaut : aucune partition n'est réécrite.
+-- Retour arrière : une version antérieure ignore ces colonnes et ces tables.
+ALTER TABLE checks ADD COLUMN IF NOT EXISTS redirects SMALLINT, ADD COLUMN IF NOT EXISTS scope SMALLINT,
+    ADD COLUMN IF NOT EXISTS phases SMALLINT, ADD COLUMN IF NOT EXISTS redirect_ms DOUBLE PRECISION;
+
+-- measure_scope : path (parcours complet) ou final (dernière requête), quand l'URL suit les redirections. scope_origin : le périmètre
+-- avant son premier changement (NULL : jamais changé), le seul auquel les mesures antérieures à cette version se comparent.
+ALTER TABLE monitors ADD COLUMN IF NOT EXISTS measure_scope TEXT NOT NULL DEFAULT 'path',
+    ADD COLUMN IF NOT EXISTS scope_origin SMALLINT;
+
+-- Les changements de périmètre d'une URL. applied_at : sa première mesure avec le nouveau ; NULL tant qu'il n'y en a pas, et le
+-- changement ne compte alors pour aucune lecture. Garde les dates au-delà de la conservation des mesures.
+CREATE TABLE IF NOT EXISTS monitor_scopes (
+    monitor_id BIGINT      NOT NULL REFERENCES monitors(id) ON DELETE CASCADE,
+    saved_at   TIMESTAMPTZ NOT NULL,
+    scope      SMALLINT    NOT NULL,
+    applied_at TIMESTAMPTZ,
+    PRIMARY KEY (monitor_id, saved_at)
+);
+
+-- Cumuls. classes : les périmètres présents parmi les requêtes mesurées de la tranche (masque, voir model.ScopeClass ; NULL : cumul
+-- antérieur, périmètre inconnu). parts : s'il y en a plusieurs, les durées de chacun à part (JSON, voir scopePart dans scopes.go), pour
+-- qu'un changement de périmètre n'efface aucune mesure et n'en mélange aucune. ran : les phases qui ont eu lieu au moins une fois.
+-- ok_runs : pour les requêtes réussies, combien de fois chacune, quand ran ne suffit pas à le dire. ok_redirected, ok_redirect_ms,
+-- ok_path_ms : combien ont suivi une redirection, leur temps moyen de redirection et leur parcours complet moyen.
+ALTER TABLE checks_hourly ADD COLUMN IF NOT EXISTS classes SMALLINT, ADD COLUMN IF NOT EXISTS ran SMALLINT,
+    ADD COLUMN IF NOT EXISTS ok_runs INT[], ADD COLUMN IF NOT EXISTS ok_redirected INT,
+    ADD COLUMN IF NOT EXISTS ok_redirect_ms DOUBLE PRECISION, ADD COLUMN IF NOT EXISTS ok_path_ms DOUBLE PRECISION,
+    ADD COLUMN IF NOT EXISTS parts JSONB;
+ALTER TABLE checks_daily ADD COLUMN IF NOT EXISTS classes SMALLINT, ADD COLUMN IF NOT EXISTS ran SMALLINT,
+    ADD COLUMN IF NOT EXISTS ok_runs INT[], ADD COLUMN IF NOT EXISTS ok_redirected INT,
+    ADD COLUMN IF NOT EXISTS ok_redirect_ms DOUBLE PRECISION, ADD COLUMN IF NOT EXISTS ok_path_ms DOUBLE PRECISION,
+    ADD COLUMN IF NOT EXISTS parts JSONB;
+
+-- Le périmètre des mesures qui ont donné le temps habituel : il ne juge pas des mesures d'un autre.
+ALTER TABLE monitor_baselines ADD COLUMN IF NOT EXISTS scope SMALLINT;
+
+-- closed_reason : vide si un retour à la normale a été constaté ; scope_changed si le suivi d'une lenteur s'est arrêté parce que le
+-- périmètre de la mesure a changé.
+ALTER TABLE incidents ADD COLUMN IF NOT EXISTS closed_reason TEXT NOT NULL DEFAULT '';
+-- slow_urls : pour une lenteur, les URL lentes à la dernière évaluation, avec la classe de la mesure qui le montre (model.ScopeClass) :
+-- de quoi savoir, quand l'incident se ferme, si l'URL est redevenue rapide ou si elle ne se mesure plus de la même façon.
+ALTER TABLE group_incidents ADD COLUMN IF NOT EXISTS closed_reason TEXT NOT NULL DEFAULT '',
+    ADD COLUMN IF NOT EXISTS slow_urls JSONB;

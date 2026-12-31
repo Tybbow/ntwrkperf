@@ -26,7 +26,7 @@ L'espace d'administration est à l'adresse `/<ADMIN_PATH>`. Cette adresse n'est 
 
 | Thème | Pages | Ce qu'on y règle |
 |---|---|---|
-| Surveillance | Identifiants, Valeurs par défaut, Résolution DNS, Proxy | Ce qui concerne les cibles suivies. Les identifiants des URL protégées (Basic, Bearer ou en-tête), chiffrés dans la base avec AES-256-GCM et `SECRETS_KEY`, jamais réaffichés. Changer une valeur met à jour toutes les URL qui l'utilisent. Après une redirection, l'identifiant, les en-têtes et le corps d'une URL ne sont envoyés qu'avec le même protocole, le même hôte et le même port. Les valeurs proposées à l'ajout d'une URL (fréquence, délai, redirections, alertes). Le serveur DNS principal et jusqu'à deux serveurs de secours, qui l'emportent sur `DNS_SERVER`. Le proxy de sortie (voir Proxy). |
+| Surveillance | Identifiants, Valeurs par défaut, Résolution DNS, Proxy | Ce qui concerne les cibles suivies. Les identifiants des URL protégées (Basic, Bearer ou en-tête), chiffrés dans la base avec AES-256-GCM et `SECRETS_KEY`, jamais réaffichés. Changer une valeur met à jour toutes les URL qui l'utilisent. Après une redirection, l'identifiant, les en-têtes et le corps d'une URL ne sont envoyés qu'avec le même protocole, le même hôte et le même port. Les valeurs proposées à l'ajout d'une URL (fréquence, délai, redirections, périmètre de la mesure, alertes). Le serveur DNS principal et jusqu'à deux serveurs de secours, qui l'emportent sur `DNS_SERVER`. Le proxy de sortie (voir Proxy). |
 | Notifications | Alertes, Alertes par groupe, Envoi des e-mails, Connecteurs, Abonnés | Les réglages communs des alertes (voir plus bas), les règles de chaque groupe, le serveur SMTP avec un e-mail de test, les connecteurs de messagerie et la liste des abonnés. |
 | Site public | Mode du site, Langue du site, Affichages, Adresse et référencement | Le mode Public ou Interne (voir plus bas), la langue par défaut, les affichages de la liste et la couche des dépendances de la carte, l'adresse publique, `robots.txt` et `sitemap.xml`. |
 | Données | Base de données, Pages gardées | La taille de chaque table, la durée de conservation des mesures et celle des pages gardées (voir plus bas). |
@@ -126,7 +126,7 @@ La page **Paramètres > Notifications > Alertes par groupe** montre, en lecture 
 Chaque URL a deux cases dans **URL surveillées** : **Panne** (l'URL ne répond plus) et **Lenteur** (elle répond, mais trop lentement). Les cases en haut de la liste les règlent d'un coup pour toutes les URL affichées, recherche et filtre compris. Les mêmes réglages sont dans le formulaire de l'URL, et leurs valeurs par défaut dans **Paramètres > Surveillance > Valeurs par défaut**.
 
 - **Panne** : un incident s'ouvre après N échecs de suite (3 par défaut) et se ferme à la première réussite.
-- **Lenteur** : au-delà des seuils réglés sur l'URL, phase par phase. Sans seuil Total, l'URL est comparée à son temps habituel : médiane et écart de ses requêtes réussies des 7 derniers jours, recalculés chaque heure, sans alerte avant 24 h de mesures. Dans **Paramètres > Notifications > Alertes**, la *sensibilité* (3 écarts habituels par défaut) et l'*écart minimal* (300 ms) règlent le déclenchement.
+- **Lenteur** : au-delà des seuils réglés sur l'URL, phase par phase. Sans seuil Total, l'URL est comparée à son temps habituel : médiane et écart de ses requêtes réussies des 7 derniers jours, recalculés chaque heure, sans alerte avant 24 h de mesures. Dans **Paramètres > Notifications > Alertes**, la *sensibilité* (3 écarts habituels par défaut) et l'*écart minimal* (300 ms) règlent le déclenchement. Les seuils s'appliquent aux durées du **périmètre de la mesure** de l'URL. Après un changement de périmètre, le temps habituel se recalcule avec les nouvelles mesures. Un incident de lenteur qui se ferme à ce moment porte l'état « Suivi interrompu » : aucun retour à la normale n'a été constaté.
 - **Certificat** : une alerte quand il passe sous le seuil orange, une sous le seuil rouge (30 et 7 jours par défaut). Les mêmes seuils colorent la date dans l'interface. Un certificat renouvelé repart de zéro. Le service de collecte (conteneur `checker`) inspecte aussi chaque hôte https une fois par jour (et dès que la mesure voit un autre certificat) : la chaîne, la version et la suite négociées, ce que le serveur accepte encore (TLS 1.0, RC4, 3DES, CBC, échange RSA) et les défauts du certificat. Un cadenas vert, jaune ou rouge à côté du nom de chaque domaine le résume, et un clic ouvre le détail. Un certificat qui **change d'autorité** (Let's Encrypt → une autre) envoie une alerte de certificat ; un renouvellement par la même autorité est seulement noté.
 - **Nom de domaine** : une alerte quand le nom de domaine approche de sa fin (30 et 7 jours par défaut). La date est lue une fois par jour dans l'annuaire public du registre (RDAP). Seul le nom du domaine lui est envoyé. Certaines extensions ne publient pas cette date. Elle s'affiche sur la page du domaine.
 - **Maintenance** : dans « Réponse attendue » du formulaire d'une URL, un mot qui apparaît dans la page de maintenance. Si la réponse le contient, quel que soit le code, il n'y a ni incident ni alerte, et la page reçue est gardée. Ses durées ne comptent dans aucune moyenne ni aucun p95 (elle répond vite et ne dit rien de la vitesse du site) ; elle reste comptée dans la disponibilité. Le graphique de latence dessine tout de même ses phases, pour ne pas laisser de trou : quand une tranche n'a pas d'autre mesure, et toujours en données brutes.
@@ -164,12 +164,13 @@ Un webhook reçoit :
              "url": "https://exemple.fr/", "cause": "timeout", "started_at": "…"}]}
 ```
 
-`status` vaut `down`, `resolved` ou `test`. Avec une clé de signature, l'en-tête `X-Ntwrkperf-Signature: sha256=…` porte le HMAC-SHA256 du corps.
+`status` vaut `down`, `slow`, `resolved`, `closed`, `certificate`, `domain`, `checker_down`, `network_down` ou `test`. Une alerte `down` porte aussi `failed_phase` et `failed_step` quand la requête s'est arrêtée avant la fin. `slow_closed` (statut `closed`) annonce que le suivi d'une lenteur s'est arrêté après un changement du périmètre de la mesure : un outil qui ferme ses alertes sur `slow_resolved` doit aussi le traiter. Avec une clé de signature, l'en-tête `X-Ntwrkperf-Signature: sha256=…` porte le HMAC-SHA256 du corps.
 
 **Tickets Jira et ServiceNow.** Deux connecteurs ouvrent un ticket à chaque incident au lieu d'envoyer un message : un par incident d'URL et un par incident de groupe, ouverts quand l'incident s'ouvre et mis à jour quand il se résout.
 
 - **Jira** (Cloud et Data Center, API REST v2) : adresse, clé du projet, type de ticket (Bug par défaut), priorité facultative, jeton. Cloud : l'e-mail du compte et un jeton d'API Atlassian. Data Center : un jeton personnel, sans e-mail. À la résolution, le ticket reçoit un commentaire, puis il est fermé si vous donnez le numéro de la **transition** de fermeture (il dépend du workflow de votre projet).
 - **ServiceNow** (API Table) : adresse de l'instance, un compte de service, la table (`incident` par défaut), l'urgence et l'impact (1 à 3), un groupe d'affectation facultatif. À la résolution, l'état passe à « résolu » (6 par défaut, réglable) avec un code et une note de clôture.
+- Une lenteur dont le suivi est interrompu par un changement de périmètre ajoute un commentaire ou une note de travail, et le ticket reste ouvert.
 - La référence du ticket est notée avant la livraison : une reprise après un échec ne crée jamais un second ticket. Si la fermeture est refusée par votre instance (workflow différent, champ obligatoire), le commentaire ou la note de travail est ajouté et l'erreur s'affiche sur le connecteur : le ticket est à fermer à la main.
 - **Tester** vérifie l'accès (lecture seule) sans créer de ticket. Les alertes de certificat et de nom de domaine ne créent pas de ticket. Pour un autre outil (ITSM, GLPI…), le webhook JSON signé reste la porte d'entrée. Je n'ai pu essayer ces deux connecteurs que contre de faux serveurs, pas contre un vrai Jira ou ServiceNow.
 
@@ -181,11 +182,11 @@ Derrière un proxy, le DNS mesuré est celui du nom du proxy et l'adresse notée
 
 | Affichage | Ce que montrent le graphique et les tableaux |
 |---|---|
-| Détaillé | la connexion au proxy (Connexion) et sa réponse (Proxy) comme deux phases |
+| Détaillé | la connexion au proxy (TCP) et sa réponse (Proxy) comme deux phases |
 | Proxy (défaut) | une seule phase Proxy : sa connexion et sa réponse ensemble |
-| Aucun | tout est dans la phase Connexion, comme sans proxy |
+| Aucun | tout est dans une seule phase, nommée Connexion |
 
-Le garde-fou « panne de mon réseau » teste le proxy lui-même au lieu d'adresses publiques : un proxy injoignable est annoncé comme une interruption du réseau du service de collecte, et les mesures en échec sont alors ignorées. Le seuil de connexion d'une URL compte la connexion et la réponse du proxy.
+Le garde-fou « panne de mon réseau » teste le proxy lui-même au lieu d'adresses publiques : un proxy injoignable est annoncé comme une interruption du réseau du service de collecte, et les mesures en échec sont alors ignorées. Le seuil TCP d'une URL compte la connexion et la réponse du proxy.
 
 ### Fiabilité de la surveillance
 
@@ -332,6 +333,8 @@ Depuis la 2.5.0, une heure terminée et déjà résumée se lit aussi dans son r
 
 **Mise à jour vers la 2.5.0 et retour arrière.** Les résumés gagnent une colonne (`limits`) et passent en version 5 : ceux dont les mesures brutes existent encore sont recalculés une fois, au premier passage horaire du service de collecte (mesuré à 4 secondes pour 460 000 mesures ; compter environ 10 secondes par million). Tant que ce calcul n'est pas fait, tout se lit dans les mesures brutes, comme avant. Une version antérieure démarre sur la base mise à jour : elle ignore la colonne `limits` et la table `rollup_dirty` (2.5.1), refait ses propres résumés en version 4, et la 2.5.x les refera en version 5 si on y revient.
 
+**Périmètre de la mesure.** Chaque mesure enregistre le périmètre appliqué, le nombre de redirections, leur durée et l'état des phases, soit quatre colonnes de plus dans `checks`. Le détail des étapes n'est pas enregistré : il se lit avec « Tester sans enregistrer ». Quand le périmètre d'une URL change, les durées d'une période ne portent que sur les mesures comparables au dernier, et la disponibilité compte toujours toutes les mesures. Un résumé qui contient deux périmètres garde les durées de chacun, ce qui reste vrai après la suppression des mesures brutes. Une mesure enregistrée avant cet ajout a un périmètre inconnu, que ntwrkperf ne devine pas : elle reste comptée tant que l'URL garde son périmètre d'origine.
+
 **Pages gardées** : une requête en échec garde la page reçue. Avec la case « Garder la page de chaque requête » d'une URL, les requêtes réussies gardent aussi la leur, 48 heures par défaut (de 1 heure à 30 jours, dans **Paramètres > Données > Pages gardées**). Le bouton « Page » du journal des requêtes les affiche, pour tous les visiteurs.
 
 ### Public ou interne
@@ -429,7 +432,7 @@ The administration area is at `/<ADMIN_PATH>`. That address is linked from no pa
 
 | Theme | Pages | What you set there |
 |---|---|---|
-| Monitoring | Credentials, Default values, DNS resolution, Proxy | What concerns the monitored targets. Credentials for protected URLs (Basic, Bearer or header), encrypted in the database with AES-256-GCM and `SECRETS_KEY`, never shown again. Changing a value updates every URL that uses it. After a redirect, the credential, headers and body of a URL are only sent to the same protocol, host and port. The values offered when adding a URL (frequency, timeout, redirects, alerts). The primary DNS server and up to two fallbacks, which override `DNS_SERVER`. The outgoing proxy (see Proxy). |
+| Monitoring | Credentials, Default values, DNS resolution, Proxy | What concerns the monitored targets. Credentials for protected URLs (Basic, Bearer or header), encrypted in the database with AES-256-GCM and `SECRETS_KEY`, never shown again. Changing a value updates every URL that uses it. After a redirect, the credential, headers and body of a URL are only sent to the same protocol, host and port. The values offered when adding a URL (frequency, timeout, redirects, measurement scope, alerts). The primary DNS server and up to two fallbacks, which override `DNS_SERVER`. The outgoing proxy (see Proxy). |
 | Notifications | Alerts, Alerts by group, Email sending, Connectors, Subscribers | The shared alert settings (see below), each group's rules, the SMTP server with a test email, the messaging connectors and the subscriber list. |
 | Public site | Site mode, Site language, Displays, Address and search engine optimisation | Public or Internal mode (see below), the default language, the list displays and the map's dependency layer, the public address, `robots.txt` and `sitemap.xml`. |
 | Data | Database, Saved pages | The size of each table, how long measurements are kept and how long saved pages are kept (see below). |
@@ -529,7 +532,7 @@ Next to the period selector, **Domains / Groups / My sites** (shown when groups 
 Each URL has two checkboxes in **Monitored URLs**: **Outage** and **Slowness**. The checkboxes at the top of the list set them for every displayed URL at once, search and filter included. The same settings are in the URL's form, and their defaults in **Settings > Monitoring > Default values**.
 
 - **Outage**: an incident opens after N failures in a row (3 by default) and closes on the first success.
-- **Slowness**: beyond the thresholds set on the URL, phase by phase. With no Total threshold, the URL is compared to its usual time: median and spread of its successful requests over the last 7 days, recomputed every hour, with no alert before 24 hours of measurements. In **Settings > Notifications > Alerts**, the *sensitivity* (3 usual spreads by default) and the *minimum gap* (300 ms) tune the trigger.
+- **Slowness**: beyond the thresholds set on the URL, phase by phase. With no Total threshold, the URL is compared to its usual time: median and spread of its successful requests over the last 7 days, recomputed every hour, with no alert before 24 hours of measurements. In **Settings > Notifications > Alerts**, the *sensitivity* (3 usual spreads by default) and the *minimum gap* (300 ms) tune the trigger. Thresholds apply to the durations of the URL's **measurement scope**. After a change of scope, the usual time is recomputed from the new measurements. A slowness incident that closes at that moment has the state "Tracking interrupted": no return to normal was observed.
 - **Certificate**: one alert when it goes under the orange threshold, one under the red threshold (30 and 7 days by default). The same thresholds colour the date in the interface. A renewed certificate starts over. The collection service (`checker` container) also inspects each https host once a day (and as soon as the check sees another certificate): the chain, the negotiated version and suite, what the server still accepts (TLS 1.0, RC4, 3DES, CBC, RSA exchange) and the certificate's defects. A green, yellow or red padlock next to each domain name sums it up, and a click opens the details. A certificate that **changes authority** (Let's Encrypt → another) sends a certificate alert; a renewal by the same authority is only recorded.
 - **Domain name**: one alert when the domain name approaches its end (30 and 7 days by default). The date is read once a day from the registry's public directory (RDAP). Only the domain name is sent to it. Some extensions do not publish this date. It shows on the domain page.
 - **Maintenance**: in the URL form's "Expected response", a word that appears on the maintenance page. If the response contains it, whatever the status code, there is no incident and no alert, and the received page is kept. Its timings count in no average or p95 (it answers fast and says nothing about the speed of the site); it still counts in availability. The latency chart still draws its phases, so as not to leave a gap: when a slice has no other measurement, and always in raw data.
@@ -567,12 +570,13 @@ A webhook receives:
              "url": "https://exemple.fr/", "cause": "timeout", "started_at": "…"}]}
 ```
 
-`status` is `down`, `resolved` or `test`. With a signing key, the `X-Ntwrkperf-Signature: sha256=…` header carries the HMAC-SHA256 of the body.
+`status` is `down`, `slow`, `resolved`, `closed`, `certificate`, `domain`, `checker_down`, `network_down` or `test`. A `down` alert also carries `failed_phase` and `failed_step` when the request stopped before the end. `slow_closed` (status `closed`) says that the tracking of a slowness stopped after a change of the measurement scope: a tool that closes its alerts on `slow_resolved` must handle it too. With a signing key, the `X-Ntwrkperf-Signature: sha256=…` header carries the HMAC-SHA256 of the body.
 
 **Jira and ServiceNow tickets.** Two connectors open a ticket for each incident instead of sending a message: one per URL incident and one per group incident, opened when the incident opens and updated when it resolves.
 
 - **Jira** (Cloud and Data Center, REST API v2): address, project key, issue type (Bug by default), optional priority, token. Cloud: the account's email and an Atlassian API token. Data Center: a personal access token, no email. On resolution the ticket gets a comment, then it is closed if you give the number of the closing **transition** (it depends on your project's workflow).
 - **ServiceNow** (Table API): instance address, a service account, the table (`incident` by default), urgency and impact (1 to 3), an optional assignment group. On resolution the state becomes "resolved" (6 by default, adjustable) with a close code and note.
+- A slowness whose tracking is interrupted by a change of scope adds a comment or a work note, and the ticket stays open.
 - The ticket reference is saved before delivery is recorded: a retry after a failure never creates a second ticket. If your instance refuses the closing (different workflow, mandatory field), the comment or work note is still added and the error shows on the connector: the ticket must be closed by hand.
 - **Test** checks access (read-only) without creating a ticket. Certificate and domain name alerts do not create tickets. For any other tool (ITSM, GLPI…), the signed JSON webhook remains the entry point. These two connectors were only tried against fake servers, not a real Jira or ServiceNow.
 
@@ -584,11 +588,11 @@ Behind a proxy, the measured DNS is that of the proxy's name and the recorded ad
 
 | Display | What the chart and tables show |
 |---|---|
-| Detailed | the connection to the proxy (Connection) and its answer (Proxy) as two phases |
+| Detailed | the connection to the proxy (TCP) and its answer (Proxy) as two phases |
 | Proxy (default) | a single Proxy phase: its connection and answer together |
-| None | everything in the Connection phase, as without a proxy |
+| None | everything in a single phase, named Connection |
 
-The "my network is down" safeguard tests the proxy itself instead of public addresses: an unreachable proxy is announced as an interruption of the collection service's network, and failed measurements are then ignored. A URL's connection threshold counts the connection and the proxy's answer.
+The "my network is down" safeguard tests the proxy itself instead of public addresses: an unreachable proxy is announced as an interruption of the collection service's network, and failed measurements are then ignored. A URL's TCP threshold counts the connection and the proxy's answer.
 
 ### Monitoring reliability
 
@@ -734,6 +738,8 @@ Raw measurements are stored in one table per day (PostgreSQL partitions): a 24-h
 Since 2.5.0, a finished hour that is already summarised is also read from its summary when it gives exactly the same result as its raw measurements: the history bars of the lists and groups (counts, which add up) and a URL's hourly export. This is what makes these 7- and 30-day reads much faster. The p95 of a slice spanning several hours (a URL's page, a domain's page) is still computed from the raw measurements: it cannot be derived from each hour's p95. Each summary keeps the slowness thresholds it was computed with: after a threshold changes, the history bars are read from the raw measurements until the next hourly run, which recomputes the summaries involved. A measurement stored more than 5 minutes after the end of its hour (normally impossible) marks its hour and its day: the history bars of that hour are then read from the raw measurements until the next hourly run, which recomputes the summaries involved (`rollup_dirty` table, 2.5.1). A manual change in the database (`checks`, `checks_hourly`, `checks_daily` tables) is not tracked: the history bars of the hours involved may then differ from the raw measurements.
 
 **Upgrading to 2.5.0 and rolling back.** Summaries gain a column (`limits`) and move to version 5: those whose raw measurements still exist are recomputed once, on the collection service's first hourly run (measured at 4 seconds for 460,000 measurements; allow about 10 seconds per million). Until then, everything is read from the raw measurements, as before. An earlier version starts on the upgraded database: it ignores the `limits` column and the `rollup_dirty` table (2.5.1), recomputes its own summaries as version 4, and 2.5.x recomputes them as version 5 if you come back.
+
+**Measurement scope.** Each measurement records the scope applied, the number of redirects, their duration and the state of the phases, four more columns in `checks`. The details of the steps are not recorded: "Test without saving" shows them. When the scope of a URL changes, the durations of a period only cover the measurements comparable with the latest one, and availability always counts every measurement. A summary that contains two scopes keeps the durations of each, which still holds after the raw measurements are deleted. A measurement recorded before this addition has an unknown scope, which ntwrkperf does not guess: it is still counted as long as the URL keeps its original scope.
 
 **Kept pages**: a failed request keeps the page it received. With a URL's "Keep the page of every request" box, successful requests keep theirs too, for 48 hours by default (1 hour to 30 days, in **Settings > Data > Saved pages**). The "Page" button of the request log shows them, to every visitor.
 

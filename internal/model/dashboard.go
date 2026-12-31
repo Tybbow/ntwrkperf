@@ -141,11 +141,14 @@ type DashIncident struct {
 	Path      []string  `json:"path,omitempty"` // groupe : de la racine au groupe
 	State     string    `json:"state"`          // down ou slow
 	StartedAt time.Time `json:"started_at"`     // ouverture de l'incident (pas le premier échec observé)
-	// Dernier constat : pour une URL, le code HTTP et l'erreur de sa dernière mesure, les phases au-delà de leur seuil ;
-	// pour un groupe, les membres touchés sur les membres comptés.
+	// Dernier constat : pour une URL, le code HTTP et l'erreur de sa dernière mesure, où elle s'est arrêtée (comme CheckDetail), les
+	// phases au-delà de leur seuil ; pour un groupe, les membres touchés sur les membres comptés.
 	StatusCode   int        `json:"status_code,omitempty"`
 	Error        string     `json:"error,omitempty"`
+	FailedPhase  string     `json:"failed_phase,omitempty"`
+	FailedStep   int        `json:"failed_step,omitempty"`
 	Violations   []string   `json:"violations,omitempty"`
+	ViaProxy     bool       `json:"via_proxy,omitempty"` // le seuil de la connexion porte alors aussi sur la réponse du proxy
 	LastCheckAt  *time.Time `json:"last_check_at,omitempty"`
 	Counted      int        `json:"counted,omitempty"`
 	Hit          int        `json:"hit,omitempty"`
@@ -153,15 +156,17 @@ type DashIncident struct {
 }
 
 type DashWatch struct {
-	MonitorID  ID         `json:"monitor_id"`
-	Name       string     `json:"name"`
-	Domain     string     `json:"domain"`
-	Reason     string     `json:"reason"` // pending : échecs sous le seuil ; alerts_off : alertes coupées
-	Streak     int        `json:"streak"`
-	Required   int        `json:"required"`
-	Since      *time.Time `json:"since"` // premier échec observé de la série
-	StatusCode int        `json:"status_code,omitempty"`
-	Error      string     `json:"error,omitempty"`
+	MonitorID   ID         `json:"monitor_id"`
+	Name        string     `json:"name"`
+	Domain      string     `json:"domain"`
+	Reason      string     `json:"reason"` // pending : échecs sous le seuil ; alerts_off : alertes coupées
+	Streak      int        `json:"streak"`
+	Required    int        `json:"required"`
+	Since       *time.Time `json:"since"` // premier échec observé de la série
+	StatusCode  int        `json:"status_code,omitempty"`
+	Error       string     `json:"error,omitempty"`
+	FailedPhase string     `json:"failed_phase,omitempty"`
+	FailedStep  int        `json:"failed_step,omitempty"`
 }
 
 type DashRecovery struct {

@@ -1,8 +1,8 @@
 package probe
 
-// Suivi d'une mesure, étape par étape (niveau TRACE des journaux). L'observateur est appelé depuis les callbacks de la
+// Suivi d'une mesure, événement par événement (niveau TRACE des journaux). L'observateur est appelé depuis les callbacks de la
 // requête, donc au milieu des chronométrages : il ne doit ni bloquer ni écrire sur disque (voir cmd/checker/journal.go).
-// Sans observateur, rien n'est calculé et la mesure est inchangée. Aucune étape ne porte d'adresse, d'URL, d'en-tête ni de
+// Sans observateur, rien n'est calculé et la mesure est inchangée. Aucun événement ne porte d'adresse, d'URL, d'en-tête ni de
 // contenu : seulement des durées, des codes et des comptes.
 
 import (
@@ -11,7 +11,7 @@ import (
 	"time"
 )
 
-// Event : une étape. Args : des paires clé, valeur, avec les noms de champs des journaux.
+// Event : un événement. Args : des paires clé, valeur, avec les noms de champs des journaux.
 type Event struct {
 	At   time.Time
 	Name string
@@ -21,15 +21,15 @@ type Event struct {
 
 type observerKey struct{}
 
-// WithObserver : les mesures faites avec ce contexte disent leurs étapes à f, qui ne doit pas bloquer.
+// WithObserver : les mesures faites avec ce contexte disent leurs événements à f, qui ne doit pas bloquer.
 func WithObserver(ctx context.Context, f func(Event)) context.Context {
 	return context.WithValue(ctx, observerKey{}, f)
 }
 
-// step transmet une étape à l'observateur du contexte, s'il y en a un.
-type step func(name, msg string, args ...any)
+// emitFunc transmet un événement à l'observateur du contexte, s'il y en a un.
+type emitFunc func(name, msg string, args ...any)
 
-func observer(ctx context.Context) (step, bool) {
+func observer(ctx context.Context) (emitFunc, bool) {
 	f, _ := ctx.Value(observerKey{}).(func(Event))
 	if f == nil {
 		return func(string, string, ...any) {}, false

@@ -168,8 +168,8 @@ Incidents (tableau, 811 px), fiche URL (tableau des erreurs, 407 px), Notificati
    été vérifié.
 4. **Checker « actif ».** `help.version.1` : « moins de trois fois la fréquence de l'URL la plus rapide ». Le tableau de bord
    utilise `max(3 × intervalle, 120 s) + 60 s`. La règle de la page Version et état n'a pas été relue.
-5. **Libellé « Download ».** La phase s'appelle « Download » à l'écran, et « téléchargement » dans le glossaire et les
-   aides. Libellé validé, non modifié.
+5. **Libellé « Download ».** La phase s'appelait « Download » à l'écran, et « téléchargement » dans le glossaire et les
+   aides. Elle s'appelle maintenant « Téléchargement » partout, et la phase de connexion « TCP ».
 6. **Messages de proxy dans les mails.** L'interface traduit désormais « destination refusée par les règles de filtrage du
    proxy (403) », alors que les mails reprennent le message brut du checker. Le sens est le même.
 7. **`/compte` sans préfixe de langue** répond « Page introuvable », `/fr/compte` fonctionne. Constaté pendant les essais,

@@ -1,0 +1,923 @@
+[
+ {
+  "check": {},
+  "scope": "path",
+  "comparable": true
+ },
+ {
+  "check": {},
+  "scope": "path",
+  "origin": "path",
+  "comparable": true
+ },
+ {
+  "check": {},
+  "scope": "path",
+  "origin": "final",
+  "comparable": false
+ },
+ {
+  "check": {},
+  "scope": "path",
+  "origin": "first_response",
+  "comparable": false
+ },
+ {
+  "check": {},
+  "scope": "final",
+  "comparable": true
+ },
+ {
+  "check": {},
+  "scope": "final",
+  "origin": "path",
+  "comparable": false
+ },
+ {
+  "check": {},
+  "scope": "final",
+  "origin": "final",
+  "comparable": true
+ },
+ {
+  "check": {},
+  "scope": "final",
+  "origin": "first_response",
+  "comparable": false
+ },
+ {
+  "check": {},
+  "scope": "first_response",
+  "comparable": true
+ },
+ {
+  "check": {},
+  "scope": "first_response",
+  "origin": "path",
+  "comparable": false
+ },
+ {
+  "check": {},
+  "scope": "first_response",
+  "origin": "final",
+  "comparable": false
+ },
+ {
+  "check": {},
+  "scope": "first_response",
+  "origin": "first_response",
+  "comparable": true
+ },
+ {
+  "check": {
+   "measure_scope": "path",
+   "redirects": 0
+  },
+  "scope": "path",
+  "comparable": true
+ },
+ {
+  "check": {
+   "measure_scope": "path",
+   "redirects": 0
+  },
+  "scope": "path",
+  "origin": "path",
+  "comparable": true
+ },
+ {
+  "check": {
+   "measure_scope": "path",
+   "redirects": 0
+  },
+  "scope": "path",
+  "origin": "final",
+  "comparable": true
+ },
+ {
+  "check": {
+   "measure_scope": "path",
+   "redirects": 0
+  },
+  "scope": "path",
+  "origin": "first_response",
+  "comparable": true
+ },
+ {
+  "check": {
+   "measure_scope": "path",
+   "redirects": 0
+  },
+  "scope": "final",
+  "comparable": true
+ },
+ {
+  "check": {
+   "measure_scope": "path",
+   "redirects": 0
+  },
+  "scope": "final",
+  "origin": "path",
+  "comparable": true
+ },
+ {
+  "check": {
+   "measure_scope": "path",
+   "redirects": 0
+  },
+  "scope": "final",
+  "origin": "final",
+  "comparable": true
+ },
+ {
+  "check": {
+   "measure_scope": "path",
+   "redirects": 0
+  },
+  "scope": "final",
+  "origin": "first_response",
+  "comparable": true
+ },
+ {
+  "check": {
+   "measure_scope": "path",
+   "redirects": 0
+  },
+  "scope": "first_response",
+  "comparable": true
+ },
+ {
+  "check": {
+   "measure_scope": "path",
+   "redirects": 0
+  },
+  "scope": "first_response",
+  "origin": "path",
+  "comparable": true
+ },
+ {
+  "check": {
+   "measure_scope": "path",
+   "redirects": 0
+  },
+  "scope": "first_response",
+  "origin": "final",
+  "comparable": true
+ },
+ {
+  "check": {
+   "measure_scope": "path",
+   "redirects": 0
+  },
+  "scope": "first_response",
+  "origin": "first_response",
+  "comparable": true
+ },
+ {
+  "check": {
+   "measure_scope": "path",
+   "redirects": 1
+  },
+  "scope": "path",
+  "comparable": true
+ },
+ {
+  "check": {
+   "measure_scope": "path",
+   "redirects": 1
+  },
+  "scope": "path",
+  "origin": "path",
+  "comparable": true
+ },
+ {
+  "check": {
+   "measure_scope": "path",
+   "redirects": 1
+  },
+  "scope": "path",
+  "origin": "final",
+  "comparable": true
+ },
+ {
+  "check": {
+   "measure_scope": "path",
+   "redirects": 1
+  },
+  "scope": "path",
+  "origin": "first_response",
+  "comparable": true
+ },
+ {
+  "check": {
+   "measure_scope": "path",
+   "redirects": 1
+  },
+  "scope": "final",
+  "comparable": true
+ },
+ {
+  "check": {
+   "measure_scope": "path",
+   "redirects": 1
+  },
+  "scope": "final",
+  "origin": "path",
+  "comparable": false
+ },
+ {
+  "check": {
+   "measure_scope": "path",
+   "redirects": 1
+  },
+  "scope": "final",
+  "origin": "final",
+  "comparable": false
+ },
+ {
+  "check": {
+   "measure_scope": "path",
+   "redirects": 1
+  },
+  "scope": "final",
+  "origin": "first_response",
+  "comparable": false
+ },
+ {
+  "check": {
+   "measure_scope": "path",
+   "redirects": 1
+  },
+  "scope": "first_response",
+  "comparable": true
+ },
+ {
+  "check": {
+   "measure_scope": "path",
+   "redirects": 1
+  },
+  "scope": "first_response",
+  "origin": "path",
+  "comparable": false
+ },
+ {
+  "check": {
+   "measure_scope": "path",
+   "redirects": 1
+  },
+  "scope": "first_response",
+  "origin": "final",
+  "comparable": false
+ },
+ {
+  "check": {
+   "measure_scope": "path",
+   "redirects": 1
+  },
+  "scope": "first_response",
+  "origin": "first_response",
+  "comparable": false
+ },
+ {
+  "check": {
+   "measure_scope": "path",
+   "redirects": 9
+  },
+  "scope": "path",
+  "comparable": true
+ },
+ {
+  "check": {
+   "measure_scope": "path",
+   "redirects": 9
+  },
+  "scope": "path",
+  "origin": "path",
+  "comparable": true
+ },
+ {
+  "check": {
+   "measure_scope": "path",
+   "redirects": 9
+  },
+  "scope": "path",
+  "origin": "final",
+  "comparable": true
+ },
+ {
+  "check": {
+   "measure_scope": "path",
+   "redirects": 9
+  },
+  "scope": "path",
+  "origin": "first_response",
+  "comparable": true
+ },
+ {
+  "check": {
+   "measure_scope": "path",
+   "redirects": 9
+  },
+  "scope": "final",
+  "comparable": true
+ },
+ {
+  "check": {
+   "measure_scope": "path",
+   "redirects": 9
+  },
+  "scope": "final",
+  "origin": "path",
+  "comparable": false
+ },
+ {
+  "check": {
+   "measure_scope": "path",
+   "redirects": 9
+  },
+  "scope": "final",
+  "origin": "final",
+  "comparable": false
+ },
+ {
+  "check": {
+   "measure_scope": "path",
+   "redirects": 9
+  },
+  "scope": "final",
+  "origin": "first_response",
+  "comparable": false
+ },
+ {
+  "check": {
+   "measure_scope": "path",
+   "redirects": 9
+  },
+  "scope": "first_response",
+  "comparable": true
+ },
+ {
+  "check": {
+   "measure_scope": "path",
+   "redirects": 9
+  },
+  "scope": "first_response",
+  "origin": "path",
+  "comparable": false
+ },
+ {
+  "check": {
+   "measure_scope": "path",
+   "redirects": 9
+  },
+  "scope": "first_response",
+  "origin": "final",
+  "comparable": false
+ },
+ {
+  "check": {
+   "measure_scope": "path",
+   "redirects": 9
+  },
+  "scope": "first_response",
+  "origin": "first_response",
+  "comparable": false
+ },
+ {
+  "check": {
+   "measure_scope": "final",
+   "redirects": 0
+  },
+  "scope": "path",
+  "comparable": true
+ },
+ {
+  "check": {
+   "measure_scope": "final",
+   "redirects": 0
+  },
+  "scope": "path",
+  "origin": "path",
+  "comparable": true
+ },
+ {
+  "check": {
+   "measure_scope": "final",
+   "redirects": 0
+  },
+  "scope": "path",
+  "origin": "final",
+  "comparable": true
+ },
+ {
+  "check": {
+   "measure_scope": "final",
+   "redirects": 0
+  },
+  "scope": "path",
+  "origin": "first_response",
+  "comparable": true
+ },
+ {
+  "check": {
+   "measure_scope": "final",
+   "redirects": 0
+  },
+  "scope": "final",
+  "comparable": true
+ },
+ {
+  "check": {
+   "measure_scope": "final",
+   "redirects": 0
+  },
+  "scope": "final",
+  "origin": "path",
+  "comparable": true
+ },
+ {
+  "check": {
+   "measure_scope": "final",
+   "redirects": 0
+  },
+  "scope": "final",
+  "origin": "final",
+  "comparable": true
+ },
+ {
+  "check": {
+   "measure_scope": "final",
+   "redirects": 0
+  },
+  "scope": "final",
+  "origin": "first_response",
+  "comparable": true
+ },
+ {
+  "check": {
+   "measure_scope": "final",
+   "redirects": 0
+  },
+  "scope": "first_response",
+  "comparable": true
+ },
+ {
+  "check": {
+   "measure_scope": "final",
+   "redirects": 0
+  },
+  "scope": "first_response",
+  "origin": "path",
+  "comparable": true
+ },
+ {
+  "check": {
+   "measure_scope": "final",
+   "redirects": 0
+  },
+  "scope": "first_response",
+  "origin": "final",
+  "comparable": true
+ },
+ {
+  "check": {
+   "measure_scope": "final",
+   "redirects": 0
+  },
+  "scope": "first_response",
+  "origin": "first_response",
+  "comparable": true
+ },
+ {
+  "check": {
+   "measure_scope": "final",
+   "redirects": 1
+  },
+  "scope": "path",
+  "comparable": true
+ },
+ {
+  "check": {
+   "measure_scope": "final",
+   "redirects": 1
+  },
+  "scope": "path",
+  "origin": "path",
+  "comparable": false
+ },
+ {
+  "check": {
+   "measure_scope": "final",
+   "redirects": 1
+  },
+  "scope": "path",
+  "origin": "final",
+  "comparable": false
+ },
+ {
+  "check": {
+   "measure_scope": "final",
+   "redirects": 1
+  },
+  "scope": "path",
+  "origin": "first_response",
+  "comparable": false
+ },
+ {
+  "check": {
+   "measure_scope": "final",
+   "redirects": 1
+  },
+  "scope": "final",
+  "comparable": true
+ },
+ {
+  "check": {
+   "measure_scope": "final",
+   "redirects": 1
+  },
+  "scope": "final",
+  "origin": "path",
+  "comparable": true
+ },
+ {
+  "check": {
+   "measure_scope": "final",
+   "redirects": 1
+  },
+  "scope": "final",
+  "origin": "final",
+  "comparable": true
+ },
+ {
+  "check": {
+   "measure_scope": "final",
+   "redirects": 1
+  },
+  "scope": "final",
+  "origin": "first_response",
+  "comparable": true
+ },
+ {
+  "check": {
+   "measure_scope": "final",
+   "redirects": 1
+  },
+  "scope": "first_response",
+  "comparable": true
+ },
+ {
+  "check": {
+   "measure_scope": "final",
+   "redirects": 1
+  },
+  "scope": "first_response",
+  "origin": "path",
+  "comparable": false
+ },
+ {
+  "check": {
+   "measure_scope": "final",
+   "redirects": 1
+  },
+  "scope": "first_response",
+  "origin": "final",
+  "comparable": false
+ },
+ {
+  "check": {
+   "measure_scope": "final",
+   "redirects": 1
+  },
+  "scope": "first_response",
+  "origin": "first_response",
+  "comparable": false
+ },
+ {
+  "check": {
+   "measure_scope": "final",
+   "redirects": 9
+  },
+  "scope": "path",
+  "comparable": true
+ },
+ {
+  "check": {
+   "measure_scope": "final",
+   "redirects": 9
+  },
+  "scope": "path",
+  "origin": "path",
+  "comparable": false
+ },
+ {
+  "check": {
+   "measure_scope": "final",
+   "redirects": 9
+  },
+  "scope": "path",
+  "origin": "final",
+  "comparable": false
+ },
+ {
+  "check": {
+   "measure_scope": "final",
+   "redirects": 9
+  },
+  "scope": "path",
+  "origin": "first_response",
+  "comparable": false
+ },
+ {
+  "check": {
+   "measure_scope": "final",
+   "redirects": 9
+  },
+  "scope": "final",
+  "comparable": true
+ },
+ {
+  "check": {
+   "measure_scope": "final",
+   "redirects": 9
+  },
+  "scope": "final",
+  "origin": "path",
+  "comparable": true
+ },
+ {
+  "check": {
+   "measure_scope": "final",
+   "redirects": 9
+  },
+  "scope": "final",
+  "origin": "final",
+  "comparable": true
+ },
+ {
+  "check": {
+   "measure_scope": "final",
+   "redirects": 9
+  },
+  "scope": "final",
+  "origin": "first_response",
+  "comparable": true
+ },
+ {
+  "check": {
+   "measure_scope": "final",
+   "redirects": 9
+  },
+  "scope": "first_response",
+  "comparable": true
+ },
+ {
+  "check": {
+   "measure_scope": "final",
+   "redirects": 9
+  },
+  "scope": "first_response",
+  "origin": "path",
+  "comparable": false
+ },
+ {
+  "check": {
+   "measure_scope": "final",
+   "redirects": 9
+  },
+  "scope": "first_response",
+  "origin": "final",
+  "comparable": false
+ },
+ {
+  "check": {
+   "measure_scope": "final",
+   "redirects": 9
+  },
+  "scope": "first_response",
+  "origin": "first_response",
+  "comparable": false
+ },
+ {
+  "check": {
+   "measure_scope": "first_response",
+   "redirects": 0
+  },
+  "scope": "path",
+  "comparable": true
+ },
+ {
+  "check": {
+   "measure_scope": "first_response",
+   "redirects": 0
+  },
+  "scope": "path",
+  "origin": "path",
+  "comparable": true
+ },
+ {
+  "check": {
+   "measure_scope": "first_response",
+   "redirects": 0
+  },
+  "scope": "path",
+  "origin": "final",
+  "comparable": true
+ },
+ {
+  "check": {
+   "measure_scope": "first_response",
+   "redirects": 0
+  },
+  "scope": "path",
+  "origin": "first_response",
+  "comparable": true
+ },
+ {
+  "check": {
+   "measure_scope": "first_response",
+   "redirects": 0
+  },
+  "scope": "final",
+  "comparable": true
+ },
+ {
+  "check": {
+   "measure_scope": "first_response",
+   "redirects": 0
+  },
+  "scope": "final",
+  "origin": "path",
+  "comparable": true
+ },
+ {
+  "check": {
+   "measure_scope": "first_response",
+   "redirects": 0
+  },
+  "scope": "final",
+  "origin": "final",
+  "comparable": true
+ },
+ {
+  "check": {
+   "measure_scope": "first_response",
+   "redirects": 0
+  },
+  "scope": "final",
+  "origin": "first_response",
+  "comparable": true
+ },
+ {
+  "check": {
+   "measure_scope": "first_response",
+   "redirects": 0
+  },
+  "scope": "first_response",
+  "comparable": true
+ },
+ {
+  "check": {
+   "measure_scope": "first_response",
+   "redirects": 0
+  },
+  "scope": "first_response",
+  "origin": "path",
+  "comparable": true
+ },
+ {
+  "check": {
+   "measure_scope": "first_response",
+   "redirects": 0
+  },
+  "scope": "first_response",
+  "origin": "final",
+  "comparable": true
+ },
+ {
+  "check": {
+   "measure_scope": "first_response",
+   "redirects": 0
+  },
+  "scope": "first_response",
+  "origin": "first_response",
+  "comparable": true
+ },
+ {
+  "check": {
+   "measure_scope": "first_response",
+   "redirect_ignored": true,
+   "redirects": 0
+  },
+  "scope": "path",
+  "comparable": true
+ },
+ {
+  "check": {
+   "measure_scope": "first_response",
+   "redirect_ignored": true,
+   "redirects": 0
+  },
+  "scope": "path",
+  "origin": "path",
+  "comparable": false
+ },
+ {
+  "check": {
+   "measure_scope": "first_response",
+   "redirect_ignored": true,
+   "redirects": 0
+  },
+  "scope": "path",
+  "origin": "final",
+  "comparable": false
+ },
+ {
+  "check": {
+   "measure_scope": "first_response",
+   "redirect_ignored": true,
+   "redirects": 0
+  },
+  "scope": "path",
+  "origin": "first_response",
+  "comparable": false
+ },
+ {
+  "check": {
+   "measure_scope": "first_response",
+   "redirect_ignored": true,
+   "redirects": 0
+  },
+  "scope": "final",
+  "comparable": true
+ },
+ {
+  "check": {
+   "measure_scope": "first_response",
+   "redirect_ignored": true,
+   "redirects": 0
+  },
+  "scope": "final",
+  "origin": "path",
+  "comparable": false
+ },
+ {
+  "check": {
+   "measure_scope": "first_response",
+   "redirect_ignored": true,
+   "redirects": 0
+  },
+  "scope": "final",
+  "origin": "final",
+  "comparable": false
+ },
+ {
+  "check": {
+   "measure_scope": "first_response",
+   "redirect_ignored": true,
+   "redirects": 0
+  },
+  "scope": "final",
+  "origin": "first_response",
+  "comparable": false
+ },
+ {
+  "check": {
+   "measure_scope": "first_response",
+   "redirect_ignored": true,
+   "redirects": 0
+  },
+  "scope": "first_response",
+  "comparable": true
+ },
+ {
+  "check": {
+   "measure_scope": "first_response",
+   "redirect_ignored": true,
+   "redirects": 0
+  },
+  "scope": "first_response",
+  "origin": "path",
+  "comparable": true
+ },
+ {
+  "check": {
+   "measure_scope": "first_response",
+   "redirect_ignored": true,
+   "redirects": 0
+  },
+  "scope": "first_response",
+  "origin": "final",
+  "comparable": true
+ },
+ {
+  "check": {
+   "measure_scope": "first_response",
+   "redirect_ignored": true,
+   "redirects": 0
+  },
+  "scope": "first_response",
+  "origin": "first_response",
+  "comparable": true
+ }
+]

@@ -393,6 +393,9 @@ def get_stats(u, periode):
     except Echec as e:
         e.etape, e.url_id = "disponibilité", u["url_id"]
         raise
+    # Le dernier changement de périmètre de la période : les durées ne portent ensuite que sur les mesures qui lui sont comparables.
+    changements = st.get("scope_changes") or [{}]
+    st["perimetre_depuis"] = changements[-1].get("at")
     return st
 
 
@@ -403,7 +406,8 @@ def ligne_disponibilite(u, st):
             "connexion_ms": st["avg_connect_ms"], "tls_ms": st["avg_tls_ms"],
             "ttfb_ms": st["avg_ttfb_ms"], "download_ms": st["avg_download_ms"],
             "total_moyen_ms": st["avg_total_ms"], "total_p95_ms": st["p95_total_ms"],
-            "total_max_ms": st["max_total_ms"]}
+            "total_max_ms": st["max_total_ms"], "exclues": st.get("excluded_checks"),
+            "perimetre": st.get("measure_scope"), "perimetre_depuis": st["perimetre_depuis"]}
 
 
 def lire_disponibilite(chemin):
@@ -456,6 +460,18 @@ def libelle(u):
     return u["nom"] or u["url_id"]
 
 
+PERIMETRES = {"path": "le parcours complet", "final": "la requête finale", "first_response": "la première réponse"}
+
+
+def signaler_perimetre(u, st):
+    """Les durées d'une période où le périmètre de la mesure a changé ne portent pas sur toutes ses mesures : il faut le savoir."""
+    if st["perimetre_depuis"]:
+        exclues = st["excluded_checks"]
+        alerter(f"{u['domaine']} · {libelle(u)} : le périmètre de la mesure a changé pendant la période, les durées portent sur "
+                f"{PERIMETRES.get(st.get('measure_scope'), 'le dernier périmètre')} ("
+                + (f"{pluriel(exclues, 'contrôle écarté', 'contrôles écartés')})" if exclues else "aucun contrôle écarté)"), "ATTENTION")
+
+
 def get_monitors(urls, periode, connues, sortie, avec_entete):
     """La disponibilité puis les mesures de chaque URL d'un domaine. Retourne (lignes, mesures écrites, complet)."""
     lignes, total, complet = [], 0, True
@@ -467,6 +483,7 @@ def get_monitors(urls, periode, connues, sortie, avec_entete):
             st = get_stats(u, periode)
         dire(debut_ligne + (f"{pourcent(st['uptime_pct'])} sur {pluriel(st['checks'], 'contrôle')}."
                             if st["checks"] else "aucun contrôle sur la période."))
+        signaler_perimetre(u, st)
         try:
             dire(debut_ligne + "Téléchargement des mesures…")
             depart = time.monotonic()

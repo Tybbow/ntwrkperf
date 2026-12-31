@@ -37,7 +37,7 @@ async function pollNow() {
     const c = await api<Check>(`monitors/${id.value}/poll`, { method: 'POST' })
     poll.value = c.success
       ? { ok: true, text: tr('adx.urls.pollDone', { done: L.pollDone, code: c.status_code, ms: fmtMs(c.total_ms) }) }
-      : { ok: false, text: `${L.pollDone}${tr('lang.colon')} ${errorText(c.error)}` }
+      : { ok: false, text: `${L.pollDone}${tr('lang.colon')} ${errorAt(errorText(c.error), c)}` }
     await refresh()
   } catch (e) {
     poll.value = { ok: false, text: apiError(e) }

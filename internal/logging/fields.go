@@ -46,7 +46,8 @@ func init() {
 			"dns_ms connect_ms tls_ms ttfb_ms download_ms total_ms proxy_ms http_status proxy_status answer_count bytes_read bytes " +
 			"size_bytes rows count assertions_passed assertions_total consecutive_failures threshold lost port days step_s buckets " +
 			"points series page window opened resolved certificates sent failed created closed found missing searched deleted " +
-			"monitors domains groups alerts edges next_in_s free_bytes min_bytes fields_dropped lines",
+			"monitors domains groups alerts edges next_in_s free_bytes min_bytes fields_dropped lines step redirects redirect_ms path_ms " +
+			"residual_ms overlap_ms send_ms",
 		kBool: "proxy reused truncated maintenance expected_status follow_redirects forced_ip insecure_tls browser_headers " +
 			"same_origin required test from_admin auth",
 		kTime: "from_utc to_utc scheduled_at last_beat since next_try",
@@ -55,7 +56,7 @@ func init() {
 		kOpID: "run_id job_id request_id parent_id load_id delivery_id",
 		kToken: "task reason decision kind type result outcome origin method scheme level_from level_to phase family table op " +
 			"resolution source files channel_type target_result raw_write rollup incident failed_rule err_code sqlstate range exceeded " +
-			"window_kind status symptoms mode",
+			"window_kind status symptoms mode measure_scope",
 		kDotted:  "event",
 		kRoute:   "route",
 		kMIME:    "content_type",

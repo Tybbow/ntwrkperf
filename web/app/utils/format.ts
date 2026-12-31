@@ -12,7 +12,14 @@ export const fmtInt = (v: number | null | undefined): string => (v == null ? '�
 export function fmtMs(v: number | null | undefined): string {
   if (v == null) return '—'
   if (v >= 1000) return `${nf(v >= 10000 ? 1 : 2).format(v / 1000)}${NB}s`
-  return `${nf(v < 10 ? 1 : 0).format(v)}${NB}ms`
+  return `${v > 0 ? fmtMillis(v) : nf(1).format(v)}${NB}ms`
+}
+
+/** Une durée mesurée, en millisecondes sans l'unité (un tableau la donne une fois). Trop courte pour s'écrire avec une décimale, elle
+ *  devient « < 0,1 » et jamais « 0,0 » : la phase a bien eu lieu. */
+export function fmtMillis(v: number): string {
+  if (v >= 0 && v < 0.05) return `<${NB}${nf(1).format(0.1)}`
+  return nf(Math.abs(v) < 10 ? 1 : 0).format(v)
 }
 
 /**
@@ -30,6 +37,14 @@ export function fmtPct(v: number | null | undefined): string {
   if (shown >= 100) return `>${NB}${pct(100 - step, digits)}`
   if (shown <= 0) return `<${NB}${pct(step, digits)}`
   return pct(v, digits)
+}
+
+/** La part d'une durée dans une autre : « 80 % ». Près des extrêmes, comme fmtPct : 99,6 % ne s'écrit pas 100 %. « — » si le tout est nul. */
+export function fmtShare(part: number, whole: number): string {
+  if (!(whole > 0)) return '—'
+  const share = part / whole
+  if (share < 0.01 || share > 0.99) return fmtPct(100 * share)
+  return new Intl.NumberFormat(langTag(), { style: 'percent', maximumFractionDigits: 0 }).format(share)
 }
 
 export function fmtBytes(v: number | null | undefined): string {

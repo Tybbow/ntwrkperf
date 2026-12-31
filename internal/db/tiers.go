@@ -205,48 +205,59 @@ func (s *Store) planTiers(ctx context.Context, by GroupBy, ids []model.ID, from,
 	return p, nil
 }
 
-// wavg : moyenne d'une colonne de cumul, pondérée par le nombre de requêtes mesurées de chaque ligne.
-func wavg(col string) string {
-	return `SUM(r.` + col + ` * r.measured) / NULLIF(SUM(r.measured) FILTER (WHERE r.` + col + ` IS NOT NULL), 0)`
-}
-
 // rollupBuckets lit les cumuls de [lo, hi[ regroupés par tranche de `step` (alignées sur `origin`).
 // Les moyennes sont pondérées ; le minimum et le maximum restent exacts ; le p95 et la moyenne tronquée d'une tranche
 // qui regroupe plusieurs cumuls sont la moyenne pondérée de ceux des cumuls (une approximation). Les temps en maintenance
-// (maint_curve) se réunissent ici, par mergeMaint.
+// (maint_curve) se réunissent ici, par mergeMaint, comme les parts des cumuls qui mêlent plusieurs périmètres.
 func (s *Store) rollupBuckets(ctx context.Context, table string, by GroupBy, ids []model.ID, lo, hi, origin time.Time,
-	step time.Duration, each func(id model.ID, b model.Bucket)) error {
+	step time.Duration, scopes scopeSpans, each func(id model.ID, b model.Bucket)) error {
 	key := "r.monitor_id"
 	if by == ByDomain {
 		key = "m.domain_id"
+	}
+	args := []any{ids, fmt.Sprintf("%d seconds", int(step.Seconds())), origin, lo, hi}
+	join, fits := scopes.join("r.monitor_id", "r.t", &args), scopes.fits()
+	wavg := func(col string) string { // moyenne d'une colonne, pondérée par le nombre de requêtes mesurées de chaque ligne
+		return `SUM(r.` + col + ` * r.measured) FILTER (WHERE ` + fits + `) / NULLIF(SUM(r.measured) FILTER (WHERE ` + fits + ` AND r.` + col + ` IS NOT NULL), 0)`
 	}
 	rows, err := s.DB.QueryContext(ctx, `SELECT `+key+`, date_bin($2::interval, r.t, $3::timestamptz),
 		SUM(r.checks)::int, SUM(r.successes)::int, SUM(r.violations)::int,
 		`+strings.Join([]string{wavg("avg_dns_ms"), wavg("avg_connect_ms"), wavg("avg_proxy_ms"), wavg("avg_tls_ms"), wavg("avg_ttfb_ms"),
 		wavg("avg_download_ms"), wavg("avg_total_ms"), wavg("p95_total_ms"), wavg("trim_mean_ms")}, ", ")+`,
-		MIN(r.min_total_ms), MAX(r.max_total_ms), `+wavg("avg_size_bytes")+`,
+		MIN(r.min_total_ms) FILTER (WHERE `+fits+`), MAX(r.max_total_ms) FILTER (WHERE `+fits+`), `+wavg("avg_size_bytes")+`,
 		CASE WHEN bool_or(r.v < 3) THEN NULL ELSE `+wavg("px_connect_ms")+` END,
 		COALESCE(SUM(r.maintenance - COALESCE(r.planned_maint, 0)), 0)::int, bool_or(r.maintenance IS NULL),
 		COALESCE(SUM(r.planned), 0)::int, COALESCE(SUM(r.planned_fail), 0)::int,
-		jsonb_agg(r.maint_curve) FILTER (WHERE r.maint_curve IS NOT NULL)
-		FROM `+table+` r JOIN monitors m ON m.id = r.monitor_id
-		WHERE `+monitorKey(by)+` = ANY($1) AND r.t >= $4 AND r.t < $5 GROUP BY 1, 2`,
-		ids, fmt.Sprintf("%d seconds", int(step.Seconds())), origin, lo, hi)
+		jsonb_agg(r.maint_curve) FILTER (WHERE r.maint_curve IS NOT NULL),
+		COALESCE(bit_or(COALESCE(r.ran, `+fmt.Sprint(allPhases)+`)) FILTER (WHERE r.measured > 0 AND `+fits+`), 0),
+		COALESCE(SUM(r.measured) FILTER (WHERE `+fits+`), 0)::int, COALESCE(SUM(`+okWeight+`) FILTER (WHERE NOT `+fits+`), 0)::int,
+		COALESCE(bool_or(`+unscopedRollup+`) FILTER (WHERE r.measured > 0 AND `+fits+`), false),
+		`+scopes.partsSQL("r.t")+`
+		FROM `+table+` r JOIN monitors m ON m.id = r.monitor_id`+join+`
+		WHERE `+monitorKey(by)+` = ANY($1) AND r.t >= $4 AND r.t < $5 GROUP BY 1, 2`, args...)
 	if err != nil {
 		return err
 	}
 	defer rows.Close()
 	for rows.Next() {
 		var (
-			id    model.ID
-			b     model.Bucket
-			maint []byte
+			id           model.ID
+			b            model.Bucket
+			maint, parts []byte
+			ran          model.PhaseSet
+			measured     int
 		)
 		if err := rows.Scan(&id, &b.T, &b.Checks, &b.Successes, &b.Violations, &b.AvgDNSMs, &b.AvgConnect, &b.AvgProxyMs, &b.AvgTLSMs,
 			&b.AvgTTFBMs, &b.AvgDownload, &b.AvgTotalMs, &b.P95TotalMs, &b.TrimMeanMs, &b.MinTotalMs, &b.MaxTotalMs, &b.AvgSize,
-			&b.PxConnect, &b.Maintenance, &b.MaintenanceUnknown, &b.Planned, &b.PlannedFail, &maint); err != nil {
+			&b.PxConnect, &b.Maintenance, &b.MaintenanceUnknown, &b.Planned, &b.PlannedFail, &maint, &ran, &measured, &b.Excluded, &b.Unscoped, &parts); err != nil {
 			return err
 		}
+		onlyRan(ran, &b.AvgDNSMs, &b.AvgConnect, &b.AvgProxyMs, &b.AvgTLSMs, &b.AvgTTFBMs, &b.AvgDownload)
+		kept, err := keptParts(parts)
+		if err != nil {
+			return err
+		}
+		addParts(&b, measured, kept)
 		if maint != nil {
 			var parts []model.MaintCurve
 			if err := json.Unmarshal(maint, &parts); err != nil {
@@ -276,13 +287,13 @@ func weighted(a *float64, wa int, b *float64, wb int) *float64 {
 }
 
 // pxWeighted : comme weighted, mais une partie inconnue (un cumul ancien) rend le tout inconnu : la mise en forme du proxy
-// retombe alors sur l'ancienne règle plutôt que de déplacer une connexion fausse. Une partie sans connexion mesurée (ac ou
-// bc vide) ne compte pas.
-func pxWeighted(a, ac *float64, wa int, b, bc *float64, wb int) *float64 {
+// retombe alors sur l'ancienne règle plutôt que de déplacer une connexion fausse. Une partie sans durée (totalA ou totalB vide) ne
+// compte pas.
+func pxWeighted(a, totalA *float64, wa int, b, totalB *float64, wb int) *float64 {
 	switch {
-	case ac == nil:
+	case totalA == nil:
 		return b
-	case bc == nil:
+	case totalB == nil:
 		return a
 	case a == nil || b == nil:
 		return nil
@@ -304,7 +315,54 @@ func higher(a, b *float64) *float64 {
 	return a
 }
 
-// mergeMaint réunit les temps en maintenance de deux parties d'une même tranche, pondérés par leurs requêtes.
+// phaseWeighted : weighted pour la moyenne d'une phase, rapportée à toutes les mesures d'une partie. Vide, elle n'a eu lieu dans
+// aucune : elle y compte pour 0 si la partie a des mesures (une durée totale), pour que les phases empilées fassent toujours le total.
+func phaseWeighted(a, totalA *float64, wa int, b, totalB *float64, wb int) *float64 {
+	if a == nil && b == nil {
+		return nil
+	}
+	if a == nil && totalA != nil {
+		a = new(float64)
+	}
+	if b == nil && totalB != nil {
+		b = new(float64)
+	}
+	return weighted(a, wa, b, wb)
+}
+
+// durations : les durées d'une tranche ; n : le nombre de requêtes qu'elles représentent.
+func durations(b model.Bucket, n int) *model.MaintCurve {
+	return &model.MaintCurve{N: n, AvgDNSMs: b.AvgDNSMs, AvgConnect: b.AvgConnect, AvgProxyMs: b.AvgProxyMs,
+		AvgTLSMs: b.AvgTLSMs, AvgTTFBMs: b.AvgTTFBMs, AvgDownload: b.AvgDownload, AvgTotalMs: b.AvgTotalMs,
+		P95TotalMs: b.P95TotalMs, TrimMeanMs: b.TrimMeanMs, MinTotalMs: b.MinTotalMs, MaxTotalMs: b.MaxTotalMs,
+		AvgSize: b.AvgSize, PxConnect: b.PxConnect}
+}
+
+// addParts ajoute à une tranche, dont les durées représentent measured requêtes, celles des parts à garder de ses autres cumuls.
+// b.Excluded compte les requêtes réussies de ces cumuls : il ne reste que celles des parts écartées.
+func addParts(b *model.Bucket, measured int, parts []keptPart) {
+	c := durations(*b, measured)
+	if measured == 0 {
+		c = nil
+	}
+	for _, p := range parts {
+		if p.All != nil && p.All.N > 0 {
+			c, b.Unscoped = mergeMaint(c, p.All), b.Unscoped || p.Class == model.ClassUnknown
+		}
+		if p.OK != nil {
+			b.Excluded -= p.OK.N
+		}
+	}
+	if c == nil {
+		return
+	}
+	b.AvgDNSMs, b.AvgConnect, b.AvgProxyMs, b.AvgTLSMs = c.AvgDNSMs, c.AvgConnect, c.AvgProxyMs, c.AvgTLSMs
+	b.AvgTTFBMs, b.AvgDownload, b.AvgTotalMs, b.P95TotalMs = c.AvgTTFBMs, c.AvgDownload, c.AvgTotalMs, c.P95TotalMs
+	b.TrimMeanMs, b.MinTotalMs, b.MaxTotalMs, b.AvgSize, b.PxConnect = c.TrimMeanMs, c.MinTotalMs, c.MaxTotalMs, c.AvgSize, c.PxConnect
+}
+
+// mergeMaint réunit les durées de deux parties d'une même tranche (ses temps en maintenance, ou ceux des parts de ses cumuls),
+// pondérées par leurs requêtes.
 func mergeMaint(a, b *model.MaintCurve) *model.MaintCurve {
 	if a == nil {
 		return b
@@ -313,18 +371,20 @@ func mergeMaint(a, b *model.MaintCurve) *model.MaintCurve {
 		return a
 	}
 	wa, wb := a.N, b.N
+	phase := func(x, y *float64) *float64 { return phaseWeighted(x, a.AvgTotalMs, wa, y, b.AvgTotalMs, wb) }
 	return &model.MaintCurve{N: wa + wb,
-		AvgDNSMs: weighted(a.AvgDNSMs, wa, b.AvgDNSMs, wb), AvgConnect: weighted(a.AvgConnect, wa, b.AvgConnect, wb),
-		AvgProxyMs: weighted(a.AvgProxyMs, wa, b.AvgProxyMs, wb), AvgTLSMs: weighted(a.AvgTLSMs, wa, b.AvgTLSMs, wb),
-		AvgTTFBMs: weighted(a.AvgTTFBMs, wa, b.AvgTTFBMs, wb), AvgDownload: weighted(a.AvgDownload, wa, b.AvgDownload, wb),
+		AvgDNSMs: phase(a.AvgDNSMs, b.AvgDNSMs), AvgConnect: phase(a.AvgConnect, b.AvgConnect),
+		AvgProxyMs: phase(a.AvgProxyMs, b.AvgProxyMs), AvgTLSMs: phase(a.AvgTLSMs, b.AvgTLSMs),
+		AvgTTFBMs: phase(a.AvgTTFBMs, b.AvgTTFBMs), AvgDownload: phase(a.AvgDownload, b.AvgDownload),
 		AvgTotalMs: weighted(a.AvgTotalMs, wa, b.AvgTotalMs, wb), P95TotalMs: weighted(a.P95TotalMs, wa, b.P95TotalMs, wb),
 		TrimMeanMs: weighted(a.TrimMeanMs, wa, b.TrimMeanMs, wb), MinTotalMs: lower(a.MinTotalMs, b.MinTotalMs),
 		MaxTotalMs: higher(a.MaxTotalMs, b.MaxTotalMs), AvgSize: weighted(a.AvgSize, wa, b.AvgSize, wb),
-		PxConnect: pxWeighted(a.PxConnect, a.AvgConnect, wa, b.PxConnect, b.AvgConnect, wb),
+		PxConnect: pxWeighted(a.PxConnect, a.AvgTotalMs, wa, b.PxConnect, b.AvgTotalMs, wb),
 	}
 }
 
-// mergeBuckets réunit deux parties d'une même tranche (par exemple une heure cumulée et les mesures brutes qui la suivent).
+// mergeBuckets réunit deux parties d'une même tranche (par exemple une heure cumulée et les mesures brutes qui la suivent). Les
+// durées sont pondérées par les requêtes de chacune, sans celles que le périmètre écarte.
 func mergeBuckets(a, b model.Bucket) model.Bucket {
 	if a.Checks == 0 {
 		b.T = a.T
@@ -333,25 +393,27 @@ func mergeBuckets(a, b model.Bucket) model.Bucket {
 	if b.Checks == 0 {
 		return a
 	}
-	wa, wb := a.Checks, b.Checks
+	wa, wb := a.Checks-a.Excluded, b.Checks-b.Excluded
+	phase := func(x, y *float64) *float64 { return phaseWeighted(x, a.AvgTotalMs, wa, y, b.AvgTotalMs, wb) }
 	return model.Bucket{
-		T: a.T, Checks: wa + wb, Successes: a.Successes + b.Successes, Violations: a.Violations + b.Violations,
+		T: a.T, Checks: a.Checks + b.Checks, Successes: a.Successes + b.Successes, Violations: a.Violations + b.Violations,
+		Excluded: a.Excluded + b.Excluded, Unscoped: a.Unscoped || b.Unscoped,
 		Planned: a.Planned + b.Planned, PlannedFail: a.PlannedFail + b.PlannedFail,
 		Maintenance: a.Maintenance + b.Maintenance, MaintenanceUnknown: a.MaintenanceUnknown || b.MaintenanceUnknown,
-		AvgDNSMs: weighted(a.AvgDNSMs, wa, b.AvgDNSMs, wb), AvgConnect: weighted(a.AvgConnect, wa, b.AvgConnect, wb),
-		AvgProxyMs: weighted(a.AvgProxyMs, wa, b.AvgProxyMs, wb),
-		AvgTLSMs:   weighted(a.AvgTLSMs, wa, b.AvgTLSMs, wb), AvgTTFBMs: weighted(a.AvgTTFBMs, wa, b.AvgTTFBMs, wb),
-		AvgDownload: weighted(a.AvgDownload, wa, b.AvgDownload, wb), AvgTotalMs: weighted(a.AvgTotalMs, wa, b.AvgTotalMs, wb),
+		AvgDNSMs: phase(a.AvgDNSMs, b.AvgDNSMs), AvgConnect: phase(a.AvgConnect, b.AvgConnect),
+		AvgProxyMs: phase(a.AvgProxyMs, b.AvgProxyMs),
+		AvgTLSMs:   phase(a.AvgTLSMs, b.AvgTLSMs), AvgTTFBMs: phase(a.AvgTTFBMs, b.AvgTTFBMs),
+		AvgDownload: phase(a.AvgDownload, b.AvgDownload), AvgTotalMs: weighted(a.AvgTotalMs, wa, b.AvgTotalMs, wb),
 		P95TotalMs: weighted(a.P95TotalMs, wa, b.P95TotalMs, wb), TrimMeanMs: weighted(a.TrimMeanMs, wa, b.TrimMeanMs, wb),
 		MinTotalMs: lower(a.MinTotalMs, b.MinTotalMs), MaxTotalMs: higher(a.MaxTotalMs, b.MaxTotalMs),
-		AvgSize: weighted(a.AvgSize, wa, b.AvgSize, wb), PxConnect: pxWeighted(a.PxConnect, a.AvgConnect, wa, b.PxConnect, b.AvgConnect, wb),
+		AvgSize: weighted(a.AvgSize, wa, b.AvgSize, wb), PxConnect: pxWeighted(a.PxConnect, a.AvgTotalMs, wa, b.PxConnect, b.AvgTotalMs, wb),
 		Maint: mergeMaint(a.Maint, b.Maint),
 	}
 }
 
 // addRollups complète les séries avec les cumuls : [from, plan.hourly[ en jours, [plan.hourly, plan.raw[ en heures.
 func (s *Store) addRollups(ctx context.Context, by GroupBy, ids []model.ID, from time.Time, step time.Duration, p tierPlan,
-	out []model.Series, index map[model.ID]int) error {
+	scopes scopeSpans, out []model.Series, index map[model.ID]int) error {
 	put := func(id model.ID, b model.Bucket) {
 		i, ok := index[id]
 		if !ok {
@@ -362,12 +424,12 @@ func (s *Store) addRollups(ctx context.Context, by GroupBy, ids []model.ID, from
 		}
 	}
 	if p.hourly.Before(p.raw) {
-		if err := s.rollupBuckets(ctx, hourlyTable, by, ids, p.hourly, p.raw, from, step, put); err != nil {
+		if err := s.rollupBuckets(ctx, hourlyTable, by, ids, p.hourly, p.raw, from, step, scopes, put); err != nil {
 			return err
 		}
 	}
 	if from.Before(p.hourly) {
-		return s.rollupBuckets(ctx, dailyTable, by, ids, from, p.hourly, from, step, put)
+		return s.rollupBuckets(ctx, dailyTable, by, ids, from, p.hourly, from, step, scopes, put)
 	}
 	return nil
 }

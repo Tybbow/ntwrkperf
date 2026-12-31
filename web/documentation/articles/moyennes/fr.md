@@ -53,4 +53,4 @@ Le p95 et la moyenne tronquée utilisent tous deux la limite de 95 %, mais pas d
 
 ## Contrôles retenus
 
-Les contrôles en échec et les réponses de maintenance n’entrent pas dans ces calculs. Voir [Quelles mesures entrent dans les calculs ?](../population-latences/fr.md).
+Les contrôles en échec, les réponses de maintenance et les contrôles faits avec un périmètre de mesure différent du plus récent n’entrent pas dans ces calculs. Voir [Quelles mesures entrent dans les calculs ?](../population-latences/fr.md).

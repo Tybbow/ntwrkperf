@@ -339,7 +339,7 @@ func certsForSubscriber(sub model.Subscriber, certs []db.CertNotice) []db.CertNo
 	return out
 }
 
-// composeAlert écrit le mail d'un abonné : pannes, lenteurs, certificats, puis retours à la normale, regroupés par domaine.
+// composeAlert écrit le mail d'un abonné : pannes, lenteurs, certificats, retours à la normale puis suivis interrompus, par domaine.
 func composeAlert(cfg mail.Config, sub model.Subscriber, opens, resolves []db.Notice, certs []db.CertNotice,
 	last map[model.ID][]model.Check, mass bool, downDomains, active int) mail.Message {
 	lang := cfg.Lang
@@ -364,8 +364,8 @@ func composeAlert(cfg mail.Config, sub model.Subscriber, opens, resolves []db.No
 	return msg
 }
 
-// alertBody : le texte d'une alerte, commun aux mails et aux canaux (Slack, Telegram…) : pannes, lenteurs, certificats
-// puis retours à la normale, regroupés par domaine.
+// alertBody : le texte d'une alerte, commun aux mails et aux canaux (Slack, Telegram…) : pannes, lenteurs, certificats, retours à la
+// normale puis suivis interrompus, regroupés par domaine.
 func alertBody(cfg mail.Config, opens, resolves []db.Notice, certs []db.CertNotice, last map[model.ID][]model.Check,
 	mass bool, downDomains, active int) string {
 	now := time.Now().In(cfg.Location)
@@ -388,6 +388,7 @@ func alertBody(cfg mail.Config, opens, resolves []db.Notice, certs []db.CertNoti
 	}
 	downs, slows := splitKind(opens)
 	downRes, slowRes := splitKind(resolves)
+	slowRes, slowCut := splitClosed(slowRes)
 
 	for _, g := range byDomain(downs) {
 		b.WriteString(i18n.T(lang, "head", i18n.T(lang, "label.down"), g[0].Domain) + "\n")
@@ -463,6 +464,17 @@ func alertBody(cfg mail.Config, opens, resolves []db.Notice, certs []db.CertNoti
 		}
 		b.WriteString("\n")
 	}
+	for _, g := range byDomain(slowCut) {
+		b.WriteString(i18n.T(lang, "head", i18n.T(lang, "label.slowCut"), g[0].Domain) + "\n")
+		for _, n := range g {
+			fmt.Fprintf(&b, "\n  %s\n  %s\n", n.MonitorName, n.URL)
+			if n.ResolvedAt != nil {
+				b.WriteString("  " + i18n.T(lang, "slowCut.line", clock(lang, *n.ResolvedAt, now, cfg.Location), clock(lang, n.StartedAt, now, cfg.Location)) + "\n")
+			}
+			detail(n.MonitorID)
+		}
+		b.WriteString("\n")
+	}
 	return b.String()
 }
 
@@ -519,6 +531,18 @@ func splitKind(ns []db.Notice) (downs, slows []db.Notice) {
 	return downs, slows
 }
 
+// splitClosed sépare les retours à la normale des suivis arrêtés sans qu'il y en ait un (voir model.Incident.ClosedReason).
+func splitClosed(ns []db.Notice) (back, cut []db.Notice) {
+	for _, n := range ns {
+		if n.ClosedReason != "" {
+			cut = append(cut, n)
+		} else {
+			back = append(back, n)
+		}
+	}
+	return back, cut
+}
+
 // certByDomain regroupe les alertes de certificat par domaine (elles arrivent triées par domaine).
 func certsByDomain(cs []db.CertNotice) [][]db.CertNotice {
 	var out [][]db.CertNotice
@@ -562,15 +586,32 @@ func dateOf(lang string, t time.Time) string {
 	return t.Format("02/01/2006")
 }
 
-// causeOf : la dernière erreur de l'incident, et l'étape où la requête s'est arrêtée quand elle est restée sans réponse.
+// causeOf : la dernière erreur de l'incident, et où la dernière requête s'est arrêtée.
 func causeOf(lang string, n db.Notice, c *model.Check) string {
 	cause := n.LastError
 	if c != nil {
-		if p := stalled(lang, *c); p != "" {
-			cause += ", " + i18n.T(lang, "stalled", p)
+		if at := stoppedAt(lang, *c); at != "" {
+			cause += ", " + at
 		}
 	}
 	return cause
+}
+
+// stoppedAt : la phase où la requête s'est arrêtée, telle que le moteur de mesure l'a relevée, et son étape après une redirection :
+// « phase DNS, étape 2 ». Vide : une réponse a été lue jusqu'au bout, ou la mesure ne le dit pas.
+func stoppedAt(lang string, c model.Check) string {
+	p, step := c.Failed()
+	if p == model.PhaseNone {
+		return ""
+	}
+	at := i18n.T(lang, "at."+p.String())
+	if p.Timed() {
+		at = i18n.T(lang, "at.phase", phaseName(lang, p.String()))
+	}
+	if step > 1 {
+		at += ", " + i18n.T(lang, "at.step", step)
+	}
+	return at
 }
 
 func alertSubject(lang string, opens, resolves []db.Notice, certs []db.CertNotice, mass bool, downDomains int) string {
@@ -579,6 +620,7 @@ func alertSubject(lang string, opens, resolves []db.Notice, certs []db.CertNotic
 	}
 	downs, slows := splitKind(opens)
 	downRes, slowRes := splitKind(resolves)
+	slowRes, slowCut := splitClosed(slowRes)
 	var parts []string
 	add := func(label, what string) {
 		if what == "" {
@@ -607,6 +649,9 @@ func alertSubject(lang string, opens, resolves []db.Notice, certs []db.CertNotic
 	}
 	if len(slowRes) > 0 {
 		add(i18n.T(lang, "label.slowOk"), domainsLabel(lang, slowRes))
+	}
+	if len(slowCut) > 0 {
+		add(i18n.T(lang, "label.slowCut"), domainsLabel(lang, slowCut))
 	}
 	return strings.Join(parts, " - ")
 }
@@ -663,49 +708,25 @@ func byDomain(ns []db.Notice) [][]db.Notice {
 	return out
 }
 
-var phaseOrder = []string{"dns", "connect", "tls", "ttfb", "download"}
-
-func phaseValue(c model.Check, p string) float64 {
-	switch p {
-	case "dns":
-		return c.DNSMs
-	case "connect":
-		return c.ConnectMs
-	case "tls":
-		return c.TLSMs
-	case "ttfb":
-		return c.TTFBMs
-	default:
-		return c.DownloadMs
-	}
-}
-
-// stalled : pour une requête restée sans réponse, la phase où elle s'est arrêtée (comme « bloqué ici » dans l'interface).
-func stalled(lang string, c model.Check) string {
-	if c.StatusCode != 0 {
-		return ""
-	}
-	last := ""
-	for _, p := range phaseOrder {
-		if phaseValue(c, p) > 0 {
-			last = p
-		}
-	}
-	return phaseName(lang, last)
-}
-
-// measures : la durée de chaque phase atteinte, « DNS 12 ms, Connexion 25 ms, TLS 10,0 s ».
+// measures : la durée de chaque phase qui a eu lieu, « DNS 12 ms, TCP 25 ms, TLS 10,0 s ». Une mesure qui ne dit pas lesquelles donne
+// celles qui ont une durée.
 func measures(lang string, c model.Check) string {
+	r, known := c.Phases()
 	var parts []string
-	for _, p := range phaseOrder {
-		if v := phaseValue(c, p); v > 0 {
-			parts = append(parts, phaseName(lang, p)+" "+fmtMs(lang, v))
+	for _, p := range model.TimedPhases {
+		v := c.PhaseMs(p)
+		if known && (!r.Ran(p) || r.State(p) == model.StateUnavailable) || !known && v == 0 {
+			continue
 		}
+		parts = append(parts, phaseName(lang, p.String())+" "+fmtMs(lang, v))
 	}
 	return strings.Join(parts, ", ")
 }
 
 func fmtMs(lang string, v float64) string {
+	if v < 0.5 { // mesurée, mais plus courte que ce que le texte peut dire
+		return "< 1 ms"
+	}
 	if v < 1000 {
 		return fmt.Sprintf("%.0f ms", v)
 	}
@@ -757,12 +778,18 @@ func dayUnit(lang string) string {
 	return "j"
 }
 
-// phaseName : le nom d'une phase dans la langue du texte. Seule « Connexion » se traduit, les autres sont des sigles.
+// phaseName : le nom d'une phase dans la langue du texte. Seul « Téléchargement » se traduit, les autres sont des sigles.
 func phaseName(lang, p string) string {
-	if p == "connect" {
-		return i18n.T(lang, "phase.connect")
+	if p == "download" {
+		return i18n.T(lang, "phase.download")
 	}
 	return phaseNames[p]
+}
+
+// storedNames : les noms de phases à traduire dans un texte enregistré, avec ceux qu'écrivaient les versions précédentes (« Connexion »
+// et « Download »).
+var storedNames = map[string]string{
+	"Connexion": "phase.connect", connectAndProxy: "phase.connectProxy", "Download": "phase.download", phaseNames["download"]: "phase.download",
 }
 
 var (
@@ -780,10 +807,8 @@ func slowCause(lang, s string) string {
 	if m := slowOver.FindStringSubmatch(s); m != nil {
 		names := strings.Split(m[1], ", ")
 		for i, n := range names {
-			for p, fr := range phaseNames {
-				if fr == n {
-					names[i] = phaseName(lang, p)
-				}
+			if key, ok := storedNames[n]; ok {
+				names[i] = i18n.T(lang, key)
 			}
 		}
 		out := i18n.T(lang, "slow.over", strings.Join(names, ", "))

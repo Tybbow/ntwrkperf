@@ -105,6 +105,13 @@ func init() {
 	m("n.days.in", "%d jour|%d jours", "%d day|%d days", "%d Tag|%d Tagen", "%d día|%d días", "%d dia|%d dias")
 	m("restored.line", "Service rétabli à %s, après %s de panne (depuis %s)", "Service restored at %s, after %s of downtime (since %s)", "Dienst wiederhergestellt um %s, nach %s Ausfall (seit %s)", "Servicio restablecido a las %s, tras %s de caída (desde las %s)", "Serviço restabelecido às %s, após %s de falha (desde as %s)")
 	m("slowOk.line", "Revenu à la normale à %s, après %s de lenteur (depuis %s)", "Back to normal at %s, after %s of slowness (since %s)", "Wieder normal um %s, nach %s Verlangsamung (seit %s)", "Vuelto a la normalidad a las %s, tras %s de lentitud (desde las %s)", "Voltou ao normal às %s, após %s de lentidão (desde as %s)")
+	// Une lenteur dont le suivi s’arrête parce que le périmètre de la mesure a changé : rien ne dit que l’URL est redevenue rapide.
+	m("label.slowCut", "Suivi de la lenteur interrompu", "Slowness tracking interrupted", "Verfolgung der Verlangsamung unterbrochen", "Seguimiento de la lentitud interrumpido", "Acompanhamento da lentidão interrompido")
+	m("slowCut.line", "Incident fermé à %s (ouvert depuis %s). Le périmètre de la mesure a changé et les nouvelles durées ne se comparent pas aux précédentes. Aucun retour à la normale n’a été constaté.",
+		"Incident closed at %s (open since %s). The measurement scope has changed and the new durations cannot be compared with the previous ones. No return to normal was observed.",
+		"Vorfall um %s geschlossen (offen seit %s). Der Messumfang wurde geändert, und die neuen Zeiten sind mit den vorherigen nicht vergleichbar. Eine Rückkehr zum Normalzustand wurde nicht festgestellt.",
+		"Incidente cerrado a las %s (abierto desde las %s). El alcance de la medición ha cambiado y las nuevas duraciones no se pueden comparar con las anteriores. No se ha constatado ninguna vuelta a la normalidad.",
+		"Incidente fechado às %s (aberto desde as %s). O âmbito da medição mudou e as novas durações não podem ser comparadas com as anteriores. Não foi constatado nenhum regresso ao normal.")
 	m("cert.line", "Expire le %s, %s : %s", "Expires on %s, %s: %s", "Läuft ab am %s, %s: %s", "Caduca el %s, %s: %s", "Expira em %s, %s: %s")
 	m("cert.in", "dans %s", "in %s", "in %s", "dentro de %s", "dentro de %s")
 	m("cert.today", "aujourd’hui ou déjà expiré", "today or already expired", "heute oder bereits abgelaufen", "hoy o ya caducado", "hoje ou já expirado")
@@ -113,10 +120,17 @@ func init() {
 	m("cert.changed", "A changé d’autorité : %s. Le nouveau certificat expire le %s.", "Changed authority: %s. The new certificate expires on %s.",
 		"Hat die Zertifizierungsstelle gewechselt: %s. Das neue Zertifikat läuft am %s ab.", "Ha cambiado de autoridad: %s. El nuevo certificado caduca el %s.",
 		"Mudou de autoridade: %s. O novo certificado expira em %s.")
-	m("stalled", "bloqué à l’étape %s", "stuck at the %s step", "beim Schritt %s hängen geblieben", "bloqueado en el paso %s", "bloqueado na etapa %s")
+	// Où une requête s’est arrêtée, d’après le moteur de mesure : une phase, puis l’étape du parcours après une redirection.
+	m("at.phase", "phase %s", "%s phase", "Phase %s", "fase %s", "fase %s")
+	m("at.setup", "préparation de la requête", "request preparation", "Vorbereitung der Anfrage", "preparación de la solicitud", "preparação do pedido")
+	m("at.send", "envoi de la requête", "sending of the request", "Senden der Anfrage", "envío de la solicitud", "envio do pedido")
+	m("at.redirect", "redirection", "redirect", "Weiterleitung", "redirección", "redirecionamento")
+	m("at.step", "étape %d", "step %d", "Schritt %d", "etapa %d", "etapa %d")
 	m("domain.urls", "%s (%d URL)", "%s (%d URLs)", "%s (%d URLs)", "%s (%d URL)", "%s (%d URLs)")
 	m("domains.list", "%d domaines (%s)", "%d domains (%s)", "%d Domänen (%s)", "%d dominios (%s)", "%d domínios (%s)")
-	m("phase.connect", "Connexion", "Connection", "Verbindung", "Conexión", "Ligação")
+	m("phase.connect", "Connexion", "Connection", "Verbindung", "Conexión", "Ligação") // textes enregistrés avant le nom « TCP »
+	m("phase.connectProxy", "TCP et proxy", "TCP and proxy", "TCP und Proxy", "TCP y proxy", "TCP e proxy")
+	m("phase.download", "Téléchargement", "Download", "Download", "Descarga", "Transferência")
 	m("subscribed.all", "Vous recevez cet e-mail car vous êtes abonné aux alertes de tous les domaines.", "You are receiving this email because you are subscribed to the alerts of all domains.", "Sie erhalten diese E-Mail, weil Sie die Alarme aller Domänen abonniert haben.", "Recibe este correo porque está suscrito a las alertas de todos los dominios.", "Recebe este e-mail porque está subscrito aos alertas de todos os domínios.")
 	m("subscribed.some", "Vous recevez cet e-mail car vous êtes abonné aux alertes de : %s.", "You are receiving this email because you are subscribed to the alerts of: %s.", "Sie erhalten diese E-Mail, weil Sie die Alarme von %s abonniert haben.", "Recibe este correo porque está suscrito a las alertas de: %s.", "Recebe este e-mail porque está subscrito aos alertas de: %s.")
 	m("subscribed.groups", "Vous recevez cet e-mail car vous êtes abonné aux alertes des groupes : %s.", "You are receiving this email because you are subscribed to the alerts of the groups: %s.", "Sie erhalten diese E-Mail, weil Sie die Alarme der Gruppen %s abonniert haben.", "Recibe este correo porque está suscrito a las alertas de los grupos: %s.", "Recebe este e-mail porque está subscrito aos alertas dos grupos: %s.")
@@ -140,6 +154,12 @@ func init() {
 	m("g.slow.since", "Lent depuis %s", "Slow since %s", "Langsam seit %s", "Lento desde las %s", "Lento desde as %s")
 	m("g.restored.head", "Rétabli : groupe %s", "Restored: group %s", "Wiederhergestellt: Gruppe %s", "Restablecido: grupo %s", "Restabelecido: grupo %s")
 	m("g.slowOk.head", "Temps de réponse normal : groupe %s", "Response time back to normal: group %s", "Antwortzeit wieder normal: Gruppe %s", "Tiempo de respuesta normal: grupo %s", "Tempo de resposta normal: grupo %s")
+	m("g.slowCut.head", "Suivi de la lenteur interrompu : groupe %s", "Slowness tracking interrupted: group %s", "Verfolgung der Verlangsamung unterbrochen: Gruppe %s", "Seguimiento de la lentitud interrumpido: grupo %s", "Acompanhamento da lentidão interrompido: grupo %s")
+	m("g.slowCut.line", "Incident fermé à %s (ouvert depuis %s). Le périmètre de la mesure a changé pour une URL lente du groupe et ses nouvelles durées ne se comparent pas aux précédentes. Aucun retour à la normale n’a été constaté pour cette URL.",
+		"Incident closed at %s (open since %s). The measurement scope has changed for a slow URL of the group and its new durations cannot be compared with the previous ones. No return to normal was observed for this URL.",
+		"Vorfall um %s geschlossen (offen seit %s). Der Messumfang einer langsamen URL der Gruppe wurde geändert, und ihre neuen Zeiten sind mit den vorherigen nicht vergleichbar. Für diese URL wurde keine Rückkehr zum Normalzustand festgestellt.",
+		"Incidente cerrado a las %s (abierto desde las %s). El alcance de la medición ha cambiado para una URL lenta del grupo y sus nuevas duraciones no se pueden comparar con las anteriores. No se ha constatado ninguna vuelta a la normalidad de esta URL.",
+		"Incidente fechado às %s (aberto desde as %s). O âmbito da medição mudou para um URL lento do grupo e as suas novas durações não podem ser comparadas com as anteriores. Não foi constatado nenhum regresso ao normal deste URL.")
 	m("g.restored.line", "Service rétabli à %s, après %s de panne (depuis %s)", "Service restored at %s, after %s of downtime (since %s)", "Dienst wiederhergestellt um %s, nach %s Ausfall (seit %s)", "Servicio restablecido a las %s, tras %s de caída (desde las %s)", "Serviço restabelecido às %s, após %s de falha (desde as %s)")
 	m("g.label1", "groupe %s", "group %s", "Gruppe %s", "grupo %s", "grupo %s")
 	m("g.labelN", "groupes %s", "groups %s", "Gruppen %s", "grupos %s", "grupos %s")

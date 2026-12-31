@@ -19,7 +19,7 @@ Suivez ces étapes quand la phase DNS est longue ou quand un contrôle échoue s
 | Toutes les URL ralentissent aux mêmes heures. | Le serveur DNS ou le réseau qui y mène |
 | Une seule URL ralentit. | La zone DNS de ce nom |
 | La phase dépasse 3 secondes et la ligne « Serveur DNS » montre un serveur de secours. | Le serveur principal, qui ne répond plus |
-| La phase vaut zéro. | Une autre phase, car aucune résolution n’a eu lieu |
+| La phase affiche « — ». | Une autre phase, car aucune résolution n’a eu lieu |
 
 ## Comparer les réponses et le cache
 
@@ -54,7 +54,7 @@ Chaque étape se termine par une ligne « Received », avec le serveur interrog�
 
 ## Contrôler l’adresse retenue
 
-Une résolution rapide peut donner une adresse éloignée ou un serveur qui n’est plus utilisé. Le retard apparaît alors dans la phase Connexion.
+Une résolution rapide peut donner une adresse éloignée ou un serveur qui n’est plus utilisé. Le retard apparaît alors dans la phase TCP.
 
 1. Dans la liste « Requêtes », cherchez une adresse IP mise en évidence. Elle diffère de celle du contrôle précédent.
 2. Comparez l’heure de ce changement avec le début de la lenteur.
@@ -73,6 +73,8 @@ Deux réponses différentes sont courantes avec un CDN, qui choisit l’adresse 
 |---|---|---|
 | `no such host` | Le serveur DNS répond que le nom n’existe pas ou n’a pas d’adresse. | L’orthographe du nom. Pour un nom interne, choisissez un serveur DNS qui le connaît. |
 | `server misbehaving` | Le serveur DNS a renvoyé une erreur. | Le même nom auprès d’un autre serveur, puis la zone et sa signature DNSSEC |
-| « timeout, bloqué à l’étape DNS » | Aucune réponse n’est arrivée avant le délai maximum. | L’accès au port 53 du serveur DNS, en UDP et en TCP |
+| « timeout (phase DNS) » | Aucune réponse n’est arrivée avant le délai maximum. | L’accès au port 53 du serveur DNS, en UDP et en TCP |
+
+Si le message se termine par « étape 2 » ou plus, le nom en cause est celui d’une redirection et non celui de l’URL. L’adresse citée dans l’erreur donne ce nom.
 
 Les serveurs de secours répondent aux deux dernières erreurs, pas à la première. [Choisir le serveur DNS](../dns-serveur/fr.md) explique comment en ajouter ou changer de serveur principal. Vérifiez ensuite la durée du contrôle suivant.

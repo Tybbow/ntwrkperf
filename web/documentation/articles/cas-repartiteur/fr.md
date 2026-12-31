@@ -40,7 +40,7 @@ Après plusieurs heures, ouvrez chaque URL sur la même période et comparez la 
 | Ce que vous constatez | Suite de l’examen |
 |---|---|
 | Un serveur a un TTFB plus élevé que les autres. | Comparez sa charge et ses journaux avec ceux d’un autre serveur. |
-| Un serveur a une phase Connexion plus élevée. | Vérifiez le trajet réseau entre ntwrkperf et ce serveur. |
+| Un serveur a une phase TCP plus élevée. | Vérifiez le trajet réseau entre ntwrkperf et ce serveur. |
 | Le répartiteur est plus lent que tous les serveurs. | Examinez le répartiteur et sa file d’attente. |
 | Toutes les URL ralentissent ensemble. | Cherchez une cause commune, par exemple la base de données. |
 

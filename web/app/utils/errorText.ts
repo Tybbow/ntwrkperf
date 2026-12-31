@@ -29,11 +29,13 @@ function num(v: string): string {
   return curLocale() === 'en' ? v.replace(',', '.') : v
 }
 
-/** Les noms de phase enregistrés en français (« Connexion, TTFB »), dans la langue de la page. */
-function phaseList(v: string): string {
-  const byName: Record<string, string> = { DNS: 'dns', Connexion: 'connect', TLS: 'tls', TTFB: 'ttfb', Download: 'download' }
-  return v.split(', ').map(n => (byName[n] ? tr(`phase.${byName[n]}.label`) : n)).join(', ')
+/** Les noms de phase enregistrés en français (« TCP, TTFB »), dans la langue de la page. « Connexion » et « Download » sont ceux des
+ *  versions précédentes : la première réunissait la connexion TCP et la réponse d'un éventuel proxy. */
+const PHASE_NAMES: Record<string, string> = {
+  DNS: 'phase.dns.label', TCP: 'phase.connect.label', 'TCP et proxy': 'phase.connectProxy', Connexion: 'phase.connection.label',
+  TLS: 'phase.tls.label', TTFB: 'phase.ttfb.label', 'Téléchargement': 'phase.download.label', Download: 'phase.download.label',
 }
+const phaseList = (v: string) => v.split(', ').map(n => (PHASE_NAMES[n] ? tr(PHASE_NAMES[n]) : n)).join(', ')
 
 /** Une valeur retirée parce qu'elle peut porter un secret est écrite « [masqué] » par le serveur (internal/redact). */
 export function maskedText(s: string): string {

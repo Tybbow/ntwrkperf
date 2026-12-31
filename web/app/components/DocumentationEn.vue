@@ -21,7 +21,7 @@ const SECTIONS = [
 
 // Example request for the waterfall: the TTFB goes over its 100 ms threshold.
 const exampleCheck = {
-  dns_ms: 18, connect_ms: 22, tls_ms: 41, ttfb_ms: 132, download_ms: 35, total_ms: 250,
+  success: true, status_code: 200, measure_scope: 'path', redirects: 0, dns_ms: 18, connect_ms: 22, tls_ms: 41, ttfb_ms: 132, download_ms: 35, total_ms: 250,
 } as Check
 const exampleMonitor = {
   max_dns_ms: null, max_connect_ms: null, max_tls_ms: null, max_ttfb_ms: 100, max_download_ms: null, max_total_ms: null,
@@ -69,8 +69,8 @@ const READS = [
   { path: '/api/monitors/{id}', params: '', role: 'One URL, with in addition status_since (start of the current state).' },
   { path: '/api/monitors/{id}/checks', params: 'range, tz, from, to, before, before_id, limit', role: 'Request log, from the most recent to the oldest, in pages of 1000 at most.' },
   { path: '/api/monitors/{id}/export', params: 'range, tz, format, precision', role: 'All the requests of the period in a single response, from oldest to most recent: CSV (default) or JSON (format=json). precision=hour or day returns instead the summaries by hour or by day (requetes, reussies, depassements, averages per phase, p95, trimmed mean, min, max, size), which go back well beyond the raw measurements: this is how a whole month can be fetched (range=last_month&precision=day) even after the 9th of the month. Two exports at a time at most: beyond that, 429 (retry a few seconds later).' },
-  { path: '/api/monitors/{id}/stats', params: 'range, tz', role: 'Statistics of the period: availability, averages per phase, median, p95, p99, trimmed mean, min, max. Requests split into three shares that add up to 100%: up_pct (available), down_pct (unavailable) and maintenance_pct (the site answered with the URL maintenance word), with maintenance, the number of requests in maintenance. uptime_pct, for its part, stays successful over requests: maintenance counts as successful there. Beyond the raw measurements, the figures come from the hour and day summaries, with no median or p99: estimated is then true (the p95 and the trimmed mean are estimates, see Indicators), and maintenance_unknown is true if a summary too old to count maintenance is read (maintenance_pct is then null). since and until are the requested bounds; coverage says what was read: effective_from and effective_to (UTC, [from, to[: start of the first segment read, end of the last one, not the first or last measurement), resolutions (raw, hourly, daily, from the oldest part to the most recent), segments (resolution, from, to: the detail of a period mixing several resolutions) and bounds_adjusted (true when the period read is not exactly the period requested: a summary is read whole, or not at all). Raw measurements only: the requested bounds, bounds_adjusted false. A period without any measurement keeps the bounds of what was read, with checks at 0.' },
-  { path: '/api/monitors/{id}/series', params: 'range, tz, points, status', role: 'History of the URL by time slice: averages, p95, trimmed mean, min, max. status limits to the requests of a code or a class (status=2xx,404; 0xx: no response).' },
+  { path: '/api/monitors/{id}/stats', params: 'range, tz', role: 'Statistics of the period: availability, averages per phase, median, p95, p99, trimmed mean, min, max. The average of a phase covers the checks where it took place (phase_checks gives their number when it is not all of them). measure_scope says what the durations cover, latency_checks how many checks they use, excluded_checks how many are left out because their scope differs, scope_changes when the scope changed during the period, and redirected_checks, avg_redirect_ms, avg_path_ms and avg_final_ms describe the redirects followed. Requests split into three shares that add up to 100%: up_pct (available), down_pct (unavailable) and maintenance_pct (the site answered with the URL maintenance word), with maintenance, the number of requests in maintenance. uptime_pct, for its part, stays successful over requests: maintenance counts as successful there. Beyond the raw measurements, the figures come from the hour and day summaries, with no median or p99: estimated is then true (the p95 and the trimmed mean are estimates, see Indicators), and maintenance_unknown is true if a summary too old to count maintenance is read (maintenance_pct is then null). since and until are the requested bounds; coverage says what was read: effective_from and effective_to (UTC, [from, to[: start of the first segment read, end of the last one, not the first or last measurement), resolutions (raw, hourly, daily, from the oldest part to the most recent), segments (resolution, from, to: the detail of a period mixing several resolutions) and bounds_adjusted (true when the period read is not exactly the period requested: a summary is read whole, or not at all). Raw measurements only: the requested bounds, bounds_adjusted false. A period without any measurement keeps the bounds of what was read, with checks at 0.' },
+  { path: '/api/monitors/{id}/series', params: 'range, tz, points, status', role: 'History of the URL by time slice: averages, p95, trimmed mean, min, max. status limits to the requests of a code or a class (status=2xx,404; 0xx: no response). measure_scope and scope_changes have the same meaning as in stats, and excluded counts the checks a slice leaves out of its durations.' },
   { path: '/api/monitors/{id}/settings', params: '', role: 'API key, or an account that manages the URL. Its full settings, including the response checks.' },
   { path: '/api/monitors/{id}/maintenance', params: 'before, before_id', role: 'API key, or an account that manages the URL. Scheduled maintenance: window in progress (active), next occurrences (upcoming), schedules (series) and paginated history (history, history_next).' },
   { path: '/api/maintenance/next', params: '', role: 'API key or account: the next window (or the current one) of each managed URL.' },
@@ -92,7 +92,7 @@ const READS = [
   { path: '/api/settings/alerts', params: '', role: 'API key required. Common alert settings: cert_alerts, cert_warn_days (orange), cert_crit_days (red), baseline_factor (slowness sensitivity), baseline_floor_ms (minimum gap), domain_alerts, domain_warn_days, domain_crit_days (domain name), network_guard and network_targets (collection service network safeguard), system_email (addresses warned when the collection service stops), stored. The certificate thresholds are also in GET /api/site.' },
   { path: '/api/settings/retention', params: '', role: 'API key required. Retention of measurements, in days: raw_days (raw measurements, 40 by default), hourly_days (hourly summaries, 183), daily_days (daily summaries, 0: no limit), the original values (defaults), stored, and usage: rows, bytes and oldest date of each level (raw, hourly, daily).' },
   { path: '/api/settings/traces', params: '', role: 'API key required. How long the kept pages of successful requests are kept (keep_hours, from 1 to 720), its original value, the space used (bytes) and their number (count).' },
-  { path: '/api/settings/defaults', params: '', role: 'API key required. The default values when adding a URL (frequency, timeout, redirects, browser headers, alerts). The stored field is false until something is saved.' },
+  { path: '/api/settings/defaults', params: '', role: 'API key required. The default values when adding a URL (frequency, timeout, redirects, measurement scope, browser headers, alerts). The stored field is false until something is saved.' },
   { path: '/api/admin/stats', params: '', role: 'API key required. The figures of the administration dashboard: domains, URLs, requests, incidents, subscribers, database size.' },
   { path: '/api/users', params: '', role: 'API key required. The accounts: id, email, pending (invitation pending), admin, groups, last_login_at. Never the password or its fingerprint.' },
   { path: '/api/user-groups', params: '', role: 'API key required. The user groups: id, name, description, is_admin (the administrators group, unique), members and access (the domain groups it sees: group_id and level, read or manage).' },
@@ -101,12 +101,12 @@ const READS = [
   { path: '/api/subscription', params: 'token', role: 'A subscriber found by the token of the links in their emails (page /abonnement).' },
 ]
 const WRITES = [
-  { call: 'POST /api/probe', role: 'API key, or an account that manages a space (space_id: space URL restrictions, one test every 5 seconds). Tests a URL without saving it and returns the measured request, with in addition response: the protocol, the page title and all the response headers.' },
+  { call: 'POST /api/probe', role: 'API key, or an account that manages a space (space_id: space URL restrictions, one test every 5 seconds). Tests a URL without saving it and returns the measured request, with in addition response (the protocol, the page title and all the response headers) and steps: one entry per request of the path, with its own durations, status code, destination, IP, certificate and phase states.' },
   { call: 'POST /api/favicon', role: 'API key required. Looks for the favicon of a site without saving anything. JSON body: url, or icon_url to check a given image instead of searching. Response: icon_url (address found) and preview (image as data:), both empty if nothing is found, and reason, the reason when the site page did not answer 200 (403, 404, 5xx, unreachable site, anti-bot page) or the given image cannot be used.' },
   { call: 'GET /api/channels', role: 'API key required. The alert connectors (webhook, Slack, Discord, Teams, Telegram, ntfy, and the ticket connectors jira and servicenow), without their address or tokens: only the server name is returned (hint). POST /api/channels creates a connector (name, kind, config, all_domains or domain_ids, enabled), PATCH /api/channels/{id} changes it (a secret left empty is kept), DELETE removes it. SECRETS_KEY is required.' },
   { call: 'POST /api/channels/test', role: 'API key required. Sends a test message, saving nothing. Body: kind, config, and id of a saved connector (the empty config fields then come from it). Answers {ok: true} or {ok: false, error}.' },
   { call: 'GET /api/monitors/{id}/checks/{check}/trace', role: 'Open, in public mode as in internal mode. The page received by a request: proto, status_code, content_type, headers, truncated, size_bytes and body (base64). The requests that have one carry "trace": true in /checks. A failed request keeps its page. The others keep it only if the URL has trace_all.' },
-  { call: 'POST /api/monitors', role: 'API key required. Adds a URL (409 if it is already monitored). JSON body: url (required), name, is_home (home page of the domain: only one per domain, 409 if the domain already has one), method (GET, HEAD, POST, PUT or PATCH), headers (object), browser_headers, body and body_type (json, form or text), interval_seconds (from 5 to 86400), timeout_seconds, expected_status (text: 200,204 · 2xx · 200-299. Empty = 2xx or 3xx), expected_body, body_not_contains, body_regex, json_checks (one condition per line: $.status == "ok"), expected_headers, target_ip and ip_version (forced IP, like curl --resolve), insecure_tls, credential_id, trace_all (keep the page of every request), maintenance_word (a word whose presence in the response puts the URL in maintenance: no incident or alert), alert_enabled (alert on outages), alert_slow (also alert on slowness), follow_redirects, thresholds, icon_url (address of the domain icon, empty to look for the site favicon), group_ids (the identifiers of the groups the URL domain joins; 400 if one does not exist, and nothing is created), space_id (the space to add the URL to: the account\'s own by default) and is_public (space: visible to everyone, private by default). An account adds its URLs to its space, with limits: 10 URLs, one measurement per minute at most, GET or HEAD, no credential, header, forced IP or internal address.' },
+  { call: 'POST /api/monitors', role: 'API key required. Adds a URL (409 if it is already monitored). JSON body: url (required), name, is_home (home page of the domain: only one per domain, 409 if the domain already has one), method (GET, HEAD, POST, PUT or PATCH), headers (object), browser_headers, body and body_type (json, form or text), interval_seconds (from 5 to 86400), timeout_seconds, expected_status (text: 200,204 · 2xx · 200-299. Empty = 2xx or 3xx), expected_body, body_not_contains, body_regex, json_checks (one condition per line: $.status == "ok"), expected_headers, target_ip and ip_version (forced IP, like curl --resolve), insecure_tls, credential_id, trace_all (keep the page of every request), maintenance_word (a word whose presence in the response puts the URL in maintenance: no incident or alert), alert_enabled (alert on outages), alert_slow (also alert on slowness), follow_redirects, measure_scope (path, the default, or final: what the durations cover when redirects are followed), thresholds, icon_url (address of the domain icon, empty to look for the site favicon), group_ids (the identifiers of the groups the URL domain joins; 400 if one does not exist, and nothing is created), space_id (the space to add the URL to: the account\'s own by default) and is_public (space: visible to everyone, private by default). An account adds its URLs to its space, with limits: 10 URLs, one measurement per minute at most, GET or HEAD, no credential, header, forced IP or internal address.' },
   { call: 'PATCH /api/monitors/{id}', role: 'API key required. Changes the fields sent (for example {"enabled": false} to pause). An empty icon_url restarts the favicon search. An address becomes the domain icon, shared by all its URLs (400 if it does not return an image).' },
   { call: 'DELETE /api/monitors/{id}', role: 'API key required. Deletes the URL, its requests and its incidents.' },
   { call: 'POST /api/monitors/{id}/maintenance', role: 'API key, or an account that manages the URL. Schedules a maintenance. JSON body: name, note, mode (observe or suspend), timezone (IANA), rule {kind (once, daily, weekly, monthly), date, time, duration_minutes, weekdays (1 Monday to 7 Sunday), day or rank and weekday, until or count}, immediate, end_date and end_time, request_key (the same submission creates one schedule only). /preview, same body: the next five occurrences and overlaps, saving nothing.' },
@@ -160,7 +160,9 @@ const FIELDS = [
   { name: 'uptime_urls_24h', role: 'Domain only. Average of the availability of all its URLs, in %.' },
   { name: 'p95_total_24h', role: 'p95 of the total time over 24 h, in ms.' },
   { name: 'violations', role: 'Phases over their threshold on the last request (dns, connect, tls, ttfb, download, total).' },
-  { name: 'last_check', role: 'Last request: success, status_code, error, dns_ms, connect_ms, tls_ms, ttfb_ms, download_ms, total_ms, size_bytes, tls_expiry, ip, dns_server.' },
+  { name: 'last_check', role: 'Last request: success, status_code, error, dns_ms, connect_ms, tls_ms, ttfb_ms, download_ms, total_ms, size_bytes, tls_expiry, ip, dns_server, redirects.' },
+  { name: 'measure_scope', role: 'On a check, what total_ms and the phases cover: path (every request of the path), final (the last request) or first_response (redirects not followed). Absent on checks made before it was recorded. After a redirect, redirect_ms, path_ms and final_ms are always given.' },
+  { name: 'phase_states', role: 'On a check, the phases without a full measurement: skipped, interrupted, failed or unavailable. A phase missing from it was measured, even at 0 ms. failed_phase and failed_step say where the request stopped.' },
 ]
 
 // The values of the URL parameters stay in French (they are what the application reads).
@@ -410,7 +412,7 @@ const PARAMS = [
         <section id="requete">
           <h2>A request, phase by phase</h2>
           <p>
-            An HTTPS request goes through five successive steps. The tool measures each one separately: this is what
+            An HTTPS request goes through five successive phases. The tool measures each one separately: this is what
             tells you whether slowness comes from the network, the encryption or the server.
           </p>
           <figure class="example">
@@ -430,7 +432,7 @@ const PARAMS = [
                 Opening of the TCP connection (SYN / SYN-ACK). Mostly reflects the network distance to the server.
               </span>
               <span v-else-if="p.key === 'tls'">
-                Negotiation of HTTPS encryption. Zero for an HTTP address. Grows with the server load
+                Negotiation of HTTPS encryption. Not performed for an HTTP address. Grows with the server load
                 or a long certificate chain.
               </span>
               <span v-else-if="p.key === 'ttfb'">
@@ -452,9 +454,21 @@ const PARAMS = [
             opens a new connection: DNS, connection and TLS are therefore measured every time, as for a first-time visitor
             (DNS and CDN caches still apply). The sum of the phases is very close to it without always being equal:
             sending the request (a large POST body, for instance) and small gaps between two phases belong to no phase.
-            When the URL redirects, each phase adds up all the hops (waiting for the redirect response counts in the
-            TTFB); the IP and code recorded are those of the last hop. A phase at zero can be a step that did not take
-            place: no DNS with a forced IP, no TLS over HTTP.
+            The last request shows
+            this time as “Unattributed”.
+          </p>
+          <p>
+            <strong>When the URL follows redirects</strong>, the “Measurement scope” setting decides what is measured. “Full
+            path, redirects included” is the default: each phase adds up all the steps, and waiting for a redirect response
+            counts in the TTFB. “Final request only” keeps the last request, whatever its result. In both cases the time spent
+            on redirects is recorded separately, the IP and code are those of the last request, and the maximum delay covers
+            the whole path. “Test without saving” gives the duration of each step. After a change of scope, durations only
+            cover the checks of the latest one, and the page says how many are left out. Availability always counts every
+            check.
+          </p>
+          <p>
+            A phase that did not take place shows “—” instead of a duration: no DNS with a forced IP, no TLS over HTTP. A
+            phase cut by the maximum delay is marked “interrupted”, and one that ends with an error is marked “failed”.
           </p>
           <p>
             <strong>Behind a proxy</strong> (Settings > Monitoring > Proxy), the DNS measured is that of the proxy name (the proxy
@@ -462,12 +476,11 @@ const PARAMS = [
             <code>CONNECT</code> request: this time is one more phase, <strong>Proxy</strong>, between the connection and the TLS. It runs from
             the end of the connection to the proxy to the end of its response headers: sending the request, the proxy's work (it
             resolves the site name and connects to it, without these times being separated) and the response. With an
-            <code>https://</code> proxy, the TLS negotiation with the proxy is part of it; the TLS phase remains the site's. The
-            connection threshold applies to the connection and the proxy together. The proxy test in the administration measures
+            <code>https://</code> proxy, the TLS negotiation with the proxy is part of it; the TLS phase remains the site's. The TCP threshold applies to the connection and the proxy together. The proxy test in the administration measures
             the same way, towards <code>example.com:443</code>. The display is chosen in the administration: <em>detailed</em> (the
             connection to the proxy and its response as two phases), <em>Proxy</em> (a single phase that combines both; on an
-            average, only the connection of requests that went through the proxy joins it) or <em>none</em> (everything is in the
-            Connection phase). Both times are always recorded: changing the display loses nothing. The Proxy phase appears in a
+            average, only the connection of requests that went through the proxy joins it) or <em>none</em> (everything is in a
+            single phase named Connection). Both times are always recorded: changing the display loses nothing. The Proxy phase appears in a
             chart or a table only if its data has one. To compare periods, the detailed display is the safest.
           </p>
 
@@ -512,9 +525,8 @@ const PARAMS = [
           </p>
           <p>
             A request with no response (timeout, connection that does not complete, connection refused…) keeps the times
-            of the phases reached. The last one, in red and marked “blocked here”, shows where it gets stuck: during
-            the connection, the TLS negotiation or the wait for the first byte (TTFB). The phases that were not
-            reached stay at “—”.
+            of the phases reached. The one where it stopped is in red, marked “interrupted” if the maximum delay was reached or
+            “failed” otherwise. The phases that were not reached stay at “—”.
           </p>
           <p>
             Requests present themselves like a browser (Chrome on Windows, HTTP/2): <code>User-Agent</code>,
@@ -667,7 +679,7 @@ const PARAMS = [
               three buttons. A request with no response (timeout…) shows the phases reached, to
               see where it got stuck, as in averaged mode. The chart covers the whole chosen period, and the choice is
               kept in the address (<code>?data=raw</code>). Long periods load more points: at one request per
-              minute, 30 d hold about 43,000 (14 MB). At one request every 10 seconds, 30 d hold 259,000 (72 MB): a good
+              minute, 30 d hold about 43,000 (17 MB). At one request every 10 seconds, 30 d hold 259,000 (100 MB): a good
               connection is needed. Beyond 4,000 points on screen, only the real minimum and maximum of each pixel column
               are drawn, so the curve keeps all its peaks. Where measurements are missing, the curve stops.
             </dd>
@@ -716,6 +728,11 @@ const PARAMS = [
               “?” button to the right of the legend opens the chart help: the five phases and what each curve represents.
             </dd>
             <dt>Orange line</dt><dd>Total time threshold, if defined.</dd>
+            <dt>“Scope changed” line</dt>
+            <dd>
+              The measurement scope was changed at that moment. The curve stops there, because the durations on either side do not
+              cover the same requests.
+            </dd>
           </dl>
         </section>
 
@@ -728,7 +745,7 @@ const PARAMS = [
           </p>
           <dl class="defs">
             <dt>Outage</dt><dd>Opens after N failures in a row. Closes at the first success.</dd>
-            <dt>Slowness</dt><dd>Opens after N successful requests in a row over a threshold. Closes at the first normal request. Without a Total threshold, a URL that alerts on slowness is compared with its usual time (median and spread of its last 7 days, recomputed every hour, no alert before 24 h of measurements).</dd>
+            <dt>Slowness</dt><dd>Opens after N successful requests in a row over a threshold. Closes at the first normal request. If it closes right after a change of the measurement scope, its state is “Tracking interrupted”: no return to normal was observed. Without a Total threshold, a URL that alerts on slowness is compared with its usual time (median and spread of its last 7 days, recomputed every hour, no alert before 24 h of measurements).</dd>
             <dt>Maintenance</dt><dd>If the response contains the maintenance word of the URL (“Expected response”), no incident or alert: open incidents do not move, and the page received is kept. Its timings count in no average or p95 (the maintenance page answers fast and says nothing about the speed of the site), but the curve draws them (see Charts); the request still counts in availability.</dd>
             <dt>Scheduled maintenance</dt><dd>During the window, no incident, no outage or slowness alert and no recovery message for this URL, and nothing is sent afterwards. Incidents already open stay open until a new measurement allows a conclusion. Certificate, domain name and platform alerts are not muted. Requests made during the window do not open a group incident, but the failure of another URL of the group alerts as usual.</dd>
           </dl>
@@ -746,7 +763,7 @@ const PARAMS = [
           <p>
             Between the first failure and the N-th, the URL is already “failing” everywhere (red dot: its last check failed), but
             with no incident or email: the outage is only confirmed at the N-th. The URL page, the “Failing” window and the Incidents page say so: “No incident yet:
-            1 failure in a row out of 3”. The cause is given alongside: the step where the request stopped, or what the
+            1 failure in a row out of 3”. The cause is given alongside: the phase where the request stopped, or what the
             code received means when all the phases succeeded (403: access denied, often robot filtering).
           </p>
           <p>
@@ -773,8 +790,8 @@ const PARAMS = [
             email, not three. An outage opened and closed between two passes sends nothing.
           </p>
           <p>
-            For each URL that is down, the email gives the start time, the cause, the step where the request stopped
-            (“stuck at the TLS step”), the duration of each phase reached and the link to the URL page. The
+            For each URL that is down, the email gives the start time, the cause, the phase where the request stopped
+            (“timeout, TLS phase”), the duration of each phase reached and the link to the URL page. The
             recovery email gives the duration of the outage.
           </p>
           <p>
@@ -850,7 +867,7 @@ const PARAMS = [
               version was introduced, the pages named “Accueil” were taken over, and failing that the page at the root of the site.
             </dd>
             <dt>Change</dt>
-            <dd>“Change” button of the URL list: name, domain icon, polling frequency and maximum delay, expected text, redirects followed or not, alerts on or off, number of checks and thresholds. A frequency change is picked up by the collection service in under a minute.</dd>
+            <dd>“Change” button of the URL list: name, domain icon, polling frequency and maximum delay, expected text, redirects followed or not and measurement scope, alerts on or off, number of checks and thresholds. A frequency change is picked up by the collection service in under a minute.</dd>
             <dt>Domain icon</dt>
             <dd>
               The favicon is looked for on the site as soon as a URL is added: home page tags, web app
@@ -884,7 +901,8 @@ const PARAMS = [
             <dt>Export</dt>
             <dd>
               From the URL page, as CSV. The last hour, the last 6 or 24 hours give every request:
-              time (UTC), success, code, error, time of each phase and total in ms, size in bytes, IP and DNS server.
+              time (UTC), success, code, error, time of each phase and total in ms, size in bytes, IP and DNS server, then the
+              redirects followed, the measurement scope and the state of the phases.
               The last 7 and 30 days give a summary by hour, the previous month and the last 12 months a summary
               by day (requests, successful, averages per phase, p95, minimum, maximum): these summaries are kept well
               after the raw measurements.

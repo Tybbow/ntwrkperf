@@ -237,6 +237,7 @@ type Notice struct {
 	Kind             string // down ou slow
 	StartedAt        time.Time
 	ResolvedAt       *time.Time
+	ClosedReason     string // voir model.Incident.ClosedReason
 	LastError        string
 	FailureThreshold int
 	OpenPending      bool // ouverture pas encore traitée
@@ -249,7 +250,7 @@ type Notice struct {
 // PendingNotices : les incidents dont l'ouverture ou la fermeture n'a pas encore été traitée par les mails.
 func (s *Store) PendingNotices(ctx context.Context) ([]Notice, error) {
 	rows, err := s.DB.QueryContext(ctx, `SELECT i.id, m.id, m.name, m.url, d.id, d.name, i.kind, i.started_at, i.resolved_at,
-			i.last_error, m.failure_threshold, i.opened_notified_at IS NULL, i.resolved_at IS NOT NULL AND i.resolved_notified_at IS NULL,
+			i.closed_reason, i.last_error, m.failure_threshold, i.opened_notified_at IS NULL, i.resolved_at IS NOT NULL AND i.resolved_notified_at IS NULL,
 			m.alert_enabled, m.alert_slow, EXISTS (SELECT 1 FROM maintenance_occurrences o WHERE o.monitor_id = m.id AND o.status = 'planned' AND o.starts_at <= now()
 			AND COALESCE(o.ended_at, o.ends_at) > now() AND `+notSuspended+`)
 		FROM incidents i JOIN monitors m ON m.id = i.monitor_id JOIN domains d ON d.id = m.domain_id
@@ -263,7 +264,7 @@ func (s *Store) PendingNotices(ctx context.Context) ([]Notice, error) {
 	for rows.Next() {
 		var n Notice
 		if err := rows.Scan(&n.IncidentID, &n.MonitorID, &n.MonitorName, &n.URL, &n.DomainID, &n.Domain, &n.Kind,
-			&n.StartedAt, &n.ResolvedAt, safeError{&n.LastError}, &n.FailureThreshold, &n.OpenPending, &n.ResolvePending,
+			&n.StartedAt, &n.ResolvedAt, &n.ClosedReason, safeError{&n.LastError}, &n.FailureThreshold, &n.OpenPending, &n.ResolvePending,
 			&n.AlertDown, &n.AlertSlow, &n.Muted); err != nil {
 			return nil, err
 		}

@@ -9,7 +9,7 @@ Suivez ces étapes quand un contrôle HTTPS échoue avant d’obtenir une répon
 
 ## Localiser la phase en échec
 
-Ouvrez la page de l’URL. La cause du dernier échec est affichée sous l’état et se termine par « bloqué à l’étape », suivi du nom de la phase. Si la phase est DNS ou Connexion, la négociation n’a pas commencé et le certificat n’est pas en cause.
+Ouvrez la page de l’URL. La cause du dernier échec est affichée sous l’état et se termine par le nom de la phase, par exemple « (phase TLS) ». Si la phase est DNS ou TCP, la négociation n’a pas commencé et le certificat n’est pas en cause. Si le message indique aussi une étape, comme « (phase TLS, étape 2) », l’échec concerne le serveur vers lequel l’URL redirige.
 
 Pour les autres phases, cherchez la fin du message dans ce tableau.
 
@@ -20,7 +20,7 @@ Pour les autres phases, cherchez la fin du message dans ce tableau.
 | `certificate signed by unknown authority` | Le certificat est autosigné, son autorité n’est pas publique, ou il manque un certificat intermédiaire. | [Examinez la chaîne](#examiner-la-chaine-de-certificats). |
 | `protocol version not supported` | Le serveur n’accepte que TLS 1.0 ou 1.1. | Activez TLS 1.2 ou 1.3 sur le serveur. |
 | `handshake failure` | Aucune suite de chiffrement commune, le plus souvent. | Activez des suites récentes, avec ECDHE. |
-| `certificate required` | Le serveur exige un certificat client, que ntwrkperf ne présente pas. Avec TLS 1.3, ce refus arrive à l’étape TTFB. | Surveillez une adresse qui ne l’exige pas. |
+| `certificate required` | Le serveur exige un certificat client, que ntwrkperf ne présente pas. Avec TLS 1.3, ce refus arrive pendant la phase TTFB. | Surveillez une adresse qui ne l’exige pas. |
 | `EOF`, `connection reset by peer` | La connexion a été coupée pendant la négociation. | Consultez les journaux du serveur et de l’équipement placé devant lui. |
 | `server gave HTTP response to HTTPS client` | Ce port répond en HTTP. | Corrigez l’adresse ou le port de l’URL. |
 | `timeout` | Le serveur a accepté la connexion, puis n’a plus répondu. | Vérifiez sa charge et le pare-feu. |

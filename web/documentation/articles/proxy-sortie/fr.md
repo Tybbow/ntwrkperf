@@ -54,12 +54,12 @@ Vérifiez ensuite une URL réelle avec « Interroger maintenant ».
 
 ## Choisir l’affichage des temps
 
-« Affichage des temps du proxy » choisit où figurent la connexion au proxy et sa réponse dans les graphiques et les tableaux. « Proxy » les réunit dans une phase, « Détaillé » les sépare et « Aucun » les ajoute à la phase Connexion.
+« Affichage des temps du proxy » choisit où figurent la connexion au proxy et sa réponse dans les graphiques et les tableaux. « Proxy » les réunit dans une phase, « Détaillé » les sépare et « Aucun » les réunit dans une phase nommée Connexion, à la place de la phase TCP.
 
 Les deux durées sont toujours enregistrées. Vous pouvez donc changer d’affichage à tout moment, y compris pour les mesures passées. [Connexion au proxy et méthode HTTP CONNECT](../proxy-connect/fr.md) décrit ce que chaque phase mesure.
 
 > [!NOTE]
-> Les seuils de lenteur fixés avant l’activation du proxy peuvent devenir trop bas. Le seuil de connexion compte la connexion au proxy et sa réponse.
+> Les seuils de lenteur fixés avant l’activation du proxy peuvent devenir trop bas. Le seuil TCP compte la connexion au proxy et sa réponse.
 
 ## Ce qui passe par le proxy
 

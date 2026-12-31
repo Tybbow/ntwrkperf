@@ -20,7 +20,7 @@ Réussite : quand un site ralentit ou tombe, l'équipe sait tout de suite si la 
 
 ## Positioning
 
-La mesure par phase. Chaque requête est découpée en DNS, connexion TCP, TLS, attente du serveur (TTFB) et téléchargement ; quand une requête n'aboutit pas, l'outil montre l'étape où elle a bloqué (« bloqué ici »). La somme des phases fait toujours le temps total, redirections comprises. Concurrent naturel en interne : Uptime Kuma, qui dit si un site répond, pas où il perd son temps.
+La mesure par phase. Chaque requête est découpée en DNS, connexion TCP, TLS, attente du serveur (TTFB) et téléchargement ; quand une requête n'aboutit pas, l'outil montre la phase où elle s'est arrêtée (« interrompue » ou « en erreur ») et, après une redirection, son étape. Le temps total est chronométré à part : l'écart avec la somme des phases est affiché, jamais réparti. Pour une URL qui redirige, on choisit de mesurer le parcours complet ou la requête finale uniquement. Concurrent naturel en interne : Uptime Kuma, qui dit si un site répond, pas où il perd son temps.
 
 Le reste sert cette promesse : simplicité (une URL, une fréquence) et lecture par domaine.
 

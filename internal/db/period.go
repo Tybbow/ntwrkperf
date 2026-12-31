@@ -58,7 +58,7 @@ func (s *Store) PeriodCounts(ctx context.Context, ids []model.ID, from, to time.
 	// Une seule tranche couvre toutes les heures (le pas dépasse la période).
 	cut := plan.raw
 	if hours := ceilTo(plan.raw, time.Hour); hours.Before(to) {
-		end, err := s.hourlyCut(ctx, ByMonitor, ids, hours, to, to.Sub(hours).Truncate(time.Hour)+time.Hour, hours, true,
+		end, err := s.hourlyCut(ctx, ByMonitor, ids, hours, to, to.Sub(hours).Truncate(time.Hour)+time.Hour, hours, true, scopeSpans{},
 			func(id model.ID, b model.Bucket) { add(id, b.Checks, b.Successes+b.PlannedFail) })
 		if err != nil {
 			return nil, cover, err
@@ -83,7 +83,8 @@ func (s *Store) PeriodCounts(ctx context.Context, ids []model.ID, from, to time.
 }
 
 // PeriodP95 : le p95 des contrôles réussis hors maintenance de chaque URL ou de chaque domaine sur [from, to[, lu dans les
-// mesures brutes : à n'appeler que si elles couvrent la période (Coverage.RawOnly). ids : des URL, quel que soit `by`.
+// mesures brutes : à n'appeler que si elles couvrent la période (Coverage.RawOnly). ids : des URL, quel que soit `by`. Seules comptent
+// les mesures comparables au périmètre que chaque URL avait à la fin de la période.
 //
 // La base envoie les durées sans les trier et le percentile se calcule ici, comme dans MonitorStats : elle agrège alors en
 // parallèle, là où percentile_cont trie toutes les mesures de la période sur le disque (15 fois plus long sur 30 jours). Les
@@ -94,9 +95,16 @@ func (s *Store) PeriodP95(ctx context.Context, by GroupBy, ids []model.ID, from,
 	if len(ids) == 0 {
 		return out, nil
 	}
+	logs, err := s.scopeLogs(ctx, ByMonitor, ids, to)
+	if err != nil {
+		return nil, err
+	}
+	scopes, args := spansOf(logs, onePeriod), []any{ids, from, to}
+	join := scopes.join("c.monitor_id", "c.checked_at", &args)
 	rows, err := s.DB.QueryContext(ctx, `SELECT `+string(by)+`, string_agg(float8send(c.total_ms), ''::bytea)
-		FROM checks c JOIN monitors m ON m.id = c.monitor_id
-		WHERE m.id = ANY($1) AND c.checked_at >= $2 AND c.checked_at < $3 AND `+okSQL("c.")+` GROUP BY 1`, planPerPeriod, ids, from, to)
+		FROM checks c JOIN monitors m ON m.id = c.monitor_id`+join+`
+		WHERE m.id = ANY($1) AND c.checked_at >= $2 AND c.checked_at < $3 AND `+okSQL("c.")+` AND `+scopes.kept("c.")+` GROUP BY 1`,
+		append([]any{planPerPeriod}, args...)...)
 	if err != nil {
 		return nil, err
 	}

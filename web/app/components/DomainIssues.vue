@@ -51,10 +51,9 @@ function slowPhases(m: Monitor) {
   const c = m.last_check
   if (!c) return []
   return m.violations.map(k => {
-    const p = PHASES.find(x => x.key === k)
-    return p
-      ? { label: p.label, value: p.check(c), limit: p.limit(m) }
-      : { label: t('iss.totalTime'), value: c.total_ms, limit: m.max_total_ms }
+    const p = PHASES.find(x => x.key === k), label = violationLabel(k, c.via_proxy)
+    // Par un proxy, le seuil de la connexion porte aussi sur la réponse du proxy.
+    return p ? { label, value: p.check(c) + (k === 'connect' ? c.proxy_ms ?? 0 : 0), limit: p.limit(m) } : { label, value: c.total_ms, limit: m.max_total_ms }
   })
 }
 </script>

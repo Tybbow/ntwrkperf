@@ -81,7 +81,7 @@ func (s *Server) putDNS(w http.ResponseWriter, r *http.Request) {
 func builtinDefaults() model.MonitorDefaults {
 	m := defaultMonitor()
 	return model.MonitorDefaults{
-		IntervalSeconds: m.IntervalSeconds, TimeoutSeconds: m.TimeoutSeconds, FollowRedirects: false,
+		IntervalSeconds: m.IntervalSeconds, TimeoutSeconds: m.TimeoutSeconds, FollowRedirects: false, MeasureScope: m.MeasureScope,
 		BrowserHeaders: m.BrowserHeaders, AlertEnabled: m.AlertEnabled, AlertSlow: m.AlertSlow, FailureThreshold: m.FailureThreshold,
 	}
 }
@@ -92,6 +92,9 @@ func validateDefaults(d *model.MonitorDefaults) error {
 	}
 	if d.TimeoutSeconds < 1 || d.TimeoutSeconds > 300 {
 		return errors.New("timeout_seconds doit être entre 1 et 300")
+	}
+	if !model.ValidMeasureScope(d.MeasureScope) {
+		return errMeasureScope
 	}
 	return validateAlert(&model.AlertSettings{
 		AlertEnabled: d.AlertEnabled, AlertSlow: d.AlertSlow, FailureThreshold: d.FailureThreshold, MaxDNSMs: d.MaxDNSMs, MaxConnectMs: d.MaxConnectMs,
@@ -151,7 +154,7 @@ func (s *Server) newMonitorBase(r *http.Request) (model.Monitor, error) {
 		return m, err
 	}
 	m.IntervalSeconds, m.TimeoutSeconds = d.IntervalSeconds, d.TimeoutSeconds
-	m.FollowRedirects, m.BrowserHeaders = d.FollowRedirects, d.BrowserHeaders
+	m.FollowRedirects, m.MeasureScope, m.BrowserHeaders = d.FollowRedirects, d.MeasureScope, d.BrowserHeaders
 	m.AlertEnabled, m.AlertSlow, m.FailureThreshold = d.AlertEnabled, d.AlertSlow, d.FailureThreshold
 	m.MaxDNSMs, m.MaxConnectMs, m.MaxTLSMs = d.MaxDNSMs, d.MaxConnectMs, d.MaxTLSMs
 	m.MaxTTFBMs, m.MaxDownloadMs, m.MaxTotalMs = d.MaxTTFBMs, d.MaxDownloadMs, d.MaxTotalMs

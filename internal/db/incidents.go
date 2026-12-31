@@ -43,7 +43,13 @@ func (s *Store) UpdateIncidentError(ctx context.Context, id model.ID, msg string
 	return err
 }
 
+// ResolveIncident clôt un incident : un retour à la normale a été constaté.
 func (s *Store) ResolveIncident(ctx context.Context, id model.ID, at time.Time) error {
-	_, err := s.DB.ExecContext(ctx, `UPDATE incidents SET resolved_at=$2 WHERE id=$1`, id, at)
+	return s.EndIncident(ctx, id, at, "")
+}
+
+// EndIncident clôt un incident. reason : pourquoi, si aucun retour à la normale n'a été constaté (voir model.Incident.ClosedReason).
+func (s *Store) EndIncident(ctx context.Context, id model.ID, at time.Time, reason string) error {
+	_, err := s.DB.ExecContext(ctx, `UPDATE incidents SET resolved_at=$2, closed_reason=$3 WHERE id=$1`, id, at, reason)
 	return err
 }

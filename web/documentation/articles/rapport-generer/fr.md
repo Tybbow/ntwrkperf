@@ -65,6 +65,7 @@ Un nombre de requêtes trop faible signale des contrôles manquants, pas une pan
 |---|---|
 | La disponibilité du domaine diffère de celle du site | Le résumé additionne les contrôles de toutes les URL. Le site affiche celle de la page d’accueil, si elle est définie. |
 | La disponibilité d’une URL est plus élevée que sur sa page | Une maintenance a eu lieu. Le rapport la compte comme disponible, la page la compte à part. Voir [Disponibilité](../disponibilite/fr.md). |
+| Les durées d’une URL changent nettement d’un rapport à l’autre | Son périmètre de mesure a peut-être changé. Comparez les colonnes `perimetre` et `perimetre_depuis`. |
 
 ## Aller plus loin
 

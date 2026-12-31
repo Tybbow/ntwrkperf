@@ -33,7 +33,7 @@ Pour connaître le temps de réponse habituel, regardez la médiane ou la moyenn
 
 ## Requêtes retenues
 
-Dans les indicateurs et les listes, le p95 porte sur les contrôles réussis. Les contrôles dont la réponse contient le terme de maintenance de l’URL sont écartés.
+Dans les indicateurs et les listes, le p95 porte sur les contrôles réussis. Les contrôles dont la réponse contient le terme de maintenance de l’URL sont écartés. Si le [périmètre de la mesure](../redirections-http/fr.md) a changé pendant la période, seuls les contrôles comparables au plus récent sont retenus.
 
 Le graphique de latence retient aussi les contrôles en échec dont une durée a été mesurée, par exemple une réponse 503. Sa courbe p95 peut donc différer de l’indicateur affiché au-dessus.
 

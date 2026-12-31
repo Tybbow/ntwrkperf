@@ -13,7 +13,7 @@ import (
 )
 
 // journalBuffer : les étapes qu'une mesure peut avoir d'avance sur leur écriture. Au-delà, elles sont comptées et perdues.
-const journalBuffer = 128
+const journalBuffer = 256
 
 // Journal branche la sonde sur les journaux de l'opération du contexte, au niveau TRACE seulement. Les étapes sont écrites
 // par une goroutine à part : aucune écriture n'allonge la mesure. La fonction retournée attend que toutes soient écrites ;

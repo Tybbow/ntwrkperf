@@ -23,6 +23,7 @@ type Monitor struct {
 	ExpectedBody    string            `json:"expected_body"`
 	MaxBodyBytes    int64             `json:"max_body_bytes"`
 	FollowRedirects bool              `json:"follow_redirects"`
+	MeasureScope    string            `json:"measure_scope"` // avec le suivi des redirections : MeasurePath ou MeasureFinal (voir scope.go)
 	Enabled         bool              `json:"enabled"`
 	// Requête : type du corps (json, form, text ; vide = aucun Content-Type ajouté), en-têtes d'un navigateur envoyés
 	// par défaut, IP imposée (comme curl --resolve : l'URL garde son nom pour le Host et le SNI), IPv4 ou IPv6 imposé,
@@ -68,6 +69,9 @@ type Monitor struct {
 
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"updated_at"`
+	// Périmètre réglé avant son premier changement (absent : jamais changé depuis qu'il est enregistré) : c'est celui des
+	// mesures antérieures à cet enregistrement, pour autant qu'on le sache (voir Scope.Comparable). Il ne se règle pas.
+	ScopeOrigin Scope `json:"scope_origin,omitempty"`
 	// Maintenance planifiée (voir Store.attachPlanned) : celle qui est en cours, et la fin de la dernière passée.
 	Planned        *PlannedNow `json:"planned,omitempty"`
 	PlannedEndedAt *time.Time  `json:"-"`
@@ -109,32 +113,53 @@ type Check struct {
 	ViaProxy    bool       `json:"via_proxy,omitempty"`   // la mesure est passée par un proxy : DNS et adresse sont alors ceux du proxy
 	Trace       bool       `json:"trace,omitempty"`       // la page reçue est gardée (voir Store.GetTrace) ; rempli à la lecture d'une liste
 	PlannedID   ID         `json:"planned_id,omitempty"`  // l'occurrence de maintenance planifiée en cours au départ de la mesure
+	// Redirections (voir scope.go) et état des phases (voir phases.go). Absents d'une mesure antérieure à leur enregistrement.
+	Redirects  *int      `json:"redirects,omitempty"`   // redirections suivies : la dernière requête est l'étape redirects + 1
+	RedirectMs *float64  `json:"redirect_ms,omitempty"` // du départ au début de la dernière requête ; absent sans redirection
+	Scope      Scope     `json:"-"`
+	PhaseSet   *PhaseSet `json:"-"`
+	CheckDetail
 }
 
 // Report retourne un résumé lisible du check (utilisé par la CLI et les tests).
 func (c Check) Report() string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "Succès     %v\n", c.Success)
-	fmt.Fprintf(&b, "Statut     %d\n", c.StatusCode)
-	if c.Error != "" {
-		fmt.Fprintf(&b, "Erreur     %s\n", c.Error)
+	line := func(name, format string, args ...any) {
+		fmt.Fprintf(&b, "%-15s"+format+"\n", append([]any{name}, args...)...)
 	}
-	fmt.Fprintf(&b, "DNS        %8.2f ms\n", c.DNSMs)
-	fmt.Fprintf(&b, "Connexion  %8.2f ms\n", c.ConnectMs)
-	fmt.Fprintf(&b, "TLS        %8.2f ms\n", c.TLSMs)
-	fmt.Fprintf(&b, "TTFB       %8.2f ms\n", c.TTFBMs)
-	fmt.Fprintf(&b, "Download   %8.2f ms\n", c.DownloadMs)
-	fmt.Fprintf(&b, "Total      %8.2f ms\n", c.TotalMs)
-	fmt.Fprintf(&b, "Taille     %d octets\n", c.SizeBytes)
+	line("Succès", "%v", c.Success)
+	line("Statut", "%d", c.StatusCode)
+	if c.Error != "" {
+		line("Erreur", "%s", c.Error)
+	}
+	r, known := c.Phases()
+	for _, p := range TimedPhases {
+		switch {
+		case p == PhaseProxy && !c.ViaProxy:
+		case known && r.State(p) == StateSkipped: // elle n'a pas eu lieu : ce n'est pas une durée de 0 ms
+			line(p.Title(), "%8s", "—")
+		default:
+			line(p.Title(), "%8.2f ms", c.PhaseMs(p))
+		}
+	}
+	line("Total", "%8.2f ms", c.TotalMs)
+	if path, final, ok := c.PathTimes(); ok && c.RedirectMs != nil {
+		line("Redirections", "%8.2f ms (%d)", *c.RedirectMs, *c.Redirects)
+		line("Parcours", "%8.2f ms", path)
+		line("Requête finale", "%8.2f ms", final)
+	}
+	if p, step := c.Failed(); p != PhaseNone {
+		line("Arrêt", "%s, étape %d", p, step)
+	}
+	line("Taille", "%d octets", c.SizeBytes)
 	if c.IP != "" {
-		fmt.Fprintf(&b, "IP         %s\n", c.IP)
+		line("IP", "%s", c.IP)
 	}
 	if c.DNSServer != "" {
-		fmt.Fprintf(&b, "Serveur DNS %s\n", c.DNSServer)
+		line("Serveur DNS", "%s", c.DNSServer)
 	}
 	if c.TLSExpiry != nil {
-		fmt.Fprintf(&b, "Cert exp.  %s (%d j)\n", c.TLSExpiry.Format("2006-01-02"),
-			int(time.Until(*c.TLSExpiry).Hours()/24))
+		line("Cert exp.", "%s (%d j)", c.TLSExpiry.Format("2006-01-02"), int(time.Until(*c.TLSExpiry).Hours()/24))
 	}
 	return b.String()
 }
@@ -215,17 +240,22 @@ func (c *Counts) Add(status string) {
 }
 
 type Incident struct {
-	ID          ID         `json:"id"`
-	MonitorID   ID         `json:"monitor_id"`
-	MonitorName string     `json:"monitor_name"`
-	URL         string     `json:"url"`
-	Domain      string     `json:"domain"`
-	DomainID    ID         `json:"domain_id"`
-	StartedAt   time.Time  `json:"started_at"`
-	ResolvedAt  *time.Time `json:"resolved_at"`
-	LastError   string     `json:"last_error"`
-	Kind        string     `json:"kind"` // "down" (échecs) ou "slow" (seuil de temps dépassé)
+	ID           ID         `json:"id"`
+	MonitorID    ID         `json:"monitor_id"`
+	MonitorName  string     `json:"monitor_name"`
+	URL          string     `json:"url"`
+	Domain       string     `json:"domain"`
+	DomainID     ID         `json:"domain_id"`
+	StartedAt    time.Time  `json:"started_at"`
+	ResolvedAt   *time.Time `json:"resolved_at"`
+	LastError    string     `json:"last_error"`
+	Kind         string     `json:"kind"`                    // "down" (échecs) ou "slow" (seuil de temps dépassé)
+	ClosedReason string     `json:"closed_reason,omitempty"` // vide : retour à la normale constaté, ou incident ouvert ; voir ClosedScopeChanged
 }
+
+// ClosedScopeChanged : une lenteur suivie jusqu'au changement du périmètre de la mesure. Les mesures d'avant et d'après ne se
+// comparent pas : l'incident est clos sans qu'un retour à la normale ait été constaté.
+const ClosedScopeChanged = "scope_changed"
 
 // Subscriber : une adresse abonnée aux alertes par mail. Le jeton des liens n'est jamais renvoyé par l'API.
 type Subscriber struct {
@@ -256,7 +286,10 @@ type DomainRef struct {
 }
 
 // Stats agrège les checks d'un monitor sur une période.
-// Les moyennes et percentiles ne portent que sur les checks réussis (en ms).
+//
+// Les comptes et la disponibilité portent sur tous les checks. Les durées (en ms) ne portent que sur les checks réussis hors
+// maintenance dont le périmètre se compare au dernier de la période (voir Scope.Comparable) ; LatencyChecks et ExcludedChecks les
+// comptent. La moyenne d'une phase ne porte que sur les checks où elle a eu lieu : vide si elle n'a jamais eu lieu.
 type Stats struct {
 	Since     time.Time `json:"since"`
 	Until     time.Time `json:"until"`
@@ -291,9 +324,36 @@ type Stats struct {
 	Estimated bool `json:"estimated"`
 	// Coverage : la période réellement lue pour ces statistiques, par rapport à la période demandée (Since, Until).
 	Coverage Coverage `json:"coverage"`
+	// Périmètre des durées ci-dessus.
+	MeasureScope     string         `json:"measure_scope,omitempty"`   // path, final ou first_response ; absent si aucune mesure retenue ne l'a enregistré
+	LatencyChecks    int            `json:"latency_checks"`            // réussies hors maintenance, retenues pour les durées
+	ExcludedChecks   int            `json:"excluded_checks"`           // réussies hors maintenance, écartées : leur périmètre ne se compare pas
+	UnscopedChecks   int            `json:"undetermined_checks"`       // parmi les retenues, celles dont le périmètre n'a pas été enregistré
+	LatencyFrom      *time.Time     `json:"latency_from"`              // première mesure retenue, ou début de son cumul
+	LatencyTo        *time.Time     `json:"latency_to"`                // dernière mesure retenue, ou fin de son cumul
+	ScopeChanges     []ScopeChange  `json:"scope_changes,omitempty"`   // changements de périmètre pendant la période
+	RedirectedChecks int            `json:"redirected_checks"`         // parmi les retenues, celles qui ont suivi au moins une redirection
+	AvgRedirectMs    *float64       `json:"avg_redirect_ms,omitempty"` // temps moyen des redirections ; absent si aucune n'a été suivie
+	AvgPathMs        *float64       `json:"avg_path_ms,omitempty"`     // parcours complet, de même
+	AvgFinalMs       *float64       `json:"avg_final_ms,omitempty"`    // dernière requête, de même
+	PhaseChecks      map[string]int `json:"phase_checks,omitempty"`    // combien de mesures ont donné la moyenne d'une phase, quand ce ne sont pas toutes
 	// PxConnect : part de AvgConnectMs due aux requêtes passées par un proxy (leur connexion divisée par toutes les
-	// requêtes). Sert à la mise en forme « une seule phase Proxy » ; nil si inconnue (cumuls anciens).
+	// requêtes retenues). Sert à la mise en forme « une seule phase Proxy » ; nil si inconnue (cumuls anciens). PxChecks : combien
+	// de mesures retenues ont ouvert une connexion à un proxy, parmi celles dont l'état des phases a été enregistré. Les autres comptent
+	// dans chaque phase, même à 0 ms, comme avant cet enregistrement.
 	PxConnect *float64 `json:"-"`
+	PxChecks  int      `json:"-"`
+}
+
+// PhaseCount : sur combien de mesures porte la moyenne d'une phase.
+func (s Stats) PhaseCount(p Phase, avg *float64) int {
+	if n, partial := s.PhaseChecks[p.String()]; partial {
+		return n
+	}
+	if avg == nil {
+		return 0
+	}
+	return s.LatencyChecks
 }
 
 // Résolutions de lecture : une période se lit dans les mesures brutes, dans les cumuls d'une heure ou dans ceux d'un jour.
@@ -345,7 +405,10 @@ func (s *Stats) FillShares() {
 }
 
 // Bucket : agrégat des checks sur une tranche de temps [T, T+step[.
-// Les moyennes ne portent que sur les checks réussis.
+//
+// Les moyennes portent sur les checks chronométrés, échecs compris. Celle d'une phase est rapportée à tous, même à ceux où elle n'a pas
+// eu lieu, pour que les phases empilées fassent la durée totale ; elle est vide si la phase n'a eu lieu dans aucun. Quand le
+// périmètre de la mesure change pendant la tranche, seuls comptent les checks comparables au dernier.
 type Bucket struct {
 	T          time.Time `json:"t"`
 	Checks     int       `json:"checks"`
@@ -369,7 +432,12 @@ type Bucket struct {
 	MinTotalMs         *float64 `json:"min_total_ms"`
 	MaxTotalMs         *float64 `json:"max_total_ms"`
 	AvgSize            *float64 `json:"avg_size_bytes"`
-	PxConnect          *float64 `json:"-"` // part de AvgConnect due aux requêtes passées par un proxy (voir Stats.PxConnect)
+	PxConnect          *float64 `json:"-"`                  // part de AvgConnect due aux requêtes passées par un proxy, divisée par toutes les requêtes ; nil si inconnue
+	Excluded           int      `json:"excluded,omitempty"` // réussies hors maintenance écartées des durées : le périmètre a changé dans la tranche
+	// Scope : le périmètre des durées de la tranche (séries d'une URL). ScopeUnknown : aucune durée, ou une mesure au moins dont le
+	// périmètre n'a pas été enregistré (Unscoped).
+	Scope    Scope `json:"-"`
+	Unscoped bool  `json:"-"`
 	// Maint : les temps des requêtes de la tranche en maintenance détectée. Absent sans elles.
 	Maint *MaintCurve `json:"maint,omitempty"`
 }
@@ -427,13 +495,16 @@ func ValidRule(r string) bool { return r == RuleAny || r == RuleAll }
 
 // GroupIncident : une panne ou une lenteur d'un groupe entier (voir GroupAlerts). Il y en a au plus un d'ouvert par groupe.
 type GroupIncident struct {
-	ID         ID         `json:"id"`
-	GroupID    ID         `json:"group_id"`
-	GroupName  string     `json:"group_name"`
-	Kind       string     `json:"kind"` // "down" ou "slow"
-	StartedAt  time.Time  `json:"started_at"`
-	ResolvedAt *time.Time `json:"resolved_at"`
-	Detail     string     `json:"detail"` // les domaines touchés
+	ID           ID         `json:"id"`
+	GroupID      ID         `json:"group_id"`
+	GroupName    string     `json:"group_name"`
+	Kind         string     `json:"kind"` // "down" ou "slow"
+	StartedAt    time.Time  `json:"started_at"`
+	ResolvedAt   *time.Time `json:"resolved_at"`
+	Detail       string     `json:"detail"`                  // les domaines touchés
+	ClosedReason string     `json:"closed_reason,omitempty"` // voir Incident.ClosedReason
+	// SlowURLs : pour une lenteur ouverte, les URL lentes à la dernière évaluation et la classe de la mesure qui le montre.
+	SlowURLs map[ID]ScopeClass `json:"-"`
 }
 
 // GroupRef : un groupe désigné par son identifiant et son nom.
@@ -488,6 +559,10 @@ type Series struct {
 	Buckets     []Bucket `json:"buckets"`
 	// Planned : les plages de maintenance planifiée de la période (séries d'une URL seulement).
 	Planned []PlannedInterval `json:"planned,omitempty"`
+	// Séries d'une URL seulement. MeasureScope : le périmètre des durées de la dernière tranche mesurée (path, final ou
+	// first_response), absent s'il n'a pas été enregistré. ScopeChanges : les changements de périmètre pendant la période.
+	MeasureScope string        `json:"measure_scope,omitempty"`
+	ScopeChanges []ScopeChange `json:"scope_changes,omitempty"`
 }
 
 // CodeCount : le nombre de requêtes qui ont reçu ce code HTTP (0 : aucune réponse).
@@ -604,6 +679,7 @@ type MonitorDefaults struct {
 	IntervalSeconds  int      `json:"interval_seconds"`
 	TimeoutSeconds   int      `json:"timeout_seconds"`
 	FollowRedirects  bool     `json:"follow_redirects"`
+	MeasureScope     string   `json:"measure_scope"` // voir Monitor.MeasureScope
 	BrowserHeaders   bool     `json:"browser_headers"`
 	AlertEnabled     bool     `json:"alert_enabled"`
 	AlertSlow        bool     `json:"alert_slow"`

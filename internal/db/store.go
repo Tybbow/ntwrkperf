@@ -31,7 +31,7 @@ const monitorCols = `m.id, m.domain_id, d.name, m.name, m.url, m.method, m.heade
 	m.created_at, m.updated_at, m.is_home,
 	m.body_type, m.browser_headers, m.target_ip, m.ip_version, m.insecure_tls, m.credential_id,
 	m.body_not_contains, m.body_regex, m.json_checks, m.expected_headers, m.trace_all,
-	m.alert_slow, m.maintenance_word, COALESCE(d.space_id, 0)`
+	m.alert_slow, m.maintenance_word, COALESCE(d.space_id, 0), m.measure_scope, COALESCE(m.scope_origin, 0)`
 
 const monitorFrom = ` FROM monitors m JOIN domains d ON d.id = m.domain_id`
 
@@ -47,7 +47,7 @@ func scanMonitor(sc interface{ Scan(...any) error }) (model.Monitor, error) {
 		&m.CreatedAt, &m.UpdatedAt, &m.IsHome,
 		&m.BodyType, &m.BrowserHeaders, &m.TargetIP, &m.IPVersion, &m.InsecureTLS, &m.CredentialID,
 		&m.BodyNotContains, &m.BodyRegex, &m.JSONChecks, &m.ExpectedHeaders, &m.TraceAll,
-		&m.AlertSlow, &m.MaintenanceWord, &m.SpaceID)
+		&m.AlertSlow, &m.MaintenanceWord, &m.SpaceID, &m.MeasureScope, &m.ScopeOrigin)
 	if err != nil {
 		return m, err
 	}
@@ -226,6 +226,9 @@ func (s *Store) CreateMonitorWith(ctx context.Context, m *model.Monitor, x NewMo
 	if m.MaxBodyBytes == 0 {
 		m.MaxBodyBytes = 10 << 20
 	}
+	if m.MeasureScope == "" {
+		m.MeasureScope = model.MeasurePath
+	}
 	headers := []byte("{}")
 	if m.Headers != nil {
 		headers, _ = json.Marshal(m.Headers)
@@ -262,9 +265,9 @@ func (s *Store) CreateMonitorWith(ctx context.Context, m *model.Monitor, x NewMo
 		 max_body_bytes,follow_redirects,enabled,alert_enabled,failure_threshold,
 		 max_dns_ms,max_connect_ms,max_tls_ms,max_ttfb_ms,max_download_ms,max_total_ms,is_home,
 		 body_type,browser_headers,target_ip,ip_version,insecure_tls,credential_id,
-		 body_not_contains,body_regex,json_checks,expected_headers,trace_all,alert_slow,maintenance_word)
+		 body_not_contains,body_regex,json_checks,expected_headers,trace_all,alert_slow,maintenance_word,measure_scope)
 		VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,
-		       $23,$24,$25,$26,$27,$28,$29,$30,$31,$32,$33,$34,$35)
+		       $23,$24,$25,$26,$27,$28,$29,$30,$31,$32,$33,$34,$35,$36)
 		RETURNING id, created_at, updated_at`,
 		m.DomainID, m.Name, m.URL, m.Method, headers, m.Body, m.IntervalSeconds, m.TimeoutSeconds,
 		m.ExpectedStatus, m.ExpectedBody, m.MaxBodyBytes, m.FollowRedirects, m.Enabled,
@@ -272,7 +275,7 @@ func (s *Store) CreateMonitorWith(ctx context.Context, m *model.Monitor, x NewMo
 		m.MaxDNSMs, m.MaxConnectMs, m.MaxTLSMs, m.MaxTTFBMs, m.MaxDownloadMs, m.MaxTotalMs, m.IsHome,
 		m.BodyType, m.BrowserHeaders, m.TargetIP, m.IPVersion, m.InsecureTLS, m.CredentialID,
 		m.BodyNotContains, m.BodyRegex, m.JSONChecks, m.ExpectedHeaders, m.TraceAll,
-		m.AlertSlow, m.MaintenanceWord).Scan(&m.ID, &m.CreatedAt, &m.UpdatedAt)
+		m.AlertSlow, m.MaintenanceWord, m.MeasureScope).Scan(&m.ID, &m.CreatedAt, &m.UpdatedAt)
 	if err != nil {
 		return err
 	}
@@ -389,20 +392,23 @@ func (s *Store) refreshLate(ctx context.Context, monitorID model.ID, at time.Tim
 	return nil
 }
 
-// insertCheck écrit la mesure ; une mesure en retard marque aussi ses tranches à refaire (rollup_dirty), dans la même requête :
-// la marque existe dès que la mesure est visible.
+// insertCheck écrit la mesure. Dans la même requête, la première mesure faite avec un nouveau périmètre date ce changement
+// (monitor_scopes), et une mesure en retard marque ses tranches à refaire (rollup_dirty) : la marque existe dès que la mesure est visible.
 func (s *Store) insertCheck(ctx context.Context, c *model.Check) error {
-	const insert = `INSERT INTO checks
-		(monitor_id,checked_at,success,status_code,error,dns_ms,connect_ms,tls_ms,ttfb_ms,download_ms,total_ms,size_bytes,tls_expiry,ip,dns_server,maintenance,proxy_ms,via_proxy,planned_id)
-		VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,NULLIF($19::bigint,0)) RETURNING id`
+	const insert = `WITH c AS (INSERT INTO checks
+			(monitor_id,checked_at,success,status_code,error,dns_ms,connect_ms,tls_ms,ttfb_ms,download_ms,total_ms,size_bytes,tls_expiry,ip,dns_server,maintenance,proxy_ms,via_proxy,planned_id,
+			 redirects,scope,phases,redirect_ms)
+			VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,NULLIF($19::bigint,0),$20,NULLIF($21::smallint,0),$22,$23) RETURNING id),
+		p AS (UPDATE monitor_scopes SET applied_at = $2 WHERE monitor_id = $1 AND applied_at IS NULL AND scope = $21::smallint)`
 	args := []any{c.MonitorID, c.CheckedAt, c.Success, c.StatusCode, c.Error,
-		c.DNSMs, c.ConnectMs, c.TLSMs, c.TTFBMs, c.DownloadMs, c.TotalMs, c.SizeBytes, c.TLSExpiry, c.IP, c.DNSServer, c.Maintenance, c.ProxyMs, c.ViaProxy, c.PlannedID}
+		c.DNSMs, c.ConnectMs, c.TLSMs, c.TTFBMs, c.DownloadMs, c.TotalMs, c.SizeBytes, c.TLSExpiry, c.IP, c.DNSServer, c.Maintenance, c.ProxyMs, c.ViaProxy, c.PlannedID,
+		c.Redirects, c.Scope, c.PhaseSet, c.RedirectMs}
 	daily, starts := lateTranches(c.CheckedAt, time.Now())
 	if len(starts) == 0 {
-		return s.DB.QueryRowContext(ctx, insert, args...).Scan(&c.ID)
+		return s.DB.QueryRowContext(ctx, insert+` SELECT id FROM c`, args...).Scan(&c.ID)
 	}
-	return s.DB.QueryRowContext(ctx, `WITH c AS (`+insert+`), d AS (
-			INSERT INTO rollup_dirty (monitor_id, daily, t) SELECT $1, x.daily, x.t FROM unnest($20::boolean[], $21::timestamptz[]) AS x(daily, t)
+	return s.DB.QueryRowContext(ctx, insert+`, d AS (
+			INSERT INTO rollup_dirty (monitor_id, daily, t) SELECT $1, x.daily, x.t FROM unnest($24::boolean[], $25::timestamptz[]) AS x(daily, t)
 			ON CONFLICT (monitor_id, daily, t) DO UPDATE SET gen = rollup_dirty.gen + 1)
 		SELECT id FROM c`, append(args, daily, starts)...).Scan(&c.ID)
 }

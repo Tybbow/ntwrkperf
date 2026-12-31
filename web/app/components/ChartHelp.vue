@@ -6,7 +6,7 @@ const open = () => dialog.value?.showModal()
 const outside = (e: MouseEvent) => { if (e.target === dialog.value) dialog.value?.close() }
 
 const { t } = useI18n()
-const items = [1, 2, 3, 4, 5, 6, 7, 10, 11, 8, 9].map(n => ({ term: `help.i${n}.term`, text: `help.i${n}.text` }))
+const items = [1, 2, 3, 4, 5, 6, 7, 10, 11, 12, 8, 9].map(n => ({ term: `help.i${n}.term`, text: `help.i${n}.text` }))
 </script>
 
 <template>
@@ -42,7 +42,7 @@ const items = [1, 2, 3, 4, 5, 6, 7, 10, 11, 8, 9].map(n => ({ term: `help.i${n}.
 
 <style scoped>
 .help {
-  display: inline-grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 1px solid var(--line);
+  display: inline-grid; place-items: center; flex: none; width: 22px; height: 22px; padding: 0; border: 1px solid var(--line);
   border-radius: 50%; background: none; color: var(--ink-2); font: inherit; font-size: var(--step--1); font-weight: 600; cursor: pointer;
 }
 .help:hover, .help:focus-visible { color: var(--ink); border-color: var(--ink-2); }

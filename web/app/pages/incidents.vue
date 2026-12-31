@@ -49,6 +49,9 @@ function groupDuration(i: GroupIncident) {
   const end = i.resolved_at ? new Date(i.resolved_at).getTime() : now.value
   return fmtDuration(i.started_at, end)
 }
+// Un incident de lenteur se clôt aussi quand le périmètre de la mesure change : ce n'est pas un retour à la normale constaté.
+const stateKey = (i: Incident | GroupIncident) => (!i.resolved_at ? 'inc.stateOpen' : i.closed_reason ? 'inc.stateClosed' : 'inc.stateResolved')
+const closedNote = (i: Incident | GroupIncident) => (i.closed_reason ? t('inc.closedScope') : undefined)
 function duration(i: Incident) {
   const end = i.resolved_at ? new Date(i.resolved_at).getTime() : now.value
   return fmtDuration(i.started_at, end)
@@ -91,7 +94,7 @@ function duration(i: Incident) {
             <td class="wide">{{ g.detail }}</td>
             <td class="muted nowrap half" :data-label="t('inc.colStart')"><LocalTime :iso="g.started_at" /></td>
             <td class="r num" :data-label="t('inc.colDuration')"><ClientOnly>{{ groupDuration(g) }}</ClientOnly></td>
-            <td :data-label="t('inc.colState')"><span class="state" :class="g.resolved_at ? 'done' : 'live'">{{ t(g.resolved_at ? 'inc.stateResolved' : 'inc.stateOpen') }}</span></td>
+            <td :data-label="t('inc.colState')"><span class="state" :class="g.resolved_at ? 'done' : 'live'" :title="closedNote(g)">{{ t(stateKey(g)) }}</span></td>
           </tr>
         </tbody>
       </table>
@@ -111,7 +114,7 @@ function duration(i: Incident) {
           <td class="wide">{{ errorText(i.last_error) }}</td>
           <td class="muted nowrap half" :data-label="t('inc.colStart')"><LocalTime :iso="i.started_at" /></td>
           <td class="r num" :data-label="t('inc.colDuration')"><ClientOnly>{{ duration(i) }}</ClientOnly></td>
-          <td :data-label="t('inc.colState')"><span class="state" :class="i.resolved_at ? 'done' : 'live'">{{ t(i.resolved_at ? 'inc.stateResolved' : 'inc.stateOpen') }}</span></td>
+          <td :data-label="t('inc.colState')"><span class="state" :class="i.resolved_at ? 'done' : 'live'" :title="closedNote(i)">{{ t(stateKey(i)) }}</span></td>
         </tr>
       </tbody>
     </table>
