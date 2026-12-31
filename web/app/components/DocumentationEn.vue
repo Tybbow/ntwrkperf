@@ -997,7 +997,10 @@ API_KEY=une-cle-longue                # for scripts (X-API-Key header)</code></p
             <dd>Access to the administration, sign-up and sign-in, accounts and their groups, and the keys (only whether they are set).</dd>
             <dt>Operations</dt>
             <dd>
-              How ntwrkperf itself runs. Platform health spots an anomaly (collection service, database, background tasks,
+              How ntwrkperf itself runs. Platform usage shows what the site and each personal space consume, as numbers only:
+              the administration never receives the domains, addresses or measurements of a private space. From there, a space
+              can be suspended: its URLs are no longer measured and its alerts stop, nothing is deleted, and its members are
+              told by email. Platform health spots an anomaly (collection service, database, background tasks,
               sending, API, resources). Logs sets the level, files, rotation and minimum free space, and prepares the anonymised
               archive for support. The Trace level details every step: a check is
               followed by its run_id, then its incident and alerts by incident_id. No URL, address or name appears in it. Version and status gives the installed version and the collection service's last signal.
