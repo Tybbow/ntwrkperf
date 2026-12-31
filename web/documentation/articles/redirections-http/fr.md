@@ -78,6 +78,17 @@ Le détail des étapes n’est pas conservé. Pour l’obtenir, lancez un test. 
 
 Sur la page de l’URL, « Dernière requête » résume le parcours, par exemple « 2 redirections comprises dans la mesure, soit 400 ms (80 % du parcours). » Avec « Requête finale uniquement », la ligne devient « Après 2 redirections de 400 ms au total, non comptées dans la mesure. »
 
+La liste « Requêtes » donne la répartition de chaque contrôle. Survolez la mention « 2 redirections », touchez-la ou atteignez-la avec la touche Tab.
+
+| Ligne de l’infobulle | Contenu |
+|---|---|
+| « 2 redirections » | Durée cumulée des redirections et leur part du parcours |
+| « Requête finale » | Durée de la dernière requête et sa part du parcours |
+| « Durée totale » | Durée du parcours complet, même si l’URL ne mesure que la requête finale |
+| « Périmètre mesuré » | Périmètre appliqué à ce contrôle, donc à la colonne « Total » |
+
+« Dernière tentative » remplace « Requête finale » si le contrôle s’est arrêté avant la fin de la dernière réponse. L’infobulle indique alors la phase et l’étape de l’arrêt.
+
 ## Modifier le périmètre d’une URL
 
 Le nouveau périmètre s’applique aux contrôles suivants. Les mesures déjà enregistrées ne changent pas et ntwrkperf ne mélange pas les deux dans un même calcul. Cocher ou décocher « Suivre les redirections HTTP » a les mêmes effets.

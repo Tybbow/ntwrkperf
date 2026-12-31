@@ -79,6 +79,7 @@ l'endroit et l'étape. La base, l'API, les pages, les alertes, les journaux et l
 | `redirect_ms` DOUBLE PRECISION | durée des redirections | aucune redirection suivie, ou mesure antérieure |
 
 `total_ms` et les six phases portent sur le périmètre appliqué. L'autre durée se recalcule : parcours = finale + `redirect_ms`.
+L'infobulle de l'historique fait ce calcul dans le navigateur (`web/app/utils/redirectTimes.ts`), sans appel ni requête de plus.
 
 Une ligne par étape n'a pas été retenue. Sur une base d'essai, une mesure occupe 182 octets de table, 119 d'index et 406 de WAL.
 Les quatre colonnes la portent au plus à 191, 119 et 422. Une table des étapes la portait à 741, 240 et 1 292 pour deux

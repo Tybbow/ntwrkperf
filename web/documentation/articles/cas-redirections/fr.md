@@ -18,6 +18,8 @@ Ouvrez la page de l’URL. Dans « Dernière requête », lisez la ligne placée
 | « La réponse demande une redirection, que l’URL ne suit pas. » | Le temps total est celui de la réponse de redirection. |
 | Aucune de ces lignes | L’adresse ne redirige pas. Suivez [Analyser une lenteur](../cas-lenteur/fr.md). |
 
+Pour un contrôle plus ancien, survolez la mention « 2 redirections » dans la liste « Requêtes ». Elle donne la durée des redirections, celle de la requête finale et leur part du parcours.
+
 ## Mesurer chaque étape
 
 1. Choisissez « Modifier » sous l’URL, puis « Tester sans enregistrer ».

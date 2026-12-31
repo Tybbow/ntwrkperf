@@ -457,6 +457,8 @@ const PARAMS = [
             l’envoi de la requête (un gros corps en POST, par exemple) et de petits intervalles entre deux phases
             n’appartiennent à aucune phase. Quand l’URL suit les redirections, « Périmètre de la mesure » décide des requêtes
             comptées : le parcours complet, où chaque phase additionne toutes les étapes, ou la requête finale uniquement.
+            Dans la liste « Requêtes » d’une URL, la mention « 2 redirections » donne la part des redirections et celle de la
+            requête finale.
             L’IP et le code relevés sont ceux de la dernière requête. Une phase qui n’a pas eu lieu affiche « — » : pas de
             DNS avec une IP imposée, pas de TLS en HTTP.
           </p>

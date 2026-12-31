@@ -3892,6 +3892,15 @@
     "inFinal": "Después de {n} redirección de {ms}, no incluida en la medición. | Después de {n} redirecciones de {ms} en total, no incluidas en la medición.",
     "ignored": "La respuesta pide una redirección, que la URL no sigue.",
     "hops": "{n} redirección | {n} redirecciones",
+    "tip": {
+      "title": "Recorrido HTTP",
+      "final": "Solicitud final",
+      "last": "Último intento",
+      "total": "Duración total",
+      "stopped": "Interrupción: {at}",
+      "measured": "Alcance medido: {scope}",
+      "unknown": "no registrado"
+    },
     "relearning": "en cálculo de nuevo con las mediciones del alcance actual (se necesitan al menos 24 h de mediciones y 30 solicitudes)"
   }
 }

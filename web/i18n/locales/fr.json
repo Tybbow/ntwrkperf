@@ -3892,6 +3892,15 @@
     "inFinal": "Après {n} redirection de {ms}, non comptée dans la mesure. | Après {n} redirections de {ms} au total, non comptées dans la mesure.",
     "ignored": "La réponse demande une redirection, que l’URL ne suit pas.",
     "hops": "{n} redirection | {n} redirections",
+    "tip": {
+      "title": "Parcours HTTP",
+      "final": "Requête finale",
+      "last": "Dernière tentative",
+      "total": "Durée totale",
+      "stopped": "Arrêt : {at}",
+      "measured": "Périmètre mesuré : {scope}",
+      "unknown": "non enregistré"
+    },
     "relearning": "calcul repris avec les mesures du périmètre actuel (au moins 24 h de mesures et 30 requêtes nécessaires)"
   }
 }

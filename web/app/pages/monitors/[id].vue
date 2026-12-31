@@ -795,7 +795,7 @@ const nextPoll = computed(() => {
                     :class="{ 'deg-t': overLimit(c, p.key, limitsFor(m, c)), 'down-t': !c.planned_id && failedPhase(c) === p.key }" :title="phaseNote(c, p)">{{ phaseText(c, p) }}</td>
                 <td class="r num">{{ fmtMs(c.total_ms) }}</td>
                 <td class="r num hide-sm">{{ fmtBytes(c.size_bytes) }}</td>
-                <td :class="c.maintenance || c.planned_id ? 'maint-t' : c.success ? 'muted' : 'down-t'">{{ c.maintenance ? t('mon.resultMaintenance') : c.success ? t('mon.resultOk') : errorAt(errorText(c.error), c) }}<span v-if="c.redirects" class="muted hops" :title="redirectLine(c)"> · {{ t('scope.hops', { n: c.redirects }, c.redirects) }}</span><span v-if="c.planned_id"> · {{ t('mon.resultPlanned') }}</span></td>
+                <td :class="c.maintenance || c.planned_id ? 'maint-t' : c.success ? 'muted' : 'down-t'">{{ c.maintenance ? t('mon.resultMaintenance') : c.success ? t('mon.resultOk') : errorAt(errorText(c.error), c) }}<span v-if="c.redirects"> · <button type="button" class="hops" :data-redirects="c.id">{{ t('scope.hops', { n: c.redirects }, c.redirects) }}</button></span><span v-if="c.planned_id"> · {{ t('mon.resultPlanned') }}</span></td>
                 <td v-if="hasTrace" class="r">
                   <button v-if="c.trace" type="button" class="page-btn" :aria-label="t('mon.pageLabel', { time: fmtDateTime(c.checked_at) })" @click="traceOf = c">{{ t('mon.pageBtn') }}</button>
                 </td>
@@ -804,6 +804,7 @@ const nextPoll = computed(() => {
               </template>
             </tbody>
           </table>
+          <RedirectTip :checks="allChecks" />
         </div>
         <TraceDialog v-if="traceOf" :monitor-id="m.id" :check="traceOf" @close="traceOf = null" />
         <button v-if="allChecks.length && !exhausted" type="button" class="more" :disabled="loadingMore" @click="loadMore">
@@ -879,7 +880,13 @@ const nextPoll = computed(() => {
 .maint-t { color: var(--maint); font-weight: 600; }
 .ip { font-family: var(--font-mono); white-space: nowrap; color: var(--ink-2); }
 .ip.changed { color: var(--degraded); font-weight: 600; text-decoration: underline dotted; text-underline-offset: 3px; }
-.hops { font-weight: 400; cursor: help; }
+.hops {
+  position: relative; padding: 0; border: 0; background: none; color: var(--ink-2); font: inherit; font-weight: 400; cursor: help;
+  text-decoration: underline dotted; text-underline-offset: 3px;
+}
+.hops:hover { color: var(--ink); }
+.hops:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 3px; }
+@media (pointer: coarse) { .hops::after { content: ''; position: absolute; inset: -9px; } }
 .scope-row td { border-bottom-style: dashed; border-bottom-color: var(--line-strong); color: var(--ink); font-weight: 600; }
 .page-btn { font: inherit; font-size: var(--step--1); color: var(--ink); background: none; border: 1px solid var(--line); border-radius: 6px; padding: 2px 10px; cursor: pointer; }
 .page-btn:hover { border-color: var(--ink-2); }

@@ -61,12 +61,7 @@ const open = ref(false)
 function place(e: Event) {
   const tip = e.target as HTMLElement
   open.value = (e as ToggleEvent).newState === 'open'
-  if (!open.value || !info.value) return
-  const b = info.value.getBoundingClientRect(), edge = 8
-  const left = Math.max(edge, Math.min(b.left - 16, document.documentElement.clientWidth - tip.offsetWidth - edge))
-  const above = window.innerHeight - b.bottom < tip.offsetHeight + edge && b.top > tip.offsetHeight + edge
-  tip.style.left = `${left + window.scrollX}px`
-  tip.style.top = `${(above ? b.top - tip.offsetHeight - 6 : b.bottom + 6) + window.scrollY}px`
+  if (open.value && info.value) placeTip(tip, info.value)
 }
 </script>
 

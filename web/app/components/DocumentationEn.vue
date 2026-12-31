@@ -462,7 +462,8 @@ const PARAMS = [
             path, redirects included” is the default: each phase adds up all the steps, and waiting for a redirect response
             counts in the TTFB. “Final request only” keeps the last request, whatever its result. In both cases the time spent
             on redirects is recorded separately, the IP and code are those of the last request, and the maximum delay covers
-            the whole path. “Test without saving” gives the duration of each step. After a change of scope, durations only
+            the whole path. “Test without saving” gives the duration of each step. In the “Requests” list of a URL,
+            “2 redirects” shows the share of the redirects and that of the final request. After a change of scope, durations only
             cover the checks of the latest one, and the page says how many are left out. Availability always counts every
             check.
           </p>

@@ -3892,6 +3892,15 @@
     "inFinal": "Nach {n} Weiterleitung von {ms}, in der Messung nicht enthalten. | Nach {n} Weiterleitungen von insgesamt {ms}, in der Messung nicht enthalten.",
     "ignored": "Die Antwort verlangt eine Weiterleitung, der die URL nicht folgt.",
     "hops": "{n} Weiterleitung | {n} Weiterleitungen",
+    "tip": {
+      "title": "HTTP-Weg",
+      "final": "Letzte Anfrage",
+      "last": "Letzter Versuch",
+      "total": "Gesamtdauer",
+      "stopped": "Abbruch: {at}",
+      "measured": "Gemessener Umfang: {scope}",
+      "unknown": "nicht erfasst"
+    },
     "relearning": "wird mit den Messungen des aktuellen Umfangs neu berechnet (mindestens 24 Std. Messungen und 30 Anfragen nötig)"
   }
 }

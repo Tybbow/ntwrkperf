@@ -3892,6 +3892,15 @@
     "inFinal": "After {n} redirect of {ms}, not counted in the measurement. | After {n} redirects totalling {ms}, not counted in the measurement.",
     "ignored": "The response asks for a redirect, which the URL does not follow.",
     "hops": "{n} redirect | {n} redirects",
+    "tip": {
+      "title": "HTTP path",
+      "final": "Final request",
+      "last": "Last attempt",
+      "total": "Total duration",
+      "stopped": "Stopped at: {at}",
+      "measured": "Measured scope: {scope}",
+      "unknown": "not recorded"
+    },
     "relearning": "being recomputed from the measurements of the current scope (at least 24 h of measurements and 30 requests needed)"
   }
 }
