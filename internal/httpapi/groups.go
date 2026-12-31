@@ -93,19 +93,33 @@ func (s *Server) deleteGroup(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// setGroupDomains : PUT /api/groups/{id}/domains {domain_ids} : les domaines du groupe deviennent cette liste.
+// setGroupDomains : PUT /api/groups/{id}/domains {domain_ids} : les domaines du groupe deviennent cette liste. Avec {add, remove}, seuls
+// ces domaines changent : c'est l'appel de l'administration, qui ne retire ainsi jamais un domaine qu'elle ne montre pas.
 func (s *Server) setGroupDomains(w http.ResponseWriter, r *http.Request) {
 	id, ok := pathID(w, r)
 	if !ok {
 		return
 	}
 	var in struct {
-		DomainIDs []model.ID `json:"domain_ids"`
+		DomainIDs *[]model.ID `json:"domain_ids"`
+		Add       []model.ID  `json:"add"`
+		Remove    []model.ID  `json:"remove"`
 	}
 	if !decodeBody(w, r, &in) {
 		return
 	}
-	g, err := s.store.SetGroupDomains(r.Context(), id, in.DomainIDs)
+	delta := in.Add != nil || in.Remove != nil
+	if delta == (in.DomainIDs != nil) { // rien, ou les deux : l'intention n'est pas claire, le groupe ne change pas
+		writeErr(w, http.StatusBadRequest, "domain_ids (la liste complète), ou add et remove (les changements), requis")
+		return
+	}
+	var g model.Group
+	var err error
+	if delta {
+		g, err = s.store.ChangeGroupDomains(r.Context(), id, in.Add, in.Remove)
+	} else {
+		g, err = s.store.SetGroupDomains(r.Context(), id, *in.DomainIDs)
+	}
 	if err != nil {
 		dbErr(w, err)
 		return

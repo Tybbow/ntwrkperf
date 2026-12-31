@@ -67,10 +67,10 @@ Write-Output "$($ids.Count) URL sélectionnées, $($bilan.updated) modifiées"
 ```
 
 ```json titre="Réponse"
-{"updated": 2}
+{"updated": 2, "ignored": 0}
 ```
 
-`updated` est le nombre d’URL dont le réglage a changé. Une URL qui avait déjà ce réglage n’est pas comptée. Si la liste est vide, l’API répond 400.
+`updated` est le nombre d’URL dont le réglage a changé. Une URL qui avait déjà ce réglage n’est pas comptée. `ignored` est le nombre d’URL qui appartiennent à un espace et que l’appel laisse telles quelles. Si la liste est vide, l’API répond 400.
 
 Pour agir depuis l’interface, voir [Régler les alertes de plusieurs URL](../alertes-plusieurs-url/fr.md).
 

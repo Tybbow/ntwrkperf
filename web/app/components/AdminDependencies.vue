@@ -8,8 +8,7 @@ import type { DependencyView, Group, GroupDependency } from '~/utils/types'
 const props = defineProps<{ groups: Group[] }>()
 const { t } = useI18n()
 const { api } = useAdmin()
-const { site } = useSite()
-const { data, error, refresh } = useApi<DependencyView>('/api/groups/dependencies')
+const { data, error, refresh } = useAdminData<DependencyView>('groups/dependencies')
 watch(() => props.groups, () => { refresh() }) // un groupe supprimé emporte ses dépendances
 
 const tree = computed(() => groupTree(props.groups))
@@ -59,7 +58,7 @@ const remove = (d: GroupDependency) => run(() => api(`groups/dependencies/${d.id
   <section class="card" aria-labelledby="deps-title">
     <h2 id="deps-title" class="card-title">{{ t('adm.deps.title') }}</h2>
     <p class="muted help">{{ t('adm.deps.help') }}</p>
-    <p v-if="site?.dependencies === false" class="muted help">{{ t('adm.deps.off') }}</p>
+    <p v-if="data?.enabled === false" class="muted help">{{ t('adm.deps.off') }}</p>
     <p v-if="error" class="err" role="alert">{{ adminLabels.common.error }}</p>
     <template v-else-if="data">
       <p v-if="groups.length < 2" class="muted">{{ t('adm.deps.needTwo') }}</p>

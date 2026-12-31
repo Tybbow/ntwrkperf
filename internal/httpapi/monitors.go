@@ -151,6 +151,11 @@ func (s *Server) listMonitors(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.addCerts(r.Context(), views)
+	if actorOf(r).admin() { // les actions groupées de l'administration ne visent que les URL du site
+		for i := range views {
+			views[i].Space = views[i].SpaceID
+		}
+	}
 	sortViews(views)
 	writeJSON(w, http.StatusOK, views)
 }

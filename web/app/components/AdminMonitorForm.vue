@@ -12,7 +12,8 @@ const emit = defineEmits<{ saved: [Monitor] }>()
 const L = adminLabels.form
 const route = useRoute()
 const space = props.space
-const api = space ? accountApi : useAdmin().api
+const { api: adminApi, base } = useAdmin()
+const api = space ? accountApi : adminApi
 const { isPublic } = useSite()
 const editing = computed(() => !!props.monitor)
 const m = props.monitor
@@ -211,7 +212,7 @@ function openInvalid(e: Event) {
 }
 
 // Icône du domaine : l'image enregistrée, et ce qu'on explique sous le champ selon son origine.
-const iconSrc = computed(() => (m?.icon_v ? `/api/domains/${m.domain_id}/icon?v=${m.icon_v}` : ''))
+const iconSrc = computed(() => (m?.icon_v ? `${space ? '/api' : base.value}/domains/${m.domain_id}/icon?v=${m.icon_v}` : ''))
 const iconHint = computed(() => {
   if (!m) return undefined
   if (!m.icon_v) return tr('adx.form.iconNone')

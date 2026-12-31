@@ -199,6 +199,16 @@ func (s *Store) DeleteGroup(ctx context.Context, id model.ID) error {
 // SetGroupDomains remplace les domaines du groupe par cette liste. Un identifiant qui n'est pas un domaine est refusé, comme
 // l'ajout du domaine d'un espace : un groupe s'ouvre à des comptes qui ne sont pas membres de cet espace.
 func (s *Store) SetGroupDomains(ctx context.Context, id model.ID, domainIDs []model.ID) (model.Group, error) {
+	return s.groupDomains(ctx, id, domainIDs, `DELETE FROM domain_group_members WHERE group_id = $1 AND domain_id <> ALL($2::bigint[])`, domainIDs)
+}
+
+// ChangeGroupDomains ajoute et retire ces domaines, et laisse tous les autres : un domaine que l'appelant ne connaît pas reste dans le groupe.
+func (s *Store) ChangeGroupDomains(ctx context.Context, id model.ID, add, remove []model.ID) (model.Group, error) {
+	return s.groupDomains(ctx, id, add, `DELETE FROM domain_group_members WHERE group_id = $1 AND domain_id = ANY($2::bigint[])`, remove)
+}
+
+// groupDomains retire des domaines du groupe (requête del, sur la liste dels), puis y met ceux de add, en une transaction.
+func (s *Store) groupDomains(ctx context.Context, id model.ID, add []model.ID, del string, dels []model.ID) (model.Group, error) {
 	tx, err := s.DB.BeginTx(ctx, nil)
 	if err != nil {
 		return model.Group{}, err
@@ -208,13 +218,17 @@ func (s *Store) SetGroupDomains(ctx context.Context, id model.ID, domainIDs []mo
 	if err := tx.QueryRowContext(ctx, `SELECT true FROM domain_groups WHERE id = $1 FOR UPDATE`, id).Scan(&exists); err != nil {
 		return model.Group{}, err // sql.ErrNoRows : groupe introuvable
 	}
-	ids := make([]int64, 0, len(domainIDs))
+	ids := make([]int64, 0, len(add))
 	seen := map[model.ID]bool{}
-	for _, d := range domainIDs {
+	for _, d := range add {
 		if !seen[d] {
 			seen[d] = true
 			ids = append(ids, int64(d))
 		}
+	}
+	gone := make([]int64, 0, len(dels)) // jamais nil : « <> ALL(NULL) » ne retirerait rien
+	for _, d := range dels {
+		gone = append(gone, int64(d))
 	}
 	var found, spaces int
 	if err := tx.QueryRowContext(ctx, `SELECT count(*), count(*) FILTER (WHERE d.space_id IS NOT NULL
@@ -228,10 +242,11 @@ func (s *Store) SetGroupDomains(ctx context.Context, id model.ID, domainIDs []mo
 	if spaces > 0 { // ajouté maintenant : un domaine d'espace déjà dans le groupe peut y rester
 		return model.Group{}, invalid("Un domaine d'espace ne rejoint pas les groupes du site.")
 	}
-	if _, err := tx.ExecContext(ctx, `DELETE FROM domain_group_members WHERE group_id = $1`, id); err != nil {
+	if _, err := tx.ExecContext(ctx, del, id, gone); err != nil {
 		return model.Group{}, err
 	}
-	if _, err := tx.ExecContext(ctx, `INSERT INTO domain_group_members (group_id, domain_id) SELECT $1, unnest($2::bigint[])`, id, ids); err != nil {
+	if _, err := tx.ExecContext(ctx, `INSERT INTO domain_group_members (group_id, domain_id) SELECT $1, unnest($2::bigint[])
+		ON CONFLICT DO NOTHING`, id, ids); err != nil {
 		return model.Group{}, err
 	}
 	if err := tx.Commit(); err != nil {

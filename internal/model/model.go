@@ -179,6 +179,7 @@ type MonitorView struct {
 	IconManual  bool        `json:"icon_manual"`        // icône du domaine saisie à la main : jamais remplacée automatiquement
 	IconV       int64       `json:"icon_v"`             // icône du domaine : 0 = pas d'image ; voir DomainSummary.IconV
 	TLS         *TLSSummary `json:"tls,omitempty"`      // synthèse de ses certificats (absente : aucune destination https connue)
+	Space       ID          `json:"space_id,omitempty"` // espace du domaine, dans la liste lue par un administrateur (absent : URL du site)
 }
 
 // Icon est l'image d'un domaine : son favicon.

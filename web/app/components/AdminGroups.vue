@@ -6,8 +6,8 @@ import type { DomainSummary, Group } from '~/utils/types'
 
 const L = adminLabels.groups
 const { api } = useAdmin()
-const { data: domains, error: dErr } = useApi<DomainSummary[]>('/api/domains')
-const { data: groups, error: gErr, refresh } = useApi<Group[]>('/api/groups')
+const { data: domains, error: dErr } = useAdminData<DomainSummary[]>('domains')
+const { data: groups, error: gErr, refresh } = useAdminData<Group[]>('groups')
 
 // Les groupes en arbre : chacun suivi de ses sous-groupes (trois niveaux au plus).
 const tree = computed(() => groupTree(groups.value ?? []))
@@ -27,15 +27,11 @@ watchEffect(() => {
 })
 
 const sorted = computed(() => [...(domains.value ?? [])].sort((a, b) => a.name.localeCompare(b.name, 'fr', { numeric: true })))
-// Brouillons : les domaines d'un groupe tels que les flèches les ont mis, tant qu'ils ne sont pas enregistrés.
-const drafts = reactive<Record<string, string[]>>({})
-const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every(x => b.includes(x))
-const membersOf = (g: Group) => drafts[g.id] ?? g.domain_ids
-const dirtyOf = (g: Group) => drafts[g.id] !== undefined && !sameSet(drafts[g.id]!, g.domain_ids)
-function setDraft(g: Group, next: string[]) {
-  if (sameSet(next, g.domain_ids)) delete drafts[g.id]
-  else drafts[g.id] = next
-}
+// Brouillons : ce que les flèches ont ajouté et retiré, tant que ce n'est pas enregistré. Seuls ces changements partent : un domaine que
+// la page ne montre pas, ou rangé dans le groupe entre-temps, y reste.
+const drafts = reactive<Record<string, GroupDraft>>({})
+const membersOf = (g: Group) => draftMembers(g.domain_ids, drafts[g.id])
+const dirtyOf = (g: Group) => draftChanges(g.domain_ids, drafts[g.id]) !== null
 const members = computed(() => (chosen.value ? membersOf(chosen.value) : []))
 const dirty = computed(() => !!chosen.value && dirtyOf(chosen.value))
 const anyDirty = computed(() => (groups.value ?? []).some(dirtyOf))
@@ -145,18 +141,16 @@ function move(add: boolean) {
   const g = chosen.value
   if (!g) return
   const picked = add ? selOut.value : selIn.value
-  const now = membersOf(g)
-  setDraft(g, add ? [...now, ...picked] : now.filter(id => !picked.includes(id)))
+  drafts[g.id] = draftMove(drafts[g.id], picked, add)
   pickedOut.value = pickedOut.value.filter(id => !picked.includes(id))
   pickedIn.value = pickedIn.value.filter(id => !picked.includes(id))
 }
 async function saveDomains() {
   const g = chosen.value
-  if (!g || !dirty.value) return
-  const known = new Set((domains.value ?? []).map(d => d.id)) // un domaine supprimé entre-temps n'est pas renvoyé
-  const next = membersOf(g).filter(id => known.has(id))
-  const done = await run(() => api<Group>(`groups/${g.id}/domains`, { method: 'PUT', body: { domain_ids: next } }))
-  if (done) { delete drafts[g.id]; message.value = L.domainsSaved(g.name, next.length) }
+  const changes = g && draftChanges(g.domain_ids, drafts[g.id])
+  if (!g || !changes) return
+  const done = await run(() => api<Group>(`groups/${g.id}/domains`, { method: 'PUT', body: changes }))
+  if (done) { delete drafts[g.id]; message.value = L.domainsSaved(g.name, done.domain_ids.length) }
 }
 function cancelChanges() {
   if (chosen.value) delete drafts[chosen.value.id]

@@ -94,7 +94,7 @@ function publicError(method: string, status: number, message: string | undefined
 // sort que par l'administration : jetons d'accès éventuels, adresses internes, noms d'identifiants.
 const PRIVATE_FIELDS = ['headers', 'body', 'body_type', 'target_ip', 'ip_version', 'insecure_tls', 'credential_id',
   'body_not_contains', 'body_regex', 'json_checks', 'expected_headers', 'trace_all', 'maintenance_word']
-function hideSecrets(path: string, data: any) {
+export function hideSecrets(path: string, data: any) {
   const strip = (m: any) => { if (m && typeof m === 'object') for (const k of PRIVATE_FIELDS) delete m[k] }
   if (path === 'monitors') (Array.isArray(data) ? data : [data]).forEach(strip) // liste, ou URL ajoutée (POST)
   else if (/^monitors\/[0-9A-Za-z]{10}$/.test(path)) strip(data)
@@ -149,7 +149,7 @@ export async function relay(event: H3Event, path: string, access: Access, token?
         if (v) setResponseHeader(event, h, v)
       }
       // Avec un compte ou sa clé, la réponse dépend de lui : un cache partagé ne doit pas la garder (l'icône reste dans son navigateur).
-      if (access === 'user' || userKey) setResponseHeader(event, 'Cache-Control', (res.headers.get('cache-control') ?? 'no-store').replace(/\bpublic\b/, 'private'))
+      if (access !== 'public' || userKey) setResponseHeader(event, 'Cache-Control', (res.headers.get('cache-control') ?? 'no-store').replace(/\bpublic\b/, 'private'))
       return sendStream(event, res._data as ReadableStream)
     }
     const data = await $fetch<unknown>(`/api/${path}`, {

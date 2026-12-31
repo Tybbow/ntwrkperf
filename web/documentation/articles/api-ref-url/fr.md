@@ -11,7 +11,7 @@ Les tableaux [Réglages d’une URL](#reglages-d-une-url) et [État d’une URL]
 get-api-monitors
 ```
 
-L’appel renvoie toutes les URL visibles avec l’accès utilisé, avec leurs réglages, leur état et leur dernière mesure. La réponse n’est pas découpée en pages.
+L’appel renvoie toutes les URL visibles avec l’accès utilisé, avec leurs réglages, leur état et leur dernière mesure. La réponse n’est pas découpée en pages. Avec la clé d’installation, `space_id` désigne l’espace auquel appartient l’URL, et manque pour une URL du site.
 
 | Paramètre | Type | Défaut | Rôle |
 |---|---|---|---|
@@ -349,7 +349,7 @@ La réponse a la même forme que celle de la lecture. Un compte change ces régl
 post-api-monitors-alerts
 ```
 
-L’appel active ou coupe les alertes de plusieurs URL en une fois. Il ne change ni les seuils ni le nombre d’échecs avant alerte.
+L’appel active ou coupe les alertes de plusieurs URL du site en une fois. Il ne change ni les seuils ni le nombre d’échecs avant alerte. Les URL des espaces gardent leurs réglages, même si leur identifiant est dans la liste : elles se règlent une par une avec [Modifier une URL](#patch-api-monitors-id).
 
 | Champ | Type | Défaut | Rôle |
 |---|---|---|---|
@@ -364,10 +364,10 @@ curl -s -X POST "$NTWRKPERF_URL/api/monitors/alerts" \
 ```
 
 ```json titre="Réponse"
-{"updated": 2}
+{"updated": 2, "ignored": 0}
 ```
 
-`updated` compte les URL dont un réglage a changé. L’API répond 400 si la liste est vide ou si aucun des deux réglages n’est envoyé. [Opérations en masse](../api-masse/fr.md) compare cet appel aux modifications une par une.
+`updated` compte les URL dont un réglage a changé, `ignored` les URL d’espace laissées telles quelles. L’API répond 400 si la liste est vide ou si aucun des deux réglages n’est envoyé. [Opérations en masse](../api-masse/fr.md) compare cet appel aux modifications une par une.
 
 ## Réglages d’une URL
 

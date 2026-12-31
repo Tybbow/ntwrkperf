@@ -10,7 +10,7 @@ useHead({ title: () => `${tr('menu.site.langue.label')} · ${S.title} · ${tr('a
 
 const { api } = useAdmin()
 const { refreshSite } = useSite()
-const { data: site, error, refresh } = useApi<SiteInfo>('/api/site')
+const { data: site, error, refresh } = useAdminData<SiteInfo>('site')
 
 const choice = ref('fr')
 watch(site, (s) => { if (s) choice.value = s.language || 'fr' }, { immediate: true })

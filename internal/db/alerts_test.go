@@ -79,13 +79,13 @@ func TestBaselinesCertificatesAndBulkAlerts(t *testing.T) {
 
 	// Alertes en une fois : seule l'URL qui change est touchée, et le nombre est exact.
 	yes, no := true, false
-	if n, err := s.SetAlerts(ctx, []model.ID{a.ID, b.ID}, nil, &yes); err != nil || n != 1 {
+	if n, _, err := s.SetAlerts(ctx, []model.ID{a.ID, b.ID}, nil, &yes); err != nil || n != 1 {
 		t.Fatalf("lenteurs sur toutes : %d %v", n, err)
 	}
-	if n, _ := s.SetAlerts(ctx, []model.ID{a.ID, b.ID}, nil, &yes); n != 0 {
+	if n, _, _ := s.SetAlerts(ctx, []model.ID{a.ID, b.ID}, nil, &yes); n != 0 {
 		t.Errorf("rien à changer : %d", n)
 	}
-	if n, _ := s.SetAlerts(ctx, []model.ID{a.ID, b.ID}, &no, &no); n != 2 {
+	if n, _, _ := s.SetAlerts(ctx, []model.ID{a.ID, b.ID}, &no, &no); n != 2 {
 		t.Errorf("tout décocher : %d", n)
 	}
 	got, _ := s.GetMonitor(ctx, b.ID)

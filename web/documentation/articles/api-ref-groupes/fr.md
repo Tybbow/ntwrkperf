@@ -190,11 +190,12 @@ L’API répond 400 si le déplacement dépasse trois niveaux ou place le groupe
 put-api-groups-id-domains
 ```
 
-L’appel remplace la liste des domaines du groupe. Envoyez donc aussi les domaines à conserver. Un domaine peut appartenir à plusieurs groupes.
+L’appel change les domaines du groupe de deux façons, au choix. `domain_ids` remplace toute la liste : envoyez aussi les domaines à conserver. `add` et `remove` ne touchent que les domaines cités. Un domaine peut appartenir à plusieurs groupes.
 
 | Champ | Type | Défaut | Rôle |
 |---|---|---|---|
-| `domain_ids` | liste d’identifiants | obligatoire | Tous les domaines du groupe. Une liste vide les retire tous. |
+| `domain_ids` | liste d’identifiants | aucun | Tous les domaines du groupe. Une liste vide les retire tous. |
+| `add`, `remove` | listes d’identifiants | aucun | Domaines à ajouter et à retirer. Les autres restent dans le groupe. |
 
 ```bash titre="Appel"
 curl -s -X PUT "$NTWRKPERF_URL/api/groups/6dHs3KpNz8/domains" \
@@ -202,7 +203,13 @@ curl -s -X PUT "$NTWRKPERF_URL/api/groups/6dHs3KpNz8/domains" \
   -d '{"domain_ids": ["FAz5q3b9Sx"]}'
 ```
 
-L’API répond 400 si l’un des domaines n’existe pas, ou si vous ajoutez le domaine d’un espace. La liste actuelle reste alors inchangée.
+```bash titre="Ajouter un domaine sans toucher aux autres"
+curl -s -X PUT "$NTWRKPERF_URL/api/groups/6dHs3KpNz8/domains" \
+  -H "X-API-Key: $API_KEY" -H "Content-Type: application/json" \
+  -d '{"add": ["FAz5q3b9Sx"]}'
+```
+
+L’API répond 400 si l’appel ne contient aucune de ces listes, s’il mélange `domain_ids` avec `add` ou `remove`, si l’un des domaines à ajouter n’existe pas, ou si vous ajoutez le domaine d’un espace. La liste actuelle reste alors inchangée.
 
 ```operation
 put-api-groups-id-alerts

@@ -11,7 +11,7 @@ const { api } = useAdmin()
 const { now } = useLiveState()
 useHead({ title: `${L.title} · Administration · ntwrkperf` })
 
-const { data: monitors, error, refresh } = useApi<Monitor[]>('/api/monitors')
+const { data: monitors, error, refresh } = useAdminData<Monitor[]>('monitors')
 // La prochaine maintenance de chaque URL qui en a une (administration seulement).
 const { data: next, refresh: refreshNext } = useAdminData<Record<string, PlannedInterval>>('maintenance/next')
 useLive(() => Promise.all([refresh(), refreshNext()]))
@@ -89,7 +89,7 @@ async function setAll(key: AlertKey, on: boolean) {
   bulkBusy.value = true
   failure.value = ''
   try {
-    await api('monitors/alerts', { method: 'POST', body: { ids: shown.value.map(m => m.id), [key]: on } })
+    await api('monitors/alerts', { method: 'POST', body: { ids: onSite.value.map(m => m.id), [key]: on } })
     await refresh()
   } catch (e) {
     failure.value = apiError(e)
@@ -98,9 +98,12 @@ async function setAll(key: AlertKey, on: boolean) {
     bulkBusy.value = false
   }
 }
-const countOn = (key: AlertKey) => shown.value.filter(m => m[key]).length
-const allOn = (key: AlertKey) => shown.value.length > 0 && countOn(key) === shown.value.length
-const someOn = (key: AlertKey) => countOn(key) > 0 && countOn(key) < shown.value.length
+// Les cases de l'en-tête agissent sur les URL du site qui passent les filtres. Celles des espaces se règlent une par une.
+const onSite = computed(() => shown.value.filter(m => !m.space_id))
+const inSpaces = computed(() => shown.value.length - onSite.value.length)
+const countOn = (key: AlertKey) => onSite.value.filter(m => m[key]).length
+const allOn = (key: AlertKey) => onSite.value.length > 0 && countOn(key) === onSite.value.length
+const someOn = (key: AlertKey) => countOn(key) > 0 && countOn(key) < onSite.value.length
 
 function askRemove(m: Monitor) {
   removing.value = m.id
@@ -172,7 +175,7 @@ const lastTitle = (m: Monitor) => (m.enabled && m.last_check && !m.last_check.su
         </div>
       </div>
 
-      <p v-if="shown.length" class="muted note">{{ L.alerts.note(shown.length) }}</p>
+      <p v-if="shown.length" class="muted note">{{ L.alerts.note(onSite.length) }}<template v-if="inSpaces">{{ ` ${tr('adx.urls.alertsSpaces', { n: inSpaces })}` }}</template></p>
       <p v-if="!shown.length" class="muted">{{ L.emptyFilter }}</p>
       <div v-else>
         <table class="grid-table">
@@ -180,8 +183,8 @@ const lastTitle = (m: Monitor) => (m.enabled && m.last_check && !m.last_check.su
             <tr>
               <th>{{ L.cols.state }}</th><th>{{ L.cols.name }}</th><th>{{ L.cols.every }}</th><th>{{ L.cols.last }}</th>
               <th v-for="a in ALERTS" :key="a.key" class="chk">
-                <label class="all" :title="L.alerts.allHint(shown.length)">
-                  <input type="checkbox" :checked="allOn(a.key)" :indeterminate.prop="someOn(a.key)" :disabled="bulkBusy" :aria-label="L.alerts.all(a.label, shown.length)" @change="setAll(a.key, checked($event))">
+                <label class="all" :title="L.alerts.allHint(onSite.length)">
+                  <input type="checkbox" :checked="allOn(a.key)" :indeterminate.prop="someOn(a.key)" :disabled="bulkBusy || !onSite.length" :aria-label="L.alerts.all(a.label, onSite.length)" @change="setAll(a.key, checked($event))">
                   {{ a.label }}
                 </label>
               </th>

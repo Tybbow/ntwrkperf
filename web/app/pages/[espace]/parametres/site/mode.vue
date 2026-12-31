@@ -8,7 +8,7 @@ useHead({ title: () => `${tr('menu.site.mode.label')} · ${S.title} · ${tr('adx
 
 const { api } = useAdmin()
 const { refreshSite } = useSite()
-const { data: site, error, refresh } = useApi<SiteInfo>('/api/site')
+const { data: site, error, refresh } = useAdminData<SiteInfo>('site')
 
 type Mode = 'public' | 'internal' | 'private'
 const current = (s: SiteInfo): Mode => (s.private ? 'private' : s.presentation ? 'public' : 'internal')

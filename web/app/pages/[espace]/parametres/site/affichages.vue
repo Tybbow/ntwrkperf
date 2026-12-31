@@ -9,7 +9,7 @@ useHead({ title: () => `${tr('menu.site.affichages.label')} · ${S.title} · ${t
 
 const { api } = useAdmin()
 const { refreshSite } = useSite()
-const { data: site, error, refresh } = useApi<SiteInfo>('/api/site')
+const { data: site, error, refresh } = useAdminData<SiteInfo>('site')
 const LABEL = VIEW_LABEL
 
 const chosen = ref<View[]>([...ALL_VIEWS])

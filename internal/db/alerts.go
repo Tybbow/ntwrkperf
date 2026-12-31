@@ -120,19 +120,22 @@ func (s *Store) ResetAlertGlobals(ctx context.Context) error {
 }
 
 // SetAlerts règle en une fois les alertes de plusieurs URL : down (pannes) et slow (lenteurs), nil = inchangé.
-// L'heure de modification change : le checker relit les URL touchées. Retourne le nombre d'URL modifiées.
-func (s *Store) SetAlerts(ctx context.Context, ids []model.ID, down, slow *bool) (int64, error) {
+// L'heure de modification change : le checker relit les URL touchées. Les URL des espaces gardent leurs réglages : ils décident des mails
+// de leurs membres. Retourne le nombre d'URL modifiées et le nombre d'URL d'espace laissées telles quelles.
+func (s *Store) SetAlerts(ctx context.Context, ids []model.ID, down, slow *bool) (updated, ignored int64, err error) {
 	if len(ids) == 0 || (down == nil && slow == nil) {
-		return 0, nil
+		return 0, 0, nil
 	}
-	res, err := s.DB.ExecContext(ctx, `UPDATE monitors SET alert_enabled = COALESCE($2, alert_enabled),
-		alert_slow = COALESCE($3, alert_slow), updated_at = now() WHERE id = ANY($1)
-		AND (($2::boolean IS NOT NULL AND alert_enabled IS DISTINCT FROM $2) OR ($3::boolean IS NOT NULL AND alert_slow IS DISTINCT FROM $3))`,
-		ids, down, slow)
-	if err != nil {
-		return 0, err
-	}
-	return res.RowsAffected()
+	err = s.DB.QueryRowContext(ctx, `WITH asked AS (
+			SELECT m.id, d.space_id IS NOT NULL AS in_space FROM monitors m JOIN domains d ON d.id = m.domain_id WHERE m.id = ANY($1)
+		), changed AS (
+			UPDATE monitors SET alert_enabled = COALESCE($2, alert_enabled), alert_slow = COALESCE($3, alert_slow), updated_at = now()
+			WHERE id IN (SELECT id FROM asked WHERE NOT in_space)
+			AND (($2::boolean IS NOT NULL AND alert_enabled IS DISTINCT FROM $2) OR ($3::boolean IS NOT NULL AND alert_slow IS DISTINCT FROM $3))
+			RETURNING 1
+		)
+		SELECT (SELECT count(*) FROM changed), (SELECT count(*) FROM asked WHERE in_space)`, ids, down, slow).Scan(&updated, &ignored)
+	return updated, ignored, err
 }
 
 // ---------- temps habituel ----------

@@ -70,10 +70,10 @@ func (s *Server) bulkAlerts(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "ids (1 à 10000 URL) et alert_enabled ou alert_slow requis")
 		return
 	}
-	n, err := s.store.SetAlerts(r.Context(), in.IDs, in.AlertEnabled, in.AlertSlow)
+	n, ignored, err := s.store.SetAlerts(r.Context(), in.IDs, in.AlertEnabled, in.AlertSlow)
 	if err != nil {
 		dbErr(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]int64{"updated": n})
+	writeJSON(w, http.StatusOK, map[string]int64{"updated": n, "ignored": ignored})
 }

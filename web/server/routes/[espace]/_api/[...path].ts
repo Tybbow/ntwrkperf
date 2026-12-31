@@ -19,6 +19,7 @@ export default defineEventHandler(async (event) => {
   }
   if (!(await hasSession(event, cfg))) throw createError({ statusCode: 401, statusMessage: 'Session expirée : reconnectez-vous.' })
   const out = await relay(event, path, 'admin')
+  if (method === 'GET' && path === 'monitors') hideSecrets(path, out) // la liste n'en a pas besoin : ils se lisent URL par URL
   // La santé de la plateforme : le serveur web y ajoute ce que lui seul sait (les appels qu'il n'a pas pu transmettre).
   if (method === 'GET' && path === 'admin/platform' && out && typeof out === 'object') {
     const web = webTelemetry()

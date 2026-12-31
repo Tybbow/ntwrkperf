@@ -5,7 +5,7 @@ synonymes: [bulk, actions en masse, en lot, panne, lenteur, tout cocher, trop d�
 verifie: 2.6.11
 ---
 
-Réglez les alertes de plusieurs URL depuis l’en-tête de la liste « URL surveillées ». L’action s’applique à toutes les URL que la recherche et le filtre retiennent.
+Réglez les alertes de plusieurs URL depuis l’en-tête de la liste « URL surveillées ». L’action s’applique à toutes les URL du site que la recherche et le filtre retiennent.
 
 ## Filtrer la liste
 
@@ -13,7 +13,7 @@ Réglez les alertes de plusieurs URL depuis l’en-tête de la liste « URL surv
 2. Saisissez un nom, une adresse ou un domaine dans « Rechercher une URL ou un domaine ».
 3. Au besoin, choisissez aussi un état, comme « En échec » ou « Lentes ».
 
-La phrase au-dessus du tableau indique combien d’URL seront modifiées. Ce nombre comprend les URL des pages suivantes de la liste.
+La phrase au-dessus du tableau indique combien d’URL seront modifiées. Ce nombre comprend les URL des pages suivantes de la liste. Il ne comprend pas les URL des espaces : leurs alertes décident des e-mails que reçoivent leurs membres, et elles se règlent une par une. La phrase indique alors combien d’URL sont dans ce cas.
 
 > [!WARNING]
 > Sans recherche ni filtre, l’action porte sur toutes les URL du site.

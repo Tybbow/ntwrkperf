@@ -1353,7 +1353,8 @@
       "pollDone": "{done}: respuesta {code} en {ms}.",
       "seePage": "Ver la página de esta URL",
       "suspended": "comprobaciones suspendidas",
-      "stoppedAt": "Fallo: {at}"
+      "stoppedAt": "Fallo: {at}",
+      "alertsSpaces": "No se aplican a las URL de los espacios, que se ajustan una por una ({n} en esta selección)."
     },
     "userGroups": {
       "access": "Grupos de dominios visibles",

@@ -104,6 +104,7 @@ export interface Monitor {
   name: string
   url: string
   method: string
+  space_id?: string // l'espace du domaine, dans la liste de l'administration (absent : URL du site)
   headers?: Record<string, string> // privé : seulement dans l'administration
   interval_seconds: number
   timeout_seconds: number
