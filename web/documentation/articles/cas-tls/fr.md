@@ -23,7 +23,7 @@ Pour les autres phases, cherchez la fin du message dans ce tableau.
 | `certificate required` | Le serveur exige un certificat client, que ntwrkperf ne présente pas. Avec TLS 1.3, ce refus arrive pendant la phase TTFB. | Surveillez une adresse qui ne l’exige pas. |
 | `EOF`, `connection reset by peer` | La connexion a été coupée pendant la négociation. | Consultez les journaux du serveur et de l’équipement placé devant lui. |
 | `server gave HTTP response to HTTPS client` | Ce port répond en HTTP. | Corrigez l’adresse ou le port de l’URL. |
-| `timeout` | Le serveur a accepté la connexion, puis n’a plus répondu. | Vérifiez sa charge et le pare-feu. |
+| « délai maximum dépassé (phase TLS) » | Le serveur a accepté la connexion, puis n’a plus répondu. | Vérifiez sa charge et le pare-feu. |
 
 ## Vérifier le nom demandé
 

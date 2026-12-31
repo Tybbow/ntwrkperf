@@ -125,7 +125,6 @@ func init() {
 	m("at.phase", "phase %s", "%s phase", "Phase %s", "fase %s", "fase %s")
 	m("at.setup", "préparation de la requête", "request preparation", "Vorbereitung der Anfrage", "preparación de la solicitud", "preparação do pedido")
 	m("at.send", "envoi de la requête", "sending of the request", "Senden der Anfrage", "envío de la solicitud", "envio do pedido")
-	m("at.redirect", "redirection", "redirect", "Weiterleitung", "redirección", "redirecionamento")
 	m("at.step", "étape %d", "step %d", "Schritt %d", "etapa %d", "etapa %d")
 	m("domain.urls", "%s (%d URL)", "%s (%d URLs)", "%s (%d URLs)", "%s (%d URL)", "%s (%d URLs)")
 	m("domains.list", "%d domaines (%s)", "%d domains (%s)", "%d Domänen (%s)", "%d dominios (%s)", "%d domínios (%s)")

@@ -600,20 +600,23 @@ func causeOf(lang string, n db.Notice, c *model.Check) string {
 }
 
 // stoppedAt : la phase où la requête s'est arrêtée, telle que le moteur de mesure l'a relevée, et son étape après une redirection :
-// « phase DNS, étape 2 ». Vide : une réponse a été lue jusqu'au bout, ou la mesure ne le dit pas.
+// « phase DNS, étape 2 ». Une redirection non suivie est déjà nommée par l'erreur : seule son étape s'ajoute. Vide : une réponse a été
+// lue jusqu'au bout, ou la mesure ne le dit pas.
 func stoppedAt(lang string, c model.Check) string {
 	p, step := c.Failed()
-	if p == model.PhaseNone {
+	var at []string
+	switch {
+	case p == model.PhaseNone:
 		return ""
-	}
-	at := i18n.T(lang, "at."+p.String())
-	if p.Timed() {
-		at = i18n.T(lang, "at.phase", phaseName(lang, p.String()))
+	case p.Timed():
+		at = append(at, i18n.T(lang, "at.phase", phaseName(lang, p.String())))
+	case p != model.PhaseRedirect:
+		at = append(at, i18n.T(lang, "at."+p.String()))
 	}
 	if step > 1 {
-		at += ", " + i18n.T(lang, "at.step", step)
+		at = append(at, i18n.T(lang, "at.step", step))
 	}
-	return at
+	return strings.Join(at, ", ")
 }
 
 func alertSubject(lang string, opens, resolves []db.Notice, certs []db.CertNotice, mass bool, downDomains int) string {

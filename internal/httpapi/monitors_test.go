@@ -81,6 +81,8 @@ func TestValidateDefaults(t *testing.T) {
 		"délai nul":              func(d *model.MonitorDefaults) { d.TimeoutSeconds = 0 },
 		"seuil d'incident nul":   func(d *model.MonitorDefaults) { d.FailureThreshold = 0 },
 		"seuil de temps négatif": func(d *model.MonitorDefaults) { v := -1.0; d.MaxTotalMs = &v },
+		"aucune redirection":     func(d *model.MonitorDefaults) { d.MaxRedirects = 0 },
+		"redirections, plafond":  func(d *model.MonitorDefaults) { d.MaxRedirects = 11 },
 	} {
 		d := builtinDefaults()
 		edit(&d)

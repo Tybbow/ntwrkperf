@@ -73,7 +73,7 @@ Deux réponses différentes sont courantes avec un CDN, qui choisit l’adresse 
 |---|---|---|
 | `no such host` | Le serveur DNS répond que le nom n’existe pas ou n’a pas d’adresse. | L’orthographe du nom. Pour un nom interne, choisissez un serveur DNS qui le connaît. |
 | `server misbehaving` | Le serveur DNS a renvoyé une erreur. | Le même nom auprès d’un autre serveur, puis la zone et sa signature DNSSEC |
-| « timeout (phase DNS) » | Aucune réponse n’est arrivée avant le délai maximum. | L’accès au port 53 du serveur DNS, en UDP et en TCP |
+| « délai maximum dépassé (phase DNS) » | Aucune réponse n’est arrivée avant le délai maximum. | L’accès au port 53 du serveur DNS, en UDP et en TCP |
 
 Si le message se termine par « étape 2 » ou plus, le nom en cause est celui d’une redirection et non celui de l’URL. L’adresse citée dans l’erreur donne ce nom.
 

@@ -44,10 +44,10 @@ func TestErrorsNeverCarrySecrets(t *testing.T) {
 		{"certificat inconnu", "https://b.test:" + securePort + q, "x509: "},
 		{"identifiant dans l'adresse", "http://jean:" + secret + "@b.test:" + refusedPort + "/", "connect: connection refused"},
 		{"fragment", "http://b.test:" + refusedPort + "/#jeton=" + secret, "connect: connection refused"},
-		{"adresse illisible", "http://[::1/?ticket=" + secret, "failed to parse Location header"},
-		{"port illisible", "http://b.test:" + secret + "/", "failed to parse Location header"},
-		{"adresse d'une application", "monapp://retour?code=" + secret, `unsupported protocol scheme "monapp"`},
-		{"sans hôte", "http:///x?ticket=" + secret, "no Host in request URL"},
+		{"adresse illisible", "http://[::1/?ticket=" + secret, "adresse de redirection invalide"},
+		{"port illisible", "http://b.test:" + secret + "/", "adresse de redirection invalide"},
+		{"adresse d'une application", "monapp://retour?code=" + secret, "protocole monapp non pris en charge"},
+		{"sans hôte", "http:///x?ticket=" + secret, "adresse de redirection invalide"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			dest = c.dest

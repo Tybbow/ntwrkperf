@@ -11,19 +11,65 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"sync/atomic"
 
 	"monitoring/internal/model"
 )
 
-// maxRequests : les requêtes d'un même contrôle, la première comprise.
-const maxRequests = 10
+// maxRedirects : les redirections qu'un contrôle peut suivre, la même limite pour toutes les URL. Lue au début de chaque contrôle.
+var maxRedirects atomic.Int32
+
+func init() { maxRedirects.Store(model.DefaultMaxRedirects) }
+
+// SetMaxRedirects règle cette limite pour les contrôles qui commencent ensuite. Le plafond s'applique ici aussi : une valeur écrite
+// à la main dans la base ne le dépasse pas.
+func SetMaxRedirects(n int) { maxRedirects.Store(int32(min(max(n, 1), model.TopMaxRedirects))) }
+
+// MaxRedirects : la limite en place.
+func MaxRedirects() int { return int(maxRedirects.Load()) }
 
 // redirectError : une redirection que ntwrkperf refuse de suivre. Son texte est complet : l'adresse que Go ajoute autour n'est pas gardée.
 type redirectError struct{ text string }
 
 func (e *redirectError) Error() string { return e.text }
 
-var errTooManyRedirects = &redirectError{"trop de redirections"}
+var (
+	errRedirectLoop    = &redirectError{"une boucle de redirections a été détectée"}
+	errRedirectAddress = &redirectError{"adresse de redirection invalide"}
+)
+
+// errRedirectLimit : la limite est atteinte, et la dernière réponse demande encore une redirection.
+func errRedirectLimit(limit int) error {
+	plural := ""
+	if limit > 1 {
+		plural = "s"
+	}
+	return &redirectError{fmt.Sprintf("le serveur a demandé une nouvelle redirection alors que la limite de %d redirection%s avait été atteinte", limit, plural)}
+}
+
+// loops : la dernière requête du parcours répète une requête précédente, et la même redirection lui a répondu les deux fois. Une
+// adresse déjà demandée ne suffit pas : à la seconde demande, le serveur peut répondre autre chose. C'est aussi pourquoi le parcours
+// ne s'arrête pas là : cette fonction ne sert qu'à nommer la cause, une fois la limite atteinte.
+func loops(next *http.Request, via []*http.Request) bool {
+	n := len(via) - 1
+	for i, r := range via[:n] {
+		if r.Method == via[n].Method && r.URL.String() == via[n].URL.String() && via[i+1].URL.String() == next.URL.String() {
+			return true
+		}
+	}
+	return false
+}
+
+// checkDestination refuse une adresse à laquelle aucune requête HTTP ne peut être envoyée.
+func checkDestination(u *url.URL) error {
+	switch {
+	case u.Scheme != "http" && u.Scheme != "https" && len(u.Scheme) <= 20:
+		return &redirectError{fmt.Sprintf("%s : protocole %s non pris en charge", errRedirectAddress.text, u.Scheme)}
+	case u.Scheme != "http" && u.Scheme != "https", u.Hostname() == "":
+		return errRedirectAddress
+	}
+	return nil
+}
 
 // credentialHeaders : les en-têtes que Go traite comme un identifiant.
 var credentialHeaders = []string{"Authorization", "Cookie", "Cookie2", "Proxy-Authorization"}
@@ -55,14 +101,21 @@ func originText(u *url.URL) string {
 
 // redirector décide de ce qu'emporte chaque étape d'un contrôle. Il sert à un seul contrôle.
 type redirector struct {
-	m    model.Monitor
-	left bool // le parcours est déjà passé par une autre origine
+	m     model.Monitor
+	limit int  // redirections suivies au plus
+	left  bool // le parcours est déjà passé par une autre origine
 }
 
 // follow prépare l'étape suivante, ou refuse la redirection. Go a déjà rempli req : ses en-têtes sont ceux de la première requête.
 func (r *redirector) follow(req *http.Request, via []*http.Request) error {
-	if len(via) >= maxRequests {
-		return errTooManyRedirects
+	if len(via) > r.limit { // via : les requêtes déjà faites, la première comprise
+		if loops(req, via) {
+			return errRedirectLoop
+		}
+		return errRedirectLimit(r.limit)
+	}
+	if err := checkDestination(req.URL); err != nil {
+		return err
 	}
 	first, prev := via[0].URL, via[len(via)-1].URL
 	same := sameOrigin(req.URL, first)

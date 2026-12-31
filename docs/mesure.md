@@ -31,8 +31,8 @@ Le code est dans `internal/probe/steps.go` (étapes et événements), `internal/
 | Téléchargement | premier octet reçu | fin de la lecture du corps. Pour une redirection, fermeture de sa réponse par le client HTTP |
 
 Quand Go essaie plusieurs adresses (IPv6 puis IPv4), leurs tentatives se chevauchent : la phase TCP va de la première à celle qui
-réussit, et ne compte qu'une fois. Quand Go recommence une requête sur une nouvelle connexion (HTTP/2), les phases des deux
-connexions s'additionnent dans l'étape, et le TTFB est celui de la seconde.
+réussit, et ne compte qu'une fois. Quand Go recommence une requête sur une nouvelle connexion (HTTP/2), les phases de ces
+connexions s'additionnent dans l'étape, et le TTFB est celui de la dernière.
 
 ### Temps non attribué
 
@@ -51,6 +51,39 @@ Un temps non attribué positif ne prouve pas que rien n'est compté deux fois : 
 non mesuré. Le chevauchement des phases est donc calculé à part, d'après leurs bornes (`overlap_ms` au niveau Trace), et les tests
 exigent 0 à chaque passage.
 
+## Nombre de requêtes
+
+Un contrôle envoie une requête initiale, puis une par redirection suivie. Le nombre maximal de redirections (`max_redirects`, 9 par
+défaut, de 1 à 10) est le même pour toutes les URL. Il est lu une fois au début du contrôle : un changement ne vaut que pour les
+contrôles suivants. Le délai maximum couvre le parcours entier et ne repart pas à chaque étape.
+
+| Situation | Requêtes envoyées | Arrêt enregistré | Message |
+|---|---|---|---|
+| N redirections, N au plus égal à la limite | N + 1 | aucun | |
+| La réponse à la dernière redirection permise en demande une autre | limite + 1 | `redirect` | « le serveur a demandé une nouvelle redirection alors que la limite de 9 redirections avait été atteinte » |
+| La même, quand une requête précédente du parcours avait déjà reçu cette redirection | limite + 1 | `redirect` | « une boucle de redirections a été détectée » |
+| `Location` illisible, sans hôte, ou d'un autre protocole que http et https | celles déjà faites | `redirect` | « adresse de redirection invalide » |
+| Corps à envoyer à une autre origine | celles déjà faites | `redirect` | « redirection 308 vers … non suivie … » |
+| Adresse interne ou réservée, pour une URL de compte | celles déjà faites, sans connexion à cette adresse | `setup` | « la redirection mène à une adresse interne ou réservée : refusée pour une URL de compte » |
+| Délai maximum dépassé | celles déjà parties | la phase en cours | `timeout` |
+
+Dans tous les cas, `failed_step` donne l'étape, et les durées des étapes faites sont gardées.
+
+**Une boucle n'arrête pas le parcours plus tôt.** Une adresse déjà demandée peut répondre autrement la fois suivante, et un arrêt à la
+première répétition changerait le résultat d'URL qui fonctionnent. La limite borne déjà le nombre de requêtes, et la boucle ne sert
+qu'à nommer la cause.
+
+### Requêtes que Go renvoie de lui-même
+
+| Protocole | Comportement | Conséquence |
+|---|---|---|
+| HTTP/1.1 | Go ne renvoie une requête que sur une connexion déjà utilisée. Un contrôle ouvre les siennes | jamais plus d'une requête par étape |
+| HTTP/2 | un serveur peut refuser une requête avant de la traiter (`REFUSED_STREAM`, `GOAWAY`). Go la renvoie aussitôt sur une nouvelle connexion | plusieurs requêtes dans une même étape, que `redirects` ne compte pas |
+| Proxy | une demande CONNECT par étape en https, adressée au proxy | le site n'en reçoit aucune |
+
+En HTTP/2, seul le délai maximum borne ces renvois : un serveur d'essai local qui refuse tout en reçoit environ 1 000 en 2 secondes.
+Un site qui refuse une requête puis accepte la suivante en reçoit deux.
+
 ## État d'une phase
 
 | État (`phase_states`) | Sens | Durée |
@@ -65,9 +98,10 @@ Sur plusieurs étapes, une phase a eu lieu si elle a eu lieu dans au moins une �
 étape puis en échec à la seconde est en échec**, et sa durée est la somme des deux. Le détail par étape, dans « Tester sans
 enregistrer », montre les deux séparément.
 
-La requête peut aussi s'arrêter hors d'une phase chronométrée : `setup` (avant tout échange), `send` (pendant l'envoi),
-`redirect` (réponse reçue, mais la redirection qu'elle demande ne peut pas être suivie). `failed_phase` et `failed_step` donnent
-l'endroit et l'étape. La base, l'API, les pages, les alertes, les journaux et les exports lisent tous cette information.
+La requête peut aussi s'arrêter hors d'une phase chronométrée : `setup` (avant tout échange, y compris quand ntwrkperf refuse de se
+connecter à une adresse interne), `send` (pendant l'envoi), `redirect` (réponse reçue, mais la redirection qu'elle demande ne peut pas
+être suivie). `failed_phase` et `failed_step` donnent l'endroit et l'étape. La base, l'API, les pages, les alertes, les journaux et les
+exports lisent tous cette information.
 
 ## Ce qui est enregistré
 
@@ -191,7 +225,7 @@ Relevées dans les sources de Go 1.26 et vérifiées par des essais. Aucune n'em
 | La fin de l'envoi est la remise au système (HTTP/1.1 : à son tampon de 4 Kio), pas la réception par le serveur | la fin d'un gros envoi se retrouve dans le TTFB | documenté |
 | HTTP/2 : le premier octet est signalé une fois le bloc d'en-têtes lu | TTFB plus long du temps de lecture des en-têtes | documenté |
 | Les réponses intermédiaires arrêtent le TTFB (voir plus bas) | TTFB plus court que l'attente de la réponse définitive | documenté, codes affichés dans le détail du test |
-| Une requête peut ouvrir deux connexions (HTTP/2 refusé avant traitement) | deux connexions dans une étape | les additionne et garde le dernier envoi |
+| Une requête peut ouvrir plusieurs connexions (HTTP/2, refus avant traitement) | plusieurs connexions dans une étape | les additionne et garde le dernier envoi |
 | La fin de la tentative IPv6 abandonnée arrive après la connexion IPv4 | une connexion réussie passe pour un échec | arrête la phase à la première réussite |
 | Aucun événement pour la préparation, l'envoi du corps, la demande CONNECT, une connexion coupée sans réponse, le temps entre deux redirections | temps non attribué, ou phase d'arrêt inconnue | déduit l'arrêt du dernier événement de l'étape, et date lui-même la demande CONNECT et les étapes |
 | Un événement est daté quand Go l'appelle, pas quand le paquet arrive | durées allongées si le processeur est saturé : + 68 ms sur 100 ms avec deux calculs sans fin par cœur | documenté. Le retard entre deux événements va au temps non attribué |
@@ -249,6 +283,8 @@ la première solution de remplacement ci-dessus donnerait une vraie fin d'envoi.
 | Une panne de chaque phase à la seconde étape, sans rien de la première | `TestFailureInEachPhaseOfTheSecondStep` (`steps_test.go`) |
 | Événements tardifs, ordre inversé, connexions en parallèle | `late_events_test.go`, `TestSealedStepIgnoresEverything`, `TestOrderIsReadInTheDates`, `TestParallelConnectionsCountOnce` |
 | Le délai maximum couvre le parcours, quel que soit le périmètre | `TestTimeoutCoversTheWholePath` |
+| Le nombre de requêtes reçues par les serveurs d'essai, pour chaque limite, chaque code et chaque chemin (relatif, https, autre domaine, proxy, IP imposée, identifiant), et ce que la mesure en garde | `internal/probe/limit_test.go` |
+| Le réglage de la limite : bornes, refus sans écriture, droits, contrôles planifiés et immédiats | `internal/httpapi/defaults_test.go`, `cmd/checker/max_redirects_test.go` |
 | Les 1 312 combinaisons et les 65 536 valeurs de `phases`, et des valeurs fixées à la main | `internal/model/phases_test.go` |
 | La règle de comparaison, la même en Go, en SQL et dans la page | `TestComparableTable`, `TestScopeSQLMatchesModel`, `web/tests/measureScope.test.ts` |
 | Un changement de périmètre avant et après chaque suppression | `internal/db/scopes_test.go` |

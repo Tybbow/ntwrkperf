@@ -42,12 +42,28 @@ func TestSettingsRoundTrip(t *testing.T) {
 		restore(settingDefaults, oldDef, hadDef)
 	}()
 
+	// Les réglages communs à tous les contrôles, tels que les services les relisent.
+	common := func(what, dns string, limit int) {
+		t.Helper()
+		if v, n, err := s.ProbeSettings(ctx); err != nil || v != dns || n != limit {
+			t.Errorf("%s : DNS %q, %d redirections, %v ; attendu %q et %d", what, v, n, err, dns, limit)
+		}
+	}
+	s.DeleteSetting(ctx, settingDNS)
+	s.DeleteSetting(ctx, settingDefaults)
+	common("rien d'enregistré", "", 9)
+
 	if err := s.SetDNSSetting(ctx, "google"); err != nil {
 		t.Fatal(err)
 	}
 	if v, _ := s.DNSSetting(ctx); v != "google" {
 		t.Errorf("DNS enregistré = %q ; attendu google", v)
 	}
+	common("DNS seul", "google", 9)
+	s.SetSetting(ctx, settingDefaults, `{"interval_seconds":60,"follow_redirects":true}`)
+	common("valeurs d'une version précédente", "google", 9)
+	s.SetSetting(ctx, settingDefaults, `{"interval_seconds":60,"max_redirects":4}`)
+	common("DNS et limite", "google", 4)
 	if err := s.SetDNSSetting(ctx, ""); err != nil {
 		t.Fatal(err)
 	}

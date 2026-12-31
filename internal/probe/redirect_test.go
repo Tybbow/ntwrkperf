@@ -222,8 +222,8 @@ func TestRedirectLoopStopsAtTheTenthRequest(t *testing.T) {
 		http.Redirect(w, r, self.URL+"/?ticket=VALEUR", http.StatusFound)
 	}))
 	defer self.Close()
-	if chk := Run(context.Background(), monitor(self.URL)); chk.Success || chk.Error != "trop de redirections" {
-		t.Errorf("erreur = %q, attendu « trop de redirections »", chk.Error)
+	if chk := Run(context.Background(), monitor(self.URL)); chk.Success || chk.Error != "une boucle de redirections a été détectée" {
+		t.Errorf("erreur = %q, attendu une boucle", chk.Error)
 	}
 	if n := len(s.requests()); n != 10 {
 		t.Errorf("%d requêtes envoyées, 10 attendues", n)

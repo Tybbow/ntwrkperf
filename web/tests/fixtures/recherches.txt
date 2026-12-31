@@ -133,6 +133,12 @@ la réponse n’est pas du JSON valide | reponse-valider
 expression régulière sans correspondance dans la réponse | reponse-valider
 en-tête attendu absent : X-Cache | reponse-valider
 trop de redirections | redirections-http
+le serveur a demandé une nouvelle redirection alors que la limite de 9 redirections avait été atteinte | redirections-http
+une boucle de redirections a été détectée (étape 10) | redirections-http
+adresse de redirection invalide | redirections-http
+délai maximum dépassé (phase TLS) | premier-controle incident-cycle cas-tls requete-parametres
+ERR_TOO_MANY_REDIRECTS | redirections-http
+nombre maximal de redirections | redirections-http valeurs-defaut
 proxy : authentification refusée (407). Vérifiez le nom d’utilisateur et le mot de passe | proxy-sortie proxy-connect cas-proxy
 proxy : impossible de joindre la destination (502) | proxy-sortie proxy-connect cas-proxy
 Temps de réponse inhabituel : 1,2 s au lieu de 300 ms | cas-lenteur seuils incident-cycle

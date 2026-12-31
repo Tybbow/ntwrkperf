@@ -45,7 +45,7 @@ Les identifiants, les en-têtes, l’adresse IP imposée, le corps de requête e
 | Message | Cause |
 |---|---|
 | « Cet espace a atteint son plafond » | Supprimez une URL ou demandez une limite plus haute. |
-| « adresse interne ou réservée » | Le nom mène à une adresse privée, locale ou réservée. L’administrateur peut surveiller cette URL depuis l’administration. |
+| « adresse interne ou réservée » | Le nom mène à une adresse privée, locale ou réservée. L’administrateur peut surveiller cette URL depuis l’administration. Le contrôle échoue avec le même motif si l’URL redirige vers une telle adresse. |
 | L’ajout est refusé pour un doublon | La même URL existe déjà dans l’espace. Voir [L’ajout d’une URL est refusé](../cas-409/fr.md). |
 
 ## Inviter une personne

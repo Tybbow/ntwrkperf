@@ -115,8 +115,12 @@ func TextCode(s string) string {
 		return false
 	}
 	switch {
-	case has("trop de redirections", "too many redirects"):
+	case has("trop de redirections", "too many redirects", "alors que la limite de"):
 		return "too_many_redirects"
+	case has("boucle de redirections"):
+		return "redirect_loop"
+	case has("adresse de redirection invalide", "failed to parse location header"):
+		return "redirect_invalid"
 	case has("non suivie : le corps de la requête"):
 		return "redirect_refused"
 	case has("proxy") && has("407", "authentication", "identifiant"):
@@ -145,7 +149,7 @@ func TextCode(s string) string {
 		return "canceled"
 	case has("secrets_key", "identifiant illisible"):
 		return "secrets_unavailable"
-	case has("adresse non publique", "adresse interdite"):
+	case has("adresse interne ou réservée"):
 		return "address_forbidden"
 	}
 	return "unknown"

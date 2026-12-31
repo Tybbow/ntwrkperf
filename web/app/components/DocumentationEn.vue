@@ -92,7 +92,7 @@ const READS = [
   { path: '/api/settings/alerts', params: '', role: 'API key required. Common alert settings: cert_alerts, cert_warn_days (orange), cert_crit_days (red), baseline_factor (slowness sensitivity), baseline_floor_ms (minimum gap), domain_alerts, domain_warn_days, domain_crit_days (domain name), network_guard and network_targets (collection service network safeguard), system_email (addresses warned when the collection service stops), stored. The certificate thresholds are also in GET /api/site.' },
   { path: '/api/settings/retention', params: '', role: 'API key required. Retention of measurements, in days: raw_days (raw measurements, 40 by default), hourly_days (hourly summaries, 183), daily_days (daily summaries, 0: no limit), the original values (defaults), stored, and usage: rows, bytes and oldest date of each level (raw, hourly, daily).' },
   { path: '/api/settings/traces', params: '', role: 'API key required. How long the kept pages of successful requests are kept (keep_hours, from 1 to 720), its original value, the space used (bytes) and their number (count).' },
-  { path: '/api/settings/defaults', params: '', role: 'API key required. The default values when adding a URL (frequency, timeout, redirects, measurement scope, browser headers, alerts). The stored field is false until something is saved.' },
+  { path: '/api/settings/defaults', params: '', role: 'API key required. The default values when adding a URL (frequency, timeout, redirects, measurement scope, browser headers, alerts) and max_redirects, the maximum number of redirects of every URL. The stored field is false until something is saved.' },
   { path: '/api/admin/stats', params: '', role: 'API key required. The figures of the administration dashboard: domains, URLs, requests, incidents, subscribers, database size.' },
   { path: '/api/users', params: '', role: 'API key required. The accounts: id, email, pending (invitation pending), admin, groups, last_login_at. Never the password or its fingerprint.' },
   { path: '/api/user-groups', params: '', role: 'API key required. The user groups: id, name, description, is_admin (the administrators group, unique), members and access (the domain groups it sees: group_id and level, read or manage).' },
@@ -142,7 +142,7 @@ const WRITES = [
   { call: 'PUT /api/settings/proxy', role: 'API key required. Sets the outgoing proxy, without a restart. JSON body: enabled, url (http://host:port), user, password (encrypted with SECRETS_KEY; empty: the old one is kept, unless url or user changes), no_proxy, display. DELETE /api/settings/proxy goes back to the environment variables (HTTP_PROXY, HTTPS_PROXY, NO_PROXY).' },
   { call: 'POST /api/settings/proxy/test', role: 'API key required. Tries the proxy without saving anything: it connects, asks for a tunnel and reads the response. Optional JSON body: config (same fields as PUT). Answers ok, status (200, 407, 403…), connect_ms, proxy_ms and message.' },
   { call: 'PUT /api/settings/dns', role: 'API key required. Chooses the DNS server of all measurements, without a restart. JSON body: value (systeme, cloudflare, google or an IP, empty to go back to DNS_SERVER from the .env).' },
-  { call: 'PUT /api/settings/defaults', role: 'API key required. Saves the default values when adding a URL (same fields as the read). A field missing from a POST /api/monitors takes this value. DELETE /api/settings/defaults goes back to the original values.' },
+  { call: 'PUT /api/settings/defaults', role: 'API key required. Saves the default values when adding a URL (same fields as the read). A field missing from a POST /api/monitors takes this value. max_redirects (from 1 to 10) also limits the checks of existing URLs, and keeps its value when it is missing. DELETE /api/settings/defaults goes back to the original values.' },
   { call: 'PUT /api/settings/retention', role: 'API key required. Sets the retention of measurements. JSON body: raw_days (2 at minimum), hourly_days, daily_days. A missing field takes its original value. Inconsistent durations are refused (400), for example hours kept for less time than the raw data. DELETE goes back to the original values.' },
   { call: 'PUT /api/settings/traces', role: 'API key required. How long the kept pages of successful requests are kept. JSON body: keep_hours (from 1 to 720).' },
   { call: 'POST /api/users', role: 'API key required. Creates an account and sends the invitation (link valid for 7 days). JSON body: email and groups (identifiers of user groups). Response: user, mail_sent and, if the email did not go out, invite_url (the link to pass on). Requires PASSWORD_PEPPER in the .env (503 without it). POST /api/users/{id}/invite sends a new invitation to an account that has no password yet.' },
@@ -521,7 +521,8 @@ const PARAMS = [
           <p>
             Otherwise it fails, with a message that gives the reason: <code>statut 503</code>, expected text
             not found, timeout, unknown domain name, connection refused, invalid certificate…
-            Redirects are followed, with 10 requests at most, unless the option is turned off: a 3xx code then counts
+            Redirects are followed, 9 at most by default (from 1 to 10, in the administration’s default values), unless the
+            option is turned off: a 3xx code then counts
             as a normal response. The credential, headers and body set for the URL are only sent to the same
             protocol, host and port.
           </p>

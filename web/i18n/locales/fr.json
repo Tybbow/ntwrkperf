@@ -1223,11 +1223,13 @@
     "defaults": {
       "browserHeaders": "En-têtes de navigateur",
       "enabled": "Activé",
-      "intro": "Ces valeurs s’appliquent aux nouvelles URL. Les URL existantes conservent leurs paramètres.",
+      "intro": "Ces valeurs s’appliquent aux nouvelles URL. Les URL existantes conservent leurs paramètres. Seul le nombre maximal de redirections s’applique à toutes les URL.",
       "sent": "Envoyés",
       "tabAlerts": "Alertes",
       "tabRequest": "Requête",
-      "title": "Valeurs par défaut des URL"
+      "title": "Valeurs par défaut des URL",
+      "maxRedirects": "Nombre maximal de redirections",
+      "maxRedirectsNote": "Nombre maximal de redirections HTTP que le service de collecte peut suivre lors d’un contrôle. Au-delà de cette limite, le contrôle est déclaré en échec. La limite s’applique aussi aux URL existantes."
     },
     "dns": {
       "address": "Adresse",
@@ -1956,7 +1958,15 @@
     "status": "statut {code}",
     "statusExpected": "statut {code} (attendu {expected})",
     "redirectBody": "redirection {code} vers {dest} non suivie. Le corps d’une requête n’est envoyé qu’avec le même protocole, le même hôte et le même port",
-    "masked": "masqué"
+    "masked": "masqué",
+    "redirectLimit": "le serveur a demandé une nouvelle redirection alors que la limite de {n} redirection avait été atteinte | le serveur a demandé une nouvelle redirection alors que la limite de {n} redirections avait été atteinte",
+    "redirectLoop": "une boucle de redirections a été détectée",
+    "redirectInvalid": "adresse de redirection invalide",
+    "redirectScheme": "adresse de redirection invalide : protocole {scheme} non pris en charge",
+    "redirectForbidden": "la redirection mène à une adresse interne ou réservée, refusée pour une URL de compte",
+    "forbidden": "adresse interne ou réservée, refusée pour une URL de compte",
+    "timeout": "délai maximum dépassé",
+    "timeoutOf": "délai maximum de {s} s dépassé"
   },
   "error": {
     "heading": "Une erreur est survenue",
@@ -2523,7 +2533,7 @@
     "valeurs-par-defaut": {
       "0": {
         "term": "Portée",
-        "text": "Ces valeurs préremplissent le formulaire de création et complètent les champs omis dans les appels à l’API. Elles ne modifient pas les URL existantes."
+        "text": "Ces valeurs préremplissent le formulaire de création et complètent les champs omis dans les appels à l’API. Elles ne modifient pas les URL existantes, à l’exception du nombre maximal de redirections."
       },
       "1": {
         "term": "Fréquence",
@@ -2552,6 +2562,10 @@
       "7": {
         "term": "Périmètre de la mesure",
         "text": "Proposé quand les redirections sont suivies. « Parcours complet » mesure toutes les requêtes, « Requête finale uniquement » la dernière. Dans les deux cas, le temps passé en redirections est enregistré à part."
+      },
+      "8": {
+        "term": "Nombre maximal de redirections",
+        "text": "Limite commune à toutes les URL, de 1 à 10. La valeur d’origine est 9. Un contrôle envoie une requête initiale, puis une requête par redirection suivie. Une modification prend effet en moins de dix secondes, sans redémarrage."
       }
     },
     "version": {
@@ -3243,7 +3257,7 @@
       "setup": "préparation de la requête",
       "send": "envoi de la requête",
       "redirect": "redirection",
-      "step": "{at}, étape {step}"
+      "step": "étape {step}"
     }
   },
   "pres": {

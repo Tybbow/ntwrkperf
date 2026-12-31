@@ -42,5 +42,5 @@ Cette méthode permet de comparer les contrôles entre eux, car aucun ne profite
 | Erreur | Signification |
 |---|---|
 | `connect: connection refused`, avec la mention « en erreur » sur TCP | La machine répond, mais aucun programme n’écoute sur ce port. Vérifiez le port de l’URL et l’état du service. |
-| `timeout`, avec la mention « interrompue » sur TCP | Aucune réponse avant le délai maximum. Vérifiez le pare-feu, le routage et l’adresse IP. |
+| « délai maximum dépassé », avec la mention « interrompue » sur TCP | Aucune réponse avant le délai maximum. Vérifiez le pare-feu, le routage et l’adresse IP. |
 | `no route to host` | Le réseau ne sait pas joindre cette adresse. |

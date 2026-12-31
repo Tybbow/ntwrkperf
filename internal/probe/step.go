@@ -56,7 +56,7 @@ const (
 	skipNotReached = "not_reached"    // la requête s'est arrêtée avant
 )
 
-// Les en-têtes d'une étape : bien assez pour comprendre une réponse, et une taille bornée pour dix étapes.
+// Les en-têtes d'une étape : bien assez pour comprendre une réponse, et une taille bornée pour onze étapes.
 const (
 	stepHeaders     = 60
 	stepHeaderBytes = 500

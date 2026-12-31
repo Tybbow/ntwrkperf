@@ -1223,11 +1223,13 @@
     "defaults": {
       "browserHeaders": "Browser-Header",
       "enabled": "Aktiviert",
-      "intro": "Diese Werte gelten für neue URLs. Bestehende URLs behalten ihre Einstellungen.",
+      "intro": "Diese Werte gelten für neue URLs. Bestehende URLs behalten ihre Einstellungen. Nur die maximale Anzahl der Weiterleitungen gilt für alle URLs.",
       "sent": "Gesendet",
       "tabAlerts": "Alarme",
       "tabRequest": "Anfrage",
-      "title": "Standardwerte der URLs"
+      "title": "Standardwerte der URLs",
+      "maxRedirects": "Maximale Anzahl der Weiterleitungen",
+      "maxRedirectsNote": "Maximale Anzahl der HTTP-Weiterleitungen, denen der Erfassungsdienst bei einer Prüfung folgen kann. Wird diese Grenze überschritten, gilt die Prüfung als fehlgeschlagen. Die Grenze gilt auch für bestehende URLs."
     },
     "dns": {
       "address": "Adresse",
@@ -1956,7 +1958,15 @@
     "status": "Status {code}",
     "statusExpected": "Status {code} (erwartet: {expected})",
     "redirectBody": "der Weiterleitung {code} zu {dest} wurde nicht gefolgt. Ein Anfragetext wird nur an dasselbe Protokoll, denselben Host und denselben Port gesendet",
-    "masked": "verborgen"
+    "masked": "verborgen",
+    "redirectLimit": "der Server verlangte eine weitere Weiterleitung, obwohl die Grenze von {n} Weiterleitung erreicht war | der Server verlangte eine weitere Weiterleitung, obwohl die Grenze von {n} Weiterleitungen erreicht war",
+    "redirectLoop": "eine Weiterleitungsschleife wurde erkannt",
+    "redirectInvalid": "ungültige Weiterleitungsadresse",
+    "redirectScheme": "ungültige Weiterleitungsadresse: Protokoll {scheme} nicht unterstützt",
+    "redirectForbidden": "die Weiterleitung führt zu einer internen oder reservierten Adresse, die für eine Konto-URL abgelehnt wird",
+    "forbidden": "interne oder reservierte Adresse, für eine Konto-URL abgelehnt",
+    "timeout": "maximale Dauer überschritten",
+    "timeoutOf": "maximale Dauer von {s} s überschritten"
   },
   "error": {
     "heading": "Ein Fehler ist aufgetreten",
@@ -2523,7 +2533,7 @@
     "valeurs-par-defaut": {
       "0": {
         "term": "Geltungsbereich",
-        "text": "Diese Werte füllen das Erstellungsformular vor und ergänzen in API-Aufrufen fehlende Felder. Bestehende URLs ändern sie nicht."
+        "text": "Diese Werte füllen das Erstellungsformular vor und ergänzen in API-Aufrufen fehlende Felder. Bestehende URLs ändern sie nicht, mit Ausnahme der maximalen Anzahl der Weiterleitungen."
       },
       "1": {
         "term": "Häufigkeit",
@@ -2552,6 +2562,10 @@
       "7": {
         "term": "Messumfang",
         "text": "Verfügbar, wenn Weiterleitungen gefolgt wird. „Gesamter Weg“ misst alle Anfragen, „Nur die letzte Anfrage“ die letzte. In beiden Fällen wird die Zeit der Weiterleitungen getrennt erfasst."
+      },
+      "8": {
+        "term": "Maximale Anzahl der Weiterleitungen",
+        "text": "Gemeinsame Grenze für alle URLs, von 1 bis 10. Der ursprüngliche Wert ist 9. Eine Prüfung sendet eine erste Anfrage und dann eine Anfrage pro verfolgter Weiterleitung. Eine Änderung wirkt in weniger als zehn Sekunden, ohne Neustart."
       }
     },
     "version": {
@@ -3243,7 +3257,7 @@
       "setup": "Vorbereitung der Anfrage",
       "send": "Senden der Anfrage",
       "redirect": "Weiterleitung",
-      "step": "{at}, Schritt {step}"
+      "step": "Schritt {step}"
     }
   },
   "pres": {

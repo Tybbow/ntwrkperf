@@ -119,18 +119,22 @@ export function violationLabel(key: string, viaProxy?: boolean): string {
   return PHASES.find(p => p.key === key)?.label ?? tr('iss.totalTime')
 }
 
+type Stop = Pick<Check, 'failed_phase' | 'failed_step'> | null | undefined
+
+/** L'étape du parcours où la requête s'est arrêtée, à partir de la deuxième : « étape 3 ». */
+const stopStep = (c: Stop): string => ((c?.failed_step ?? 1) > 1 ? tr('phase.at.step', { step: c!.failed_step }) : '')
+
 /** Où la requête s'est arrêtée : « phase DNS », et l'étape du parcours après une redirection. '' si la mesure ne le dit pas. */
-export function stoppedAt(c: Pick<Check, 'failed_phase' | 'failed_step'> | null | undefined): string {
+export function stoppedAt(c: Stop): string {
   const stop = c?.failed_phase
   if (!stop) return ''
   const phase = phasesWith(true).find(p => p.key === stop)
-  const at = phase ? tr('phase.at.phase', { phase: phase.label }) : tr(`phase.at.${stop}`)
-  return (c.failed_step ?? 1) > 1 ? tr('phase.at.step', { at, step: c.failed_step }) : at
+  return [phase ? tr('phase.at.phase', { phase: phase.label }) : tr(`phase.at.${stop}`), stopStep(c)].filter(Boolean).join(', ')
 }
 
-/** Un message d'erreur suivi de l'endroit où la requête s'est arrêtée, s'il est connu. */
-export function errorAt(error: string, c: Pick<Check, 'failed_phase' | 'failed_step'> | null | undefined): string {
-  const at = stoppedAt(c)
+/** Un message d'erreur suivi de l'endroit où la requête s'est arrêtée, s'il est connu. Celui d'une redirection non suivie la nomme déjà. */
+export function errorAt(error: string, c: Stop): string {
+  const at = c?.failed_phase === 'redirect' ? stopStep(c) : stoppedAt(c)
   return at ? tr('fail.stopped', { error, at }) : error
 }
 

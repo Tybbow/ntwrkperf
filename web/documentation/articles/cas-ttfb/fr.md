@@ -49,7 +49,7 @@ Cette durée ne figure pas toujours dans le journal. Avec nginx, ajoutez `$reque
 
 ## Traiter une absence de réponse
 
-« timeout (phase TTFB) » signifie que la connexion et le chiffrement ont abouti, mais que rien n’est arrivé avant le délai maximum. Augmenter ce délai ne corrige pas le serveur. Cela permet seulement de savoir s’il finit par répondre.
+« délai maximum dépassé (phase TTFB) » signifie que la connexion et le chiffrement ont abouti, mais que rien n’est arrivé avant le délai maximum. Augmenter ce délai ne corrige pas le serveur. Cela permet seulement de savoir s’il finit par répondre.
 
 Si l’URL suit des redirections, l’attente de chaque étape est comprise dans le TTFB du parcours complet. [Identifier une lenteur due aux redirections](../cas-redirections/fr.md) permet de les séparer.
 

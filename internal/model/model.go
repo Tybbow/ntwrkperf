@@ -673,13 +673,21 @@ type SubscriberTotals struct {
 	Pending   int `json:"pending"`
 }
 
+// Redirections qu'un contrôle peut suivre : la limite d'origine, et le plafond qu'aucun réglage ne dépasse.
+const (
+	DefaultMaxRedirects = 9
+	TopMaxRedirects     = 10
+)
+
 // MonitorDefaults : valeurs proposées à l'ajout d'une URL (Paramètres > Valeurs par défaut). Un champ absent de la
-// requête d'ajout prend la valeur d'ici ; une URL déjà créée n'est jamais modifiée.
+// requête d'ajout prend la valeur d'ici ; une URL déjà créée n'est jamais modifiée. MaxRedirects est à part : c'est la limite de tous
+// les contrôles, quelle que soit la date de création de l'URL.
 type MonitorDefaults struct {
 	IntervalSeconds  int      `json:"interval_seconds"`
 	TimeoutSeconds   int      `json:"timeout_seconds"`
 	FollowRedirects  bool     `json:"follow_redirects"`
 	MeasureScope     string   `json:"measure_scope"` // voir Monitor.MeasureScope
+	MaxRedirects     int      `json:"max_redirects"`
 	BrowserHeaders   bool     `json:"browser_headers"`
 	AlertEnabled     bool     `json:"alert_enabled"`
 	AlertSlow        bool     `json:"alert_slow"`

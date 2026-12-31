@@ -66,7 +66,7 @@ Saisissez une condition par ligne dans « En-têtes de réponse attendus ». `Ca
 
 | Réglage | Réponse examinée |
 |---|---|
-| Case cochée | La dernière, en 10 requêtes au plus |
+| Case cochée | La dernière, dans la limite du [nombre maximal de redirections](../redirections-http/fr.md#nombre-maximal-de-redirections) |
 | Case décochée | La première. Un code 3xx réussit si vous n’avez pas limité les codes acceptés. |
 
 Laissez la case décochée pour remarquer une redirection inattendue, par exemple vers une page de connexion. Voir [Suivre les redirections HTTP](../redirections-http/fr.md).

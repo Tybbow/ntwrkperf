@@ -1,7 +1,7 @@
 ---
 description: Découvrez combien de contrôles ouvrent un incident, comment son début et sa fin sont calculés et ce qui le ferme.
 tache: Comprendre quand un incident s’ouvre
-synonymes: [incident, panne, coupure, interruption de service, lenteur, contrôles consécutifs, rétablissement, site en panne, hors service, suivi interrompu, outage, recovery, incident 1 sur 3]
+synonymes: [incident, panne, coupure, interruption de service, lenteur, contrôles consécutifs, rétablissement, site en panne, hors service, suivi interrompu, timeout, délai dépassé, outage, recovery, incident 1 sur 3]
 verifie: 2.6.11
 ---
 
@@ -63,7 +63,7 @@ La page « Incidents » liste les pannes et les lenteurs de la période choisie,
 
 | Cause affichée | Signification |
 |---|---|
-| « timeout (phase TLS) » | Le délai maximum a été atteint pendant cette phase. |
+| « délai maximum dépassé (phase TLS) » | Le délai maximum a été atteint pendant cette phase. Les e-mails, l’API et les exports écrivent `timeout`. |
 | « … (phase DNS, étape 2) » | L’URL redirige, et la phase a échoué à la deuxième requête du parcours. |
 | « statut 503 » | Le serveur a répondu avec un code qui n’était pas attendu. |
 | « Au-delà du seuil : TTFB » | Cette phase a dépassé son seuil. |

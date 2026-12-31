@@ -1,15 +1,15 @@
 ---
-description: Référence des appels qui règlent les valeurs par défaut des nouvelles URL et les alertes communes, avec l’emplacement des paramètres HTTP.
+description: Référence des appels qui règlent les valeurs par défaut des nouvelles URL, la limite de redirections et les alertes communes.
 tache: Régler les valeurs par défaut et les alertes communes avec l’API
-synonymes: [settings, /api/settings, API réglages, API paramètres, defaults, alerts, follow_redirects, measure_scope, browser_headers, timeout_seconds, cert_warn_days, baseline_factor, network_guard, paramètres HTTP]
+synonymes: [settings, /api/settings, API réglages, API paramètres, defaults, alerts, follow_redirects, measure_scope, max_redirects, browser_headers, timeout_seconds, cert_warn_days, baseline_factor, network_guard, paramètres HTTP]
 verifie: 2.6.11
 ---
 
-Ces appels règlent ce que reçoit une nouvelle URL et les règles d’alerte qui s’appliquent à toutes.
+Ces appels règlent ce que reçoit une nouvelle URL, ainsi que la limite de redirections et les règles d’alerte qui s’appliquent à toutes.
 
 ## Modifier un réglage sans en perdre un autre
 
-Un `PUT` remplace le réglage entier. Un champ absent reprend sa valeur d’origine, pour les valeurs par défaut comme pour les alertes.
+Un `PUT` remplace le réglage entier. Un champ absent reprend sa valeur d’origine, pour les valeurs par défaut comme pour les alertes. Seul `max_redirects` garde alors sa valeur actuelle, car il s’applique aussi aux URL existantes.
 
 1. Lisez le réglage avec `GET`.
 2. Reprenez les champs du tableau de l’opération, avec leur valeur actuelle.
@@ -26,6 +26,7 @@ L’API n’a pas de route propre aux paramètres HTTP. Ce tableau indique où c
 | Paramètre | Où le régler | Portée |
 |---|---|---|
 | Fréquence, délai maximum, redirections, périmètre de la mesure, en-têtes d’un navigateur | [Valeurs par défaut](#put-api-settings-defaults) | Les prochaines URL. Les URL existantes gardent leurs valeurs. |
+| Nombre maximal de redirections | [`max_redirects`](#put-api-settings-defaults) | Toutes les URL qui suivent les redirections, y compris les URL existantes |
 | Serveur DNS | [`/api/settings/dns`](../api-ref-reseau/fr.md#put-api-settings-dns) | Toutes les URL, sauf celles qui ont une adresse IP imposée |
 | Proxy de sortie | [`/api/settings/proxy`](../api-ref-reseau/fr.md#put-api-settings-proxy) | Toutes les URL, sauf les hôtes de `no_proxy`, les URL des espaces personnels et celles qui ont une adresse IP imposée |
 | Vérification du réseau de mesure | [`network_guard` et `network_targets`](#put-api-settings-alerts) | Toutes les URL |
@@ -36,7 +37,7 @@ Pour changer un paramètre d’une URL existante, utilisez [`PATCH /api/monitors
 get-api-settings-defaults
 ```
 
-L’appel renvoie les valeurs que reçoit une nouvelle URL quand l’ajout ne les précise pas.
+L’appel renvoie les valeurs que reçoit une nouvelle URL quand l’ajout ne les précise pas, et le nombre maximal de redirections de toutes les URL.
 
 ```bash titre="Appel"
 curl -s "$NTWRKPERF_URL/api/settings/defaults" -H "X-API-Key: $API_KEY"
@@ -48,6 +49,7 @@ curl -s "$NTWRKPERF_URL/api/settings/defaults" -H "X-API-Key: $API_KEY"
   "timeout_seconds": 10,
   "follow_redirects": false,
   "measure_scope": "path",
+  "max_redirects": 9,
   "browser_headers": true,
   "alert_enabled": true,
   "alert_slow": false,
@@ -68,7 +70,7 @@ curl -s "$NTWRKPERF_URL/api/settings/defaults" -H "X-API-Key: $API_KEY"
 put-api-settings-defaults
 ```
 
-L’appel enregistre les valeurs des prochaines URL. Les URL existantes ne changent pas.
+L’appel enregistre les valeurs des prochaines URL. Les URL existantes ne changent pas, mais `max_redirects` limite aussi leurs contrôles.
 
 | Champ | Type | Défaut | Rôle |
 |---|---|---|---|
@@ -76,6 +78,7 @@ L’appel enregistre les valeurs des prochaines URL. Les URL existantes ne chang
 | `timeout_seconds` | nombre de 1 à 300 | `10` | Délai maximum d’un contrôle |
 | `follow_redirects` | booléen | `false` | Suit les redirections |
 | `measure_scope` | texte | `path` | Requêtes comprises dans les durées quand les redirections sont suivies, `path` ou `final`. Voir [Suivre les redirections HTTP](../redirections-http/fr.md). |
+| `max_redirects` | nombre de 1 à 10 | `9` | Redirections qu’un contrôle peut suivre, pour toutes les URL. Absent, il garde sa valeur actuelle. Voir [Nombre maximal de redirections](../redirections-http/fr.md#nombre-maximal-de-redirections). |
 | `browser_headers` | booléen | `true` | Envoie les en-têtes d’un navigateur |
 | `alert_enabled` | booléen | `true` | Active les alertes de panne |
 | `alert_slow` | booléen | `false` | Active les alertes de lenteur |
@@ -88,13 +91,13 @@ curl -s -X PUT "$NTWRKPERF_URL/api/settings/defaults" \
   -d '{"interval_seconds": 120, "timeout_seconds": 15, "alert_slow": true}'
 ```
 
-La réponse contient les valeurs enregistrées, avec `stored` à `true`. Un nombre hors limites est refusé avec le code 400 et le nom du champ. [Valeurs par défaut des nouvelles URL](../valeurs-defaut/fr.md) décrit l’usage dans l’interface.
+La réponse contient les valeurs enregistrées, avec `stored` à `true`. Un nombre hors limites est refusé avec le code 400 et le nom du champ, sans modifier aucune valeur. [Valeurs par défaut des nouvelles URL](../valeurs-defaut/fr.md) décrit l’usage dans l’interface.
 
 ```operation
 delete-api-settings-defaults
 ```
 
-L’appel efface les valeurs enregistrées et renvoie les valeurs d’origine.
+L’appel efface les valeurs enregistrées et renvoie les valeurs d’origine. Le nombre maximal de redirections revient donc à 9 pour toutes les URL.
 
 ```bash titre="Appel"
 curl -s -X DELETE "$NTWRKPERF_URL/api/settings/defaults" -H "X-API-Key: $API_KEY"

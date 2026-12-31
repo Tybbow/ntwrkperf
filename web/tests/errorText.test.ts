@@ -24,7 +24,32 @@ test('redirection refusée : le motif reconnaît le texte écrit par la sonde', 
   const line = src.split('\n').find(l => l.includes("'err.redirectBody'"))
   const re = new RegExp(line?.match(/\[\/(.+?)\/,/)?.[1] ?? 'motif introuvable')
   assert.deepEqual(text?.match(re)?.slice(1), ['308', 'https://autre.example'])
-  assert.ok(go.includes('"trop de redirections"') && src.includes('/^trop de redirections$/'))
+})
+
+test('parcours arrêté : chaque cause écrite par la sonde a sa phrase', () => {
+  const read = (s: string) => plain(errorText(s))
+  const file = (p: string) => readFileSync(new URL(`../../internal/${p}`, import.meta.url), 'utf8')
+  const go = file('probe/redirect.go'), found = (re: RegExp, from = go) => from.match(re)?.[1] ?? `introuvable : ${re}`
+  const limit = found(/Sprintf\("(le serveur a demandé[^"]+)"/), address = found(/errRedirectAddress = &redirectError\{"([^"]+)"\}/)
+  const inside = found(/ErrInternal = errors\.New\("([^"]+)"\)/, file('netguard/netguard.go'))
+  const after = found(/return "(la redirection mène à une )" \+ cleanErr/, file('probe/probe.go'))
+  assert.equal(read(limit.replace('%d', '9').replace('%s', 's')), 'le serveur a demandé une nouvelle redirection alors que la limite de 9 redirections avait été atteinte')
+  assert.equal(read(limit.replace('%d', '1').replace('%s', '')), 'le serveur a demandé une nouvelle redirection alors que la limite de 1 redirection avait été atteinte')
+  assert.equal(read(found(/errRedirectLoop\s+= &redirectError\{"([^"]+)"\}/)), 'une boucle de redirections a été détectée')
+  assert.equal(read(address), 'adresse de redirection invalide')
+  assert.equal(read(found(/Sprintf\("(%s : protocole [^"]+)"/).replace('%s', address).replace('%s', 'ftp')), 'adresse de redirection invalide : protocole ftp non pris en charge')
+  assert.equal(read(after + inside), 'la redirection mène à une adresse interne ou réservée, refusée pour une URL de compte')
+  assert.equal(read(inside), 'adresse interne ou réservée, refusée pour une URL de compte')
+  assert.equal(read('timeout'), 'délai maximum dépassé')
+  assert.equal(read('lecture du body: timeout'), 'échec de lecture du corps de la réponse : délai maximum dépassé')
+  // Les mesures des versions précédentes gardent leur texte.
+  assert.equal(read('trop de redirections'), 'trop de redirections')
+  assert.equal(read(`Get "http://interne.test/": dial tcp 10.0.0.1:80: ${inside}`), 'adresse interne ou réservée, refusée pour une URL de compte')
+  for (const lang of ['fr', 'en', 'de', 'es', 'pt']) {
+    const { err } = JSON.parse(readFileSync(new URL(`../i18n/locales/${lang}.json`, import.meta.url), 'utf8'))
+    assert.equal(err.redirectLimit.split(' | ').filter((s: string) => s.includes('{n}')).length, 2, lang)
+    assert.ok(err.redirectScheme.includes('{scheme}') && err.timeoutOf.includes('{s}'), lang)
+  }
 })
 
 test('valeur masquée : le mot du serveur est celui que l’interface traduit', () => {

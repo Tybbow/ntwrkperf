@@ -173,6 +173,7 @@ func run(ctx context.Context, m model.Monitor, out *Response, tr *Trace) (chk mo
 		TLSHandshakeTimeout: m.Timeout(),
 	}
 	client := &http.Client{Transport: rec}
+	limit := 0 // redirections que ce contrôle peut suivre
 	if !m.FollowRedirects {
 		client.CheckRedirect = func(r *http.Request, _ []*http.Request) error {
 			rec.ignored = true
@@ -180,7 +181,8 @@ func run(ctx context.Context, m model.Monitor, out *Response, tr *Trace) (chk mo
 			return http.ErrUseLastResponse
 		}
 	} else {
-		rd := &redirector{m: m}
+		limit = MaxRedirects()
+		rd := &redirector{m: m, limit: limit}
 		client.CheckRedirect = func(req *http.Request, via []*http.Request) error {
 			err := rd.follow(req, via)
 			if watched {
@@ -202,13 +204,13 @@ func run(ctx context.Context, m model.Monitor, out *Response, tr *Trace) (chk mo
 			proxied = perr == nil && u != nil
 		}
 		emit("http.started", "Requête HTTP lancée", "method", method, "scheme", req.URL.Scheme, "proxy", proxied,
-			"timeout_ms", m.Timeout(), "follow_redirects", m.FollowRedirects, "browser_headers", m.BrowserHeaders,
-			"forced_ip", m.TargetIP != "", "insecure_tls", m.InsecureTLS, "auth", m.Auth != nil, "assertions_total", assertions(m))
+			"timeout_ms", m.Timeout(), "follow_redirects", m.FollowRedirects, "max_redirects", limit,
+			"browser_headers", m.BrowserHeaders, "forced_ip", m.TargetIP != "", "insecure_tls", m.InsecureTLS, "auth", m.Auth != nil, "assertions_total", assertions(m))
 	}
 	resp, err := client.Do(req)
 	if err != nil {
 		rec.finish(ctx, &chk, time.Now(), err)
-		chk.Error = cleanErr(err)
+		chk.Error = rec.message(err)
 		emit("http.failed", "Requête HTTP en échec", "phase", chk.FailedPhase, "kind", stopKind(chk), "step", chk.FailedStep, "err", err,
 			"probe_ms", chk.TotalMs)
 		return chk
@@ -325,7 +327,15 @@ func stopKind(c model.Check) string {
 	return string(model.StateFailed)
 }
 
-// cleanErr : le message enregistré et affiché. Il se lit sans compte : voir redact.Error pour ce qui en est retiré.
+// message : ce qui a arrêté la mesure, tel qu'il est enregistré et affiché.
+func (r *recorder) message(err error) string {
+	if len(r.hops) > 1 && errors.Is(err, netguard.ErrInternal) {
+		return "la redirection mène à une " + cleanErr(err)
+	}
+	return cleanErr(err)
+}
+
+// cleanErr : le message d'une erreur. Il se lit sans compte : voir redact.Error pour ce qui en est retiré.
 func cleanErr(err error) string {
 	var refused *redirectError
 	switch {
@@ -333,6 +343,10 @@ func cleanErr(err error) string {
 		return "timeout"
 	case errors.As(err, &refused):
 		return refused.text
+	case errors.Is(err, netguard.ErrInternal): // sans l'adresse IP que Go ajoute : un compte apprendrait celle d'un nom interne
+		return netguard.ErrInternal.Error()
+	case strings.Contains(err.Error(), "failed to parse Location header"): // Go s'arrête avant d'appeler redirector.follow
+		return errRedirectAddress.text
 	}
 	// Go cite le serveur DNS du système dans ses erreurs (« lookup x on 127.0.0.11:53 »), même quand la question
 	// est partie vers le serveur imposé par DNS_SERVER : on remet le bon.

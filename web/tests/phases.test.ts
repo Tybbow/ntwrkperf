@@ -30,7 +30,7 @@ test('mesure antérieure à l\'enregistrement des états : 0 reste inconnu, et r
   assert.equal(phaseNote(old, PHASES[2]!), tr('phase.state.unknown'))
   assert.equal(failedPhase(old), null)
   assert.equal(stoppedAt(old), '')
-  assert.equal(failureCause(old), 'timeout', 'la dernière phase non nulle (TCP) n\'est pas accusée')
+  assert.equal(failureCause(old), 'délai maximum dépassé', 'la dernière phase non nulle (TCP) n\'est pas accusée')
 })
 
 test('échec DNS après une redirection : la phase et l\'étape, jamais celles de l\'étape précédente', () => {
@@ -51,6 +51,11 @@ test('chaque arrêt a un nom, à la première étape comme après une redirectio
   assert.equal(new Set(Object.values(names)).size, 9)
   assert.deepEqual([names.dns, names.connect, names.ttfb, names.download], ['phase DNS', 'phase TCP', 'phase TTFB', 'phase Téléchargement'])
   assert.equal(stoppedAt({ failed_phase: 'send', failed_step: 3 }), `${names.send}, étape 3`)
+  // Le message d'une redirection non suivie la nomme déjà : seule l'étape s'ajoute, à partir de la deuxième.
+  const loop = tr('err.redirectLoop')
+  assert.equal(plain(errorAt(loop, { failed_phase: 'redirect', failed_step: 10 })), `${loop} (étape 10)`)
+  assert.equal(errorAt(loop, { failed_phase: 'redirect', failed_step: 1 }), loop)
+  assert.equal(plain(errorAt(tr('err.timeout'), { failed_phase: 'ttfb', failed_step: 3 })), 'délai maximum dépassé (phase TTFB, étape 3)')
 })
 
 test('un seuil ne juge que les mesures du même périmètre', () => {

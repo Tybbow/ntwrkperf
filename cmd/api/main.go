@@ -97,13 +97,17 @@ func main() {
 	} else {
 		slog.Info("comptes utilisateurs désactivés : PASSWORD_PEPPER n'est pas définie", "event", "config.accounts", "reason", "pepper_missing")
 	}
-	// Le serveur DNS choisi dans Paramètres l'emporte sur DNS_SERVER.
-	if stored, err := store.DNSSetting(context.Background()); err != nil {
-		slog.Error("lecture du serveur DNS enregistré", "event", "config.dns_failed", "err", err)
-	} else if addr, err := probe.DNSServerFor(probe.EffectiveDNS(stored, *dns)); err != nil {
-		slog.Error("serveur DNS enregistré invalide", "event", "config.dns_invalid", "err", err)
+	// Les réglages communs à tous les contrôles : le nombre maximal de redirections, et le serveur DNS choisi dans Paramètres, qui
+	// l'emporte sur DNS_SERVER.
+	if stored, limit, err := store.ProbeSettings(context.Background()); err != nil {
+		slog.Error("lecture du serveur DNS et du nombre maximal de redirections", "event", "config.dns_failed", "err", err)
 	} else {
-		probe.SetDNSServer(addr)
+		probe.SetMaxRedirects(limit)
+		if addr, err := probe.DNSServerFor(probe.EffectiveDNS(stored, *dns)); err != nil {
+			slog.Error("serveur DNS enregistré invalide", "event", "config.dns_invalid", "err", err)
+		} else {
+			probe.SetDNSServer(addr)
+		}
 	}
 
 	api.ReviewSubscribers(context.Background()) // après une mise à jour, dit si des abonnements sont suspendus

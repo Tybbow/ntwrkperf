@@ -1,6 +1,6 @@
 // Les messages d'erreur d'une mesure sont écrits par le checker (en français) et gardés tels quels dans la base : on les
 // traduit à l'affichage quand on les reconnaît. Les erreurs réseau de Go (« connection refused »…) restent telles quelles.
-const PATTERNS: Array<[RegExp, (m: RegExpMatchArray) => [string, Record<string, unknown>?]]> = [
+const PATTERNS: Array<[RegExp, (m: RegExpMatchArray) => [string, Record<string, unknown>?, number?]]> = [
   [/^statut (\d+) \(attendu (.+)\)$/, m => ['err.statusExpected', { code: m[1], expected: m[2] }]],
   [/^statut (\d+)$/, m => ['err.status', { code: m[1] }]],
   [/^en-tête attendu absent : (.+)$/, m => ['err.headerMissing', { name: m[1] }]],
@@ -10,9 +10,17 @@ const PATTERNS: Array<[RegExp, (m: RegExpMatchArray) => [string, Record<string, 
   [/^expression régulière sans correspondance dans la réponse$/, () => ['err.regex']],
   [/^réponse JSON tronquée \(max_body_bytes trop petit\) : conditions JSON impossibles à vérifier$/, () => ['err.jsonTruncated']],
   [/^la réponse n'est pas du JSON valide$/, () => ['err.jsonInvalid']],
-  [/^trop de redirections$/, () => ['err.redirects']],
+  [/^timeout$/, () => ['err.timeout']],
+  [/^trop de redirections$/, () => ['err.redirects']], // mesures des versions précédentes
+  [/^le serveur a demandé une nouvelle redirection alors que la limite de (\d+) redirections? avait été atteinte$/,
+    m => ['err.redirectLimit', { n: m[1] }, Number(m[1])]],
+  [/^une boucle de redirections a été détectée$/, () => ['err.redirectLoop']],
+  [/^adresse de redirection invalide$/, () => ['err.redirectInvalid']],
+  [/^adresse de redirection invalide : protocole (\S+) non pris en charge$/, m => ['err.redirectScheme', { scheme: m[1] }]],
+  [/^la redirection mène à une adresse interne ou réservée : refusée pour une URL de compte$/, () => ['err.redirectForbidden']],
+  [/adresse interne ou réservée : refusée pour une URL de compte$/, () => ['err.forbidden']], // précédée de l'adresse dans les anciennes mesures
   [/^redirection (\d+) vers (\S+) non suivie : le corps de la requête .+$/, m => ['err.redirectBody', { code: m[1], dest: m[2] }]],
-  [/^lecture du body: (.+)$/, m => ['err.bodyRead', { reason: m[1] }]],
+  [/^lecture du body: (.+)$/, m => ['err.bodyRead', { reason: errorText(m[1]) }]],
   [/^proxy : le proxy refuse les identifiants \(407\) : .+$/, () => ['err.proxy407']],
   [/^proxy : le proxy interdit cette destination \(403\) : .+$/, () => ['err.proxy403']],
   [/^proxy : le proxy n'a pas pu joindre la destination \((\d+)\)$/, m => ['err.proxyGateway', { code: m[1] }]],
@@ -47,7 +55,7 @@ export function errorText(error: string | null | undefined): string {
   if (!error) return ''
   for (const [re, make] of PATTERNS) {
     const m = error.match(re)
-    if (m) { const [key, named] = make(m); return maskedText(tr(key, named)) }
+    if (m) return maskedText(tr(...make(m)))
   }
   return maskedText(error)
 }

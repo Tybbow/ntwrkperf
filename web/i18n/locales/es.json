@@ -1223,11 +1223,13 @@
     "defaults": {
       "browserHeaders": "Encabezados de navegador",
       "enabled": "Activado",
-      "intro": "Estos valores se aplican a las URL nuevas. Las URL existentes conservan sus ajustes.",
+      "intro": "Estos valores se aplican a las URL nuevas. Las URL existentes conservan sus ajustes. Solo el número máximo de redirecciones se aplica a todas las URL.",
       "sent": "Enviados",
       "tabAlerts": "Alertas",
       "tabRequest": "Solicitud",
-      "title": "Valores por defecto de las URL"
+      "title": "Valores por defecto de las URL",
+      "maxRedirects": "Número máximo de redirecciones",
+      "maxRedirectsNote": "Número máximo de redirecciones HTTP que el servicio de recogida puede seguir durante una comprobación. Por encima de este límite, la comprobación se da por fallida. El límite se aplica también a las URL existentes."
     },
     "dns": {
       "address": "Dirección",
@@ -1956,7 +1958,15 @@
     "status": "estado {code}",
     "statusExpected": "estado {code} (esperado {expected})",
     "redirectBody": "redirección {code} hacia {dest} no seguida. El cuerpo de una solicitud solo se envía al mismo protocolo, al mismo host y al mismo puerto",
-    "masked": "oculto"
+    "masked": "oculto",
+    "redirectLimit": "el servidor pidió otra redirección cuando ya se había alcanzado el límite de {n} redirección | el servidor pidió otra redirección cuando ya se había alcanzado el límite de {n} redirecciones",
+    "redirectLoop": "se ha detectado un bucle de redirecciones",
+    "redirectInvalid": "dirección de redirección no válida",
+    "redirectScheme": "dirección de redirección no válida: protocolo {scheme} no admitido",
+    "redirectForbidden": "la redirección lleva a una dirección interna o reservada, rechazada para una URL de cuenta",
+    "forbidden": "dirección interna o reservada, rechazada para una URL de cuenta",
+    "timeout": "plazo máximo superado",
+    "timeoutOf": "plazo máximo de {s} s superado"
   },
   "error": {
     "heading": "Se ha producido un error",
@@ -2523,7 +2533,7 @@
     "valeurs-par-defaut": {
       "0": {
         "term": "Alcance",
-        "text": "Estos valores rellenan de antemano el formulario de creación y completan los campos omitidos en las llamadas a la API. No modifican las URL existentes."
+        "text": "Estos valores rellenan de antemano el formulario de creación y completan los campos omitidos en las llamadas a la API. No modifican las URL existentes, salvo el número máximo de redirecciones."
       },
       "1": {
         "term": "Frecuencia",
@@ -2552,6 +2562,10 @@
       "7": {
         "term": "Alcance de la medición",
         "text": "Se ofrece cuando se siguen las redirecciones. «Recorrido completo» mide todas las solicitudes, «Solo la solicitud final» la última. En ambos casos, el tiempo dedicado a las redirecciones se registra aparte."
+      },
+      "8": {
+        "term": "Número máximo de redirecciones",
+        "text": "Límite común a todas las URL, de 1 a 10. El valor de origen es 9. Una comprobación envía una solicitud inicial y luego una solicitud por cada redirección seguida. Un cambio surte efecto en menos de diez segundos, sin reiniciar."
       }
     },
     "version": {
@@ -3243,7 +3257,7 @@
       "setup": "preparación de la solicitud",
       "send": "envío de la solicitud",
       "redirect": "redirección",
-      "step": "{at}, etapa {step}"
+      "step": "etapa {step}"
     }
   },
   "pres": {

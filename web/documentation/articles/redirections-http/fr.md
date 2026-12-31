@@ -1,7 +1,7 @@
 ---
 description: Choisissez si une URL suit les redirections, ce que couvrent alors ses durées, et lisez le temps passé à chaque étape.
 tache: Contrôler une adresse qui redirige
-synonymes: [301, 302, 303, 307, 308, redirection, redirigé, chaîne de redirections, Location, trop de redirections, périmètre de la mesure, périmètre modifié, parcours complet, requête finale, première réponse, redirect chain, too many redirects, measurement scope, final request]
+synonymes: [301, 302, 303, 307, 308, redirection, redirigé, chaîne de redirections, Location, trop de redirections, nombre maximal de redirections, limite de redirections, boucle de redirections, périmètre de la mesure, périmètre modifié, parcours complet, requête finale, première réponse, redirect chain, too many redirects, maximum redirects, redirect limit, redirect loop, measurement scope, final request]
 verifie: 2.6.11
 ---
 
@@ -16,7 +16,7 @@ La case « Suivre les redirections HTTP » se trouve dans la partie « Réponse 
 | Case | Ce qui est contrôlé | Usage |
 |---|---|---|
 | Décochée | La réponse de redirection elle-même. Un code 301 est considéré comme un succès si aucun code n’est attendu. | Vérifier qu’une ancienne adresse redirige toujours |
-| Cochée | La réponse de la requête finale, après 9 redirections au plus | Vérifier la page que voit un visiteur |
+| Cochée | La réponse de la requête finale, dans la limite du [nombre maximal de redirections](#nombre-maximal-de-redirections) | Vérifier la page que voit un visiteur |
 
 > [!WARNING]
 > Sans suivi, un site qui redirige vers une page d’erreur paraît « En ligne ». Contrôlez l’adresse d’arrivée, ou cochez la case et ajoutez un texte attendu.
@@ -52,6 +52,21 @@ Le périmètre s’applique aux graphiques, aux indicateurs, au p95, aux seuils 
 
 - La requête finale est la dernière requête envoyée, quel que soit son résultat. Si elle échoue ou reçoit un code 503, ntwrkperf l’enregistre telle quelle.
 - Le délai maximum de l’URL couvre toujours le parcours entier.
+
+## Nombre maximal de redirections
+
+Par défaut, un contrôle suit 9 redirections au plus, soit 10 requêtes avec la première. Cette limite est la même pour toutes les URL et ne figure pas dans leur formulaire.
+
+Un administrateur de l’installation la modifie dans « Paramètres > Surveillance > Valeurs par défaut », à la ligne « Nombre maximal de redirections ». Elle accepte un nombre de 1 à 10. La nouvelle valeur s’applique en moins de dix secondes aux contrôles planifiés, aux contrôles immédiats et aux tests, y compris pour les URL existantes.
+
+Voici deux parcours avec une limite de 3.
+
+| Codes reçus | Requêtes envoyées | Résultat |
+|---|---|---|
+| 301, 302, 307, 200 | 4 | Les trois redirections sont suivies et le contrôle réussit. |
+| 301, 302, 307, 302 | 4 | La quatrième redirection n’est pas suivie et le contrôle échoue. |
+
+Le délai maximum de l’URL couvre le parcours entier et ne repart pas à chaque redirection. Il peut donc arrêter un contrôle avant cette limite.
 
 ## Lire chaque étape
 
@@ -139,8 +154,23 @@ Si la chaîne revient à l’adresse de départ après être passée ailleurs, l
 curl -sIL https://www.example.org/ | grep -iE '^(HTTP|location)'
 ```
 
-## Refus après dix requêtes
+## Comprendre un parcours interrompu
 
-L’erreur « trop de redirections » signale que la dixième réponse redirige encore. Il s’agit presque toujours d’une boucle, par exemple entre `http://` et `https://`, ou entre l’adresse avec `www` et l’adresse sans. Corrigez la règle de redirection du site, puis relancez un contrôle.
+Le contrôle échoue et les durées des étapes effectuées sont conservées. À partir de la deuxième requête, le message se termine par le numéro de l’étape en cause.
 
-ntwrkperf ne renvoie pas les cookies reçus pendant le parcours. Un site qui pose un cookie, puis redirige vers la même adresse, produit donc cette erreur même s’il s’affiche dans un navigateur. Surveillez une autre page, ou ajoutez le cookie attendu dans « En-têtes envoyés ».
+| Message | Cause | À vérifier |
+|---|---|---|
+| « une boucle de redirections a été détectée » | Une adresse a renvoyé deux fois la même redirection et la limite a été atteinte. | Les règles qui se contredisent, par exemple entre `http://` et `https://`, ou entre l’adresse avec `www` et l’adresse sans |
+| « le serveur a demandé une nouvelle redirection alors que la limite de 9 redirections avait été atteinte » | Le parcours dépasse la limite sans repasser par la même redirection. | L’adresse de chaque étape, avec « Tester sans enregistrer » |
+| « adresse de redirection invalide » | L’en-tête `Location` de la réponse ne contient pas une adresse HTTP ou HTTPS valable. | La règle qui produit cet en-tête |
+| « la redirection mène à une adresse interne ou réservée, refusée pour une URL de compte » | Une URL d’un espace personnel redirige vers un réseau interne. Aucune connexion n’est tentée. | L’adresse d’arrivée. Un administrateur peut la surveiller depuis l’administration. |
+| « redirection 308 vers … non suivie » | La redirection demande d’envoyer le corps de la requête à une autre destination. | [Méthode et corps de la requête](#methode-et-corps-de-la-requete) |
+| « délai maximum dépassé (phase TTFB, étape 3) » | Le délai maximum a été atteint pendant l’attente de la troisième réponse. | La durée de chaque étape, puis le délai maximum de l’URL |
+| Une erreur DNS, TCP ou TLS suivie de « étape 2 » | La destination de la redirection n’a pas pu être jointe. L’adresse de l’URL a répondu. | La phase indiquée, pour l’adresse d’arrivée de la première redirection |
+
+Une boucle n’est signalée qu’une fois la limite atteinte, car une adresse déjà demandée peut répondre autrement à la requête suivante. Pour réduire le nombre de requêtes envoyées dans ce cas, diminuez le nombre maximal de redirections.
+
+ntwrkperf ne renvoie pas les cookies reçus pendant le parcours. Un site qui pose un cookie, puis redirige vers la même adresse, produit donc une boucle même s’il s’affiche dans un navigateur. Surveillez une autre page, ou ajoutez le cookie attendu dans « En-têtes envoyés ».
+
+> [!NOTE]
+> Les mesures plus anciennes portent le message « trop de redirections » pour une boucle comme pour un dépassement de la limite.

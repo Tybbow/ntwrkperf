@@ -1,5 +1,6 @@
 <script setup lang="ts">
-// Valeurs proposées à l'ajout d'une URL : la requête d'un côté, les alertes de l'autre.
+// Valeurs proposées à l'ajout d'une URL : la requête d'un côté, les alertes de l'autre. Le nombre maximal de redirections est à part :
+// il vaut pour toutes les URL.
 import type { MonitorDefaults } from '~/utils/types'
 
 const S = settingsLabels
@@ -11,7 +12,7 @@ const { data, error } = useAdminData<MonitorDefaults>('settings/defaults')
 
 const tab = ref<'request' | 'alerts'>('request')
 const form = reactive({
-  interval_seconds: 300, timeout_seconds: 10, follow_redirects: false, measure_scope: 'path' as 'path' | 'final', browser_headers: true,
+  interval_seconds: 300, timeout_seconds: 10, follow_redirects: false, measure_scope: 'path' as 'path' | 'final', max_redirects: 9, browser_headers: true,
   alert: alertFormFrom(),
 })
 function load(d: MonitorDefaults) {
@@ -19,6 +20,7 @@ function load(d: MonitorDefaults) {
   form.timeout_seconds = d.timeout_seconds
   form.follow_redirects = d.follow_redirects
   form.measure_scope = d.measure_scope
+  form.max_redirects = d.max_redirects
   form.browser_headers = d.browser_headers
   form.alert = alertFormFrom(d)
 }
@@ -49,7 +51,8 @@ const save = () => run(() => api<MonitorDefaults>('settings/defaults', {
   method: 'PUT',
   body: {
     interval_seconds: Number(form.interval_seconds), timeout_seconds: Number(form.timeout_seconds),
-    follow_redirects: form.follow_redirects, measure_scope: form.measure_scope, browser_headers: form.browser_headers, ...alertPayload(form.alert),
+    follow_redirects: form.follow_redirects, measure_scope: form.measure_scope, max_redirects: Number(form.max_redirects),
+    browser_headers: form.browser_headers, ...alertPayload(form.alert),
   },
 }))
 const reset = () => run(() => api<MonitorDefaults>('settings/defaults', { method: 'DELETE' }))
@@ -79,6 +82,13 @@ const reset = () => run(() => api<MonitorDefaults>('settings/defaults', { method
             <div class="sp-value follow">
               <label><input v-model="form.follow_redirects" type="checkbox"> {{ tr('adx.defaults.enabled') }}</label>
               <ScopeField v-if="form.follow_redirects" v-model="form.measure_scope" name="default-scope" />
+            </div>
+          </div>
+          <div class="sp-row">
+            <label class="sp-label" for="d-redirects">{{ tr('adx.defaults.maxRedirects') }}</label>
+            <div class="sp-value">
+              <input id="d-redirects" v-model.number="form.max_redirects" type="number" min="1" max="10" step="1" class="input short" required aria-describedby="d-redirects-note">
+              <span id="d-redirects-note" class="sp-note">{{ tr('adx.defaults.maxRedirectsNote') }}</span>
             </div>
           </div>
           <div class="sp-row">

@@ -48,7 +48,7 @@ Si l’URL suit des redirections, une ligne placée au-dessus des phases indique
 |---|---|
 | Réponse 403 ou 429 | Le site refuse peut-être les requêtes automatiques. Voir [Diagnostiquer les erreurs HTTP 403 et 429](../cas-403/fr.md). |
 | Réponse 5xx | Le réseau et le chiffrement ont fonctionné. Consultez les journaux du serveur qui héberge le site. |
-| Délai dépassé | Repérez la phase « interrompue ». Le message la nomme aussi, par exemple « timeout (phase TLS) ». |
+| Délai dépassé | Repérez la phase « interrompue ». Le message la nomme aussi, par exemple « délai maximum dépassé (phase TLS) ». |
 | Nom de domaine inconnu | Relisez l’adresse saisie, puis vérifiez le serveur DNS utilisé. Un nom interne demande souvent le DNS de l’entreprise. Voir [Choisir le serveur DNS](../dns-serveur/fr.md). |
 | Texte attendu introuvable | Comparez le texte saisi dans « Réponse attendue » avec la page reçue. |
 

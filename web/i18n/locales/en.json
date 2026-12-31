@@ -1223,11 +1223,13 @@
     "defaults": {
       "browserHeaders": "Browser headers",
       "enabled": "On",
-      "intro": "These values apply to new URLs. Existing URLs keep their settings.",
+      "intro": "These values apply to new URLs. Existing URLs keep their settings. Only the maximum number of redirects applies to every URL.",
       "sent": "Sent",
       "tabAlerts": "Alerts",
       "tabRequest": "Request",
-      "title": "Default values of URLs"
+      "title": "Default values of URLs",
+      "maxRedirects": "Maximum number of redirects",
+      "maxRedirectsNote": "Maximum number of HTTP redirects that the collection service can follow during a check. Beyond this limit, the check is counted as failed. The limit also applies to existing URLs."
     },
     "dns": {
       "address": "Address",
@@ -1956,7 +1958,15 @@
     "status": "status {code}",
     "statusExpected": "status {code} (expected {expected})",
     "redirectBody": "redirect {code} to {dest} not followed. A request body is only sent to the same protocol, host and port",
-    "masked": "hidden"
+    "masked": "hidden",
+    "redirectLimit": "the server asked for another redirect after the limit of {n} redirect had been reached | the server asked for another redirect after the limit of {n} redirects had been reached",
+    "redirectLoop": "a redirect loop was detected",
+    "redirectInvalid": "invalid redirect address",
+    "redirectScheme": "invalid redirect address: protocol {scheme} not supported",
+    "redirectForbidden": "the redirect leads to an internal or reserved address, refused for an account URL",
+    "forbidden": "internal or reserved address, refused for an account URL",
+    "timeout": "maximum delay exceeded",
+    "timeoutOf": "maximum delay of {s} s exceeded"
   },
   "error": {
     "heading": "Something went wrong",
@@ -2523,7 +2533,7 @@
     "valeurs-par-defaut": {
       "0": {
         "term": "Scope",
-        "text": "These values pre-fill the creation form and complete fields omitted in API calls. They do not change existing URLs."
+        "text": "These values pre-fill the creation form and complete fields omitted in API calls. They do not change existing URLs, except for the maximum number of redirects."
       },
       "1": {
         "term": "Frequency",
@@ -2552,6 +2562,10 @@
       "7": {
         "term": "Measurement scope",
         "text": "Offered when redirects are followed. “Full path” measures every request, “Final request only” the last one. In both cases, the time spent on redirects is recorded separately."
+      },
+      "8": {
+        "term": "Maximum number of redirects",
+        "text": "Limit shared by all URLs, from 1 to 10. The original value is 9. A check sends one initial request, then one request per redirect followed. A change takes effect in less than ten seconds, without a restart."
       }
     },
     "version": {
@@ -3243,7 +3257,7 @@
       "setup": "request preparation",
       "send": "sending of the request",
       "redirect": "redirect",
-      "step": "{at}, step {step}"
+      "step": "step {step}"
     }
   },
   "pres": {

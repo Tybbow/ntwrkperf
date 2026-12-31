@@ -26,6 +26,7 @@ import (
 	"time"
 
 	"monitoring/internal/model"
+	"monitoring/internal/netguard"
 	"monitoring/internal/proxy"
 )
 
@@ -242,6 +243,7 @@ func (h *hop) trace() *httptrace.ClientTrace {
 			var (
 				took        time.Duration
 				ended, asks bool
+				barred      = errors.Is(err, netguard.ErrInternal) // adresse écartée par ntwrkperf : aucune connexion n'a été tentée
 			)
 			h.note(func(now time.Time) {
 				if h.connected {
@@ -251,7 +253,9 @@ func (h *hop) trace() *httptrace.ClientTrace {
 				if err != nil && h.dialing > 0 {
 					return // une autre adresse est encore à l'essai
 				}
-				took, ended = h.close(model.PhaseConnect, now, err)
+				if took, ended = h.close(model.PhaseConnect, now, err); ended && barred {
+					h.intervals = h.intervals[:len(h.intervals)-1]
+				}
 				if err != nil {
 					return
 				}
@@ -271,6 +275,8 @@ func (h *hop) trace() *httptrace.ClientTrace {
 			}
 			args := []any{"duration_ms", took, "family", family(addr)}
 			switch {
+			case barred:
+				h.say("tcp.barred", "Connexion non tentée : adresse interne ou réservée", "family", family(addr), "err", err)
 			case err != nil && h.proxied:
 				h.say("proxy.failed", "Connexion au proxy en échec", append(args, "err", err)...)
 			case err != nil:
@@ -451,9 +457,12 @@ func (h *hop) seal(now time.Time) {
 	}
 }
 
-// stop : où une étape finie s'est arrêtée, d'après ses événements. La phase qui était en cours ; sinon la dernière, si elle a fini
-// sur une erreur ; sinon ce qui devait suivre le dernier événement.
-func (h *hop) stop() model.Phase {
+// stop : où une étape finie s'est arrêtée sur err, d'après ses événements. La phase qui était en cours ; sinon la dernière, si elle a
+// fini sur une erreur ; sinon ce qui devait suivre le dernier événement. Une destination interdite n'est la faute d'aucune phase.
+func (h *hop) stop(err error) model.Phase {
+	if errors.Is(err, netguard.ErrInternal) {
+		return model.PhaseSetup
+	}
 	n := len(h.intervals)
 	for i := n - 1; i >= 0; i-- {
 		if h.intervals[i].cut {
@@ -515,7 +524,7 @@ func (r *recorder) report(h *hop, err error) {
 		args = append(args, "send_ms", d)
 	}
 	if err != nil {
-		h.say("http.step_failed", "Étape interrompue", append(args, "phase", h.stop().String())...)
+		h.say("http.step_failed", "Étape interrompue", append(args, "phase", h.stop(err).String())...)
 		return
 	}
 	h.say("http.step_completed", "Étape terminée", args...)
@@ -550,7 +559,7 @@ func (r *recorder) finish(ctx context.Context, chk *model.Check, end time.Time, 
 		last.seal(end)
 		r.report(last, err)
 		if err != nil {
-			rep.Stop = last.stop()
+			rep.Stop = last.stop(err)
 		}
 		in, from := r.hops, r.start // le parcours complet
 		if redirects > 0 {

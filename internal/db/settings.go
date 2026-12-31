@@ -60,8 +60,43 @@ func (s *Store) MonitorDefaults(ctx context.Context) (d model.MonitorDefaults, f
 	if err != nil || !found {
 		return d, false, err
 	}
-	d.MeasureScope = model.MeasurePath // des valeurs enregistrées avant ce réglage ne le portent pas
-	return d, true, json.Unmarshal([]byte(raw), &d)
+	d, err = readDefaults(raw)
+	return d, true, err
+}
+
+// readDefaults : des valeurs enregistrées par une version précédente n'ont pas tous les champs. Ceux qui manquent gardent ce que cette
+// version faisait.
+func readDefaults(raw string) (model.MonitorDefaults, error) {
+	d := model.MonitorDefaults{MeasureScope: model.MeasurePath, MaxRedirects: model.DefaultMaxRedirects}
+	err := json.Unmarshal([]byte(raw), &d)
+	return d, err
+}
+
+// ProbeSettings : les réglages communs à tous les contrôles, que les services relisent sans redémarrer, en une seule requête : le
+// serveur DNS choisi (voir DNSSetting) et le nombre maximal de redirections.
+func (s *Store) ProbeSettings(ctx context.Context) (dns string, maxRedirects int, err error) {
+	rows, err := s.DB.QueryContext(ctx, `SELECT key, value FROM app_settings WHERE key IN ($1, $2)`, settingDNS, settingDefaults)
+	if err != nil {
+		return "", 0, err
+	}
+	defer rows.Close()
+	maxRedirects = model.DefaultMaxRedirects
+	for rows.Next() {
+		var key, value string
+		if err := rows.Scan(&key, &value); err != nil {
+			return "", 0, err
+		}
+		if key == settingDNS {
+			dns = value
+			continue
+		}
+		d, err := readDefaults(value)
+		if err != nil {
+			return "", 0, err
+		}
+		maxRedirects = d.MaxRedirects
+	}
+	return dns, maxRedirects, rows.Err()
 }
 
 func (s *Store) SetMonitorDefaults(ctx context.Context, d model.MonitorDefaults) error {

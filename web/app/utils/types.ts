@@ -565,6 +565,7 @@ export interface MonitorDefaults {
   timeout_seconds: number
   follow_redirects: boolean
   measure_scope: 'path' | 'final'
+  max_redirects: number // commun à toutes les URL, y compris celles déjà créées
   browser_headers: boolean
   alert_enabled: boolean
   alert_slow: boolean

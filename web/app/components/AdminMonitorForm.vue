@@ -220,6 +220,7 @@ const { toast } = useToasts() // la confirmation d'une modification s'affiche en
 const testing = ref(false)
 const saving = ref(false)
 const result = ref<ProbeResult | null>(null)
+let tested = 0 // le délai maximum du dernier test : le formulaire peut changer ensuite
 
 async function test() {
   error.value = ''
@@ -227,6 +228,7 @@ async function test() {
   try {
     // Un test ne range rien dans un groupe, et ne publie ni ne cherche d'icône.
     const { group_ids: _groups, is_public: _public, fetch_icon: _icon, ...probeBody } = createPayload() as Record<string, unknown>
+    tested = Number(form.timeout_seconds)
     result.value = await api<ProbeResult>('probe', { method: 'POST', body: probeBody })
   } catch (e) {
     result.value = null
@@ -262,13 +264,15 @@ const rows = computed(() => {
   return c ? phasesWith(checksUseProxy([c])).map(p => ({ key: p.key, label: p.label, text: phaseText(c, p), note: phaseNote(c, p), slow: overLimit(c, p.key, limitOf) })) : []
 })
 const totalSlow = computed(() => !!result.value && overLimit(result.value, 'total', limitOf))
-// « Réponse HTTP 200 en 500 ms · 2 redirections » : la durée du parcours, quel que soit le temps retenu pour la surveillance.
+// « Réponse HTTP 200 en 500 ms · 2 redirections » : la durée du parcours, quel que soit le temps retenu pour la surveillance. L'erreur
+// d'un parcours arrêté en route donne déjà l'étape.
 const verdict = computed(() => {
   const c = result.value
   if (!c) return ''
   const what = c.maintenance ? tr('adx.form.verdictMaint', { code: c.status_code, word: form.maintenance_word.trim() })
-    : c.success ? tr('adx.form.verdictOk', { code: c.status_code, ms: fmtMs(c.path_ms ?? c.total_ms) }) : errorAt(errorText(c.error), c)
-  return c.redirects ? `${what} · ${tr('scope.hops', { n: c.redirects }, c.redirects)}` : what
+    : c.success ? tr('adx.form.verdictOk', { code: c.status_code, ms: fmtMs(c.path_ms ?? c.total_ms) })
+      : errorAt(c.error === 'timeout' ? tr('err.timeoutOf', { s: tested }) : errorText(c.error), c)
+  return c.redirects && !c.failed_phase ? `${what} · ${tr('scope.hops', { n: c.redirects }, c.redirects)}` : what
 })
 </script>
 

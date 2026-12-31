@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"errors"
+	"fmt"
 	"net/http"
 	"runtime"
 	"strings"
@@ -82,6 +83,7 @@ func builtinDefaults() model.MonitorDefaults {
 	m := defaultMonitor()
 	return model.MonitorDefaults{
 		IntervalSeconds: m.IntervalSeconds, TimeoutSeconds: m.TimeoutSeconds, FollowRedirects: false, MeasureScope: m.MeasureScope,
+		MaxRedirects:   model.DefaultMaxRedirects,
 		BrowserHeaders: m.BrowserHeaders, AlertEnabled: m.AlertEnabled, AlertSlow: m.AlertSlow, FailureThreshold: m.FailureThreshold,
 	}
 }
@@ -95,6 +97,9 @@ func validateDefaults(d *model.MonitorDefaults) error {
 	}
 	if !model.ValidMeasureScope(d.MeasureScope) {
 		return errMeasureScope
+	}
+	if d.MaxRedirects < 1 || d.MaxRedirects > model.TopMaxRedirects {
+		return fmt.Errorf("max_redirects doit être entre 1 et %d", model.TopMaxRedirects)
 	}
 	return validateAlert(&model.AlertSettings{
 		AlertEnabled: d.AlertEnabled, AlertSlow: d.AlertSlow, FailureThreshold: d.FailureThreshold, MaxDNSMs: d.MaxDNSMs, MaxConnectMs: d.MaxConnectMs,
@@ -120,11 +125,25 @@ func (s *Server) getDefaults(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, defaultsView{MonitorDefaults: d, Stored: found})
 }
 
-// putDefaults : PUT /api/settings/defaults : enregistre les valeurs proposées à l'ajout d'une URL.
+// putDefaults : PUT /api/settings/defaults : enregistre les valeurs proposées à l'ajout d'une URL, et le nombre maximal de redirections.
+// Un champ absent prend sa valeur d'origine, sauf ce nombre : il vaut pour toutes les URL, et un programme écrit avant lui ne doit pas
+// le changer sans le savoir.
 func (s *Server) putDefaults(w http.ResponseWriter, r *http.Request) {
-	d := builtinDefaults()
-	if !decodeBody(w, r, &d) {
+	in := struct {
+		model.MonitorDefaults
+		MaxRedirects *int `json:"max_redirects"`
+	}{MonitorDefaults: builtinDefaults()}
+	if !decodeBody(w, r, &in) {
 		return
+	}
+	d := in.MonitorDefaults
+	if in.MaxRedirects != nil {
+		d.MaxRedirects = *in.MaxRedirects
+	} else if old, found, err := s.store.MonitorDefaults(r.Context()); err != nil {
+		dbErr(w, err)
+		return
+	} else if found {
+		d.MaxRedirects = old.MaxRedirects
 	}
 	if err := validateDefaults(&d); err != nil {
 		writeErr(w, http.StatusBadRequest, err.Error())
@@ -134,6 +153,7 @@ func (s *Server) putDefaults(w http.ResponseWriter, r *http.Request) {
 		dbErr(w, err)
 		return
 	}
+	probe.SetMaxRedirects(d.MaxRedirects) // les contrôles demandés à l'API ; le service de collecte relit la base
 	s.getDefaults(w, r)
 }
 
@@ -143,6 +163,7 @@ func (s *Server) deleteDefaults(w http.ResponseWriter, r *http.Request) {
 		dbErr(w, err)
 		return
 	}
+	probe.SetMaxRedirects(model.DefaultMaxRedirects)
 	s.getDefaults(w, r)
 }
 

@@ -1223,11 +1223,13 @@
     "defaults": {
       "browserHeaders": "Cabeçalhos de navegador",
       "enabled": "Ativado",
-      "intro": "Estes valores aplicam-se aos novos URL. Os URL existentes mantêm as suas definições.",
+      "intro": "Estes valores aplicam-se aos novos URL. Os URL existentes mantêm as suas definições. Só o número máximo de redirecionamentos se aplica a todos os URL.",
       "sent": "Enviados",
       "tabAlerts": "Alertas",
       "tabRequest": "Pedido",
-      "title": "Valores predefinidos dos URLs"
+      "title": "Valores predefinidos dos URLs",
+      "maxRedirects": "Número máximo de redirecionamentos",
+      "maxRedirectsNote": "Número máximo de redirecionamentos HTTP que o serviço de recolha pode seguir durante uma verificação. Acima deste limite, a verificação é considerada falhada. O limite aplica-se também aos URL existentes."
     },
     "dns": {
       "address": "Endereço",
@@ -1956,7 +1958,15 @@
     "status": "estado {code}",
     "statusExpected": "estado {code} (esperado {expected})",
     "redirectBody": "redirecionamento {code} para {dest} não seguido. O corpo de um pedido só é enviado para o mesmo protocolo, o mesmo anfitrião e a mesma porta",
-    "masked": "oculto"
+    "masked": "oculto",
+    "redirectLimit": "o servidor pediu outro redirecionamento quando o limite de {n} redirecionamento já tinha sido atingido | o servidor pediu outro redirecionamento quando o limite de {n} redirecionamentos já tinha sido atingido",
+    "redirectLoop": "foi detetado um ciclo de redirecionamentos",
+    "redirectInvalid": "endereço de redirecionamento inválido",
+    "redirectScheme": "endereço de redirecionamento inválido: protocolo {scheme} não suportado",
+    "redirectForbidden": "o redirecionamento leva a um endereço interno ou reservado, recusado para um URL de conta",
+    "forbidden": "endereço interno ou reservado, recusado para um URL de conta",
+    "timeout": "prazo máximo ultrapassado",
+    "timeoutOf": "prazo máximo de {s} s ultrapassado"
   },
   "error": {
     "heading": "Ocorreu um erro",
@@ -2523,7 +2533,7 @@
     "valeurs-par-defaut": {
       "0": {
         "term": "Âmbito",
-        "text": "Estes valores preenchem previamente o formulário de criação e completam os campos omitidos nas chamadas à API. Não alteram os URL existentes."
+        "text": "Estes valores preenchem previamente o formulário de criação e completam os campos omitidos nas chamadas à API. Não alteram os URL existentes, com exceção do número máximo de redirecionamentos."
       },
       "1": {
         "term": "Frequência",
@@ -2552,6 +2562,10 @@
       "7": {
         "term": "Âmbito da medição",
         "text": "Proposto quando os redirecionamentos são seguidos. «Percurso completo» mede todos os pedidos, «Apenas o pedido final» o último. Nos dois casos, o tempo passado em redirecionamentos é registado à parte."
+      },
+      "8": {
+        "term": "Número máximo de redirecionamentos",
+        "text": "Limite comum a todos os URL, de 1 a 10. O valor de origem é 9. Uma verificação envia um pedido inicial e depois um pedido por cada redirecionamento seguido. Uma alteração produz efeito em menos de dez segundos, sem reinício."
       }
     },
     "version": {
@@ -3243,7 +3257,7 @@
       "setup": "preparação do pedido",
       "send": "envio do pedido",
       "redirect": "redirecionamento",
-      "step": "{at}, etapa {step}"
+      "step": "etapa {step}"
     }
   },
   "pres": {

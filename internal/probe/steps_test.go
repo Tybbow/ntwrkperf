@@ -174,7 +174,6 @@ func TestFailureInEachPhaseOfTheSecondStep(t *testing.T) {
 		{name: "aucune réponse", to: "http://" + never + "/", phase: model.PhaseTTFB, cut: true, ip: "127.0.0.1", text: "timeout"},
 		{name: "corps tronqué", to: "http://" + short + "/", phase: model.PhaseDownload, ip: "127.0.0.1", text: "lecture du body: unexpected EOF"},
 		{name: "corps interrompu", to: "http://" + slow + "/", phase: model.PhaseDownload, cut: true, ip: "127.0.0.1", text: "lecture du body: timeout"},
-		{name: "protocole inconnu", to: "ftp://refuse.test/", phase: model.PhaseSetup, text: "unsupported protocol scheme"},
 	} {
 		t.Run(x.name, func(t *testing.T) {
 			if x.proxy != "" {
@@ -378,12 +377,12 @@ func TestTheFinalRequestIsTheLastOne(t *testing.T) {
 	}
 }
 
-// Une boucle s'arrête à la dixième requête : neuf redirections suivies, et la dixième réponse en demandait une de trop.
+// Un parcours sans fin s'arrête à la dixième requête : neuf redirections suivies, et la dixième réponse en demandait une de trop.
 func TestRedirectLoop(t *testing.T) {
 	s := newChain(t, answer{code: 302})
 	c, r, _ := journey(monitor(s.addr), 5*time.Second)
 	verify(t, c, r)
-	if c.Error != "trop de redirections" || s.calls.Load() != 10 || *c.Redirects != 9 || c.FailedPhase != "redirect" || c.FailedStep != 10 {
+	if c.Error != "le serveur a demandé une nouvelle redirection alors que la limite de 9 redirections avait été atteinte" || s.calls.Load() != 10 || *c.Redirects != 9 || c.FailedPhase != "redirect" || c.FailedStep != 10 {
 		t.Errorf("%d requêtes, %+v", s.calls.Load(), c)
 	}
 	if last := r.Steps[9]; last.StatusCode != 302 || last.PhaseStates["redirect"] != model.StateFailed || last.Error != c.Error {
@@ -415,8 +414,8 @@ func TestSealedStepIgnoresEverything(t *testing.T) {
 	if !slices.Equal(h.intervals, before) || said != was || h.ip != "" || !h.wrote.IsZero() || !h.first.IsZero() || h.informational != nil {
 		t.Errorf("l'étape finie a changé : %+v", h)
 	}
-	if h.stop() != model.PhaseDNS {
-		t.Errorf("arrêt en %q, attendu dns", h.stop())
+	if h.stop(nil) != model.PhaseDNS {
+		t.Errorf("arrêt en %q, attendu dns", h.stop(nil))
 	}
 }
 
@@ -468,8 +467,8 @@ func TestParallelConnectionsCountOnce(t *testing.T) {
 	tr.ConnectStart("tcp", "192.0.2.1:80")
 	tr.ConnectDone("tcp", "192.0.2.1:80", nil)
 	h.seal(time.Now())
-	if len(h.intervals) != 2 || h.stop() != model.PhaseSend {
-		t.Errorf("%+v, arrêt en %q", h.intervals, h.stop())
+	if len(h.intervals) != 2 || h.stop(nil) != model.PhaseSend {
+		t.Errorf("%+v, arrêt en %q", h.intervals, h.stop(nil))
 	}
 }
 

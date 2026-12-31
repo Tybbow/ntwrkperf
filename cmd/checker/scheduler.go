@@ -102,13 +102,19 @@ func (s *Scheduler) syncProxy(ctx context.Context) {
 	}
 }
 
-// syncDNS applique le serveur DNS choisi dans Paramètres (sinon celui du .env) ; relu à chaque synchronisation, donc
-// un changement prend effet en moins de dix secondes, sans redémarrer.
-func (s *Scheduler) syncDNS(ctx context.Context) {
-	stored, err := s.store.DNSSetting(ctx)
+// syncProbe applique les réglages communs à tous les contrôles : le nombre maximal de redirections, et le serveur DNS choisi dans
+// Paramètres (sinon celui du .env) ; relus à chaque synchronisation, donc un changement prend effet en moins de dix secondes, sans
+// redémarrer.
+func (s *Scheduler) syncProbe(ctx context.Context) {
+	stored, limit, err := s.store.ProbeSettings(ctx)
 	if err != nil {
-		slog.Error("lecture du serveur DNS enregistré", "event", "config.dns_failed", "err", err)
+		slog.Error("lecture du serveur DNS et du nombre maximal de redirections", "event", "config.dns_failed", "err", err)
 		return
+	}
+	old := probe.MaxRedirects()
+	probe.SetMaxRedirects(limit)
+	if limit = probe.MaxRedirects(); limit != old { // après le plafond
+		slog.Info("nombre maximal de redirections modifié", "event", "config.redirects_changed", "max_redirects", limit)
 	}
 	addr, err := probe.DNSServerFor(probe.EffectiveDNS(stored, s.DNSEnv))
 	if err != nil {
@@ -134,7 +140,7 @@ func (s *Scheduler) sync(ctx context.Context) {
 	defer func() {
 		logging.Trace(ctx, "", "sync.completed", "Configuration relue", "monitors", len(s.running), "duration_ms", time.Since(started))
 	}()
-	s.syncDNS(ctx)
+	s.syncProbe(ctx)
 	s.syncProxy(ctx)
 	s.syncAlerts(ctx)
 	s.syncMaintenance(ctx) // avant les groupes et les mesures : une plage en cours au démarrage est connue d'emblée
