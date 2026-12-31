@@ -18,7 +18,7 @@ Les valeurs par défaut préremplissent le formulaire d’ajout d’une URL. Ré
 |---|---|---|
 | Fréquence | 300 secondes | de 5 à 86 400 secondes |
 | Délai maximum | 10 secondes | de 1 à 300 secondes |
-| Suivre les redirections HTTP | Désactivé | Activé ou désactivé |
+| Suivre les redirections HTTP | Activé | Activé ou désactivé |
 | Périmètre de la mesure | Parcours complet, redirections comprises | Parcours complet, redirections comprises, ou requête finale uniquement |
 | Nombre maximal de redirections, pour toutes les URL | 9 | de 1 à 10 |
 | En-têtes de navigateur | Envoyés | Envoyés ou non |
@@ -33,12 +33,20 @@ La fréquence a un effet direct sur la taille de la base. [Stockage et ressource
 
 ## URL concernées
 
-Les valeurs enregistrées servent aux URL ajoutées ensuite depuis l’administration, et à celles créées par l’API quand l’appel ne précise pas le champ. Une fois l’URL créée, ses réglages ne suivent plus les valeurs par défaut.
+Les mêmes valeurs s’appliquent à toutes les URL ajoutées ensuite, quel que soit le moyen utilisé.
+
+| Moyen | Usage des valeurs par défaut |
+|---|---|
+| Formulaire de l’administration | Elles préremplissent les champs, que vous pouvez modifier avant d’ajouter l’URL. |
+| [« Mes URL »](../espaces/fr.md) | Elles préremplissent aussi les champs. La fréquence proposée ne descend pas sous le minimum des espaces. |
+| API et [import CSV](../url-import-csv/fr.md) | Elles remplacent les champs absents de l’appel. Une valeur présente l’emporte toujours, même `false`. |
+
+Une fois l’URL créée, ses réglages ne suivent plus les valeurs par défaut.
 
 Pour modifier la fréquence ou les seuils d’URL existantes, ouvrez chacune d’elles ou utilisez l’API. Voir [Opérations en masse](../api-masse/fr.md).
 
 > [!NOTE]
-> Tant qu’aucune valeur n’est enregistrée ici, le formulaire et l’API diffèrent sur un point. Le formulaire propose de ne pas suivre les redirections, alors qu’une URL créée par l’API sans le champ `follow_redirects` les suit. Enregistrez cette page une fois, ou précisez le champ dans l’appel, pour obtenir le même réglage.
+> Une mise à jour de ntwrkperf conserve les valeurs enregistrées ici. Si un administrateur a désactivé le suivi des redirections, il reste désactivé. Une installation qui n’a jamais enregistré ces valeurs utilise celles d’origine.
 
 ## Limite commune des redirections
 

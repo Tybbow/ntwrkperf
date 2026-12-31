@@ -13,7 +13,7 @@ Chaque création est indépendante. Une erreur n’annule pas les URL déjà cr�
 
 - Récupérez la clé d’API de l’installation, dans la variable `API_KEY` du fichier `.env`. Une [clé personnelle](../api-cle-personnelle/fr.md) permet seulement de lire.
 - Installez Python 3, sans module supplémentaire, ou utilisez PowerShell 5.1 ou 7.
-- Enregistrez les [valeurs par défaut des nouvelles URL](../valeurs-defaut/fr.md). Le script les applique à tout ce que le fichier ne précise pas.
+- Vérifiez les [valeurs par défaut des nouvelles URL](../valeurs-defaut/fr.md). ntwrkperf les applique à tout ce que le fichier ne précise pas.
 
 Les URL créées appartiennent au site et non à un espace personnel. En mode Interne ou Public, les visiteurs les voient aussitôt.
 
@@ -31,8 +31,10 @@ Téléchargez ce modèle, puis remplacez ses deux lignes par vos adresses.
 |---|---|---|
 | `url` | `url` | Adresse complète, avec `http://` ou `https://`. Cette colonne est obligatoire. |
 | `nom` | `name` | Nom affiché dans les listes. Sans nom, l’adresse complète s’affiche. |
-| `frequence` | `interval_seconds` | Intervalle entre deux contrôles, de 5 à 86 400 secondes. Cette colonne est facultative. |
+| `frequence` | `interval_seconds` | Intervalle entre deux contrôles, de 5 à 86 400 secondes. |
+| `redirections` | `follow_redirects` | `oui` pour contrôler la destination finale, `non` pour retenir la première réponse. Voir [Suivre les redirections HTTP](../redirections-http/fr.md). |
 
+- `nom`, `frequence` et `redirections` sont facultatives. Une valeur laissée vide prend la valeur par défaut.
 - La première ligne contient le nom des colonnes, dans l’ordre de votre choix.
 - Le séparateur est la virgule ou le point-virgule. Le script le reconnaît dans la première ligne.
 - Un nom qui contient le séparateur se place entre guillemets, comme `"API, état"`.

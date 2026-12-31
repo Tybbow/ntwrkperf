@@ -59,10 +59,18 @@ func withDefaults(a AccountSettings) AccountSettings {
 
 // AccountSettings lit les réglages (valeurs d'origine si rien n'est enregistré).
 func (s *Store) AccountSettings(ctx context.Context) (AccountSettings, error) {
-	raw, found, err := s.Setting(ctx, settingAccounts)
+	raw, _, err := s.Setting(ctx, settingAccounts)
+	if err != nil {
+		return withDefaults(AccountSettings{Local: true}), err
+	}
+	return readAccounts(raw)
+}
+
+// readAccounts : les réglages tels qu'ils sont enregistrés. "" : rien ne l'est.
+func readAccounts(raw string) (AccountSettings, error) {
 	a := AccountSettings{Local: true}
-	if err != nil || !found {
-		return withDefaults(a), err
+	if raw == "" {
+		return withDefaults(a), nil
 	}
 	if err := json.Unmarshal([]byte(raw), &a); err != nil {
 		return withDefaults(AccountSettings{Local: true}), err

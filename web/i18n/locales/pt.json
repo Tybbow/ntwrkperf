@@ -1648,7 +1648,7 @@
       }
     },
     "probe": {
-      "ignored": "Redirecionamento para {dest} não seguido, conforme configurado. A monitorização considera esta primeira resposta.",
+      "ignored": "Este endereço redireciona para {dest}. Ative «Seguir os redirecionamentos HTTP» para verificar o destino final.",
       "kept": "Tempo considerado para a monitorização: {ms}, {scope}.",
       "over": "Acima do limiar de {limit}",
       "path": "Duração do percurso completo",
@@ -2545,7 +2545,7 @@
       },
       "3": {
         "term": "Redirecionamentos",
-        "text": "Caixa desmarcada: um redirecionamento inesperado (para uma página de início de sessão…) fica visível no resultado em vez de ser seguido."
+        "text": "A verificação segue-os até ao destino final. Desmarque a caixa para considerar a primeira resposta. Um redirecionamento inesperado, por exemplo para uma página de início de sessão, fica então visível no resultado."
       },
       "4": {
         "term": "Cabeçalhos de navegador",

@@ -26,6 +26,8 @@ Pour recevoir les alertes, activez-les aussi dans « Mon compte ». Voir [S’ab
 | Basique | Adresse, nom, fréquence, texte attendu, visibilité, icône et alertes |
 | Avancé | Les mêmes, plus les vérifications de la réponse, le délai, la version d’IP, les redirections et les seuils par phase |
 
+Les deux formulaires partent des [valeurs par défaut](../valeurs-defaut/fr.md) choisies par l’administrateur, y compris pour les réglages que le formulaire basique n’affiche pas. La fréquence proposée respecte le minimum de l’espace.
+
 « Tester sans enregistrer », dans le formulaire avancé, est limité à un essai toutes les 5 secondes.
 
 ## Limites d’un espace

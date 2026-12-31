@@ -1648,7 +1648,7 @@
       }
     },
     "probe": {
-      "ignored": "Weiterleitung zu {dest} wie eingestellt nicht verfolgt. Die Überwachung berücksichtigt diese erste Antwort.",
+      "ignored": "Diese Adresse leitet zu {dest} weiter. Aktivieren Sie „HTTP-Weiterleitungen folgen“, um das endgültige Ziel zu prüfen.",
       "kept": "Für die Überwachung berücksichtigte Zeit: {ms}, {scope}.",
       "over": "Über dem Schwellenwert von {limit}",
       "path": "Dauer des gesamten Wegs",
@@ -2545,7 +2545,7 @@
       },
       "3": {
         "term": "Weiterleitungen",
-        "text": "Kästchen deaktiviert: Eine unerwartete Weiterleitung (zu einer Anmeldeseite…) bleibt im Ergebnis sichtbar, statt verfolgt zu werden."
+        "text": "Die Prüfung folgt ihnen bis zum endgültigen Ziel. Deaktivieren Sie das Kästchen, um die erste Antwort zu berücksichtigen. Eine unerwartete Weiterleitung, zum Beispiel zu einer Anmeldeseite, bleibt dann im Ergebnis sichtbar."
       },
       "4": {
         "term": "Browser-Header",

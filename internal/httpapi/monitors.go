@@ -18,7 +18,9 @@ import (
 	"monitoring/internal/probe"
 )
 
-// defaultMonitor : valeurs appliquées quand un champ est absent du JSON.
+// defaultMonitor : les valeurs d'origine d'une nouvelle URL. Elles s'appliquent à un champ absent du JSON tant que l'administrateur n'a
+// pas enregistré les siennes (newMonitorBase). Le suivi des redirections est activé : une adresse qui en renvoie vers une autre est
+// contrôlée jusqu'à sa destination, comme dans un navigateur.
 func defaultMonitor() model.Monitor {
 	return model.Monitor{
 		Method: "GET", IntervalSeconds: 300, TimeoutSeconds: 10, MaxBodyBytes: 10 << 20,
@@ -498,12 +500,19 @@ func (s *Server) deleteMonitor(w http.ResponseWriter, r *http.Request) {
 // probe exécute une requête de test sans rien enregistrer.
 func (s *Server) probe(w http.ResponseWriter, r *http.Request) {
 	s.tel.probes.Add(1)
-	// Le même corps que l'ajout d'une URL : group_ids est accepté et ignoré (un test ne range rien dans un groupe).
+	// Le même corps et les mêmes valeurs par défaut que l'ajout d'une URL, avec un délai maximum que le test accepte. group_ids est
+	// accepté et ignoré : un test ne range rien dans un groupe.
+	base, err := s.newMonitorBase(r)
+	if err != nil {
+		dbErr(w, err)
+		return
+	}
+	base.TimeoutSeconds = min(base.TimeoutSeconds, maxManualTimeout)
 	in := struct {
 		model.Monitor
 		GroupIDs []model.ID `json:"group_ids"`
 		SpaceID  model.ID   `json:"space_id"` // test d'une URL d'espace : mêmes restrictions qu'à l'ajout
-	}{Monitor: defaultMonitor()}
+	}{Monitor: base}
 	if !decodeBody(w, r, &in) {
 		return
 	}

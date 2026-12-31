@@ -47,7 +47,7 @@ curl -s "$NTWRKPERF_URL/api/settings/defaults" -H "X-API-Key: $API_KEY"
 {
   "interval_seconds": 300,
   "timeout_seconds": 10,
-  "follow_redirects": false,
+  "follow_redirects": true,
   "measure_scope": "path",
   "max_redirects": 9,
   "browser_headers": true,
@@ -64,21 +64,21 @@ curl -s "$NTWRKPERF_URL/api/settings/defaults" -H "X-API-Key: $API_KEY"
 }
 ```
 
-`stored` vaut `false` tant qu’aucune valeur n’a été enregistrée. Un ajout par l’API suit alors les redirections, contrairement au formulaire du site.
+`stored` vaut `false` tant qu’aucune valeur n’a été enregistrée. La réponse contient alors les valeurs d’origine, qui sont celles de l’API et des formulaires du site.
 
 ```operation
 put-api-settings-defaults
 ```
 
-L’appel enregistre les valeurs des prochaines URL. Les URL existantes ne changent pas, mais `max_redirects` limite aussi leurs contrôles.
+L’appel enregistre les valeurs des prochaines URL. Les URL existantes ne changent pas, mais `max_redirects` limite aussi leurs contrôles. Un champ absent reprend la valeur du tableau, sauf `follow_redirects`, `measure_scope` et `max_redirects`, qui gardent la valeur enregistrée.
 
 | Champ | Type | Défaut | Rôle |
 |---|---|---|---|
 | `interval_seconds` | nombre de 5 à 86 400 | `300` | Fréquence des contrôles |
 | `timeout_seconds` | nombre de 1 à 300 | `10` | Délai maximum d’un contrôle |
-| `follow_redirects` | booléen | `false` | Suit les redirections |
+| `follow_redirects` | booléen | `true` | Suit les redirections |
 | `measure_scope` | texte | `path` | Requêtes comprises dans les durées quand les redirections sont suivies, `path` ou `final`. Voir [Suivre les redirections HTTP](../redirections-http/fr.md). |
-| `max_redirects` | nombre de 1 à 10 | `9` | Redirections qu’un contrôle peut suivre, pour toutes les URL. Absent, il garde sa valeur actuelle. Voir [Nombre maximal de redirections](../redirections-http/fr.md#nombre-maximal-de-redirections). |
+| `max_redirects` | nombre de 1 à 10 | `9` | Redirections qu’un contrôle peut suivre, pour toutes les URL. Voir [Nombre maximal de redirections](../redirections-http/fr.md#nombre-maximal-de-redirections). |
 | `browser_headers` | booléen | `true` | Envoie les en-têtes d’un navigateur |
 | `alert_enabled` | booléen | `true` | Active les alertes de panne |
 | `alert_slow` | booléen | `false` | Active les alertes de lenteur |

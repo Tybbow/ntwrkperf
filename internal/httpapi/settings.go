@@ -77,12 +77,12 @@ func (s *Server) putDNS(w http.ResponseWriter, r *http.Request) {
 
 // ---------- valeurs par défaut des URL ----------
 
-// builtinDefaults : ce que propose le formulaire tant que rien n'est enregistré. Suivre les redirections est décoché :
-// une redirection inattendue (page de connexion…) se voit au lieu d'être suivie.
+// builtinDefaults : les valeurs d'origine, tant que rien n'est enregistré. Elles viennent de defaultMonitor : l'administration, les
+// espaces et l'API partent des mêmes. Le site en garde une copie, qu'un test compare (ORIGINAL_DEFAULTS, web/app/utils/alertForm.ts).
 func builtinDefaults() model.MonitorDefaults {
 	m := defaultMonitor()
 	return model.MonitorDefaults{
-		IntervalSeconds: m.IntervalSeconds, TimeoutSeconds: m.TimeoutSeconds, FollowRedirects: false, MeasureScope: m.MeasureScope,
+		IntervalSeconds: m.IntervalSeconds, TimeoutSeconds: m.TimeoutSeconds, FollowRedirects: m.FollowRedirects, MeasureScope: m.MeasureScope,
 		MaxRedirects:   model.DefaultMaxRedirects,
 		BrowserHeaders: m.BrowserHeaders, AlertEnabled: m.AlertEnabled, AlertSlow: m.AlertSlow, FailureThreshold: m.FailureThreshold,
 	}
@@ -112,6 +112,13 @@ type defaultsView struct {
 	Stored bool `json:"stored"` // faux : valeurs d'origine, rien n'a été enregistré
 }
 
+func defaultsOf(d model.MonitorDefaults, found bool) defaultsView {
+	if !found {
+		d = builtinDefaults()
+	}
+	return defaultsView{MonitorDefaults: d, Stored: found}
+}
+
 // getDefaults : GET /api/settings/defaults.
 func (s *Server) getDefaults(w http.ResponseWriter, r *http.Request) {
 	d, found, err := s.store.MonitorDefaults(r.Context())
@@ -119,31 +126,24 @@ func (s *Server) getDefaults(w http.ResponseWriter, r *http.Request) {
 		dbErr(w, err)
 		return
 	}
-	if !found {
-		d = builtinDefaults()
-	}
-	writeJSON(w, http.StatusOK, defaultsView{MonitorDefaults: d, Stored: found})
+	writeJSON(w, http.StatusOK, defaultsOf(d, found))
 }
 
 // putDefaults : PUT /api/settings/defaults : enregistre les valeurs proposées à l'ajout d'une URL, et le nombre maximal de redirections.
-// Un champ absent prend sa valeur d'origine, sauf ce nombre : il vaut pour toutes les URL, et un programme écrit avant lui ne doit pas
-// le changer sans le savoir.
+// Un champ absent prend sa valeur d'origine, sauf les trois champs des redirections, qui gardent la valeur enregistrée : un programme
+// écrit avant eux, ou quand le suivi était désactivé d'origine, ne doit pas les changer sans le savoir.
 func (s *Server) putDefaults(w http.ResponseWriter, r *http.Request) {
-	in := struct {
-		model.MonitorDefaults
-		MaxRedirects *int `json:"max_redirects"`
-	}{MonitorDefaults: builtinDefaults()}
-	if !decodeBody(w, r, &in) {
-		return
-	}
-	d := in.MonitorDefaults
-	if in.MaxRedirects != nil {
-		d.MaxRedirects = *in.MaxRedirects
-	} else if old, found, err := s.store.MonitorDefaults(r.Context()); err != nil {
+	old, found, err := s.store.MonitorDefaults(r.Context())
+	if err != nil {
 		dbErr(w, err)
 		return
-	} else if found {
-		d.MaxRedirects = old.MaxRedirects
+	}
+	d := builtinDefaults()
+	if found {
+		d.FollowRedirects, d.MeasureScope, d.MaxRedirects = old.FollowRedirects, old.MeasureScope, old.MaxRedirects
+	}
+	if !decodeBody(w, r, &d) {
+		return
 	}
 	if err := validateDefaults(&d); err != nil {
 		writeErr(w, http.StatusBadRequest, err.Error())
@@ -167,7 +167,8 @@ func (s *Server) deleteDefaults(w http.ResponseWriter, r *http.Request) {
 	s.getDefaults(w, r)
 }
 
-// newMonitorBase : le monitor de départ d'un ajout : les valeurs enregistrées, sinon celles d'origine.
+// newMonitorBase : le monitor de départ d'un ajout ou d'un test : les valeurs enregistrées, sinon celles d'origine. Un champ présent dans
+// la requête les remplace, même à false ou à zéro.
 func (s *Server) newMonitorBase(r *http.Request) (model.Monitor, error) {
 	m := defaultMonitor()
 	d, found, err := s.store.MonitorDefaults(r.Context())

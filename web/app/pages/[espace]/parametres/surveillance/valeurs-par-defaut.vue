@@ -11,19 +11,12 @@ const { api } = useAdmin()
 const { data, error } = useAdminData<MonitorDefaults>('settings/defaults')
 
 const tab = ref<'request' | 'alerts'>('request')
-const form = reactive({
-  interval_seconds: 300, timeout_seconds: 10, follow_redirects: false, measure_scope: 'path' as 'path' | 'final', max_redirects: 9, browser_headers: true,
-  alert: alertFormFrom(),
+const formOf = (d: Omit<MonitorDefaults, 'stored'>) => ({
+  interval_seconds: d.interval_seconds, timeout_seconds: d.timeout_seconds, follow_redirects: d.follow_redirects, measure_scope: d.measure_scope,
+  max_redirects: d.max_redirects, browser_headers: d.browser_headers, alert: alertFormFrom(d),
 })
-function load(d: MonitorDefaults) {
-  form.interval_seconds = d.interval_seconds
-  form.timeout_seconds = d.timeout_seconds
-  form.follow_redirects = d.follow_redirects
-  form.measure_scope = d.measure_scope
-  form.max_redirects = d.max_redirects
-  form.browser_headers = d.browser_headers
-  form.alert = alertFormFrom(d)
-}
+const form = reactive(formOf(ORIGINAL_DEFAULTS))
+const load = (d: MonitorDefaults) => Object.assign(form, formOf(d))
 const stored = ref('') // le formulaire tel qu'il a été chargé : « Enregistrer » attend un changement
 watch(data, (d) => { if (d) { load(d); stored.value = JSON.stringify(form) } }, { immediate: true })
 const dirty = computed(() => JSON.stringify(form) !== stored.value)

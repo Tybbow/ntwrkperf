@@ -1648,7 +1648,7 @@
       }
     },
     "probe": {
-      "ignored": "Redirection vers {dest} non suivie, comme réglé. La surveillance retient cette première réponse.",
+      "ignored": "Cette adresse redirige vers {dest}. Activez « Suivre les redirections HTTP » pour contrôler la destination finale.",
       "kept": "Temps retenu pour la surveillance : {ms}, {scope}.",
       "over": "Au-delà du seuil de {limit}",
       "path": "Durée du parcours complet",
@@ -2545,7 +2545,7 @@
       },
       "3": {
         "term": "Redirections",
-        "text": "Case décochée : une redirection inattendue (vers une page de connexion…) reste visible dans le résultat au lieu d’être suivie."
+        "text": "Le contrôle les suit jusqu’à la destination finale. Décochez la case pour retenir la première réponse. Une redirection inattendue, par exemple vers une page de connexion, reste alors visible dans le résultat."
       },
       "4": {
         "term": "En-têtes de navigateur",

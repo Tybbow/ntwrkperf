@@ -58,10 +58,11 @@ L’appel révoque une clé du compte connecté. Le code 204 confirme la révoca
 get-api-spaces
 ```
 
-L’appel renvoie les [espaces](../espaces/fr.md) du compte connecté et les limites fixées par l’administrateur.
+L’appel renvoie les [espaces](../espaces/fr.md) du compte connecté, les limites fixées par l’administrateur et les valeurs par défaut des nouvelles URL.
 
-```json titre="Réponse"
+```json titre="Réponse, extrait"
 {
+  "defaults": {"interval_seconds": 300, "timeout_seconds": 10, "follow_redirects": true, "measure_scope": "path"},
   "limits": {"max_urls": 10, "min_interval": 60},
   "spaces": [
     {
@@ -78,6 +79,7 @@ L’appel renvoie les [espaces](../espaces/fr.md) du compte connecté et les lim
 
 | Champ | Signification |
 |---|---|
+| `defaults` | Valeurs d’une nouvelle URL quand l’ajout ne les précise pas, avec tous les champs de [`GET /api/settings/defaults`](../api-ref-surveillance/fr.md#get-api-settings-defaults) |
 | `limits.max_urls` | Nombre maximum d’URL par espace |
 | `limits.min_interval` | Intervalle minimum entre deux contrôles, en secondes |
 | `role` | Rôle du compte dans l’espace, `admin` ou `user` |

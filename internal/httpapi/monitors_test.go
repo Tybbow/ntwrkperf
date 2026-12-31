@@ -1,7 +1,9 @@
 package httpapi
 
 import (
+	"encoding/json"
 	"net/http/httptest"
+	"os"
 	"slices"
 	"strconv"
 	"strings"
@@ -68,6 +70,19 @@ func TestDefaultNameFollowsTargetIP(t *testing.T) {
 		if got := defaultName(c.name, u, c.ip); got != c.want {
 			t.Errorf("defaultName(%q, %q) = %q ; attendu %q", c.name, c.ip, got, c.want)
 		}
+	}
+}
+
+// Les formulaires du site partent de ces valeurs en attendant la réponse de l'API : ce fichier est la référence de leur test
+// (web/tests/newUrlDefaults.test.ts).
+func TestOriginalDefaultsAreShared(t *testing.T) {
+	const file = "../../web/tests/fixtures/defaults.json"
+	want, err := json.MarshalIndent(builtinDefaults(), "", "  ")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, err := os.ReadFile(file); err != nil || string(got) != string(want)+"\n" {
+		t.Errorf("%s ne contient plus les valeurs d'origine de l'API (%v). Contenu attendu :\n%s", file, err, want)
 	}
 }
 

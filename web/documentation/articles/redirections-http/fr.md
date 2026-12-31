@@ -11,12 +11,14 @@ Dans cette page, une étape est une requête du parcours. La dernière étape es
 
 ## Suivre ou non les redirections
 
-La case « Suivre les redirections HTTP » se trouve dans la partie « Réponse attendue » du formulaire de l’URL. Elle est décochée dans une installation neuve et peut être modifiée dans les [valeurs par défaut des nouvelles URL](../valeurs-defaut/fr.md).
+La case « Suivre les redirections HTTP » se trouve dans la partie « Réponse attendue » du formulaire de l’URL. Elle est cochée dans une installation neuve. Un administrateur peut changer ce choix pour les prochaines URL, dans les [valeurs par défaut](../valeurs-defaut/fr.md).
 
 | Case | Ce qui est contrôlé | Usage |
 |---|---|---|
-| Décochée | La réponse de redirection elle-même. Un code 301 est considéré comme un succès si aucun code n’est attendu. | Vérifier qu’une ancienne adresse redirige toujours |
 | Cochée | La réponse de la requête finale, dans la limite du [nombre maximal de redirections](#nombre-maximal-de-redirections) | Vérifier la page que voit un visiteur |
+| Décochée | La réponse de redirection elle-même. Un code 301 est considéré comme un succès si aucun code n’est attendu. | Vérifier qu’une ancienne adresse redirige toujours |
+
+Si la case est décochée et que l’adresse redirige, « Tester sans enregistrer » affiche la destination et propose d’activer le suivi. Le message n’apparaît pas quand le code reçu fait partie des codes acceptés que vous avez saisis, par exemple `301`.
 
 > [!WARNING]
 > Sans suivi, un site qui redirige vers une page d’erreur paraît « En ligne ». Contrôlez l’adresse d’arrivée, ou cochez la case et ajoutez un texte attendu.

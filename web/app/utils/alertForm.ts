@@ -1,6 +1,16 @@
 // Champs des alertes d'une URL (seuils par phase + nombre de dépassements avant alerte).
 // Les seuils sont saisis en texte : vide = pas de seuil.
-import type { Monitor } from './types'
+import type { MonitorDefaults } from './types'
+
+/**
+ * Les valeurs d'origine d'une nouvelle URL, en attendant la réponse de l'API : celles que l'administrateur enregistre les remplacent.
+ * Copie de builtinDefaults (internal/httpapi/settings.go), qu'un test compare.
+ */
+export const ORIGINAL_DEFAULTS: Omit<MonitorDefaults, 'stored'> = {
+  interval_seconds: 300, timeout_seconds: 10, follow_redirects: true, measure_scope: 'path', max_redirects: 9, browser_headers: true,
+  alert_enabled: true, alert_slow: false, failure_threshold: 3,
+  max_dns_ms: null, max_connect_ms: null, max_tls_ms: null, max_ttfb_ms: null, max_download_ms: null, max_total_ms: null,
+}
 
 const phaseLabel = (key: string) => PHASES.find(p => p.key === key)!.label
 export const LIMIT_FIELDS = [
@@ -15,9 +25,9 @@ export const LIMIT_FIELDS = [
 type LimitKey = (typeof LIMIT_FIELDS)[number]['key']
 export type AlertForm = { alert_enabled: boolean; alert_slow: boolean; failure_threshold: number } & Record<LimitKey, string | number>
 
-export function alertFormFrom(m?: Partial<Monitor>): AlertForm {
-  const f = { alert_enabled: m?.alert_enabled ?? true, alert_slow: m?.alert_slow ?? false, failure_threshold: m?.failure_threshold ?? 3 } as AlertForm
-  for (const l of LIMIT_FIELDS) f[l.key] = m?.[l.key] != null ? String(m[l.key]) : ''
+export function alertFormFrom(m: Pick<MonitorDefaults, 'alert_enabled' | 'alert_slow' | 'failure_threshold' | LimitKey> = ORIGINAL_DEFAULTS): AlertForm {
+  const f = { alert_enabled: m.alert_enabled, alert_slow: m.alert_slow, failure_threshold: m.failure_threshold } as AlertForm
+  for (const l of LIMIT_FIELDS) f[l.key] = m[l.key] != null ? String(m[l.key]) : ''
   return f
 }
 

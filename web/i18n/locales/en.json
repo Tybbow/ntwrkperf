@@ -1648,7 +1648,7 @@
       }
     },
     "probe": {
-      "ignored": "Redirect to {dest} not followed, as set. Monitoring keeps this first response.",
+      "ignored": "This address redirects to {dest}. Enable “Follow HTTP redirects” to check the final destination.",
       "kept": "Time kept for monitoring: {ms}, {scope}.",
       "over": "Over the threshold of {limit}",
       "path": "Duration of the full path",
@@ -2545,7 +2545,7 @@
       },
       "3": {
         "term": "Redirects",
-        "text": "Box unticked: an unexpected redirect (to a sign-in page…) stays visible in the result instead of being followed."
+        "text": "The check follows them to the final destination. Untick the box to keep the first response. An unexpected redirect, for example to a sign-in page, then stays visible in the result."
       },
       "4": {
         "term": "Browser headers",

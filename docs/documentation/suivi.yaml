@@ -42,8 +42,7 @@ reponse-valider:
 ip-imposee:
   illustrer: figure, chemin direct vers un serveur derrière un répartiteur
 valeurs-defaut:
-  essai: valeur des redirections relevée sur une URL créée par l'API
-  verifier: E8
+  essai: mêmes valeurs relevées dans l'administration, « Mes URL », l'API et un test, sur une installation neuve et sur des installations réglées
 url-import-csv:
   essai: 100 lignes importées par chaque script, doublons, interruption et reprise, sorties identiques
   tests: importScripts.test.ts

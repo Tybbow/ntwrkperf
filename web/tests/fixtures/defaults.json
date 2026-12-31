@@ -1,0 +1,17 @@
+{
+  "interval_seconds": 300,
+  "timeout_seconds": 10,
+  "follow_redirects": true,
+  "measure_scope": "path",
+  "max_redirects": 9,
+  "browser_headers": true,
+  "alert_enabled": true,
+  "alert_slow": false,
+  "failure_threshold": 3,
+  "max_dns_ms": null,
+  "max_connect_ms": null,
+  "max_tls_ms": null,
+  "max_ttfb_ms": null,
+  "max_download_ms": null,
+  "max_total_ms": null
+}

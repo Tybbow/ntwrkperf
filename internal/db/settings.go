@@ -28,6 +28,24 @@ func (s *Store) Setting(ctx context.Context, key string) (value string, found bo
 	return value, err == nil, err
 }
 
+// settings lit plusieurs réglages en une seule requête. Un réglage jamais enregistré manque dans la réponse.
+func (s *Store) settings(ctx context.Context, keys ...string) (map[string]string, error) {
+	rows, err := s.DB.QueryContext(ctx, `SELECT key, value FROM app_settings WHERE key = ANY($1)`, keys)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[string]string{}
+	for rows.Next() {
+		var key, value string
+		if err := rows.Scan(&key, &value); err != nil {
+			return nil, err
+		}
+		out[key] = value
+	}
+	return out, rows.Err()
+}
+
 // SetSetting enregistre un réglage.
 func (s *Store) SetSetting(ctx context.Context, key, value string) error {
 	_, err := s.DB.ExecContext(ctx, `INSERT INTO app_settings (key, value) VALUES ($1, $2)
@@ -65,9 +83,12 @@ func (s *Store) MonitorDefaults(ctx context.Context) (d model.MonitorDefaults, f
 }
 
 // readDefaults : des valeurs enregistrées par une version précédente n'ont pas tous les champs. Ceux qui manquent gardent ce que cette
-// version faisait.
+// version faisait. "" : rien n'est enregistré.
 func readDefaults(raw string) (model.MonitorDefaults, error) {
 	d := model.MonitorDefaults{MeasureScope: model.MeasurePath, MaxRedirects: model.DefaultMaxRedirects}
+	if raw == "" {
+		return d, nil
+	}
 	err := json.Unmarshal([]byte(raw), &d)
 	return d, err
 }
@@ -75,28 +96,30 @@ func readDefaults(raw string) (model.MonitorDefaults, error) {
 // ProbeSettings : les réglages communs à tous les contrôles, que les services relisent sans redémarrer, en une seule requête : le
 // serveur DNS choisi (voir DNSSetting) et le nombre maximal de redirections.
 func (s *Store) ProbeSettings(ctx context.Context) (dns string, maxRedirects int, err error) {
-	rows, err := s.DB.QueryContext(ctx, `SELECT key, value FROM app_settings WHERE key IN ($1, $2)`, settingDNS, settingDefaults)
+	v, err := s.settings(ctx, settingDNS, settingDefaults)
 	if err != nil {
 		return "", 0, err
 	}
-	defer rows.Close()
-	maxRedirects = model.DefaultMaxRedirects
-	for rows.Next() {
-		var key, value string
-		if err := rows.Scan(&key, &value); err != nil {
-			return "", 0, err
-		}
-		if key == settingDNS {
-			dns = value
-			continue
-		}
-		d, err := readDefaults(value)
-		if err != nil {
-			return "", 0, err
-		}
-		maxRedirects = d.MaxRedirects
+	d, err := readDefaults(v[settingDefaults])
+	if err != nil {
+		return "", 0, err
 	}
-	return dns, maxRedirects, rows.Err()
+	return v[settingDNS], d.MaxRedirects, nil
+}
+
+// SpaceSettings : ce qui s'applique à une nouvelle URL d'espace, en une seule requête : les limites réglées par l'administrateur, et les
+// valeurs par défaut de la plateforme (found : voir MonitorDefaults).
+func (s *Store) SpaceSettings(ctx context.Context) (a AccountSettings, d model.MonitorDefaults, found bool, err error) {
+	v, err := s.settings(ctx, settingAccounts, settingDefaults)
+	if err != nil {
+		return a, d, false, err
+	}
+	if a, err = readAccounts(v[settingAccounts]); err != nil {
+		return a, d, false, err
+	}
+	raw, found := v[settingDefaults]
+	d, err = readDefaults(raw)
+	return a, d, found, err
 }
 
 func (s *Store) SetMonitorDefaults(ctx context.Context, d model.MonitorDefaults) error {

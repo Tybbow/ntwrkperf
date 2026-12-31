@@ -29,7 +29,7 @@ Choisissez « Tester sans enregistrer » pour envoyer une requête réelle depui
 | Résultat | Suite à donner |
 |---|---|
 | Code 2xx ou 3xx | Le serveur a répondu. Vous pouvez enregistrer l’URL. |
-| « Redirection vers … non suivie, comme réglé » | L’adresse renvoie vers une autre. Surveillez l’adresse d’arrivée, ou suivez la redirection. Voir [Suivre les redirections HTTP](../redirections-http/fr.md). |
+| « Cette adresse redirige vers … » | Le suivi des redirections est désactivé, et le résultat est celui de la première réponse. Pour contrôler la destination finale, cochez « Suivre les redirections HTTP » dans « Réponse attendue ». Voir [Suivre les redirections HTTP](../redirections-http/fr.md). |
 | Code 403 ou 429 | Le site refuse peut-être les requêtes automatiques. Voir [Diagnostiquer les erreurs HTTP 403 et 429](../cas-403/fr.md). |
 | Code 5xx | Le serveur a répondu par une erreur. Ouvrez la page dans un navigateur avant d’enregistrer l’URL. |
 | Aucun code | La requête s’est arrêtée avant la réponse. Le message précise la raison, par exemple un nom de domaine inconnu ou un certificat invalide. |
@@ -60,4 +60,5 @@ Sans changement dans [Valeurs par défaut des nouvelles URL](../valeurs-defaut/f
 | Fréquence | 300 secondes | de 5 à 86 400 secondes |
 | Délai maximum | 10 secondes | de 1 à 300 secondes |
 | Réponse attendue | code 2xx ou 3xx | codes, texte, en-têtes, conditions JSON |
+| Redirections | suivies, parcours complet mesuré | suivies ou non, parcours complet ou requête finale |
 | Alertes | pannes, après 3 contrôles consécutifs | de 1 à 20 contrôles |

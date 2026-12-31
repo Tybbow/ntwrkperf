@@ -139,6 +139,11 @@ adresse de redirection invalide | redirections-http
 délai maximum dépassé (phase TLS) | premier-controle incident-cycle cas-tls requete-parametres
 ERR_TOO_MANY_REDIRECTS | redirections-http
 nombre maximal de redirections | redirections-http valeurs-defaut
+cette adresse redirige vers une autre destination | redirections-http url-ajouter
+activer le suivi des redirections | redirections-http valeurs-defaut
+mon adresse renvoie un code 301 | redirections-http
+réglages d'une nouvelle URL | valeurs-defaut url-ajouter
+suivre les redirections import CSV | url-import-csv redirections-http
 proxy : authentification refusée (407). Vérifiez le nom d’utilisateur et le mot de passe | proxy-sortie proxy-connect cas-proxy
 proxy : impossible de joindre la destination (502) | proxy-sortie proxy-connect cas-proxy
 Temps de réponse inhabituel : 1,2 s au lieu de 300 ms | cas-lenteur seuils incident-cycle

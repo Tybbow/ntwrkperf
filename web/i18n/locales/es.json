@@ -1648,7 +1648,7 @@
       }
     },
     "probe": {
-      "ignored": "Redirección hacia {dest} no seguida, según lo configurado. La supervisión conserva esta primera respuesta.",
+      "ignored": "Esta dirección redirige a {dest}. Active «Seguir las redirecciones HTTP» para comprobar el destino final.",
       "kept": "Tiempo considerado para la supervisión: {ms}, {scope}.",
       "over": "Por encima del umbral de {limit}",
       "path": "Duración del recorrido completo",
@@ -2545,7 +2545,7 @@
       },
       "3": {
         "term": "Redirecciones",
-        "text": "Casilla desmarcada: una redirección inesperada (a una página de inicio de sesión…) queda visible en el resultado en lugar de seguirse."
+        "text": "La comprobación las sigue hasta el destino final. Desmarque la casilla para conservar la primera respuesta. Una redirección inesperada, por ejemplo a una página de inicio de sesión, queda entonces visible en el resultado."
       },
       "4": {
         "term": "Encabezados de navegador",

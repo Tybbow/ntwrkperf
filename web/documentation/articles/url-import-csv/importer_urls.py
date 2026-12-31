@@ -7,7 +7,8 @@ Usage : python3 importer_urls.py urls.csv [--verifier | --creer]
         --creer       crée les URL absentes de ntwrkperf
 
 Variables d'environnement : NTWRKPERF_URL, l'adresse du site, et API_KEY, la clé de l'installation.
-Colonnes lues : url (obligatoire), nom, frequence (en secondes).
+Colonnes lues : url (obligatoire), nom, frequence (en secondes), redirections (oui ou non).
+Une valeur laissée vide prend la valeur par défaut de ntwrkperf.
 Le script ne modifie et ne supprime aucune URL existante. Il peut donc être relancé.
 """
 import argparse
@@ -73,7 +74,7 @@ def lire_fichier(chemin):
     colonnes = [c.lower() for c in decouper(lignes[0], separateur)]
     if "url" not in colonnes:
         raise Arret("La première ligne ne contient pas de colonne « url ».")
-    inconnues = [c for c in colonnes if c not in ("", "url", "nom", "frequence")]
+    inconnues = [c for c in colonnes if c not in ("", "url", "nom", "frequence", "redirections")]
     if inconnues:
         print(f"Colonnes non lues : {', '.join(inconnues)}.")
 
@@ -83,7 +84,7 @@ def lire_fichier(chemin):
         if not any(valeurs):
             continue
         champs = dict(zip(colonnes, valeurs))
-        url, nom, frequence = (champs.get(c, "") for c in ("url", "nom", "frequence"))
+        url, nom, frequence, redirections = (champs.get(c, "") for c in ("url", "nom", "frequence", "redirections"))
         cle = comparable(url)
         if any(valeurs[len(colonnes):]):
             erreur = "trop de valeurs. Mettez entre guillemets un nom qui contient le séparateur."
@@ -91,6 +92,8 @@ def lire_fichier(chemin):
             erreur = "adresse à corriger. Elle commence par http:// ou https://, sans espace ni identifiant."
         elif frequence and not (re.fullmatch("[0-9]{1,5}", frequence) and 5 <= int(frequence) <= 86400):
             erreur = "fréquence à corriger. Indiquez un nombre de 5 à 86400 secondes."
+        elif redirections.lower() not in ("", "oui", "non"):
+            erreur = "suivi des redirections à corriger. Indiquez oui ou non."
         else:
             erreur = ""
         if erreur:
@@ -106,6 +109,8 @@ def lire_fichier(chemin):
                 corps["name"] = nom
             if frequence:
                 corps["interval_seconds"] = int(frequence)
+            if redirections:
+                corps["follow_redirects"] = redirections.lower() == "oui"
             demandes.append((numero, cle, corps))
     return demandes, ignorees, erreurs
 

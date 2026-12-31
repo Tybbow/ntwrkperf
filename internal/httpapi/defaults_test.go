@@ -4,8 +4,11 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
+	"slices"
 	"strconv"
 	"strings"
 	"sync/atomic"
@@ -16,10 +19,11 @@ import (
 )
 
 type defaultsReply struct {
-	MaxRedirects int  `json:"max_redirects"`
-	Timeout      int  `json:"timeout_seconds"`
-	Follow       bool `json:"follow_redirects"`
-	Stored       bool `json:"stored"`
+	MaxRedirects int    `json:"max_redirects"`
+	Timeout      int    `json:"timeout_seconds"`
+	Follow       bool   `json:"follow_redirects"`
+	Scope        string `json:"measure_scope"`
+	Stored       bool   `json:"stored"`
 }
 
 // Le nombre maximal de redirections : sa valeur d'origine, ses bornes, et ce qu'un refus ne change pas.
@@ -80,7 +84,161 @@ func TestMaxRedirectsSetting(t *testing.T) {
 	expect("anciennes valeurs enregistrées de nouveau", 9, true)
 }
 
-// La limite est celle de l'installation : elle ne se lit et ne se change que dans l'administration.
+// Les valeurs par défaut d'une nouvelle URL ont une seule source. Pour chaque installation : ce que lisent les formulaires (administration
+// et « Mes URL »), ce que reçoit une URL créée sans préciser ses réglages, ce qu'applique un test, et ce qu'un choix explicite change.
+func TestNewURLDefaults(t *testing.T) {
+	x := newAccessWorld(t)
+	restore := func() { x.store.ResetMonitorDefaults(context.Background()) }
+	t.Cleanup(restore)
+	var got atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if got.Add(1); r.URL.Path == "/" {
+			http.Redirect(w, r, "/accueil", http.StatusMovedPermanently)
+		}
+	}))
+	defer srv.Close()
+	fields := []string{"interval_seconds", "timeout_seconds", "follow_redirects", "measure_scope", "browser_headers", "alert_enabled", "alert_slow",
+		"failure_threshold", "max_dns_ms", "max_connect_ms", "max_tls_ms", "max_ttfb_ms", "max_download_ms", "max_total_ms"}
+	pick := func(from map[string]any, but ...string) map[string]any {
+		out := map[string]any{}
+		for _, f := range fields {
+			if !slices.Contains(but, f) {
+				out[f] = from[f]
+			}
+		}
+		return out
+	}
+	n := 0
+	add := func(who string, more map[string]any) map[string]any {
+		t.Helper()
+		n++
+		body := map[string]any{"url": fmt.Sprintf("https://test-acces-defauts%d.example/", n)}
+		maps.Copy(body, more)
+		code, out := x.call(who, "POST", "/api/monitors", body)
+		if code != http.StatusCreated {
+			t.Fatalf("ajout par %q, %v : %d %v", who, more, code, out)
+		}
+		if who == "eve" { // un espace a un nombre limité d'URL
+			if code, out := x.call(who, "DELETE", "/api/monitors/"+out["id"].(string), nil); code != http.StatusNoContent {
+				t.Fatalf("suppression par %q : %d %v", who, code, out)
+			}
+		}
+		return out
+	}
+	// Une URL qui suit et une qui ne suit pas, créées avant tout le reste : aucun réglage ne les change ensuite.
+	restore()
+	old := []map[string]any{add("", map[string]any{"follow_redirects": true}), add("", map[string]any{"follow_redirects": false, "expected_status": "301"})}
+
+	for _, tc := range []struct {
+		name, saved string // saved : ce que l'administrateur a enregistré ("" : rien)
+		follow      bool
+		scope       string
+		limit       float64
+	}{
+		{"installation neuve", "", true, "path", 9},
+		{"suivi activé", `{"interval_seconds":120,"timeout_seconds":20,"follow_redirects":true,"measure_scope":"final","max_redirects":4,"browser_headers":false,
+			"alert_enabled":true,"alert_slow":true,"failure_threshold":5,"max_dns_ms":50,"max_total_ms":900}`, true, "final", 4},
+		{"suivi désactivé", `{"interval_seconds":300,"timeout_seconds":10,"follow_redirects":false,"measure_scope":"path","max_redirects":9,"browser_headers":true,
+			"alert_enabled":true,"alert_slow":false,"failure_threshold":3}`, false, "path", 9},
+		{"suivi désactivé dans une version précédente", `{"interval_seconds":600,"timeout_seconds":15,"follow_redirects":false,"browser_headers":true,
+			"alert_enabled":true,"failure_threshold":3}`, false, "path", 9},
+	} {
+		if tc.saved == "" {
+			restore()
+		} else if err := x.store.SetSetting(t.Context(), "monitor_defaults", tc.saved); err != nil {
+			t.Fatal(err)
+		}
+		_, page := x.call("chef", "GET", "/api/settings/defaults", nil)
+		if page["follow_redirects"] != tc.follow || page["measure_scope"] != tc.scope || page["max_redirects"] != tc.limit || page["stored"] != (tc.saved != "") {
+			t.Errorf("%s, valeurs lues par l'administration : %v", tc.name, page)
+		}
+		if _, mine := x.call("eve", "GET", "/api/spaces", nil); !reflect.DeepEqual(mine["defaults"], any(page)) {
+			t.Errorf("%s, « Mes URL » part d'autres valeurs : %v au lieu de %v", tc.name, mine["defaults"], page)
+		}
+		// Un champ absent de la requête : l'API, donc l'import CSV et les scripts, un administrateur, un compte dans son espace.
+		for _, who := range []string{"", "chef", "eve"} {
+			if m := add(who, nil); !reflect.DeepEqual(pick(m), pick(page)) {
+				t.Errorf("%s, URL ajoutée par %q : %v au lieu de %v", tc.name, who, pick(m), pick(page))
+			}
+			for _, chosen := range []bool{false, true} { // une valeur explicite l'emporte, et ne change rien d'autre
+				m := add(who, map[string]any{"follow_redirects": chosen})
+				if m["follow_redirects"] != chosen || !reflect.DeepEqual(pick(m, "follow_redirects"), pick(page, "follow_redirects")) {
+					t.Errorf("%s, URL ajoutée par %q avec follow_redirects = %v : %v", tc.name, who, chosen, pick(m))
+				}
+			}
+		}
+		// Un test sans enregistrer part des mêmes valeurs.
+		for _, try := range []struct {
+			more   map[string]any
+			follow bool
+		}{{nil, tc.follow}, {map[string]any{"follow_redirects": false}, false}, {map[string]any{"follow_redirects": true}, true}} {
+			body := map[string]any{"url": srv.URL + "/"}
+			maps.Copy(body, try.more)
+			got.Store(0)
+			code, c := x.call("", "POST", "/api/probe", body)
+			requests, scope, status := int32(1), "first_response", 301.0
+			if try.follow {
+				requests, scope, status = 2, tc.scope, 200
+			}
+			if code != 200 || got.Load() != requests || c["measure_scope"] != scope || c["status_code"] != status || (c["redirect_ignored"] == true) == try.follow {
+				t.Errorf("%s, test avec %v : %d requêtes, %d %v", tc.name, try.more, got.Load(), code, c)
+			}
+		}
+		for i, m := range old {
+			if _, now := x.call("", "GET", "/api/monitors/"+m["id"].(string), nil); !reflect.DeepEqual(pick(now), pick(m)) {
+				t.Errorf("%s, URL existante %d modifiée : %v au lieu de %v", tc.name, i, pick(now), pick(m))
+			}
+		}
+	}
+
+	// Le délai par défaut peut dépasser ce qu'un test accepte : absent, il est ramené à cette limite. Demandé, il est refusé.
+	if code, out := x.call("", "PUT", "/api/settings/defaults", map[string]any{"timeout_seconds": 120}); code != 200 {
+		t.Fatal(code, out)
+	}
+	for _, try := range []struct {
+		more map[string]any
+		want int
+	}{{nil, 200}, {map[string]any{"timeout_seconds": 60}, 200}, {map[string]any{"timeout_seconds": 120}, 400}} {
+		body := map[string]any{"url": srv.URL + "/accueil"}
+		maps.Copy(body, try.more)
+		if code, out := x.call("", "POST", "/api/probe", body); code != try.want {
+			t.Errorf("test avec un délai par défaut de 120 s et %v : %d %v", try.more, code, out)
+		}
+	}
+}
+
+// Enregistrer les valeurs par défaut sans parler des redirections ne change pas ce qui est enregistré pour elles : un script écrit quand
+// le suivi était désactivé d'origine garde le choix de l'administrateur. Les autres champs absents reprennent leur valeur d'origine.
+func TestSavedRedirectChoicesSurviveOtherChanges(t *testing.T) {
+	x := newScopeAPI(t)
+	t.Cleanup(func() { probe.SetMaxRedirects(model.DefaultMaxRedirects) })
+	x.call("DELETE", "/api/settings/defaults", "", nil)
+	for _, step := range []struct {
+		body string
+		want defaultsReply
+	}{
+		{`{"timeout_seconds":20}`, defaultsReply{9, 20, true, "path", true}}, // rien d'enregistré : les valeurs d'origine
+		{`{"follow_redirects":false,"measure_scope":"final","max_redirects":5}`, defaultsReply{5, 10, false, "final", true}},
+		{`{"timeout_seconds":25}`, defaultsReply{5, 25, false, "final", true}},
+		{`{"max_redirects":6}`, defaultsReply{6, 10, false, "final", true}},
+		{`{"follow_redirects":null}`, defaultsReply{6, 10, false, "final", true}}, // null ne choisit rien
+		{`{"follow_redirects":true}`, defaultsReply{6, 10, true, "final", true}},
+		{`{"measure_scope":"path"}`, defaultsReply{6, 10, true, "path", true}},
+	} {
+		var d defaultsReply
+		x.call("PUT", "/api/settings/defaults", step.body, &d)
+		if d != step.want {
+			t.Errorf("%s : %+v, attendu %+v", step.body, d, step.want)
+		}
+	}
+	var d defaultsReply
+	x.call("DELETE", "/api/settings/defaults", "", &d)
+	if want := (defaultsReply{9, 10, true, "path", false}); d != want {
+		t.Errorf("retour aux valeurs d'origine : %+v", d)
+	}
+}
+
+// La limite est celle de l'installation : elle ne se change que dans l'administration.
 func TestMaxRedirectsBelongsToTheInstallation(t *testing.T) {
 	x := newAccessWorld(t)
 	clean := func() {

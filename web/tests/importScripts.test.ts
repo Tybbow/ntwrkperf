@@ -129,6 +129,21 @@ test('import : une ligne à corriger bloque toute création, avec la même expli
   assert.match((await same('nom,url\n', 'creer')).out, /Créées : 0\./)
 })
 
+test('import : la colonne « redirections » est facultative, une valeur vide laisse décider le site', some, async () => {
+  const r = await same('nom,url,redirections\nSuivie,https://b.example/a,oui\nPremière réponse,https://b.example/b,NON\nPar défaut,https://b.example/c,\n', 'creer')
+  assert.equal(r.code, 0, r.out)
+  assert.deepEqual(r.posts, [
+    { url: 'https://b.example/a', name: 'Suivie', follow_redirects: true },
+    { url: 'https://b.example/b', name: 'Première réponse', follow_redirects: false },
+    { url: 'https://b.example/c', name: 'Par défaut' },
+  ])
+  assert.doesNotMatch(r.out, /Colonnes non lues/)
+  assert.deepEqual((await same('nom,url\nA,https://b.example/a\n', 'creer')).posts, [{ url: 'https://b.example/a', name: 'A' }])
+  const bad = await same('url;redirections\nhttps://b.example/a;true\nhttps://b.example/b;oui\n', 'creer')
+  assert.deepEqual([bad.code, bad.posts.length], [1, 0], bad.out)
+  assert.match(bad.out, /^Ligne 2 : suivi des redirections à corriger\. Indiquez oui ou non\.\n/)
+})
+
 test('import : 100 lignes, puis une reprise après une interruption, sans doublon', some, async () => {
   const csv = `nom,url,frequence\n${Array.from({ length: 100 }, (_, i) => `Page ${i + 1},https://b.example/${i + 1},${i % 2 ? '' : 300}`).join('\n')}\n`
   const full = await same(csv, 'creer')

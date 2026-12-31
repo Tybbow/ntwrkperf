@@ -7,7 +7,7 @@
 import type { Credential, Group, Monitor, MonitorDefaults, ProbeResult } from '~/utils/types'
 import type { HeaderRow } from '~/components/HeadersEditor.vue'
 
-const props = defineProps<{ monitor?: Monitor; space?: { id: string; minInterval: number; cancelTo: string; url?: string; name?: string } }>()
+const props = defineProps<{ monitor?: Monitor; space?: { id: string; minInterval: number; cancelTo: string; url?: string; name?: string; defaults?: MonitorDefaults } }>()
 const emit = defineEmits<{ saved: [Monitor] }>()
 const L = adminLabels.form
 const route = useRoute()
@@ -16,6 +16,10 @@ const api = space ? accountApi : useAdmin().api
 const { isPublic } = useSite()
 const editing = computed(() => !!props.monitor)
 const m = props.monitor
+
+// À l'ajout, le formulaire part des valeurs par défaut de la plateforme : « Mes URL » les a déjà lues avec les espaces, l'administration
+// les lit à l'ouverture (plus bas).
+const start = m ?? space?.defaults ?? ORIGINAL_DEFAULTS
 
 const METHODS = space ? ['GET', 'HEAD'] : ['GET', 'HEAD', 'POST', 'PUT', 'PATCH']
 const { t } = useI18n()
@@ -27,10 +31,10 @@ const form = reactive({
   icon_found: false, // adresse venue de la recherche automatique et non d'une saisie
   group_ids: [] as string[], // à l'ajout : les groupes que le domaine de l'URL rejoint
   method: m?.method ?? 'GET',
-  interval_seconds: m?.interval_seconds ?? Math.max(300, space?.minInterval ?? 0),
+  interval_seconds: m ? m.interval_seconds : Math.max(start.interval_seconds, space?.minInterval ?? 0),
   is_public: false, // ajout dans un espace seulement
   fetch_icon: true,
-  timeout_seconds: m?.timeout_seconds ?? 10,
+  timeout_seconds: start.timeout_seconds,
   expected_status: m?.expected_status ?? '',
   expected_body: m?.expected_body ?? '',
   body_not_contains: m?.body_not_contains ?? '',
@@ -40,19 +44,18 @@ const form = reactive({
   maintenance_word: m?.maintenance_word ?? '',
   // Requête
   headers: Object.entries(m?.headers ?? {}).map(([name, value]): HeaderRow => ({ name, value })),
-  browser_headers: m?.browser_headers ?? true,
+  browser_headers: start.browser_headers !== false,
   body: m?.body ?? '',
   body_type: m?.body_type ?? '',
   target_ip: m?.target_ip ?? '',
   ip_version: m?.ip_version ?? '',
   insecure_tls: m?.insecure_tls ?? false,
   credential_id: m?.credential_id ?? null as string | null,
-  // Décoché par défaut : une redirection inattendue (page de connexion…) se voit au lieu d'être suivie.
-  follow_redirects: m?.follow_redirects ?? false,
-  measure_scope: m?.measure_scope ?? 'path' as 'path' | 'final',
+  follow_redirects: start.follow_redirects,
+  measure_scope: start.measure_scope,
   trace_all: m?.trace_all ?? false,
   is_home: m?.is_home ?? false,
-  alert: alertFormFrom(m),
+  alert: alertFormFrom(start),
 })
 
 const headersMap = () => Object.fromEntries(form.headers.filter(h => h.name.trim()).map(h => [h.name.trim(), h.value]))
@@ -154,7 +157,7 @@ onMounted(async () => {
   try { groups.value = await api<Group[]>('groups') } catch { /* pas de groupes */ }
 })
 
-// À l'ajout, les valeurs par défaut choisies dans Paramètres préremplissent le formulaire (sinon, celles d'origine).
+// À l'ajout dans l'administration, les valeurs par défaut choisies dans Paramètres préremplissent le formulaire.
 onMounted(async () => {
   if (editing.value || space) return
   try {
@@ -220,7 +223,7 @@ const { toast } = useToasts() // la confirmation d'une modification s'affiche en
 const testing = ref(false)
 const saving = ref(false)
 const result = ref<ProbeResult | null>(null)
-let tested = 0 // le délai maximum du dernier test : le formulaire peut changer ensuite
+let tested = { timeout: 0, status: '' } // le délai maximum et les codes acceptés du dernier test : le formulaire peut changer ensuite
 
 async function test() {
   error.value = ''
@@ -228,7 +231,7 @@ async function test() {
   try {
     // Un test ne range rien dans un groupe, et ne publie ni ne cherche d'icône.
     const { group_ids: _groups, is_public: _public, fetch_icon: _icon, ...probeBody } = createPayload() as Record<string, unknown>
-    tested = Number(form.timeout_seconds)
+    tested = { timeout: Number(form.timeout_seconds), status: form.expected_status.trim() }
     result.value = await api<ProbeResult>('probe', { method: 'POST', body: probeBody })
   } catch (e) {
     result.value = null
@@ -271,9 +274,11 @@ const verdict = computed(() => {
   if (!c) return ''
   const what = c.maintenance ? tr('adx.form.verdictMaint', { code: c.status_code, word: form.maintenance_word.trim() })
     : c.success ? tr('adx.form.verdictOk', { code: c.status_code, ms: fmtMs(c.path_ms ?? c.total_ms) })
-      : errorAt(c.error === 'timeout' ? tr('err.timeoutOf', { s: tested }) : errorText(c.error), c)
+      : errorAt(c.error === 'timeout' ? tr('err.timeoutOf', { s: tested.timeout }) : errorText(c.error), c)
   return c.redirects && !c.failed_phase ? `${what} · ${tr('scope.hops', { n: c.redirects }, c.redirects)}` : what
 })
+// L'adresse redirige et le suivi est désactivé. Rien à signaler si le code reçu est l'un de ceux que l'on a choisi d'accepter.
+const unfollowed = computed(() => !!result.value?.redirect_ignored && !(result.value.success && tested.status))
 </script>
 
 <template>
@@ -482,7 +487,7 @@ const verdict = computed(() => {
     <section v-if="result" class="result" aria-live="polite">
       <h2 class="section-title">{{ L.testResult }}</h2>
       <p class="verdict" :class="result.maintenance ? 'mt' : result.success ? 'ok' : 'ko'">{{ verdict }}</p>
-      <p v-if="result.redirect_ignored" class="ignored">{{ tr('adx.probe.ignored', { dest: maskedText(result.steps[0]?.location ?? '') }) }}</p>
+      <p v-if="unfollowed" class="ignored">{{ tr('adx.probe.ignored', { dest: maskedText(result.steps[0]?.location ?? '') }) }}</p>
       <RedirectPath v-if="result.redirects || result.failed_phase" :result="result" :limit="limitOf('total')" />
       <template v-if="result.status_code">
         <div class="table-scroll">

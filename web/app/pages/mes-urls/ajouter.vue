@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Ajouter une URL dans un espace, de deux façons. Basique : l'adresse, la fréquence, un texte attendu et les alertes. Avancé :
 // le formulaire de l'administration, sans les réglages interdits aux URL d'espace (voir AdminMonitorForm).
-import type { Monitor, SpaceInfo } from '~/utils/types'
+import type { Monitor, MonitorDefaults, SpaceInfo } from '~/utils/types'
 
 const { t } = useI18n()
 const localePath = useLocalePath()
@@ -10,7 +10,7 @@ const router = useRouter()
 useHead({ title: () => `${t('acc.space.add')} · ntwrkperf`, meta: [{ name: 'robots', content: 'noindex' }] })
 definePageMeta({ middleware: 'account' })
 
-const { data, error } = useFetch<{ spaces: SpaceInfo[]; limits: { max_urls: number; min_interval: number } }>('/api/spaces', { server: false, lazy: true })
+const { data, error } = useFetch<{ spaces: SpaceInfo[]; limits: { max_urls: number; min_interval: number }; defaults: MonitorDefaults }>('/api/spaces', { server: false, lazy: true })
 const space = computed(() => {
   const list = (data.value?.spaces ?? []).filter(s => s.role === 'admin')
   return list.find(s => s.id === route.query.espace) ?? list[0]
@@ -22,13 +22,13 @@ const advanced = computed(() => route.query.mode === 'avance')
 const setMode = (on: boolean) => router.replace({ query: { ...route.query, mode: on ? 'avance' : undefined } })
 
 // ---- mode basique ----
-const form = reactive({ url: '', name: '', interval: 300, isPublic: false, fetchIcon: true, expectedBody: '', alert: alertFormFrom() })
-// Fréquences proposées : celles de la liste que l'administration permet, et toujours le minimum exact (90 s, 2 h…).
-const intervals = computed(() => {
-  const l = [60, 120, 300, 600, 1800, 3600].filter(i => i >= min.value)
-  return l.includes(min.value) ? l : [min.value, ...l]
-})
-watch(intervals, (l) => { if (!l.includes(form.interval)) form.interval = l.find(i => i >= form.interval) ?? l[0]! })
+const form = reactive({ url: '', name: '', interval: 0, isPublic: false, fetchIcon: true, expectedBody: '', alert: alertFormFrom() })
+// La fréquence par défaut de la plateforme, sans descendre sous le minimum des espaces.
+const usual = computed(() => Math.max(data.value?.defaults.interval_seconds ?? 0, min.value))
+// Fréquences proposées : celles de la liste que l'administration permet, avec toujours le minimum et la valeur par défaut exacts (90 s, 2 h…).
+const intervals = computed(() => [...new Set([min.value, 60, 120, 300, 600, 1800, 3600, usual.value])].filter(i => i >= min.value).sort((a, b) => a - b))
+// Les valeurs par défaut préremplissent ce formulaire ; il n'envoie pas celles qu'il ne montre pas, et l'API les applique.
+watch(data, (d) => { if (d) { form.interval = usual.value; form.alert = alertFormFrom(d.defaults) } }, { immediate: true })
 
 const { toast } = useToasts()
 async function added(m: { id: string; name: string; url: string }) {
@@ -102,7 +102,7 @@ async function add() {
       </form>
       <!-- L'adresse et le nom déjà saisis suivent d'un mode à l'autre. -->
       <AdminMonitorForm
-        v-else :key="space.id" :space="{ id: space.id, minInterval: min, cancelTo: back, url: form.url, name: form.name }"
+        v-else :key="space.id" :space="{ id: space.id, minInterval: min, cancelTo: back, url: form.url, name: form.name, defaults: data.defaults }"
         @saved="added"
       />
     </template>

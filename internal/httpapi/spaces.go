@@ -114,7 +114,8 @@ func (s *Server) requireSpaceAdmin(w http.ResponseWriter, r *http.Request, space
 	return false
 }
 
-// listSpaces : GET /api/spaces : les espaces du compte (le sien en premier, créé au premier appel) et les limites.
+// listSpaces : GET /api/spaces : les espaces du compte (le sien en premier, créé au premier appel), leurs limites, et les valeurs par
+// défaut que « Mes URL » propose à l'ajout, les mêmes que dans l'administration.
 func (s *Server) listSpaces(w http.ResponseWriter, r *http.Request) {
 	a := actorOf(r)
 	if a.user == nil {
@@ -130,12 +131,13 @@ func (s *Server) listSpaces(w http.ResponseWriter, r *http.Request) {
 		dbErr(w, err)
 		return
 	}
-	lim, err := s.store.AccountSettings(r.Context())
+	lim, d, found, err := s.store.SpaceSettings(r.Context())
 	if err != nil {
 		dbErr(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"spaces": list, "limits": map[string]int{"max_urls": lim.MaxURLs, "min_interval": lim.MinInterval}})
+	writeJSON(w, http.StatusOK, map[string]any{"spaces": list, "limits": map[string]int{"max_urls": lim.MaxURLs, "min_interval": lim.MinInterval},
+		"defaults": defaultsOf(d, found)})
 }
 
 // spaceMembers : GET /api/spaces/{id}/members : les membres, visibles de tous les membres.

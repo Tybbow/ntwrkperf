@@ -96,7 +96,7 @@ Vous pouvez relancer le même appel après une coupure. Si l’URL avait été e
 post-api-probe
 ```
 
-L’appel contrôle une URL et renvoie le résultat sans rien enregistrer. Il accepte les mêmes réglages que l’ajout. Seul `url` est obligatoire et `timeout_seconds` ne dépasse pas 60 secondes.
+L’appel contrôle une URL et renvoie le résultat sans rien enregistrer. Il accepte les mêmes réglages que l’ajout, avec les mêmes valeurs par défaut. Seul `url` est obligatoire et `timeout_seconds` ne dépasse pas 60 secondes.
 
 ```bash titre="Appel"
 curl -s -X POST "$NTWRKPERF_URL/api/probe" \
@@ -369,7 +369,7 @@ curl -s -X POST "$NTWRKPERF_URL/api/monitors/alerts" \
 
 ## Réglages d’une URL
 
-Ces champs s’utilisent à l’ajout, à l’essai et à la modification. À l’ajout, un champ absent prend la valeur indiquée ici, sauf si l’administrateur a enregistré d’autres [valeurs par défaut](../valeurs-defaut/fr.md). Un champ inconnu est refusé.
+Ces champs s’utilisent à l’ajout, à l’essai et à la modification. À l’ajout et à l’essai, un champ absent prend la valeur indiquée ici, sauf si l’administrateur a enregistré d’autres [valeurs par défaut](../valeurs-defaut/fr.md). Un champ inconnu est refusé.
 
 | Champ | Type | Défaut | Rôle |
 |---|---|---|---|

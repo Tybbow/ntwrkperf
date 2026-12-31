@@ -7,7 +7,8 @@ Usage : .\importer_urls.ps1 urls.csv [-Verifier | -Creer]
         -Creer        crée les URL absentes de ntwrkperf
 
 Variables d'environnement : NTWRKPERF_URL, l'adresse du site, et API_KEY, la clé de l'installation.
-Colonnes lues : url (obligatoire), nom, frequence (en secondes).
+Colonnes lues : url (obligatoire), nom, frequence (en secondes), redirections (oui ou non).
+Une valeur laissée vide prend la valeur par défaut de ntwrkperf.
 Le script ne modifie et ne supprime aucune URL existante. Il peut donc être relancé.
 #>
 param([string]$Fichier, [switch]$Verifier, [switch]$Creer)
@@ -58,7 +59,7 @@ function Lire-Fichier([string]$chemin) {
     $separateur = if ($lignes[0].Contains(";")) { ";" } else { "," }
     $colonnes = @((Decouper $lignes[0] $separateur) | ForEach-Object { $_.ToLowerInvariant() })
     if ($colonnes -notcontains "url") { Arreter "La première ligne ne contient pas de colonne « url »." }
-    $inconnues = @($colonnes | Where-Object { "", "url", "nom", "frequence" -notcontains $_ })
+    $inconnues = @($colonnes | Where-Object { "", "url", "nom", "frequence", "redirections" -notcontains $_ })
     if ($inconnues) { Write-Host "Colonnes non lues : $($inconnues -join ', ')." }
 
     $demandes = @(); $vues = @{}; $ignorees = 0; $erreurs = 0
@@ -66,7 +67,7 @@ function Lire-Fichier([string]$chemin) {
         $numero = $i + 1
         $valeurs = Decouper $lignes[$i] $separateur
         if (-not ($valeurs -join "")) { continue }
-        $champs = @{ url = ""; nom = ""; frequence = "" }
+        $champs = @{ url = ""; nom = ""; frequence = ""; redirections = "" }
         for ($c = 0; $c -lt [math]::Min($colonnes.Count, $valeurs.Count); $c++) { $champs[$colonnes[$c]] = $valeurs[$c] }
         $forme = Comparable $champs.url
         $erreur = ""
@@ -78,6 +79,9 @@ function Lire-Fichier([string]$chemin) {
         }
         elseif ($champs.frequence -and -not ($champs.frequence -match '^[0-9]{1,5}$' -and [int]$champs.frequence -ge 5 -and [int]$champs.frequence -le 86400)) {
             $erreur = "fréquence à corriger. Indiquez un nombre de 5 à 86400 secondes."
+        }
+        elseif ("", "oui", "non" -notcontains $champs.redirections) {
+            $erreur = "suivi des redirections à corriger. Indiquez oui ou non."
         }
         if ($erreur) {
             $erreurs++
@@ -92,6 +96,7 @@ function Lire-Fichier([string]$chemin) {
             $corps = [ordered]@{ url = $champs.url }
             if ($champs.nom) { $corps.name = $champs.nom }
             if ($champs.frequence) { $corps.interval_seconds = [int]$champs.frequence }
+            if ($champs.redirections) { $corps.follow_redirects = $champs.redirections -eq "oui" }
             $demandes += @{ numero = $numero; forme = $forme; corps = $corps }
         }
     }

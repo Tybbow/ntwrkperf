@@ -1,7 +1,7 @@
 # Écarts relevés pendant la migration
 
-Différences entre l’application, ses textes et les guides du dépôt, constatées sur la version 2.6.11. Seuls des textes ont été corrigés
-(E19, E29, une partie de E24 et de E27), et la mesure des redirections (E26) : les articles décrivent le comportement réel de l’application. Les codes ne sont jamais réutilisés.
+Différences entre l’application, ses textes et les guides du dépôt, constatées sur la version 2.6.11. Les écarts traités sont réunis dans
+« Corrigé », en fin de page. Pour les autres, les articles décrivent le comportement réel de l’application. Les codes ne sont jamais réutilisés.
 
 « Mesuré » signifie que le cas a été reproduit sur une installation d’essai. « Lu » signifie qu’il vient de la lecture du code.
 
@@ -49,7 +49,6 @@ une journée : 90 réussis, 3 pages de maintenance détectées, 4 réponses 503 
 |---|---|---|
 | E6 | `PUT /api/settings/accounts` accepte `invites_per_day` à 0, mais la valeur est relue comme 20 (`withDefaults`, `internal/db/account_settings.go`). Mesuré. | La référence donne une plage de 1 à 1 000. |
 | E7 | `PUT /api/settings/site` enregistre les affichages avant de contrôler les autres champs (`internal/httpapi/admin.go`). Un appel refusé peut donc avoir changé `views`. Mesuré. | La référence le signale. |
-| E8 | Tant que les valeurs par défaut ne sont pas enregistrées, le formulaire ne suit pas les redirections, mais une URL créée par l’API les suit (`newMonitorBase` et `builtinDefaults`). Mesuré. | L’article « Valeurs par défaut des nouvelles URL » donne les deux cas. |
 | E9 | Les erreurs du proxy ne sont jamais traduites. `errorText.ts` les attend en début de phrase, alors qu’elles suivent `Get "https://…":`. Mesuré. La boucle de redirections l’est depuis que son message est enregistré seul. | Les articles citent le message tel qu’il s’affiche. |
 | E10 | `PATCH …/maintenance/{series}` sans `request_key` répond « donnez un nom à l’intervention », même si le nom est présent (`replaceMaintenance`). Mesuré. | La référence demande d’envoyer tous les champs, `request_key` compris. |
 | E11 | Une période `range` illisible ou de plus de 365 jours est remplacée par 24 heures, sans erreur. `from` et `to` sont ignorés hors des mesures brutes. Mesuré. | « Choisir une période et parcourir les résultats » le précise. |
@@ -99,6 +98,7 @@ Elles restent ouvertes et feront l’objet d’un chantier séparé. Le détail 
 
 | Code | Correction |
 |---|---|
+| E8 | Sans valeurs par défaut enregistrées, le formulaire ne suivait pas les redirections, alors qu’une URL créée par l’API les suivait. L’administration, « Mes URL », l’API, l’import CSV et « Tester sans enregistrer » partent maintenant des mêmes valeurs, qui suivent les redirections à l’origine. Un choix enregistré par l’administrateur est conservé. |
 | E19 | « Checker », « Réseau de la sonde », « service de mesure » et « Vérificateur de mesures » deviennent « service de collecte » dans l’interface, les messages des alertes du système et les guides, en cinq langues. `checker` reste le nom du conteneur, du programme et des champs de l’API. |
 | E24, en partie | ADMIN.md donne toutes les valeurs de `status` d’un webhook. |
 | E26 | README.md, README.en.md, PRODUCT.md et la page de présentation dans les cinq langues ne disent plus que la somme des phases « fait toujours le temps total ». Le temps non attribué s’affiche dans « Tester sans enregistrer ». Le périmètre de la mesure se choisit par URL, et chaque étape d’une redirection est mesurée à part. Les bornes et les limites sont dans [mesure.md](../mesure.md). |
