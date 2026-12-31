@@ -1399,7 +1399,7 @@
       "deleteAsk": "Delete the group “{name}”? Its accounts will be kept.",
       "description": "Description",
       "edit": "Edit",
-      "intro": "A group gives the same permissions to several accounts. The Administrators group has all rights on the site.",
+      "intro": "A group gives the same permissions to several accounts. Members of the Administrators group manage every URL of the site from their account. The administration area requires its own password.",
       "levelManage": "Manage",
       "levelNone": "No access",
       "levelRead": "Read",
@@ -2353,7 +2353,7 @@
       },
       "2": {
         "term": "Administrators",
-        "text": "An account in the Administrators group has all the API rights on the site, without access to the private content of personal spaces. At least one active one is always needed: the last one can neither be deleted nor leave the group."
+        "text": "An account in the Administrators group manages every URL of the site, without access to the private content of personal spaces. It does not open the administration area, which requires its own password. At least one active one is always needed: the last one can neither be deleted nor leave the group."
       }
     },
     "connect": {

@@ -1399,7 +1399,7 @@
       "deleteAsk": "Die Gruppe „{name}“ löschen? Die zugehörigen Konten bleiben erhalten.",
       "description": "Beschreibung",
       "edit": "Bearbeiten",
-      "intro": "Eine Gruppe vergibt dieselben Berechtigungen an mehrere Konten. Die Gruppe Administratoren hat alle Rechte auf der Website.",
+      "intro": "Eine Gruppe vergibt dieselben Berechtigungen an mehrere Konten. Mitglieder der Gruppe Administratoren verwalten von ihrem Konto aus alle URLs der Website. Der Verwaltungsbereich verlangt ein eigenes Passwort.",
       "levelManage": "Verwalten",
       "levelNone": "Kein Zugriff",
       "levelRead": "Lesen",
@@ -2353,7 +2353,7 @@
       },
       "2": {
         "term": "Administratoren",
-        "text": "Ein Konto der Gruppe Administratoren hat alle Rechte der API auf der Website, ohne Zugriff auf die privaten Inhalte persönlicher Bereiche. Es muss immer mindestens eines aktiv sein: das letzte kann weder gelöscht werden noch die Gruppe verlassen."
+        "text": "Ein Konto der Gruppe Administratoren verwaltet alle URLs der Website, ohne Zugriff auf die privaten Inhalte persönlicher Bereiche. Es öffnet nicht den Verwaltungsbereich, der ein eigenes Passwort verlangt. Es muss immer mindestens eines aktiv sein: das letzte kann weder gelöscht werden noch die Gruppe verlassen."
       }
     },
     "connect": {

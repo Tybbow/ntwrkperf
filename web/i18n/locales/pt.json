@@ -1399,7 +1399,7 @@
       "deleteAsk": "Eliminar o grupo «{name}»? As contas associadas serão mantidas.",
       "description": "Descrição",
       "edit": "Modificar",
-      "intro": "Um grupo permite atribuir as mesmas permissões a várias contas. O grupo Administradores tem todos os direitos no site.",
+      "intro": "Um grupo permite atribuir as mesmas permissões a várias contas. Os membros do grupo Administradores gerem todos os URL do site a partir da sua conta. A área de administração pede a sua própria palavra-passe.",
       "levelManage": "Gestão",
       "levelNone": "Sem acesso",
       "levelRead": "Leitura",
@@ -2353,7 +2353,7 @@
       },
       "2": {
         "term": "Administradores",
-        "text": "Uma conta do grupo Administradores tem todos os direitos da API no site, sem acesso ao conteúdo privado dos espaços pessoais. É preciso haver sempre pelo menos uma ativa: a última não pode ser eliminada nem sair do grupo."
+        "text": "Uma conta do grupo Administradores gere todos os URL do site, sem acesso ao conteúdo privado dos espaços pessoais. Não abre a área de administração, que pede a sua própria palavra-passe. É preciso haver sempre pelo menos uma ativa: a última não pode ser eliminada nem sair do grupo."
       }
     },
     "connect": {
