@@ -291,6 +291,8 @@ curl -s -X POST "$NTWRKPERF_URL/api/channels/test" \
 
 Si le service refuse le message, le code reste 200, `ok` vaut `false` et `error` donne la cause. Chaque appel envoie un nouveau message.
 
+Avec `id`, un essai vers une autre destination ou un autre compte doit contenir le secret correspondant, comme une [modification](#patch-api-channels-id).
+
 ```operation
 patch-api-channels-id
 ```
@@ -302,6 +304,18 @@ curl -s -X PATCH "$NTWRKPERF_URL/api/channels/Ln7eS5iWg0" \
   -H "X-API-Key: $API_KEY" -H "Content-Type: application/json" \
   -d '{"enabled": false}'
 ```
+
+Un secret enregistré reste lié à sa destination et à son compte. Si un champ de la deuxième colonne change, envoyez aussi ceux de la troisième.
+
+| `kind` | Destination et compte | À envoyer de nouveau |
+|---|---|---|
+| `webhook` | `url` | `secret` |
+| `ntfy` | `url` | `token` |
+| `telegram` | `chat_id` | `token` |
+| `jira` | `url`, `user` et `project` | `token`, et `user` si `url` change |
+| `servicenow` | `url`, `user` et `table` | `secret`, et `user` si `url` change |
+
+Sans ces champs, la modification et l’essai répondent 400, avant toute connexion, et le connecteur ne change pas. Deux adresses sont identiques si leur protocole, leur hôte, leur port, leur chemin et leurs paramètres le sont.
 
 `kind` ne se change pas. Pour passer à un autre service, créez un autre connecteur.
 

@@ -281,6 +281,8 @@
       "saved": "Konnektor gespeichert.",
       "saving": "Wird gespeichert …",
       "secret": "Signaturschlüssel (optional)",
+      "secretAgain": "Sie haben das Ziel oder das Konto geändert. Der gespeicherte Wert kann nicht wiederverwendet werden, geben Sie den Wert für diese Konfiguration ein.",
+      "secretAgainOptional": "Sie haben die Adresse geändert. Ein gespeicherter Wert kann nicht wiederverwendet werden, geben Sie den Wert für die neue Adresse ein.",
       "secretHelp": "Wenn Sie einen Schlüssel angeben, enthält jeder Versand den Header X-Ntwrkperf-Signature. Sein Wert setzt sich aus dem Präfix sha256= und der HMAC-SHA256-Signatur des Nachrichtentexts zusammen. So kann der Empfänger die Herkunft der Nachricht prüfen.",
       "someDomains": "Einige Domänen",
       "table": "Tabelle",
@@ -289,7 +291,7 @@
       "testFail": "Die Testnachricht wurde nicht gesendet: ",
       "testOk": "Testnachricht gesendet. Prüfen Sie, ob sie angekommen ist.",
       "testing": "Wird gesendet …",
-      "ticketsHelp": "Zertifikats- und Domainnamen-Alarme erzeugen kein Ticket. Beim Bearbeiten leer gelassene Felder behalten ihren Wert. „Testen“ prüft den Zugriff, ohne ein Ticket anzulegen.",
+      "ticketsHelp": "Zertifikats- und Domainnamen-Alarme erzeugen kein Ticket. Beim Bearbeiten leer gelassene Felder behalten ihren Wert. Das Konto ist neu einzugeben, wenn sich die Adresse ändert, das Token oder Passwort, wenn sich das Ziel oder das Konto ändert. „Testen“ prüft den Zugriff, ohne ein Ticket anzulegen.",
       "tokenJira": "Token",
       "tokenJiraHelp": "Cloud: ein Atlassian-API-Token, mit der E-Mail des Kontos unten. Data Center: ein persönliches Token, ohne E-Mail.",
       "tokenNtfy": "Zugriffstoken (optional)",
@@ -2237,7 +2239,7 @@
       },
       "6": {
         "term": "Testen",
-        "text": "Der Test sendet eine Nachricht mit den Werten des Formulars, ohne sie zu speichern. Bleibt ein vertrauliches Feld leer, verwendet der Test den für diesen Konnektor bereits gespeicherten Wert."
+        "text": "Der Test sendet eine Nachricht mit den Werten des Formulars, ohne sie zu speichern. Bleibt ein vertrauliches Feld leer, verwendet der Test den für diesen Konnektor bereits gespeicherten Wert. Wenn Sie das Ziel oder das Konto ändern, geben Sie diesen Wert erneut ein, sowohl zum Testen als auch zum Speichern."
       },
       "7": {
         "term": "Wenn der Versand fehlschlägt",

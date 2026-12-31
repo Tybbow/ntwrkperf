@@ -15,7 +15,7 @@ import (
 // Canaux d'alerte : voir la table channels. La configuration (adresse, jetons) est chiffrée avec SECRETS_KEY, comme les
 // identifiants de connexion des URL.
 
-// ChannelInput : création ou modification. À la modification, un secret laissé vide dans Config est conservé.
+// ChannelInput : création ou modification. À la modification, voir MergedConfig pour les champs laissés vides dans Config.
 type ChannelInput struct {
 	Name       string         `json:"name"`
 	Kind       string         `json:"kind"`
@@ -250,7 +250,9 @@ func (s *Store) CreateChannel(ctx context.Context, in ChannelInput) (model.Chann
 	return s.GetChannel(ctx, id)
 }
 
-// MergedConfig : la configuration saisie, complétée par celle d'un canal enregistré (les champs laissés vides sont conservés).
+// MergedConfig : la configuration saisie, complétée par celle d'un canal enregistré (channel.Config.Merge : un champ laissé vide garde sa
+// valeur, un identifiant seulement pour la même destination). Une configuration enregistrée illisible ne complète rien : elle est à
+// saisir en entier.
 func (s *Store) MergedConfig(ctx context.Context, id model.ID, kind string, in channel.Config) (channel.Config, error) {
 	stored, err := s.channelKind(ctx, id)
 	if err != nil {
@@ -264,9 +266,16 @@ func (s *Store) MergedConfig(ctx context.Context, id model.ID, kind string, in c
 		if errors.Is(err, sql.ErrNoRows) {
 			return in, err
 		}
-		return in, invalid("la configuration enregistrée est illisible (" + err.Error() + ") : saisissez-la de nouveau")
+		if full := in; full.Clean(kind) == nil {
+			return in, nil
+		}
+		return in, invalid("la configuration enregistrée est illisible (" + err.Error() + ") : saisissez-la de nouveau, en entier")
 	}
-	return in.Merge(cur), nil
+	cfg, err := in.Merge(kind, cur)
+	if err != nil {
+		return in, invalid(err.Error())
+	}
+	return cfg, nil
 }
 
 func (s *Store) channelKind(ctx context.Context, id model.ID) (kind string, err error) {
@@ -274,7 +283,7 @@ func (s *Store) channelKind(ctx context.Context, id model.ID) (kind string, err 
 	return kind, err
 }
 
-// UpdateChannel modifie un canal. Un champ secret laissé vide garde sa valeur ; le type ne change pas.
+// UpdateChannel modifie un canal (voir MergedConfig pour les champs laissés vides) ; le type ne change pas.
 func (s *Store) UpdateChannel(ctx context.Context, id model.ID, in ChannelInput) (model.Channel, error) {
 	if err := in.clean(); err != nil {
 		return model.Channel{}, err

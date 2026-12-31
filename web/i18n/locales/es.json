@@ -281,6 +281,8 @@
       "saved": "Conector guardado.",
       "saving": "Guardando…",
       "secret": "Clave de firma (opcional)",
+      "secretAgain": "Ha cambiado el destino o la cuenta. El valor guardado no se puede reutilizar, introduzca el de esta configuración.",
+      "secretAgainOptional": "Ha cambiado la dirección. Un valor guardado no se puede reutilizar, introduzca el de la nueva dirección.",
       "secretHelp": "Si indica una clave, cada envío incluye la cabecera X-Ntwrkperf-Signature. Su valor combina el prefijo sha256= y la firma HMAC-SHA256 del cuerpo del mensaje. Así, el destinatario puede comprobar el origen del mensaje.",
       "someDomains": "Algunos dominios",
       "table": "Tabla",
@@ -289,7 +291,7 @@
       "testFail": "No se envió el mensaje de prueba: ",
       "testOk": "Mensaje de prueba enviado. Compruebe que ha llegado.",
       "testing": "Enviando…",
-      "ticketsHelp": "Las alertas de certificado y de nombre de dominio no crean ningún ticket. Los campos que se dejan vacíos al modificar conservan su valor. «Probar» comprueba el acceso sin crear un ticket.",
+      "ticketsHelp": "Las alertas de certificado y de nombre de dominio no crean ningún ticket. Los campos que se dejan vacíos al modificar conservan su valor. Debe introducir de nuevo la cuenta si cambia la dirección, y el token o la contraseña si cambia el destino o la cuenta. «Probar» comprueba el acceso sin crear un ticket.",
       "tokenJira": "Token",
       "tokenJiraHelp": "Cloud: un token de API de Atlassian, con el correo de la cuenta a continuación. Data Center: un token personal, sin correo.",
       "tokenNtfy": "Token de acceso (opcional)",
@@ -2237,7 +2239,7 @@
       },
       "6": {
         "term": "Probar",
-        "text": "La prueba envía un mensaje con los valores del formulario sin guardarlos. Si un campo confidencial queda vacío, la prueba utiliza el valor ya guardado para este conector."
+        "text": "La prueba envía un mensaje con los valores del formulario sin guardarlos. Si un campo confidencial queda vacío, la prueba utiliza el valor ya guardado para este conector. Si cambia el destino o la cuenta, debe introducir de nuevo este valor, tanto para probar como para guardar."
       },
       "7": {
         "term": "Si el envío falla",

@@ -153,7 +153,7 @@ Pour que les mails n'arrivent pas en indésirables, le domaine de l'expéditeur 
 
 Les mêmes alertes partent aussi vers un service de messagerie, sans serveur de mail : **webhook** (un POST en JSON, avec signature HMAC facultative), **Slack**, **Discord**, **Microsoft Teams** (flux « Workflows »), **Telegram** et **ntfy**.
 
-Dans **Paramètres > Notifications > Connecteurs**, on ajoute un connecteur, on choisit tous les domaines ou seulement certains, et **Tester** envoie un vrai message avant d'enregistrer. L'adresse du webhook et les jetons sont chiffrés avec `SECRETS_KEY` (sans elle, un connecteur ne peut pas être enregistré) et ne s'affichent plus. Un envoi qui échoue est retenté (de 30 secondes à 15 minutes) pendant 24 heures, sans jamais arriver deux fois.
+Dans **Paramètres > Notifications > Connecteurs**, on ajoute un connecteur, on choisit tous les domaines ou seulement certains, et **Tester** envoie un vrai message avant d'enregistrer. L'adresse du webhook et les jetons sont chiffrés avec `SECRETS_KEY` (sans elle, un connecteur ne peut pas être enregistré) et ne s'affichent plus. Un jeton, un mot de passe ou une clé de signature ne sert que pour la destination et le compte avec lesquels il a été saisi : si l'adresse, l'utilisateur, la conversation, le projet ou la table change, il est à saisir de nouveau, pour un essai comme pour un enregistrement. Un envoi qui échoue est retenté (de 30 secondes à 15 minutes) pendant 24 heures, sans jamais arriver deux fois.
 
 Un webhook reçoit :
 
@@ -559,7 +559,7 @@ To keep emails out of spam folders, the sender's domain must publish an SPF reco
 
 The same alerts can also go to a messaging service, with no mail server: **webhook** (a JSON POST, with an optional HMAC signature), **Slack**, **Discord**, **Microsoft Teams** ("Workflows" flow), **Telegram** and **ntfy**.
 
-In **Settings > Notifications > Connectors**, add a connector, choose all domains or only some, and **Test** sends a real message before you save. The webhook address and tokens are encrypted with `SECRETS_KEY` (without it, a connector cannot be saved) and never shown again. A failed delivery is retried (from 30 seconds up to 15 minutes) for 24 hours, and never arrives twice.
+In **Settings > Notifications > Connectors**, add a connector, choose all domains or only some, and **Test** sends a real message before you save. The webhook address and tokens are encrypted with `SECRETS_KEY` (without it, a connector cannot be saved) and never shown again. A token, a password or a signing key is only used for the destination and the account it was entered with: if the address, the user, the conversation, the project or the table changes, enter it again, to test as well as to save. A failed delivery is retried (from 30 seconds up to 15 minutes) for 24 hours, and never arrives twice.
 
 A webhook receives:
 

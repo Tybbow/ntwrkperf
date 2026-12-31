@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Connecteurs d'alerte (webhook, Slack, Discord, Teams, Telegram, ntfy). L'adresse et les jetons ne sont jamais renvoyés par
-// le serveur : à la modification, un champ laissé vide conserve la valeur enregistrée. « Tester » envoie un vrai message.
+// le serveur : à la modification, un champ laissé vide conserve la valeur enregistrée, un secret seulement si la destination et le
+// compte ne changent pas. « Tester » envoie un vrai message.
 import type { Channel, ChannelKind, DomainSummary, Group } from '~/utils/types'
 
 const L = adminLabels.channels
@@ -29,6 +30,14 @@ const isJira = computed(() => draft.value?.kind === 'jira')
 const isSnow = computed(() => draft.value?.kind === 'servicenow')
 const isTicket = computed(() => isJira.value || isSnow.value)
 const hasToken = computed(() => draft.value?.kind === 'telegram' || draft.value?.kind === 'ntfy' || isJira.value)
+// Le secret enregistré ne vaut que pour sa destination et son compte : ailleurs, il est à saisir, avant un essai aussi.
+const moved = computed(() => !!draft.value?.id && connectorMoved(draft.value.kind, draft.value))
+const otherServer = computed(() => !!draft.value?.id && !!draft.value.url.trim())
+const secretNeeded = computed(() => (isTelegram.value || isJira.value || isSnow.value) && (!draft.value?.id || moved.value))
+const secretKeep = computed(() => (draft.value?.id && !moved.value ? L.keep : ''))
+const secretAgain = computed(() => (isTelegram.value || isTicket.value ? L.secretAgain : L.secretAgainOptional))
+const userKeep = computed(() => (draft.value?.id && !otherServer.value ? L.keep : ''))
+const formEl = ref<HTMLFormElement | null>(null)
 
 function open(c?: Channel) {
   message.value = ''
@@ -83,6 +92,8 @@ async function remove(c: Channel) {
 // Test : avec ce qui est saisi dans le formulaire, ou le connecteur enregistré (depuis la liste).
 async function test(c?: Channel) {
   const d = draft.value
+  const secret = c ? null : formEl.value?.querySelector<HTMLInputElement>('input[type=password]')
+  if (secret && !secret.reportValidity()) return
   testing.value = c ? c.id : 'form'
   message.value = ''
   failed.value = false
@@ -135,7 +146,7 @@ const scope = (c: Channel) => {
         </li>
       </ul>
 
-      <form v-if="draft" class="form" @submit.prevent="save">
+      <form v-if="draft" ref="formEl" class="form" @submit.prevent="save">
         <label class="field">
           <span>{{ L.name }}</span>
           <input v-model="draft.name" type="text" class="input" :placeholder="L.namePlaceholder" required maxlength="80" autocomplete="off">
@@ -154,8 +165,8 @@ const scope = (c: Channel) => {
         </label>
         <label v-if="hasToken" class="field">
           <span>{{ tokenLabel }}</span>
-          <input v-model="draft.token" type="password" class="input mono" :required="(isTelegram || isJira) && !draft.id" autocomplete="new-password" spellcheck="false"
-                 :placeholder="draft.id ? L.keep : ''">
+          <input v-model="draft.token" type="password" class="input mono" :required="secretNeeded" autocomplete="new-password" spellcheck="false" :placeholder="secretKeep">
+          <span v-if="moved" class="help warn-t">{{ secretAgain }}</span>
           <span class="help">{{ tokenHelp }}</span>
         </label>
         <label v-if="isTelegram" class="field">
@@ -167,12 +178,13 @@ const scope = (c: Channel) => {
         <template v-if="isTicket">
           <label class="field">
             <span>{{ isJira ? L.userJira : L.user }}</span>
-            <input v-model="draft.user" type="text" class="input" :required="isSnow && !draft.id" autocomplete="off" spellcheck="false" :placeholder="draft.id ? L.keep : ''">
+            <input v-model="draft.user" type="text" class="input" :required="isSnow && (!draft.id || otherServer)" autocomplete="off" spellcheck="false" :placeholder="userKeep">
             <span class="help">{{ isJira ? L.userHelpJira : L.userHelpServicenow }}</span>
           </label>
           <label v-if="isSnow" class="field">
             <span>{{ L.password }}</span>
-            <input v-model="draft.secret" type="password" class="input mono" :required="!draft.id" autocomplete="new-password" spellcheck="false" :placeholder="draft.id ? L.keep : ''">
+            <input v-model="draft.secret" type="password" class="input mono" :required="secretNeeded" autocomplete="new-password" spellcheck="false" :placeholder="secretKeep">
+            <span v-if="moved" class="help warn-t">{{ secretAgain }}</span>
           </label>
           <template v-if="isJira">
             <label class="field">
@@ -226,7 +238,8 @@ const scope = (c: Channel) => {
         </template>
         <label v-if="draft.kind === 'webhook'" class="field">
           <span>{{ L.secret }}</span>
-          <input v-model="draft.secret" type="password" class="input mono" autocomplete="new-password" spellcheck="false" :placeholder="draft.id ? L.keep : ''">
+          <input v-model="draft.secret" type="password" class="input mono" autocomplete="new-password" spellcheck="false" :placeholder="secretKeep">
+          <span v-if="moved" class="help warn-t">{{ secretAgain }}</span>
           <span class="help">{{ L.secretHelp }}</span>
         </label>
 
@@ -283,6 +296,7 @@ const scope = (c: Channel) => {
 .sub-legend { margin: 10px 0 0; font-size: var(--step--1); color: var(--ink-2); }
 .mono { font-family: var(--font-mono); font-size: var(--step--1); }
 .up-t { color: var(--up); }
+.warn-t { color: var(--degraded); }
 .down-t { color: var(--down); }
 .msg { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
 </style>

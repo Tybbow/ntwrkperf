@@ -243,11 +243,6 @@ func TestClean(t *testing.T) {
 			t.Errorf("%s : %+v devrait être refusé", kind, c)
 		}
 	}
-	// Modification : un secret laissé vide est repris de l'enregistré.
-	merged := Config{ChatID: "-200"}.Merge(Config{Token: "1:A", ChatID: "-100"})
-	if merged.Token != "1:A" || merged.ChatID != "-200" {
-		t.Errorf("fusion : %+v", merged)
-	}
 	if h := (Config{URL: "https://hooks.slack.com/services/T0/B0/XX"}).Hint("slack"); h != "hooks.slack.com" {
 		t.Errorf("repère = %q", h)
 	}

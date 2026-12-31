@@ -50,6 +50,20 @@ func (b *Box) Seal(plain []byte) ([]byte, error) {
 	return b.aead.Seal(nonce, nonce, plain, nil), nil
 }
 
+// Keep : la règle commune aux secrets enregistrés (serveur SMTP, proxy, connecteurs). Un secret laissé vide n'est repris que pour la
+// configuration où il a été saisi : same dit si c'est la même, et chaque réglage définit la sienne (mail.Config.SameAccount,
+// proxy.Config.SameAccount, channel.Config.Merge). ok est faux quand il faut le saisir de nouveau : l'appelant refuse alors la
+// configuration, avant toute connexion et toute écriture.
+func Keep(typed, saved string, same bool) (value string, ok bool) {
+	if typed != "" || saved == "" {
+		return typed, true
+	}
+	if !same {
+		return "", false
+	}
+	return saved, true
+}
+
 // Open déchiffre ; une valeur modifiée ou chiffrée avec une autre clé est refusée.
 func (b *Box) Open(data []byte) ([]byte, error) {
 	if b == nil {

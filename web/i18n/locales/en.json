@@ -281,6 +281,8 @@
       "saved": "Connector saved.",
       "saving": "Saving…",
       "secret": "Signing key (optional)",
+      "secretAgain": "You have changed the destination or the account. The saved value cannot be reused, enter the one for this configuration.",
+      "secretAgainOptional": "You have changed the address. A saved value cannot be reused, enter the one for the new address.",
       "secretHelp": "If you enter a key, each delivery includes the X-Ntwrkperf-Signature header. Its value combines the sha256= prefix and the HMAC-SHA256 signature of the message body. The recipient can thus check where the message comes from.",
       "someDomains": "Some domains",
       "table": "Table",
@@ -289,7 +291,7 @@
       "testFail": "The test message was not sent: ",
       "testOk": "Test message sent. Check that it arrived.",
       "testing": "Sending…",
-      "ticketsHelp": "Certificate and domain name alerts do not create a ticket. Fields left empty when editing keep their value. “Test” checks access without creating a ticket.",
+      "ticketsHelp": "Certificate and domain name alerts do not create a ticket. Fields left empty when editing keep their value. You must enter the account again if the address changes, and the token or password if the destination or the account changes. “Test” checks access without creating a ticket.",
       "tokenJira": "Token",
       "tokenJiraHelp": "Cloud: an Atlassian API token, with the account email below. Data Center: a personal token, without email.",
       "tokenNtfy": "Access token (optional)",
@@ -2237,7 +2239,7 @@
       },
       "6": {
         "term": "Test",
-        "text": "The test sends a message with the form values without saving them. If a confidential field is left empty, the test uses the value already saved for this connector."
+        "text": "The test sends a message with the form values without saving them. If a confidential field is left empty, the test uses the value already saved for this connector. If you change the destination or the account, you must enter this value again, to test as well as to save."
       },
       "7": {
         "term": "If sending fails",

@@ -389,6 +389,8 @@ export const adminLabels = {
     get chatId() { return tr('adm.channels.chatId') },
     get chatIdHelp() { return tr('adm.channels.chatIdHelp') },
     get keep() { return tr('adm.channels.keep') },
+    get secretAgain() { return tr('adm.channels.secretAgain') },
+    get secretAgainOptional() { return tr('adm.channels.secretAgainOptional') },
     get enabled() { return tr('adm.channels.enabled') },
     get domains() { return tr('adm.channels.domains') },
     get allDomains() { return tr('adm.channels.allDomains') },

@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { sameMailAccount, sameProxyAccount } from '../app/utils/savedPassword.ts'
+import { connectorMoved, sameMailAccount, sameProxyAccount } from '../app/utils/savedPassword.ts'
+import type { ChannelKind } from '../app/utils/types.ts'
 
 // Les mêmes cas que TestSameAccount (internal/proxy et internal/mail) : le formulaire et l'API demandent la saisie au même moment.
 
@@ -30,4 +31,18 @@ test('mails : le mot de passe enregistré vaut pour un serveur, un port et un id
     ['smtp.example', 465, 'N@exemple.fr', false],
     ['smtp.example', 465, '', false],
   ] as const) assert.equal(sameMailAccount({ host, port, user }, saved), same, `${host}:${port} (${user})`)
+})
+
+test('connecteurs : le secret est à saisir dès qu’un champ qui désigne la destination ou le compte est rempli', () => {
+  const vide = { url: '', user: '', chat_id: '', project: '', table: '' }
+  const champs = Object.keys(vide) as (keyof typeof vide)[]
+  const attendus: Record<ChannelKind, string[]> = {
+    webhook: ['url'], ntfy: ['url'], telegram: ['chat_id'], jira: ['url', 'user', 'project'], servicenow: ['url', 'user', 'table'],
+    slack: [], discord: [], teams: [], // leur adresse est leur seul secret
+  }
+  for (const kind of Object.keys(attendus) as ChannelKind[]) {
+    assert.equal(connectorMoved(kind, vide), false, `${kind} : rien de changé`)
+    assert.equal(connectorMoved(kind, { ...vide, url: '  ' }), false, `${kind} : des espaces ne changent rien`)
+    assert.deepEqual(champs.filter(f => connectorMoved(kind, { ...vide, [f]: 'x' })).sort(), attendus[kind].sort(), kind)
+  }
 })

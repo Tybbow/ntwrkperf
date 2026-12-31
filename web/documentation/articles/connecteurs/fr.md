@@ -58,4 +58,15 @@ La liste des connecteurs affiche le résultat du dernier envoi. Si le service ne
 
 Lors d’une modification, laissez vides les champs confidentiels pour conserver leur valeur. Décochez « Actif » pour suspendre les envois sans perdre la configuration.
 
-Si la clé `SECRETS_KEY` change, les connecteurs existants deviennent illisibles. Saisissez de nouveau leurs informations.
+Un jeton, un mot de passe ou une clé de signature ne sert que pour la destination et le compte avec lesquels vous l’avez saisi. Saisissez-le de nouveau si vous modifiez l’un des champs suivants, y compris pour un test.
+
+| Service | Champs qui désignent la destination et le compte |
+|---|---|
+| Webhook, ntfy | L’adresse entière, sujet compris |
+| Telegram | L’identifiant de la conversation |
+| Jira | L’adresse, l’e-mail du compte et la clé du projet |
+| ServiceNow | L’adresse, l’utilisateur et la table |
+
+Sans cette saisie, le test et l’enregistrement sont refusés, et le connecteur garde ses réglages. Pour une nouvelle adresse qui ne demande ni jeton ni clé, créez un autre connecteur.
+
+Si la clé `SECRETS_KEY` change, les connecteurs existants deviennent illisibles. Saisissez de nouveau toutes leurs informations.

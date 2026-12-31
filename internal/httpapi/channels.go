@@ -11,7 +11,8 @@ import (
 )
 
 // Canaux d'alerte (webhook, Slack, Discord, Teams, Telegram, ntfy). L'adresse et les jetons ne sont jamais renvoyés :
-// la liste ne montre que le nom du serveur. À la modification, un secret laissé vide est conservé.
+// la liste ne montre que le nom du serveur. À la modification, un champ laissé vide garde sa valeur, un secret seulement si la
+// destination ne change pas (voir channel.Config.Merge).
 
 func (s *Server) listChannels(w http.ResponseWriter, r *http.Request) {
 	list, err := s.store.ListChannels(r.Context())
@@ -77,8 +78,8 @@ func (s *Server) deleteChannel(w http.ResponseWriter, r *http.Request) {
 }
 
 // testChannel : POST /api/channels/test {id?, kind, config} : envoie un message de test, sans rien enregistrer. Avec id,
-// les champs laissés vides de config viennent du canal enregistré (on teste sans ressaisir les secrets) et le résultat
-// est noté sur le canal. Répond {ok} ou {ok: false, error}.
+// les champs laissés vides de config viennent du canal enregistré (on teste sans ressaisir les secrets, sauf vers une autre
+// destination : refusé avant toute connexion) et le résultat est noté sur le canal. Répond {ok} ou {ok: false, error}.
 func (s *Server) testChannel(w http.ResponseWriter, r *http.Request) {
 	var in struct {
 		ID     *model.ID      `json:"id"`

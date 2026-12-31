@@ -281,6 +281,8 @@
       "saved": "Conector guardado.",
       "saving": "A guardar…",
       "secret": "Chave de assinatura (opcional)",
+      "secretAgain": "Alterou o destino ou a conta. O valor guardado não pode ser reutilizado, introduza o desta configuração.",
+      "secretAgainOptional": "Alterou o endereço. Um valor guardado não pode ser reutilizado, introduza o do novo endereço.",
       "secretHelp": "Se indicar uma chave, cada envio inclui o cabeçalho X-Ntwrkperf-Signature. O seu valor combina o prefixo sha256= e a assinatura HMAC-SHA256 do corpo da mensagem. Assim, o destinatário pode verificar a origem da mensagem.",
       "someDomains": "Alguns domínios",
       "table": "Tabela",
@@ -289,7 +291,7 @@
       "testFail": "A mensagem de teste não foi enviada: ",
       "testOk": "Mensagem de teste enviada. Verifique se chegou.",
       "testing": "A enviar…",
-      "ticketsHelp": "Os alertas de certificado e de nome de domínio não criam tickets. Os campos deixados vazios ao alterar mantêm o seu valor. «Testar» verifica o acesso sem criar um ticket.",
+      "ticketsHelp": "Os alertas de certificado e de nome de domínio não criam tickets. Os campos deixados vazios ao alterar mantêm o seu valor. Deve introduzir novamente a conta se o endereço mudar, e o token ou a palavra-passe se o destino ou a conta mudar. «Testar» verifica o acesso sem criar um ticket.",
       "tokenJira": "Token",
       "tokenJiraHelp": "Cloud: um token de API da Atlassian, com o e-mail da conta abaixo. Data Center: um token pessoal, sem e-mail.",
       "tokenNtfy": "Token de acesso (opcional)",
@@ -2237,7 +2239,7 @@
       },
       "6": {
         "term": "Testar",
-        "text": "O teste envia uma mensagem com os valores do formulário sem os guardar. Se um campo confidencial ficar vazio, o teste utiliza o valor já guardado para este conector."
+        "text": "O teste envia uma mensagem com os valores do formulário sem os guardar. Se um campo confidencial ficar vazio, o teste utiliza o valor já guardado para este conector. Se alterar o destino ou a conta, deve introduzir novamente este valor, tanto para testar como para guardar."
       },
       "7": {
         "term": "Se o envio falhar",

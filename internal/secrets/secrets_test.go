@@ -39,3 +39,25 @@ func TestMissingOrShortKey(t *testing.T) {
 		t.Fatalf("sans clé : %v", err)
 	}
 }
+
+// La règle commune aux secrets enregistrés : ce qui est saisi l'emporte toujours, ce qui est enregistré ne sert que pour sa configuration.
+func TestKeep(t *testing.T) {
+	for _, c := range []struct {
+		typed, saved string
+		same         bool
+		value        string
+		ok           bool
+	}{
+		{"", "enregistré", true, "enregistré", true},
+		{"", "enregistré", false, "", false}, // à saisir de nouveau
+		{"saisi", "enregistré", true, "saisi", true},
+		{"saisi", "enregistré", false, "saisi", true},
+		{"", "", true, "", true}, // rien d'enregistré : rien à demander
+		{"", "", false, "", true},
+		{"saisi", "", false, "saisi", true},
+	} {
+		if value, ok := Keep(c.typed, c.saved, c.same); value != c.value || ok != c.ok {
+			t.Errorf("Keep(%q, %q, %v) = %q, %v ; attendu %q, %v", c.typed, c.saved, c.same, value, ok, c.value, c.ok)
+		}
+	}
+}

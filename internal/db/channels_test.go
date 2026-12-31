@@ -122,6 +122,14 @@ func TestChannels(t *testing.T) {
 	if _, err := s.UpdateChannel(ctx, c.ID, ChannelInput{Name: "test-canal-slack-2", Kind: "slack", Enabled: true, DomainIDs: []model.ID{m.DomainID}}); !errors.Is(err, ErrInvalid) {
 		t.Errorf("configuration illisible : %v, attendu un message pour l'utilisateur", err)
 	}
+	// Saisie en entier, elle remplace celle que l'on ne peut plus lire.
+	again := ChannelInput{Name: "test-canal-slack-2", Kind: "slack", Enabled: true, DomainIDs: []model.ID{m.DomainID}, Config: channel.Config{URL: "https://hooks.slack.com/services/T1/B1/NOUVELLE"}}
+	if _, err := s.UpdateChannel(ctx, c.ID, again); err != nil {
+		t.Errorf("configuration illisible, saisie en entier : %v", err)
+	}
+	if _, cfg, err := s.ChannelConfig(ctx, c.ID); err != nil || cfg.URL != again.Config.URL {
+		t.Errorf("nouvelle configuration : %q, %v", cfg.URL, err)
+	}
 	s.Secrets = box
 
 	if err := s.DeleteChannel(ctx, c.ID); err != nil {

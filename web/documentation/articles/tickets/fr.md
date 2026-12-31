@@ -34,6 +34,8 @@ Sans transition, le ticket reçoit un commentaire au rétablissement et reste à
 | Groupe d’affectation (facultatif) | L’identifiant `sys_id` du groupe |
 | État « résolu » (facultatif) | Le code de cet état dans votre instance, 6 par défaut |
 
+Si vous modifiez ensuite l’adresse, le compte, le projet ou la table, saisissez de nouveau le jeton ou le mot de passe. Voir [Modifier, suspendre ou supprimer un connecteur](../connecteurs/fr.md#modifier-suspendre-ou-supprimer).
+
 ## Tester la connexion
 
 « Tester » vérifie l’accès en lecture, sans créer de ticket. Pour Jira, le test vérifie aussi que le projet existe. Un test réussi ne garantit pas que le compte a le droit de créer un ticket.

@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"monitoring/internal/mail"
+	"monitoring/internal/secrets"
 )
 
 // Envoi des mails : réglages choisis dans l'administration, rangés dans app_settings (clé « mail »). Le mot de passe est
@@ -92,12 +93,14 @@ func (s *Store) KeepMailPassword(ctx context.Context, env mail.Config, in *MailI
 	switch {
 	case err != nil && found:
 		return invalid("Le mot de passe enregistré est illisible. Saisissez-le de nouveau.")
-	case err != nil || cur.Password == "":
+	case err != nil:
 		return err
-	case !cfg.SameAccount(cur):
+	}
+	kept, ok := secrets.Keep(in.Password, cur.Password, cfg.SameAccount(cur))
+	if !ok {
 		return invalid("Le mot de passe enregistré appartient à un autre serveur, un autre port ou un autre identifiant. Saisissez celui de cette configuration.")
 	}
-	in.Password = cur.Password
+	in.Password = kept
 	return nil
 }
 

@@ -281,6 +281,8 @@
       "saved": "Connecteur enregistré.",
       "saving": "Enregistrement…",
       "secret": "Clé de signature (facultative)",
+      "secretAgain": "Vous avez modifié la destination ou le compte. La valeur enregistrée ne peut pas être réutilisée, saisissez celle de cette configuration.",
+      "secretAgainOptional": "Vous avez modifié l’adresse. Une valeur enregistrée ne peut pas être réutilisée, saisissez celle de la nouvelle adresse.",
       "secretHelp": "Si vous indiquez une clé, chaque envoi inclut l’en-tête X-Ntwrkperf-Signature. Sa valeur associe le préfixe sha256= et la signature HMAC-SHA256 du corps du message. Le destinataire peut ainsi vérifier l’origine du message.",
       "someDomains": "Certains domaines",
       "table": "Table",
@@ -289,7 +291,7 @@
       "testFail": "Le message de test n’a pas été envoyé : ",
       "testOk": "Message de test envoyé. Vérifiez sa réception.",
       "testing": "Envoi…",
-      "ticketsHelp": "Les alertes de certificat et de nom de domaine ne créent pas de ticket. Les champs laissés vides à la modification conservent leur valeur. « Tester » vérifie l’accès sans créer de ticket.",
+      "ticketsHelp": "Les alertes de certificat et de nom de domaine ne créent pas de ticket. Les champs laissés vides à la modification conservent leur valeur. Le compte est à saisir de nouveau si l’adresse change, le jeton ou le mot de passe si la destination ou le compte change. « Tester » vérifie l’accès sans créer de ticket.",
       "tokenJira": "Jeton",
       "tokenJiraHelp": "Cloud : un jeton d’API Atlassian, avec l’e-mail du compte ci-dessous. Data Center : un jeton personnel, sans e-mail.",
       "tokenNtfy": "Jeton d’accès (facultatif)",
@@ -2237,7 +2239,7 @@
       },
       "6": {
         "term": "Tester",
-        "text": "Le test envoie un message avec les valeurs du formulaire sans les enregistrer. Si un champ confidentiel reste vide, le test utilise la valeur déjà enregistrée pour ce connecteur."
+        "text": "Le test envoie un message avec les valeurs du formulaire sans les enregistrer. Si un champ confidentiel reste vide, le test utilise la valeur déjà enregistrée pour ce connecteur. Si vous modifiez la destination ou le compte, vous devez saisir de nouveau cette valeur, pour un test comme pour un enregistrement."
       },
       "7": {
         "term": "Si l’envoi échoue",

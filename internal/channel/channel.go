@@ -21,6 +21,7 @@ import (
 	"time"
 
 	"monitoring/internal/proxy"
+	"monitoring/internal/secrets"
 )
 
 // Kinds : les types de canaux, dans l'ordre où l'interface les propose.
@@ -82,7 +83,7 @@ type Message struct {
 }
 
 // Clean vérifie une configuration complète et retire les champs qui ne servent pas à ce type. Les messages d'erreur sont
-// faits pour l'utilisateur. À la modification, on appelle d'abord Merge : un secret laissé vide est conservé.
+// faits pour l'utilisateur. À la modification, on appelle d'abord Merge.
 func (c *Config) Clean(kind string) error {
 	c.URL, c.Token = strings.TrimSpace(c.URL), strings.TrimSpace(c.Token)
 	c.Secret, c.ChatID = strings.TrimSpace(c.Secret), strings.TrimSpace(c.ChatID)
@@ -136,29 +137,66 @@ func checkURL(raw string) error {
 	return nil
 }
 
-// Merge reprend d'une configuration enregistrée les valeurs que la modification laisse vides : un secret absent est conservé.
-func (c Config) Merge(stored Config) Config {
-	if c.URL == "" {
-		c.URL = stored.URL
-	}
-	if c.Token == "" {
-		c.Token = stored.Token
-	}
-	if c.Secret == "" {
-		c.Secret = stored.Secret
-	}
-	if c.ChatID == "" {
-		c.ChatID = stored.ChatID
-	}
-	// Un connecteur de tickets : les réglages laissés vides sont conservés eux aussi (le formulaire ne les réaffiche pas).
-	for _, f := range [][2]*string{{&c.User, &stored.User}, {&c.Project, &stored.Project}, {&c.IssueType, &stored.IssueType},
+// Merge complète une configuration saisie avec celle qui est enregistrée : un champ laissé vide garde sa valeur (le formulaire ne
+// réaffiche rien). Les identifiants font exception (secrets.Keep) : l'utilisateur ne vaut que pour son serveur, le jeton, le mot de
+// passe ou la clé que pour le même serveur, le même utilisateur et le même endroit (target). Sinon la configuration est refusée, et
+// l'erreur dit quoi saisir.
+func (c Config) Merge(kind string, stored Config) (Config, error) {
+	for _, f := range [][2]*string{{&c.URL, &stored.URL}, {&c.ChatID, &stored.ChatID}, {&c.Project, &stored.Project}, {&c.IssueType, &stored.IssueType},
 		{&c.Priority, &stored.Priority}, {&c.Transition, &stored.Transition}, {&c.Table, &stored.Table}, {&c.Impact, &stored.Impact},
 		{&c.AssignGroup, &stored.AssignGroup}, {&c.ResolveCode, &stored.ResolveCode}} {
-		if *f[0] == "" {
+		if *f[0] = strings.TrimSpace(*f[0]); *f[0] == "" {
 			*f[0] = *f[1]
 		}
 	}
-	return c
+	server, place := c.target(kind)
+	savedServer, savedPlace := stored.target(kind)
+	same := server == savedServer
+	var okUser, okToken, okSecret bool
+	c.User, okUser = secrets.Keep(strings.TrimSpace(c.User), stored.User, same)
+	same = same && place == savedPlace && c.User == stored.User
+	c.Token, okToken = secrets.Keep(strings.TrimSpace(c.Token), stored.Token, same)
+	c.Secret, okSecret = secrets.Keep(strings.TrimSpace(c.Secret), stored.Secret, same)
+	if !okUser || !okToken || !okSecret {
+		return Config{}, errors.New(typeAgain[kind])
+	}
+	return c, nil
+}
+
+// typeAgain : ce que demande un refus de Merge.
+var typeAgain = map[string]string{
+	"webhook":    "La clé de signature enregistrée appartient à une autre adresse. Saisissez celle de cette adresse, ou créez un autre connecteur si elle n'en utilise pas.",
+	"ntfy":       "Le jeton enregistré appartient à une autre adresse. Saisissez celui de cette adresse, ou créez un autre connecteur si elle n'en demande pas.",
+	"telegram":   "Le jeton enregistré appartient à une autre conversation. Saisissez celui du bot de cette conversation.",
+	"jira":       "Le compte et le jeton enregistrés appartiennent à une autre adresse, un autre compte ou un autre projet. Saisissez ceux de cette configuration.",
+	"servicenow": "L'utilisateur et le mot de passe enregistrés appartiennent à une autre instance, un autre utilisateur ou une autre table. Saisissez ceux de cette configuration.",
+}
+
+// target : ce qui décide à qui les identifiants d'un connecteur sont présentés (server) et où ils servent chez lui (place).
+func (c Config) target(kind string) (server, place string) {
+	switch kind {
+	case "telegram": // toujours le même serveur : seule la conversation change
+		return "", c.ChatID
+	case "jira":
+		return address(c.URL), c.Project
+	case "servicenow":
+		return address(c.URL), firstOf(c.Table, "incident")
+	}
+	return address(c.URL), "" // l'adresse entière : son chemin désigne le destinataire (webhook) ou le sujet (ntfy)
+}
+
+// address : une adresse sous une forme qui se compare, avec le protocole et l'hôte en minuscules, sans le port de son protocole ni « / »
+// final. Le reste compte tel qu'il est écrit.
+func address(raw string) string {
+	u, err := url.Parse(raw)
+	if err != nil {
+		return raw
+	}
+	u.Host = strings.TrimSuffix(strings.ToLower(u.Host), map[string]string{"http": ":80", "https": ":443"}[u.Scheme])
+	if u.RawQuery == "" && u.Fragment == "" {
+		return strings.TrimRight(u.String(), "/")
+	}
+	return u.String()
 }
 
 // Hint : de quoi reconnaître la destination sans rien révéler : le nom du serveur, ou la conversation Telegram.

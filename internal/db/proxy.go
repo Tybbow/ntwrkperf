@@ -8,6 +8,7 @@ import (
 	"unicode/utf8"
 
 	"monitoring/internal/proxy"
+	"monitoring/internal/secrets"
 )
 
 // Proxy de sortie : réglages choisis dans l'administration, rangés dans app_settings (clé « proxy »). Le mot de passe est
@@ -110,14 +111,16 @@ func (s *Store) KeepProxyPassword(ctx context.Context, in *ProxyInput) error {
 	switch {
 	case err != nil && found:
 		return invalid("Le mot de passe enregistré est illisible. Saisissez-le de nouveau.")
-	case err != nil || cur.Password == "":
+	case err != nil:
 		return err
 	}
 	saved, _ := proxy.Parse(cur.URL)
-	if !(proxy.Config{URL: u, User: strings.TrimSpace(in.User)}).SameAccount(proxy.Config{URL: saved, User: cur.User}) {
+	same := (proxy.Config{URL: u, User: strings.TrimSpace(in.User)}).SameAccount(proxy.Config{URL: saved, User: cur.User})
+	kept, ok := secrets.Keep(in.Password, cur.Password, same)
+	if !ok {
 		return invalid("Le mot de passe enregistré appartient à un autre proxy ou à un autre identifiant. Saisissez celui de cette configuration.")
 	}
-	in.Password = cur.Password
+	in.Password = kept
 	return nil
 }
 
