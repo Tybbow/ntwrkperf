@@ -48,6 +48,8 @@ type Monitor struct {
 
 	// Page d'accueil du domaine : la disponibilité du site est celle de cette page. Une seule par domaine.
 	IsHome bool `json:"is_home"`
+	// Suspended : l’espace de l’URL est suspendu par l’administration. Elle n’est plus mesurée, son réglage (Enabled) est gardé.
+	Suspended bool `json:"suspended,omitempty"`
 
 	// Icône du domaine (vue « Favicons »), commune à toutes les URL du domaine : adresse de l'image.
 	// En entrée, vide = recherche automatique sur le site, sinon adresse saisie. En sortie, l'adresse actuelle.
@@ -257,6 +259,10 @@ type Incident struct {
 // ClosedScopeChanged : une lenteur suivie jusqu'au changement du périmètre de la mesure. Les mesures d'avant et d'après ne se
 // comparent pas : l'incident est clos sans qu'un retour à la normale ait été constaté.
 const ClosedScopeChanged = "scope_changed"
+
+// ClosedSuspended : l'espace a été suspendu pendant l'incident. Rien n'a été constaté depuis : ce n'est pas un retour à la normale,
+// et il n'est annoncé à personne.
+const ClosedSuspended = "suspended"
 
 // Subscriber : une adresse abonnée aux alertes par mail. Le jeton des liens n'est jamais renvoyé par l'API.
 type Subscriber struct {

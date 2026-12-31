@@ -137,6 +137,30 @@ delete-api-spaces-id-members-user
 L’appel retire un membre de l’espace. Le code 204 confirme le retrait. Le compte de la personne n’est pas supprimé. Le propriétaire ne peut pas quitter son espace.
 
 ```operation
+put-api-admin-spaces-id-suspension
+```
+
+L’appel suspend un espace personnel, ou le réactive. Il est réservé à l’administration. L’identifiant de l’espace se lit dans [l’utilisation de la plateforme](../api-ref-exploitation/fr.md#get-api-admin-usage), champ `space.id`.
+
+```bash titre="Appel"
+curl -s -X PUT "$NTWRKPERF_URL/api/admin/spaces/DYxCTJSbe1/suspension" \
+  -H "X-API-Key: $API_KEY" -H "Content-Type: application/json" \
+  -d '{"suspended": true}'
+```
+
+```json titre="Réponse"
+{"suspended_at": "2026-12-31T14:00:00Z", "notified": 2, "failed": 0}
+```
+
+| Champ | Signification |
+|---|---|
+| `suspended` | Envoyé. `true` suspend, `false` réactive |
+| `suspended_at` | Date de la suspension, `null` après une réactivation |
+| `notified`, `failed` | Membres prévenus par e-mail, et e-mails qui n’ont pas pu partir. `0` quand l’envoi n’est pas réglé, ou que l’espace était déjà dans cet état |
+
+Pendant la suspension, les URL de l’espace ne sont plus mesurées et ses alertes ne partent plus. Un test d’URL et un contrôle immédiat sont refusés avec le code 409. Les incidents ouverts se ferment avec `closed_reason` à `suspended`, sans être annoncés comme un retour à la normale. Rien n’est effacé, et la pause de chaque URL est gardée. Les mesures déjà faites suivent la durée de conservation habituelle.
+
+```operation
 get-api-users
 ```
 

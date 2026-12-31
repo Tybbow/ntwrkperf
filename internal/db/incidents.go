@@ -30,8 +30,11 @@ func (s *Store) StartIncident(ctx context.Context, monitorID model.ID, kind, msg
 // StartIncidentID : StartIncident, qui dit l'identifiant ouvert (0 : un incident était déjà ouvert).
 func (s *Store) StartIncidentID(ctx context.Context, monitorID model.ID, kind, msg string, startedAt time.Time) (model.ID, error) {
 	var id model.ID
+	// Une mesure partie avant la suspension de son espace peut finir après : elle n'ouvre pas d'incident.
 	err := s.DB.QueryRowContext(ctx, `INSERT INTO incidents (monitor_id, started_at, last_error, kind)
-		VALUES ($1,$2,$3,$4) ON CONFLICT DO NOTHING RETURNING id`, monitorID, startedAt, msg, kind).Scan(&id)
+		SELECT $1::bigint, $2::timestamptz, $3::text, $4::text
+		WHERE NOT EXISTS (SELECT 1 FROM monitors m JOIN domains d ON d.id = m.domain_id WHERE m.id = $1 AND `+suspendedDomain+`)
+		ON CONFLICT DO NOTHING RETURNING id`, monitorID, startedAt, msg, kind).Scan(&id)
 	if errors.Is(err, sql.ErrNoRows) {
 		return 0, nil
 	}

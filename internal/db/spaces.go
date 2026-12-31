@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"strconv"
+	"time"
 
 	"monitoring/internal/model"
 )
@@ -20,6 +21,8 @@ type Space struct {
 	Owner   bool     `json:"owner"` // le compte est le propriétaire
 	URLs    int      `json:"urls"`
 	Members int      `json:"members"`
+	// SuspendedAt : l'espace est suspendu par l'administration depuis cette date.
+	SuspendedAt *time.Time `json:"suspended_at,omitempty"`
 }
 
 // SpaceMember : un membre d'un espace.
@@ -64,7 +67,7 @@ func (s *Store) EnsureSpace(ctx context.Context, uid model.ID) (model.ID, error)
 func (s *Store) SpacesOf(ctx context.Context, uid model.ID) ([]Space, error) {
 	rows, err := s.DB.QueryContext(ctx, `SELECT g.id, CASE WHEN g.owner_id = $1 THEN u.email ELSE ou.email END, m.role, g.owner_id = $1,
 		(SELECT COUNT(*) FROM monitors mo JOIN domains d ON d.id = mo.domain_id WHERE d.space_id = g.id),
-		(SELECT COUNT(*) FROM user_group_members x WHERE x.user_group_id = g.id)
+		(SELECT COUNT(*) FROM user_group_members x WHERE x.user_group_id = g.id), g.suspended_at
 		FROM user_group_members m JOIN user_groups g ON g.id = m.user_group_id AND g.owner_id IS NOT NULL
 		JOIN users u ON u.id = $1 JOIN users ou ON ou.id = g.owner_id
 		WHERE m.user_id = $1 ORDER BY (g.owner_id = $1) DESC, g.id`, uid)
@@ -75,7 +78,7 @@ func (s *Store) SpacesOf(ctx context.Context, uid model.ID) ([]Space, error) {
 	out := []Space{}
 	for rows.Next() {
 		var sp Space
-		if err := rows.Scan(&sp.ID, &sp.Name, &sp.Role, &sp.Owner, &sp.URLs, &sp.Members); err != nil {
+		if err := rows.Scan(&sp.ID, &sp.Name, &sp.Role, &sp.Owner, &sp.URLs, &sp.Members, &sp.SuspendedAt); err != nil {
 			return nil, err
 		}
 		out = append(out, sp)

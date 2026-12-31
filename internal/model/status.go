@@ -64,14 +64,14 @@ func (m Monitor) StaleAfter() time.Duration {
 
 // Awaiting : la maintenance planifiée est finie et aucune mesure n'a encore été faite depuis : rien ne permet de conclure.
 func Awaiting(m Monitor, recent []Check) bool {
-	return m.Enabled && m.Planned == nil && m.PlannedEndedAt != nil && (len(recent) == 0 || recent[0].CheckedAt.Before(*m.PlannedEndedAt))
+	return m.Enabled && !m.Suspended && m.Planned == nil && m.PlannedEndedAt != nil && (len(recent) == 0 || recent[0].CheckedAt.Before(*m.PlannedEndedAt))
 }
 
-// ComputeStatus détermine l'état à partir des checks les plus récents (ordre décroissant). La pause manuelle l'emporte sur
-// tout, puis la maintenance planifiée, quel que soit le résultat des mesures.
+// ComputeStatus détermine l'état à partir des checks les plus récents (ordre décroissant). La pause (manuelle, ou espace
+// suspendu) l'emporte sur tout, puis la maintenance planifiée, quel que soit le résultat des mesures.
 func ComputeStatus(m Monitor, recent []Check, now time.Time) string {
 	switch {
-	case !m.Enabled:
+	case !m.Enabled || m.Suspended:
 		return StatusPaused
 	case m.Planned != nil:
 		return StatusMaintenance

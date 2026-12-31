@@ -264,6 +264,23 @@ func (s *Scheduler) evalGroups(ctx context.Context) {
 			}
 		}
 	}
+	// Les URL d'un espace suspendu ne comptent plus. frozen : ce que leurs dernières mesures disaient, pour ne pas annoncer
+	// comme un retour à la normale un incident qui ne se ferme que parce qu'elles ne comptent plus.
+	frozen, since := map[model.ID]urlState{}, map[model.ID]time.Time{}
+	for _, g := range groups {
+		for _, d := range g.Domains {
+			if d.SuspendedAt == nil {
+				continue
+			}
+			for _, m := range d.Monitors {
+				frozen[m.ID], since[m.ID] = keep[m.ID], *d.SuspendedAt
+				states[m.ID], keep[m.ID] = stateUnknown, stateUnknown
+				for _, c := range changed {
+					delete(c, m.ID)
+				}
+			}
+		}
+	}
 	verdicts, kept := groupVerdicts(groups, states), groupVerdicts(groups, keep)
 	// lost : l'incident se ferme seulement parce que des URL ont changé de périmètre. Si elles étaient restées lentes, il durerait.
 	lost := func(g model.ID) bool {
@@ -277,6 +294,16 @@ func (s *Scheduler) evalGroups(ctx context.Context) {
 			}
 		}
 		return groupVerdicts(groups, before)[g].Kind == "slow"
+	}
+	// suspended : l'incident ouvert durerait si les URL suspendues depuis son début comptaient encore.
+	suspended := func(inc model.GroupIncident) bool {
+		before, any := maps.Clone(keep), false
+		for _, id := range members[inc.GroupID] {
+			if at, ok := since[id]; ok && inc.StartedAt.Before(at) {
+				before[id], any = frozen[id], true
+			}
+		}
+		return any && groupVerdicts(groups, before)[inc.GroupID].Kind != ""
 	}
 	for _, g := range groups {
 		if !known[g.ID] {
@@ -294,6 +321,9 @@ func (s *Scheduler) evalGroups(ctx context.Context) {
 		why := "" // pourquoi l'incident se ferme, si ce n'est pas sur un retour à la normale
 		if has && cur.Kind == "slow" && kind != "slow" && lost(g.ID) {
 			why = model.ClosedScopeChanged
+		}
+		if has && kind != cur.Kind && suspended(cur) {
+			why = model.ClosedSuspended
 		}
 		switch {
 		case has && kind == "":
@@ -343,6 +373,11 @@ func (s *Scheduler) openGroupIncident(ctx context.Context, g db.GroupSet, kind, 
 func (s *Scheduler) closeGroupIncident(ctx context.Context, inc model.GroupIncident, at time.Time, why string) {
 	if err := s.store.EndGroupIncident(ctx, inc.ID, at, why); err != nil {
 		slog.Error("fermeture d'un incident de groupe", "event", "group.resolve_failed", "incident_id", inc.ID, "err", err)
+		return
+	}
+	if why == model.ClosedSuspended {
+		slog.Info("incident de groupe fermé : un espace a été suspendu", "event", "group.incident_resolved",
+			"incident_id", inc.ID, "kind", inc.Kind, "reason", why)
 		return
 	}
 	if why != "" {

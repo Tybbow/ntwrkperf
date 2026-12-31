@@ -77,6 +77,14 @@ L’administration du site ne lit pas le contenu privé d’un espace : ni nom d
 
 Deux espaces peuvent surveiller le même site. Leurs mesures, leurs alertes et leur visibilité restent séparées.
 
+## Espace suspendu
+
+L’administration du site peut suspendre un espace. Ses membres en sont informés par e-mail quand l’envoi est réglé, et un bandeau le dit dans « Mes URL ».
+
+Pendant la suspension, les URL ne sont plus mesurées et les alertes ne partent plus. Un test d’URL et un contrôle immédiat sont refusés. Les incidents ouverts se ferment avec la mention « Suivi interrompu », sans être annoncés comme un retour à la normale. La période sans mesure ne compte ni comme une panne ni comme une disponibilité.
+
+Rien n’est effacé. Les réglages, la pause de chaque URL et les mesures déjà faites sont gardés, pendant la durée de conservation habituelle. Après la réactivation, les mesures reprennent et les seuils d’alerte se comptent sur des mesures nouvelles. Pour connaître la raison d’une suspension, contactez l’administrateur du site.
+
 ## Supprimer
 
 Supprimer une URL efface ses mesures et ses incidents. « Supprimer le domaine » efface toutes ses URL dans cet espace. « Supprimer mon compte », dans « Mon compte », efface l’espace entier. Ces suppressions sont définitives.

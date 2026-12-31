@@ -127,6 +127,8 @@ type GroupMember struct {
 	DomainID model.ID
 	Domain   string
 	Monitors []model.Monitor // les URL actives du domaine
+	// SuspendedAt : depuis quand l'espace du domaine est suspendu. Ses URL ne comptent plus dans l'état du groupe.
+	SuspendedAt *time.Time
 }
 
 // GroupSet : un groupe, son parent, ses règles et ses domaines, tels que le checker les évalue.
@@ -145,7 +147,8 @@ func (s *Store) AlertGroups(ctx context.Context) ([]GroupSet, error) {
 	rows, err := s.DB.QueryContext(ctx, `SELECT g.id, COALESCE(g.parent_id, 0), g.name, g.alert_down, g.alert_slow, g.down_domain_rule, g.down_group_rule,
 			g.slow_domain_rule, g.slow_group_rule, d.id, COALESCE(d.name, ''), m.id, m.failure_threshold, m.max_total_ms,
 			m.max_dns_ms, m.max_connect_ms, m.max_tls_ms, m.max_ttfb_ms, m.max_download_ms,
-			COALESCE(m.follow_redirects, false), COALESCE(m.measure_scope, ''), COALESCE(m.scope_origin, 0)
+			COALESCE(m.follow_redirects, false), COALESCE(m.measure_scope, ''), COALESCE(m.scope_origin, 0),
+			(SELECT sg.suspended_at FROM user_groups sg WHERE sg.id = d.space_id)
 		FROM domain_groups g
 		LEFT JOIN domain_group_members gm ON gm.group_id = g.id
 		LEFT JOIN domains d ON d.id = gm.domain_id AND `+openDomain+`
@@ -166,10 +169,11 @@ func (s *Store) AlertGroups(ctx context.Context) ([]GroupSet, error) {
 			thr     sql.NullInt64
 			maxes   [6]sql.NullFloat64
 			mon     model.Monitor
+			susp    sql.NullTime
 		)
 		if err := rows.Scan(&g, &parent, &gs.Name, &a.Down, &a.Slow, &a.DownDomain, &a.DownGroup, &a.SlowDomain, &a.SlowGroup,
 			&d, &dn, &m, &thr, &maxes[0], &maxes[1], &maxes[2], &maxes[3], &maxes[4], &maxes[5],
-			&mon.FollowRedirects, &mon.MeasureScope, &mon.ScopeOrigin); err != nil {
+			&mon.FollowRedirects, &mon.MeasureScope, &mon.ScopeOrigin, &susp); err != nil {
 			return nil, err
 		}
 		gid := model.ID(g.Int64)
@@ -182,7 +186,12 @@ func (s *Store) AlertGroups(ctx context.Context) ([]GroupSet, error) {
 		}
 		did := model.ID(d.Int64)
 		if n := len(grp.Domains); n == 0 || grp.Domains[n-1].DomainID != did {
-			grp.Domains = append(grp.Domains, GroupMember{DomainID: did, Domain: dn})
+			gm := GroupMember{DomainID: did, Domain: dn}
+			if susp.Valid {
+				at := susp.Time
+				gm.SuspendedAt = &at
+			}
+			grp.Domains = append(grp.Domains, gm)
 		}
 		if m.Valid {
 			mon.ID, mon.DomainID, mon.FailureThreshold = model.ID(m.Int64), did, int(thr.Int64)
@@ -205,11 +214,13 @@ func (s *Store) RecentStateChecks(ctx context.Context, ids []model.ID, n int) (m
 	return s.stateChecks(ctx, ids, n, "")
 }
 
-// FreshStateChecks : comme RecentStateChecks, mais seulement depuis la fin de la dernière maintenance planifiée : après une
-// plage, les seuils se comptent sur des mesures nouvelles.
+// FreshStateChecks : comme RecentStateChecks, mais seulement depuis la fin de la dernière maintenance planifiée et depuis la
+// réactivation de l'espace : après l'une ou l'autre, les seuils se comptent sur des mesures nouvelles.
 func (s *Store) FreshStateChecks(ctx context.Context, ids []model.ID, n int) (map[model.ID][]model.Check, error) {
 	return s.stateChecks(ctx, ids, n, ` AND checked_at >= COALESCE((SELECT max(COALESCE(o.ended_at, o.ends_at)) FROM maintenance_occurrences o
-		WHERE o.monitor_id = mid AND o.status = 'planned' AND COALESCE(o.ended_at, o.ends_at) <= now() AND `+notSuspended+`), '-infinity')`)
+		WHERE o.monitor_id = mid AND o.status = 'planned' AND COALESCE(o.ended_at, o.ends_at) <= now() AND `+notSuspended+`), '-infinity')
+		AND checked_at >= COALESCE((SELECT sg.resumed_at FROM monitors m JOIN domains d ON d.id = m.domain_id
+		JOIN user_groups sg ON sg.id = d.space_id WHERE m.id = mid), '-infinity')`)
 }
 
 func (s *Store) stateChecks(ctx context.Context, ids []model.ID, n int, since string) (map[model.ID][]model.Check, error) {
@@ -283,7 +294,7 @@ func (s *Store) PendingGroupNotices(ctx context.Context) ([]GroupNotice, error) 
 	rows, err := s.DB.QueryContext(ctx, `SELECT i.id, i.group_id, g.name, i.kind, i.started_at, i.resolved_at, i.closed_reason, i.detail,
 			i.opened_notified_at IS NULL, i.resolved_at IS NOT NULL AND i.resolved_notified_at IS NULL, g.alert_down, g.alert_slow, `+groupPath+`
 		FROM group_incidents i JOIN domain_groups g ON g.id = i.group_id
-		WHERE i.opened_notified_at IS NULL OR (i.resolved_at IS NOT NULL AND i.resolved_notified_at IS NULL)
+		WHERE (i.opened_notified_at IS NULL OR (i.resolved_at IS NOT NULL AND i.resolved_notified_at IS NULL)) AND i.closed_reason <> '`+model.ClosedSuspended+`'
 		ORDER BY lower(g.name), i.id`)
 	if err != nil {
 		return nil, err
@@ -314,6 +325,7 @@ func (s *Store) ChannelGroupNotices(ctx context.Context, ch model.Channel) ([]Gr
 			g.alert_down, g.alert_slow, `+groupPath+`
 		FROM group_incidents i JOIN domain_groups g ON g.id = i.group_id
 		WHERE ((i.kind = 'down' AND g.alert_down) OR (i.kind = 'slow' AND g.alert_slow)) AND i.started_at >= $2 AND i.started_at > $3
+		  AND i.closed_reason <> '`+model.ClosedSuspended+`'
 		  AND ($4 OR g.id IN (SELECT t.group_id FROM domain_group_tree t JOIN channel_groups cg ON cg.group_id = t.ancestor_id WHERE cg.channel_id = $1))
 		  AND (NOT EXISTS (SELECT 1 FROM channel_group_deliveries x WHERE x.channel_id = $1 AND x.group_incident_id = i.id AND x.event = 'open')
 		       OR (i.resolved_at IS NOT NULL AND NOT EXISTS (SELECT 1 FROM channel_group_deliveries x WHERE x.channel_id = $1 AND x.group_incident_id = i.id AND x.event = 'resolve')))

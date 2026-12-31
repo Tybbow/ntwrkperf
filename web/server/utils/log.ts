@@ -29,7 +29,7 @@ const SEGMENTS = new Set(('_api _nuxt a-propos abonnement accept acces account a
   'hidden-urls keys language llms.txt login logout logs mail maintenance me members mentions-legales mes-abonnements mes-urls mode monitors next notifications nouvelle occurrences ' +
   'oidc overview pages parametres parent password platform poll preferences preview probe profile proxy pt rapport register ' +
   'retention robots.txt sante series settings site sitemap.xml spaces start stats subscribers subscription subscriptions surveillance ' +
-  'resume stop suspend system systeme tables test tls trace traces unsubscribe urls user-groups usage users utilisation valeurs-par-defaut version views').split(' '))
+  'resume stop suspend suspension system systeme tables test tls trace traces unsubscribe urls user-groups usage users utilisation valeurs-par-defaut version views').split(' '))
 
 /** La route d'une adresse, sans ce qu'elle porte : /fr/monitors/{id}, /<admin>/parametres, /{x}. */
 export function webRoute(path: string | undefined, adminPath = ''): string {

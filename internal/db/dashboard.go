@@ -27,8 +27,8 @@ func (s *Store) DashCounts(ctx context.Context) (DashCounts, error) {
 	err := s.DB.QueryRowContext(ctx, `SELECT
 		(SELECT COUNT(*) FROM domains),
 		(SELECT COUNT(*) FROM monitors),
-		(SELECT COUNT(*) FROM monitors WHERE enabled),
-		(SELECT MIN(interval_seconds) FROM monitors WHERE enabled),
+		(SELECT COUNT(*) FROM monitors m JOIN domains d ON d.id = m.domain_id WHERE m.enabled AND NOT `+suspendedDomain+`),
+		(SELECT MIN(m.interval_seconds) FROM monitors m JOIN domains d ON d.id = m.domain_id WHERE m.enabled AND NOT `+suspendedDomain+`),
 		(SELECT COUNT(*) FROM incidents WHERE resolved_at IS NULL AND kind = 'down'),
 		(SELECT COUNT(*) FROM incidents WHERE resolved_at IS NULL AND kind = 'slow'),
 		(SELECT COUNT(*) FROM group_incidents WHERE resolved_at IS NULL AND kind = 'down'),

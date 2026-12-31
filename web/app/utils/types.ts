@@ -98,6 +98,7 @@ export interface ProbeStep {
 export type SkipReason = 'address' | 'forced_ip' | 'proxy_resolves' | 'plain_http' | 'reused' | 'not_reached'
 
 export interface Monitor {
+  suspended?: boolean // l'espace de l'URL est suspendu par l'administration
   id: string
   domain_id: string
   domain: string
@@ -228,7 +229,7 @@ export interface GroupIncident {
 }
 
 /** Pourquoi un incident est clos sans retour à la normale constaté : une lenteur suivie jusqu'au changement du périmètre de la mesure. */
-export type ClosedReason = 'scope_changed'
+export type ClosedReason = 'scope_changed' | 'suspended'
 
 export interface DomainSummary {
   id: string
@@ -700,7 +701,7 @@ export interface AlertSettings {
 }
 
 /** Un espace personnel vu par un de ses membres (GET /api/spaces). */
-export interface SpaceInfo { id: string; name: string; role: 'user' | 'admin'; owner: boolean; urls: number; members: number }
+export interface SpaceInfo { id: string; name: string; role: 'user' | 'admin'; owner: boolean; urls: number; members: number; suspended_at?: string }
 export interface SpaceMember { user_id: string; email: string; role: 'user' | 'admin'; owner: boolean; pending: boolean }
 
 // ---- Santé de la plateforme (GET admin/platform, version 2.4.1) ----
@@ -884,7 +885,7 @@ export interface MaintenancePreview {
 export interface UsageCounts { domains: number; urls: number; active: number; paused: number; checks_24h: number; fastest: number | null; every: [number, number, number, number] }
 export interface UsageAccount {
   id: string; email: string; admin: boolean; pending: boolean; created_at: string; last_login_at: string | null; groups: string[]
-  space: (UsageCounts & { id: string; invited: number }) | null
+  space: (UsageCounts & { id: string; invited: number; suspended_at?: string; suspended_by?: string }) | null
   member_of: number // espaces d'autres comptes, comptés chez leur propriétaire
   subscriptions: { all: boolean; domains: number; groups: number; space_domains: number } | null
   last_key_used_at: string | null

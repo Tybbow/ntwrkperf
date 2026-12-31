@@ -81,6 +81,7 @@ func (s *Store) AccountNotices(ctx context.Context, uid model.ID) ([]Notice, err
 			AND COALESCE(o.ended_at, o.ends_at) > now() AND `+notSuspended+`)
 		FROM users u, incidents i JOIN monitors m ON m.id = i.monitor_id JOIN domains d ON d.id = m.domain_id
 		WHERE u.id = $1 AND u.alert_mail AND i.started_at >= COALESCE(u.alert_mail_since, now()) AND i.started_at > $2
+		  AND NOT EXISTS (SELECT 1 FROM user_groups sg WHERE sg.id = d.space_id AND (sg.suspended_at IS NOT NULL OR i.started_at < sg.resumed_at))
 		  AND ((i.kind = 'down' AND m.alert_enabled) OR (i.kind = 'slow' AND m.alert_slow))
 		  AND (d.id IN `+userDomains+` OR (u.alert_public AND i.started_at >= COALESCE(u.alert_public_since, now()) AND `+publicDomain+`))
 		  AND (NOT EXISTS (SELECT 1 FROM user_incident_deliveries x WHERE x.user_id = $1 AND x.incident_id = i.id AND x.event = 'open')
@@ -131,6 +132,7 @@ const publicDomain = openDomain + ` AND ` + publicSite
 func (s *Store) AccountCerts(ctx context.Context, uid model.ID, names bool) ([]CertNotice, error) {
 	rows, err := s.DB.QueryContext(ctx, `SELECT `+certCols+`, users u
 		WHERE u.id = $1 AND u.alert_mail AND (a.kind = 'domain') = $3 AND a.created_at >= COALESCE(u.alert_mail_since, now()) AND a.created_at > $2
+		  AND NOT `+suspendedDomain+`
 		  AND (d.id IN `+userDomains+` OR (u.alert_public AND a.created_at >= COALESCE(u.alert_public_since, now()) AND `+publicDomain+`))
 		  AND NOT EXISTS (SELECT 1 FROM user_cert_deliveries x WHERE x.user_id = $1 AND x.cert_alert_id = a.id)
 		ORDER BY d.name, m.name, a.id`, uid, time.Now().Add(-certWindow), names)
@@ -160,6 +162,7 @@ func (s *Store) AccountGroupNotices(ctx context.Context, uid model.ID) ([]GroupN
 		FROM users u, group_incidents i JOIN domain_groups g ON g.id = i.group_id
 		WHERE u.id = $1 AND u.alert_mail AND ((i.kind = 'down' AND g.alert_down) OR (i.kind = 'slow' AND g.alert_slow))
 		  AND i.started_at >= COALESCE(u.alert_mail_since, now()) AND i.started_at > $2
+		  AND i.closed_reason <> '`+model.ClosedSuspended+`'
 		  AND (g.id IN (SELECT t.group_id FROM domain_group_tree t JOIN user_group_access a ON a.group_id = t.ancestor_id
 		                JOIN user_group_members um ON um.user_group_id = a.user_group_id WHERE um.user_id = $1)
 		       OR (u.alert_public AND i.started_at >= COALESCE(u.alert_public_since, now()) AND `+publicSite+`))

@@ -39,7 +39,7 @@ func (s *Store) Usage(ctx context.Context, now time.Time) (model.Usage, error) {
 		return rows.Err()
 	}
 
-	// Les ressources de chaque espace (0 : le site).
+	// Les ressources de chaque espace (0 : le site). Les URL d'un espace suspendu comptent comme en pause.
 	spaces := map[model.ID]*model.UsageCounts{}
 	of := func(space model.ID) *model.UsageCounts {
 		c := spaces[space]
@@ -49,13 +49,14 @@ func (s *Store) Usage(ctx context.Context, now time.Time) (model.Usage, error) {
 		}
 		return c
 	}
-	err = each(`SELECT COALESCE(d.space_id, 0), COUNT(DISTINCT d.id), COUNT(m.id), COUNT(m.id) FILTER (WHERE m.enabled),
-			MIN(m.interval_seconds) FILTER (WHERE m.enabled),
-			COUNT(m.id) FILTER (WHERE m.enabled AND m.interval_seconds <= 60),
-			COUNT(m.id) FILTER (WHERE m.enabled AND m.interval_seconds > 60 AND m.interval_seconds <= 300),
-			COUNT(m.id) FILTER (WHERE m.enabled AND m.interval_seconds > 300 AND m.interval_seconds <= 900),
-			COUNT(m.id) FILTER (WHERE m.enabled AND m.interval_seconds > 900)
-		FROM domains d LEFT JOIN monitors m ON m.domain_id = d.id GROUP BY 1`, nil, func(rows *sql.Rows) error {
+	err = each(`SELECT COALESCE(d.space_id, 0), COUNT(DISTINCT d.id), COUNT(m.id), COUNT(m.id) FILTER (WHERE m.enabled AND sg.id IS NULL),
+			MIN(m.interval_seconds) FILTER (WHERE m.enabled AND sg.id IS NULL),
+			COUNT(m.id) FILTER (WHERE m.enabled AND sg.id IS NULL AND m.interval_seconds <= 60),
+			COUNT(m.id) FILTER (WHERE m.enabled AND sg.id IS NULL AND m.interval_seconds > 60 AND m.interval_seconds <= 300),
+			COUNT(m.id) FILTER (WHERE m.enabled AND sg.id IS NULL AND m.interval_seconds > 300 AND m.interval_seconds <= 900),
+			COUNT(m.id) FILTER (WHERE m.enabled AND sg.id IS NULL AND m.interval_seconds > 900)
+		FROM domains d LEFT JOIN user_groups sg ON sg.id = d.space_id AND sg.suspended_at IS NOT NULL
+			LEFT JOIN monitors m ON m.domain_id = d.id GROUP BY 1`, nil, func(rows *sql.Rows) error {
 		var space model.ID
 		var c model.UsageCounts
 		if err := rows.Scan(&space, &c.Domains, &c.URLs, &c.Active, &c.Fastest, &c.Every[0], &c.Every[1], &c.Every[2], &c.Every[3]); err != nil {
@@ -125,12 +126,13 @@ func (s *Store) Usage(ctx context.Context, now time.Time) (model.Usage, error) {
 		return u, err
 	}
 	members := map[model.ID]int{}
-	err = each(`SELECT m.user_id, g.id, COALESCE(g.owner_id, 0), g.is_admin, g.name
+	err = each(`SELECT m.user_id, g.id, COALESCE(g.owner_id, 0), g.is_admin, g.name, g.suspended_at, g.suspended_by
 		FROM user_group_members m JOIN user_groups g ON g.id = m.user_group_id ORDER BY lower(g.name), g.id`, nil, func(rows *sql.Rows) error {
 		var user, group, owner model.ID
 		var admin bool
-		var name string
-		if err := rows.Scan(&user, &group, &owner, &admin, &name); err != nil {
+		var name, by string
+		var suspended *time.Time
+		if err := rows.Scan(&user, &group, &owner, &admin, &name, &suspended, &by); err != nil {
 			return err
 		}
 		i, ok := at[user]
@@ -143,7 +145,7 @@ func (s *Store) Usage(ctx context.Context, now time.Time) (model.Usage, error) {
 			a.Groups = append(a.Groups, name)
 			a.Admin = a.Admin || admin
 		case owner == user:
-			a.Space = &model.UsageSpace{ID: group}
+			a.Space = &model.UsageSpace{ID: group, SuspendedAt: suspended, SuspendedBy: by}
 		default:
 			a.MemberOf++
 			members[group]++

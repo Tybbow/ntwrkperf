@@ -51,7 +51,7 @@ function groupDuration(i: GroupIncident) {
 }
 // Un incident de lenteur se clôt aussi quand le périmètre de la mesure change : ce n'est pas un retour à la normale constaté.
 const stateKey = (i: Incident | GroupIncident) => (!i.resolved_at ? 'inc.stateOpen' : i.closed_reason ? 'inc.stateClosed' : 'inc.stateResolved')
-const closedNote = (i: Incident | GroupIncident) => (i.closed_reason ? t('inc.closedScope') : undefined)
+const closedNote = (i: Incident | GroupIncident) => (i.closed_reason ? t(i.closed_reason === 'suspended' ? 'inc.closedSuspended' : 'inc.closedScope') : undefined)
 function duration(i: Incident) {
   const end = i.resolved_at ? new Date(i.resolved_at).getTime() : now.value
   return fmtDuration(i.started_at, end)

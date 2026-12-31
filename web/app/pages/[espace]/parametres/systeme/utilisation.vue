@@ -6,7 +6,31 @@ import type { Usage, UsageAccount, UsageCounts } from '~/utils/types'
 const { t } = useI18n()
 const S = settingsLabels
 useHead({ title: () => `${t('menu.systeme.utilisation.label')} · ${S.title} · ${t('adx.admin')} · ntwrkperf` })
-const { data: usage, error } = useAdminData<Usage>('admin/usage')
+const { data: usage, error, refresh } = useAdminData<Usage>('admin/usage')
+
+// ---- suspension d'un espace ----
+const { api } = useAdmin()
+const { message, failed } = useFeedback()
+const busy = ref(false)
+async function setSuspended(a: UsageAccount, suspended: boolean) {
+  busy.value = true
+  message.value = ''
+  failed.value = false
+  try {
+    const r = await api<{ notified: number; failed: number }>(`admin/spaces/${a.space!.id}/suspension`, { method: 'PUT', body: { suspended } })
+    message.value = [
+      t(suspended ? 'adx.usage.done.suspended' : 'adx.usage.done.resumed'),
+      r.notified ? t('adx.usage.done.notified', { n: fmtInt(r.notified) }, r.notified) : t('adx.usage.done.noMail'),
+      r.failed ? t('adx.usage.done.mailFailed', { n: fmtInt(r.failed) }, r.failed) : '',
+    ].filter(Boolean).join(' ')
+    await refresh()
+  } catch (e) {
+    failed.value = true
+    message.value = apiError(e)
+  } finally {
+    busy.value = false
+  }
+}
 
 const empty = (): UsageCounts => ({ domains: 0, urls: 0, active: 0, paused: 0, checks_24h: 0, fastest: null, every: [0, 0, 0, 0] })
 const add = (a: UsageCounts, b: UsageCounts): UsageCounts => ({
@@ -128,6 +152,7 @@ const ago = (iso: string | null) => (iso ? fmtAgo(iso, Date.parse(usage.value!.u
                       <span class="tags">
                         <span v-if="a.admin" class="tag">{{ t('adx.usage.admin') }}</span>
                         <span v-if="a.pending" class="tag warn">{{ t('adx.users.pending') }}</span>
+                        <span v-if="a.space?.suspended_at" class="tag warn">{{ t('adx.usage.suspended') }}</span>
                         <span v-if="!a.space" class="tag">{{ t('adx.usage.noSpace') }}</span>
                         <span v-else class="tag">{{ a.space.invited ? t('adx.usage.ownerOf', { n: fmtInt(a.space.invited) }, a.space.invited) : t('adx.usage.owner') }}</span>
                       </span>
@@ -159,7 +184,18 @@ const ago = (iso: string | null) => (iso ? fmtAgo(iso, Date.parse(usage.value!.u
                         <div><dt>{{ t('adx.usage.frequencies') }}</dt><dd>{{ everyDetail(a) }}</dd></div>
                         <div><dt>{{ t('adx.usage.alertSubs') }}</dt><dd>{{ subsDetail(a) }}</dd></div>
                         <div><dt>{{ t('adx.usage.keyUse') }}</dt><dd>{{ a.last_key_used_at ? ago(a.last_key_used_at) : t('adx.usage.noKeyUse') }}</dd></div>
+                        <div v-if="a.space">
+                          <dt>{{ t('adx.usage.state') }}</dt>
+                          <dd>
+                            <template v-if="a.space.suspended_at">{{ a.space.suspended_by ? t('adx.usage.suspendedBy', { date: fmtDateTime(a.space.suspended_at), email: a.space.suspended_by }) : t('adx.usage.suspendedSince', { date: fmtDateTime(a.space.suspended_at) }) }}</template>
+                            <template v-else>{{ t('adx.usage.activeSpace') }}</template>
+                          </dd>
+                        </div>
                       </dl>
+                      <p v-if="a.space" class="suspend">
+                        <button v-if="a.space.suspended_at" type="button" class="btn" :disabled="busy" @click="setSuspended(a, false)">{{ t('adx.usage.resume') }}</button>
+                        <ConfirmAction v-else :ask="t('adx.usage.suspendAsk', { email: a.email })" :confirm="t('adx.usage.suspendConfirm')" :disabled="busy" @confirm="setSuspended(a, true)">{{ t('adx.usage.suspend') }}</ConfirmAction>
+                      </p>
                     </td>
                   </tr>
                 </template>
@@ -193,6 +229,7 @@ const ago = (iso: string | null) => (iso ? fmtAgo(iso, Date.parse(usage.value!.u
 .tag { padding: 0 6px; border: 1px solid var(--line); border-radius: var(--radius); font-size: var(--step--1); color: var(--ink-2); white-space: nowrap; }
 .tag.warn { border-color: var(--degraded); color: var(--degraded); }
 .more-btn { margin-top: 6px; }
+.suspend { margin: 4px 0 8px; }
 .meter { display: block; width: 72px; height: 4px; margin-top: 5px; background: var(--line); border-radius: 2px; overflow: hidden; }
 .meter i { display: block; height: 100%; background: var(--ink-2); }
 .meter.high i { background: var(--degraded); }

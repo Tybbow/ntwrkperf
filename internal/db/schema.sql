@@ -683,6 +683,12 @@ ALTER TABLE domains DROP CONSTRAINT IF EXISTS domains_name_key;
 CREATE UNIQUE INDEX IF NOT EXISTS domains_space_name_key ON domains (COALESCE(space_id, 0), name);
 CREATE INDEX IF NOT EXISTS idx_domains_space ON domains (space_id) WHERE space_id IS NOT NULL;
 
+-- Suspension d'un espace par l'administration : ses URL ne sont plus mesurées, rien n'est effacé. resumed_at : après une
+-- réactivation, les seuils se comptent sur des mesures nouvelles.
+ALTER TABLE user_groups ADD COLUMN IF NOT EXISTS suspended_at TIMESTAMPTZ;
+ALTER TABLE user_groups ADD COLUMN IF NOT EXISTS suspended_by TEXT NOT NULL DEFAULT '';
+ALTER TABLE user_groups ADD COLUMN IF NOT EXISTS resumed_at TIMESTAMPTZ;
+
 -- Connexions par un fournisseur d'identité (Google, Microsoft) : un compte peut en avoir plusieurs. (provider, subject) est
 -- l'identifiant stable du fournisseur, l'adresse peut changer.
 CREATE TABLE IF NOT EXISTS user_identities (

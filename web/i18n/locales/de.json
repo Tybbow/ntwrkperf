@@ -157,6 +157,7 @@
       "with": "Mit {name} registrieren"
     },
     "space": {
+      "suspended": "Die Verwaltung hat diesen Bereich am {date} gesperrt. Seine URLs werden nicht mehr gemessen und seine Alarme nicht mehr versendet. Die Einstellungen und die bisherigen Messungen bleiben erhalten.",
       "add": "URL hinzufügen",
       "addButton": "Hinzufügen",
       "added": "URL hinzugefügt.",
@@ -1702,6 +1703,22 @@
     },
     "hiddenDomains": "{n} Domain aus einem persönlichen Bereich, nicht angezeigt | {n} Domains aus persönlichen Bereichen, nicht angezeigt",
     "usage": {
+      "suspended": "Gesperrt",
+      "state": "Bereich",
+      "activeSpace": "Aktiv",
+      "suspendedSince": "Gesperrt seit {date}",
+      "suspendedBy": "Gesperrt seit {date} von {email}",
+      "suspend": "Bereich sperren",
+      "resume": "Bereich wieder aktivieren",
+      "suspendAsk": "Den Bereich von {email} sperren? Seine URLs werden nicht mehr gemessen und seine Alarme nicht mehr versendet. Nichts wird gelöscht. Die Mitglieder werden per E-Mail informiert, wenn der Versand eingerichtet ist.",
+      "suspendConfirm": "Sperren",
+      "done": {
+        "suspended": "Bereich gesperrt.",
+        "resumed": "Bereich wieder aktiviert.",
+        "notified": "{n} Mitglied per E-Mail informiert. | {n} Mitglieder per E-Mail informiert.",
+        "noMail": "Es wurde keine E-Mail versendet.",
+        "mailFailed": "{n} E-Mail konnte nicht versendet werden. | {n} E-Mails konnten nicht versendet werden."
+      },
       "intro": "Was die Website und jeder persönliche Bereich verbrauchen. Die Inhalte privater Bereiche werden nicht an diese Seite gesendet: weder Domainname noch Adresse noch Antwort.",
       "summary": "Übersicht",
       "counter": "Zähler",
@@ -1726,7 +1743,7 @@
         "min15": "{n} mit 15 Min. oder weniger",
         "slower": "{n} mit mehr als 15 Min."
       },
-      "once": "Eine URL zählt nur einmal, im Bereich ihres Eigentümers, auch wenn mehrere Mitglieder sie sehen.",
+      "once": "Eine URL zählt nur einmal, im Bereich ihres Eigentümers, auch wenn mehrere Mitglieder sie sehen. Die URLs eines gesperrten Bereichs zählen als pausiert.",
       "window": "Gezählte Prüfungen von {from} bis {to}.",
       "accounts": "{n} Konto | {n} Konten",
       "spaces": "{n} Bereich | {n} Bereiche",
@@ -2724,6 +2741,7 @@
     "zoom": "Vergrößern"
   },
   "inc": {
+    "closedSuspended": "Der Bereich wurde von der Verwaltung gesperrt. Es wurde keine Rückkehr zum Normalzustand festgestellt.",
     "allDomains": "Alle Domänen",
     "colAffected": "Betroffene Domänen",
     "colDetail": "Detail",
@@ -3220,6 +3238,7 @@
     "resultOk": "OK",
     "resultPlanned": "geplante Wartung",
     "s": {
+      "suspended": "Bereich von der Verwaltung gesperrt: Es wird nichts gemessen.",
       "awaiting": "Warten auf die nächste Prüfung.",
       "detected": "Wartung erkannt.",
       "down": "Letzte Prüfung fehlgeschlagen.",

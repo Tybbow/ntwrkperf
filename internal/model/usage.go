@@ -25,6 +25,9 @@ type UsageSubs struct {
 type UsageSpace struct {
 	ID      ID  `json:"id"`
 	Invited int `json:"invited"` // membres autres que le propriétaire
+	// Suspension par l'administration. SuspendedBy : le compte qui l'a décidée, vide avec la clé de l'installation.
+	SuspendedAt *time.Time `json:"suspended_at,omitempty"`
+	SuspendedBy string     `json:"suspended_by,omitempty"`
 	UsageCounts
 }
 

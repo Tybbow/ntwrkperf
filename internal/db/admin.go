@@ -172,8 +172,8 @@ func (s *Store) AdminStats(ctx context.Context) (model.AdminStats, error) {
 	if err = s.DB.QueryRowContext(ctx, `SELECT
 		(SELECT COUNT(*) FROM domains),
 		(SELECT COUNT(*) FROM monitors),
-		(SELECT COUNT(*) FROM monitors WHERE enabled),
-		(SELECT MIN(interval_seconds) FROM monitors WHERE enabled),
+		(SELECT COUNT(*) FROM monitors m JOIN domains d ON d.id = m.domain_id WHERE m.enabled AND NOT `+suspendedDomain+`),
+		(SELECT MIN(m.interval_seconds) FROM monitors m JOIN domains d ON d.id = m.domain_id WHERE m.enabled AND NOT `+suspendedDomain+`),
 		(SELECT COUNT(*) FROM checks WHERE checked_at > now() - interval '24 hours'),
 		(SELECT MAX(checked_at) FROM checks WHERE checked_at > now() - interval '24 hours'),
 		(SELECT COUNT(*) FROM incidents WHERE resolved_at IS NULL),

@@ -157,6 +157,7 @@
       "with": "S’inscrire avec {name}"
     },
     "space": {
+      "suspended": "L’administration a suspendu cet espace le {date}. Ses URL ne sont plus mesurées et ses alertes ne partent plus. Les réglages et les mesures déjà faites sont conservés.",
       "add": "Ajouter une URL",
       "addButton": "Ajouter",
       "added": "URL ajoutée.",
@@ -1702,6 +1703,22 @@
     },
     "hiddenDomains": "{n} domaine d’un espace personnel, non affiché | {n} domaines d’espaces personnels, non affichés",
     "usage": {
+      "suspended": "Suspendu",
+      "state": "Espace",
+      "activeSpace": "Actif",
+      "suspendedSince": "Suspendu depuis le {date}",
+      "suspendedBy": "Suspendu depuis le {date} par {email}",
+      "suspend": "Suspendre l’espace",
+      "resume": "Réactiver l’espace",
+      "suspendAsk": "Suspendre l’espace de {email} ? Ses URL ne seront plus mesurées et ses alertes ne partiront plus. Rien n’est effacé. Ses membres sont prévenus par e-mail quand l’envoi est réglé.",
+      "suspendConfirm": "Suspendre",
+      "done": {
+        "suspended": "Espace suspendu.",
+        "resumed": "Espace réactivé.",
+        "notified": "{n} membre prévenu par e-mail. | {n} membres prévenus par e-mail.",
+        "noMail": "Aucun e-mail n’a été envoyé.",
+        "mailFailed": "{n} e-mail n’a pas pu partir. | {n} e-mails n’ont pas pu partir."
+      },
       "intro": "Ce que consomment le site et chaque espace personnel. Le contenu des espaces privés n’est pas envoyé à cette page : ni nom de domaine, ni adresse, ni réponse.",
       "summary": "Synthèse",
       "counter": "Compteur",
@@ -1726,7 +1743,7 @@
         "min15": "{n} à 15 min ou moins",
         "slower": "{n} à plus de 15 min"
       },
-      "once": "Une URL compte une seule fois, dans l’espace de son propriétaire, même si plusieurs membres la voient.",
+      "once": "Une URL compte une seule fois, dans l’espace de son propriétaire, même si plusieurs membres la voient. Les URL d’un espace suspendu comptent comme en pause.",
       "window": "Contrôles comptés du {from} au {to}.",
       "accounts": "{n} compte | {n} comptes",
       "spaces": "{n} espace | {n} espaces",
@@ -2724,6 +2741,7 @@
     "zoom": "Agrandir"
   },
   "inc": {
+    "closedSuspended": "L’espace a été suspendu par l’administration. Aucun retour à la normale n’a été constaté.",
     "allDomains": "Tous les domaines",
     "colAffected": "Domaines touchés",
     "colDetail": "Détail",
@@ -3220,6 +3238,7 @@
     "resultOk": "OK",
     "resultPlanned": "maintenance planifiée",
     "s": {
+      "suspended": "Espace suspendu par l’administration : aucune mesure n’est faite.",
       "awaiting": "En attente du prochain contrôle.",
       "detected": "Maintenance détectée.",
       "down": "Dernier contrôle en échec.",

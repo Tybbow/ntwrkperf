@@ -87,7 +87,7 @@ const sentence = computed(() => {
     case 'down': return dur ? t('mon.s.downSince', { dur }) : t('mon.s.down')
     case 'degraded': return t('mon.s.slow', { phases: x.violations.map(k => violationLabel(k, x.last_check?.via_proxy)).join(', ') })
     case 'up': return dur ? t('mon.s.upSince', { dur }) : t('mon.s.up')
-    case 'paused': return t('mon.s.paused')
+    case 'paused': return t(x.suspended ? 'mon.s.suspended' : 'mon.s.paused')
     case 'maintenance': return t(x.planned ? 'mon.s.planned' : 'mon.s.detected')
     default: if (x.awaiting) return t('mon.s.awaiting')
       return x.last_check ? t('mon.s.noResult', { dur: fmtDuration(x.last_check.checked_at, now.value) }) : t('mon.s.waiting')

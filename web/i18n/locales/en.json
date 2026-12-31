@@ -157,6 +157,7 @@
       "with": "Sign up with {name}"
     },
     "space": {
+      "suspended": "The administration suspended this space on {date}. Its URLs are no longer measured and its alerts are no longer sent. The settings and past measurements are kept.",
       "add": "Add a URL",
       "addButton": "Add",
       "added": "URL added.",
@@ -1702,6 +1703,22 @@
     },
     "hiddenDomains": "{n} domain from a personal space, not shown | {n} domains from personal spaces, not shown",
     "usage": {
+      "suspended": "Suspended",
+      "state": "Space",
+      "activeSpace": "Active",
+      "suspendedSince": "Suspended since {date}",
+      "suspendedBy": "Suspended since {date} by {email}",
+      "suspend": "Suspend the space",
+      "resume": "Reactivate the space",
+      "suspendAsk": "Suspend the space of {email}? Its URLs will no longer be measured and its alerts will no longer be sent. Nothing is deleted. Its members are told by email when sending is set up.",
+      "suspendConfirm": "Suspend",
+      "done": {
+        "suspended": "Space suspended.",
+        "resumed": "Space reactivated.",
+        "notified": "{n} member told by email. | {n} members told by email.",
+        "noMail": "No email was sent.",
+        "mailFailed": "{n} email could not be sent. | {n} emails could not be sent."
+      },
       "intro": "What the site and each personal space consume. The content of private spaces is not sent to this page: no domain name, address or response.",
       "summary": "Summary",
       "counter": "Counter",
@@ -1726,7 +1743,7 @@
         "min15": "{n} at 15 min or less",
         "slower": "{n} at more than 15 min"
       },
-      "once": "A URL counts once, in its owner’s space, even if several members see it.",
+      "once": "A URL counts once, in its owner’s space, even if several members see it. The URLs of a suspended space count as paused.",
       "window": "Checks counted from {from} to {to}.",
       "accounts": "{n} account | {n} accounts",
       "spaces": "{n} space | {n} spaces",
@@ -2724,6 +2741,7 @@
     "zoom": "Enlarge"
   },
   "inc": {
+    "closedSuspended": "The space was suspended by the administration. No return to normal was observed.",
     "allDomains": "All domains",
     "colAffected": "Affected domains",
     "colDetail": "Detail",
@@ -3220,6 +3238,7 @@
     "resultOk": "OK",
     "resultPlanned": "scheduled maintenance",
     "s": {
+      "suspended": "Space suspended by the administration: nothing is measured.",
       "awaiting": "Waiting for the next check.",
       "detected": "Maintenance detected.",
       "down": "Last check failed.",

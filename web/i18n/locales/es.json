@@ -157,6 +157,7 @@
       "with": "Registrarse con {name}"
     },
     "space": {
+      "suspended": "La administración suspendió este espacio el {date}. Sus URL ya no se miden y sus alertas ya no se envían. Los ajustes y las mediciones anteriores se conservan.",
       "add": "Añadir una URL",
       "addButton": "Añadir",
       "added": "URL añadida.",
@@ -1702,6 +1703,22 @@
     },
     "hiddenDomains": "{n} dominio de un espacio personal, no mostrado | {n} dominios de espacios personales, no mostrados",
     "usage": {
+      "suspended": "Suspendido",
+      "state": "Espacio",
+      "activeSpace": "Activo",
+      "suspendedSince": "Suspendido desde el {date}",
+      "suspendedBy": "Suspendido desde el {date} por {email}",
+      "suspend": "Suspender el espacio",
+      "resume": "Reactivar el espacio",
+      "suspendAsk": "¿Suspender el espacio de {email}? Sus URL dejarán de medirse y sus alertas dejarán de enviarse. No se borra nada. Sus miembros reciben un correo cuando el envío está configurado.",
+      "suspendConfirm": "Suspender",
+      "done": {
+        "suspended": "Espacio suspendido.",
+        "resumed": "Espacio reactivado.",
+        "notified": "{n} miembro avisado por correo. | {n} miembros avisados por correo.",
+        "noMail": "No se ha enviado ningún correo.",
+        "mailFailed": "No se ha podido enviar {n} correo. | No se han podido enviar {n} correos."
+      },
       "intro": "Lo que consumen el sitio y cada espacio personal. El contenido de los espacios privados no se envía a esta página: ni nombre de dominio, ni dirección, ni respuesta.",
       "summary": "Resumen",
       "counter": "Contador",
@@ -1726,7 +1743,7 @@
         "min15": "{n} a 15 min o menos",
         "slower": "{n} a más de 15 min"
       },
-      "once": "Una URL cuenta una sola vez, en el espacio de su propietario, aunque la vean varios miembros.",
+      "once": "Una URL cuenta una sola vez, en el espacio de su propietario, aunque la vean varios miembros. Las URL de un espacio suspendido cuentan como en pausa.",
       "window": "Comprobaciones contadas del {from} al {to}.",
       "accounts": "{n} cuenta | {n} cuentas",
       "spaces": "{n} espacio | {n} espacios",
@@ -2724,6 +2741,7 @@
     "zoom": "Ampliar"
   },
   "inc": {
+    "closedSuspended": "La administración ha suspendido el espacio. No se ha constatado ninguna vuelta a la normalidad.",
     "allDomains": "Todos los dominios",
     "colAffected": "Dominios afectados",
     "colDetail": "Detalle",
@@ -3220,6 +3238,7 @@
     "resultOk": "OK",
     "resultPlanned": "mantenimiento programado",
     "s": {
+      "suspended": "Espacio suspendido por la administración: no se mide nada.",
       "awaiting": "A la espera de la próxima comprobación.",
       "detected": "Mantenimiento detectado.",
       "down": "Última comprobación con fallo.",

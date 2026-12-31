@@ -209,6 +209,8 @@ test('la santé de la plateforme et son réglage sont réservés à l\'administr
   assert.equal(allowed('GET', 'admin/usage', 'admin'), true)
   assert.equal(allowed('GET', 'admin/hidden-urls', 'admin'), true)
   assert.equal(allowed('POST', 'admin/usage', 'admin'), false)
+  for (const access of ['none', 'public', 'user'] as const) assert.equal(allowed('PUT', 'admin/spaces/0123456789/suspension', access), false)
+  assert.equal(allowed('PUT', 'admin/spaces/0123456789/suspension', 'admin'), true)
   assert.equal(allowed('GET', 'settings/platform', 'admin'), true)
   assert.equal(allowed('PUT', 'settings/platform', 'admin'), true)
   assert.equal(allowed('DELETE', 'settings/platform', 'admin'), false)

@@ -133,6 +133,7 @@ routes:
   GET /api/admin/tables: { cat: administrative, visiteur: non, compte: non, personnelle: non, installation: oui }
   GET /api/admin/platform: { cat: administrative, visiteur: non, compte: non, personnelle: non, installation: oui }
   GET /api/admin/usage: { cat: administrative, visiteur: non, compte: non, personnelle: non, installation: oui }
+  PUT /api/admin/spaces/{id}/suspension: { cat: administrative, visiteur: non, compte: non, personnelle: non, installation: oui }
   GET /api/admin/hidden-urls: { cat: administrative, visiteur: non, compte: non, personnelle: non, installation: oui, exclue: compteur }
   GET /api/settings/platform: { cat: administrative, visiteur: non, compte: non, personnelle: non, installation: oui }
   PUT /api/settings/platform: { cat: administrative, visiteur: non, compte: non, personnelle: non, installation: oui }

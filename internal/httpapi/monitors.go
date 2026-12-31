@@ -563,6 +563,13 @@ func (s *Server) probe(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	m.ID, m.SpaceID = 0, space
+	if at, err := s.store.SpaceSuspendedSince(r.Context(), space); err != nil {
+		dbErr(w, err)
+		return
+	} else if at != nil {
+		writeErr(w, http.StatusConflict, spaceSuspendedError)
+		return
+	}
 	if err := validateMonitor(&m); err != nil {
 		writeErr(w, http.StatusBadRequest, err.Error())
 		return
@@ -664,6 +671,10 @@ func (s *Server) pollNow(w http.ResponseWriter, r *http.Request) {
 	// Une mesure immédiate attend sa réponse dans la requête : au-delà de 60 s, le serveur web aurait abandonné avant elle.
 	if m.TimeoutSeconds > maxManualTimeout {
 		writeErr(w, http.StatusBadRequest, fmt.Sprintf("Le délai maximum de cette URL est de %d s : c'est trop long pour un contrôle immédiat (%d s au plus). Le prochain contrôle planifié mesurera l'URL.", m.TimeoutSeconds, maxManualTimeout))
+		return
+	}
+	if m.Suspended {
+		writeErr(w, http.StatusConflict, spaceSuspendedError)
 		return
 	}
 	if m.Planned != nil && m.Planned.Mode == model.ModeSuspend {

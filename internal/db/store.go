@@ -31,7 +31,8 @@ const monitorCols = `m.id, m.domain_id, d.name, m.name, m.url, m.method, m.heade
 	m.created_at, m.updated_at, m.is_home,
 	m.body_type, m.browser_headers, m.target_ip, m.ip_version, m.insecure_tls, m.credential_id,
 	m.body_not_contains, m.body_regex, m.json_checks, m.expected_headers, m.trace_all,
-	m.alert_slow, m.maintenance_word, COALESCE(d.space_id, 0), m.measure_scope, COALESCE(m.scope_origin, 0)`
+	m.alert_slow, m.maintenance_word, COALESCE(d.space_id, 0), m.measure_scope, COALESCE(m.scope_origin, 0),
+	` + suspendedDomain
 
 const monitorFrom = ` FROM monitors m JOIN domains d ON d.id = m.domain_id`
 
@@ -47,7 +48,7 @@ func scanMonitor(sc interface{ Scan(...any) error }) (model.Monitor, error) {
 		&m.CreatedAt, &m.UpdatedAt, &m.IsHome,
 		&m.BodyType, &m.BrowserHeaders, &m.TargetIP, &m.IPVersion, &m.InsecureTLS, &m.CredentialID,
 		&m.BodyNotContains, &m.BodyRegex, &m.JSONChecks, &m.ExpectedHeaders, &m.TraceAll,
-		&m.AlertSlow, &m.MaintenanceWord, &m.SpaceID, &m.MeasureScope, &m.ScopeOrigin)
+		&m.AlertSlow, &m.MaintenanceWord, &m.SpaceID, &m.MeasureScope, &m.ScopeOrigin, &m.Suspended)
 	if err != nil {
 		return m, err
 	}
@@ -58,7 +59,7 @@ func scanMonitor(sc interface{ Scan(...any) error }) (model.Monitor, error) {
 
 // ListEnabledMonitors retourne les monitors actifs (utilisé par le checker).
 func (s *Store) ListEnabledMonitors(ctx context.Context) ([]model.Monitor, error) {
-	rows, err := s.DB.QueryContext(ctx, `SELECT `+monitorCols+monitorFrom+` WHERE m.enabled ORDER BY m.id`)
+	rows, err := s.DB.QueryContext(ctx, `SELECT `+monitorCols+monitorFrom+` WHERE m.enabled AND NOT `+suspendedDomain+` ORDER BY m.id`)
 	if err != nil {
 		return nil, err
 	}

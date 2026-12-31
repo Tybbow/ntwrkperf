@@ -1416,6 +1416,12 @@ rubriques:
                 chemin: /api/spaces/{id}/members/{user}
                 cle_personnelle: non
                 session_requise: true
+              - ancre: put-api-admin-spaces-id-suspension
+                fr: Suspendre ou réactiver un espace
+                en: Suspend or reactivate a space
+                methode: PUT
+                chemin: /api/admin/spaces/{id}/suspension
+                cle_personnelle: non
               - ancre: get-api-users
                 fr: Lister les comptes
                 en: List accounts

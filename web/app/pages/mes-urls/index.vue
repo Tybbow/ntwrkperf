@@ -131,6 +131,7 @@ const removeMember = (m: SpaceMember) => { if (confirm(t('acc.space.removeAsk', 
         <select v-model="space" @change="loadSpace().catch(fail)"><option v-for="s in spaces" :key="s.id" :value="s.id">{{ spaceLabel(s) }}</option></select>
       </label>
       <p class="muted small">{{ t('acc.space.quota', { n: mine.urls, max: limits.max_urls }) }} · {{ t('acc.space.limits', { s: limits.min_interval }) }}</p>
+      <p v-if="mine.suspended_at" class="suspended" role="status">{{ t('acc.space.suspended', { date: fmtDateTime(mine.suspended_at) }) }}</p>
 
       <p v-if="isAdmin" class="addline">
         <NuxtLinkLocale :to="{ path: '/mes-urls/ajouter', query: { espace: space } }" class="btn primary">{{ t('acc.space.add') }}</NuxtLinkLocale>
@@ -211,6 +212,7 @@ const removeMember = (m: SpaceMember) => { if (confirm(t('acc.space.removeAsk', 
 </template>
 
 <style scoped>
+.suspended { padding: 12px 16px; border: 1px solid var(--degraded); border-radius: var(--radius); background: var(--surface); }
 .unknown { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .mine { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; max-width: 880px; }
 .card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 18px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
