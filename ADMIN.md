@@ -362,7 +362,7 @@ L'interface existe en français, anglais, allemand, espagnol et portugais. La la
 - **Mot de passe** : jamais gardé. Seule son empreinte l'est (argon2id, avec le poivre `PASSWORD_PEPPER`). Il ne peut pas être relu.
 - **Connexion** : la page `/connexion`, protégée par une limite d'essais par adresse IP, par compte et pour tout le site. Le message d'erreur ne dit jamais si l'adresse existe. La session dure 12 heures et se ferme avec « Se déconnecter ».
 - **Administrateurs** : le groupe « Administrateurs » existe toujours, il est unique, il ne se supprime pas et ne se renomme pas. Un compte de ce groupe a tous les droits de l'API. Le dernier administrateur actif ne peut être ni supprimé ni retiré du groupe.
-- **Ce qu'un compte ordinaire fait** : il lit (tout en modes Public et Interne, son périmètre seul en mode Privé) et gère les domaines ouverts en Gestion. Réglages, comptes, abonnés, connecteurs et journaux restent aux administrateurs. L'adresse directe d'une URL d'une autre équipe répond « introuvable ».
+- **Ce qu'un compte ordinaire fait** : il lit (tout en modes Public et Interne, son périmètre seul en mode Privé) et gère les domaines ouverts en Gestion. La requête d'une URL qui envoie un identifiant, des en-têtes ou un corps (adresse complète, méthode, IP imposée, TLS, identifiant, en-têtes, corps) ne se modifie que par un administrateur : la Gestion garde le nom, la fréquence, les seuils, la pause et les maintenances. Réglages, comptes, abonnés, connecteurs et journaux restent aux administrateurs. L'adresse directe d'une URL d'une autre équipe répond « introuvable ».
 - **Espaces** : un compte ajoute ses propres URL dans son espace (voir Espaces personnels).
 
 ### Espaces personnels

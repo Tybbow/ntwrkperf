@@ -6,8 +6,11 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"maps"
 	"net"
 	"net/http"
+	"net/url"
+	"reflect"
 	"strconv"
 	"strings"
 	"time"
@@ -370,6 +373,32 @@ func (s *Server) createMonitor(w http.ResponseWriter, r *http.Request) {
 }
 
 // patchMonitor applique uniquement les champs présents dans le JSON.
+// requestDef : ce qui décide où part une requête et ce qu'elle envoie. L'identifiant et les en-têtes y sont copiés : le JSON reçu se
+// décode par-dessus l'URL lue, dont une simple copie partage la table et le pointeur.
+type requestDef struct {
+	URL, Method, TargetIP, IPVersion, Body, BodyType string
+	InsecureTLS, BrowserHeaders                      bool
+	Credential                                       model.ID // 0 : aucun
+	Headers                                          map[string]string
+}
+
+func requestOf(m model.Monitor) requestDef {
+	d := requestDef{URL: m.URL, Method: m.Method, TargetIP: m.TargetIP, IPVersion: m.IPVersion, Body: m.Body, BodyType: m.BodyType,
+		InsecureTLS: m.InsecureTLS, BrowserHeaders: m.BrowserHeaders, Headers: make(map[string]string, len(m.Headers))}
+	if m.CredentialID != nil {
+		d.Credential = *m.CredentialID
+	}
+	maps.Copy(d.Headers, m.Headers)
+	return d
+}
+
+// reserved : la requête envoie un identifiant (enregistré, ou écrit dans l'adresse), des en-têtes ou un corps. Seul un administrateur
+// la définit.
+func (d requestDef) reserved() bool {
+	u, err := url.Parse(d.URL)
+	return d.Credential != 0 || len(d.Headers) > 0 || d.Body != "" || err != nil || u.User != nil
+}
+
 func (s *Server) patchMonitor(w http.ResponseWriter, r *http.Request) {
 	id, ok := pathID(w, r)
 	if !ok {
@@ -394,6 +423,7 @@ func (s *Server) patchMonitor(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		orig = m
+		before := requestOf(m)
 		var keys map[string]json.RawMessage
 		if err := json.Unmarshal(raw, &keys); err != nil {
 			writeErr(w, http.StatusBadRequest, "requête invalide")
@@ -409,6 +439,11 @@ func (s *Server) patchMonitor(w http.ResponseWriter, r *http.Request) {
 		m.ID, m.DomainID, m.Domain, m.CreatedAt, m.SpaceID, m.ScopeOrigin = orig.ID, orig.DomainID, orig.Domain, orig.CreatedAt, orig.SpaceID, orig.ScopeOrigin
 		if err := validateMonitor(&m); err != nil {
 			writeErr(w, http.StatusBadRequest, err.Error())
+			return
+		}
+		// Ni modifier une telle requête, ni en faire une d'une URL ordinaire.
+		if after := requestOf(m); !actorOf(r).admin() && (before.reserved() || after.reserved()) && !reflect.DeepEqual(before, after) {
+			writeErr(w, http.StatusForbidden, "Cette modification est réservée aux administrateurs : la requête contient un identifiant, des en-têtes ou un corps.")
 			return
 		}
 		if err := s.spaceRules(r.Context(), &m, false); err != nil {

@@ -252,6 +252,8 @@ curl -s -X PATCH "$NTWRKPERF_URL/api/monitors/FuKP7dPweQ" \
 
 `{"enabled": false}` met l’URL en pause et `{"enabled": true}` reprend la surveillance. Les erreurs sont celles de l’ajout. Relancer le même appel n’a pas d’autre effet.
 
+Pour une URL dont la requête contient un identifiant, des en-têtes ou un corps, `url`, `method`, `target_ip`, `ip_version`, `insecure_tls`, `credential_id`, `headers`, `browser_headers`, `body` et `body_type` ne se modifient qu’avec des droits d’administrateur. Pour un compte de niveau « Gestion », l’API refuse la demande et l’URL ne change pas. Il ne peut pas non plus ajouter ces éléments à une URL qui n’en a pas.
+
 > [!NOTE]
 > L’API accepte aussi `url`, `method` et `expected_status`, que l’interface ne permet pas de modifier. L’URL garde son identifiant et ses mesures. Si l’adresse change, l’historique réunit alors les mesures des deux adresses.
 

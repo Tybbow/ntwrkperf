@@ -28,8 +28,11 @@ Trois éléments déterminent ce qu’une personne peut faire.
 | Consulter les domaines du groupe | Oui | Oui | Tous les domaines |
 | Modifier, mettre en pause ou supprimer leurs URL | Non | Oui | Oui |
 | Lancer un contrôle et planifier une maintenance | Non | Oui | Oui |
+| Modifier la requête d’une URL qui envoie un identifiant, des en-têtes ou un corps | Non | Non | Oui |
 | Régler les alertes de plusieurs URL à la fois | Non | Non | Oui |
 | Gérer les groupes, les comptes et les paramètres | Non | Non | Oui |
+
+La requête comprend l’adresse complète, la méthode HTTP, l’adresse IP, les réglages TLS, l’identifiant, les en-têtes et le corps. Pour ces URL, le niveau « Gestion » conserve le nom, la fréquence, le délai, les seuils, la pause et les maintenances.
 
 En mode Public ou Interne, les domaines du site sont visibles de tous. Le niveau « Lecture » n’a alors d’effet que sur les alertes reçues par e-mail. En mode Privé, il décide aussi de ce que la personne peut consulter.
 
