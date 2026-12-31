@@ -1,5 +1,47 @@
 # Changelog
 
+## 2.7.0 (31 décembre 2026)
+
+Mise à jour : les trois services. La base se met à jour seule au démarrage (des tables et des colonnes sont ajoutées, les mesures déjà enregistrées ne sont pas réécrites) et `docker-compose.yml` ne change pas. **Cette version corrige des défauts de sécurité : mettez à jour sans tarder.**
+
+**À vérifier après la mise à jour :**
+
+- **Scripts qui utilisent la clé d’installation** : ils ne listent plus les URL privées des espaces personnels, reçoivent 404 sur les appels qui les désignent et ne lisent ni ne changent plus les membres d’un espace. Les clés personnelles d’un compte suivent les droits de ce compte.
+- **Abonnés** : les droits de chaque adresse sont relus avant chaque envoi, et un abonnement qui n’est plus permis est suspendu sans être effacé. En mode Privé, une adresse sans compte ne reçoit plus rien tant qu’un administrateur ne l’a pas autorisée dans **Paramètres > Notifications > Abonnés**.
+- **Redirections** : les en-têtes, l’identifiant et le corps définis pour une URL ne sont plus envoyés vers un autre protocole, un autre hôte ou un autre port. Une URL qui en dépendait peut passer en erreur : donnez-lui alors l’adresse finale.
+- **Compte « Gestion »** : la requête d’une URL qui contient un identifiant, des en-têtes ou un corps se modifie désormais avec des droits d’administrateur.
+- **Mots de passe et jetons enregistrés** (envoi des e-mails, proxy, connecteurs) : ils restent liés à leur destination et à leur compte. Si vous les changez, saisissez de nouveau le secret.
+
+### Redirections et mesure
+
+- **Périmètre au choix** : parcours complet (par défaut, comme avant) ou requête finale uniquement. Après un changement, les durées ne mélangent pas les deux : la rupture est signalée dans les pages, les graphiques, les exports et les rapports.
+- **Chaque requête est mesurée à part** : « Tester sans enregistrer » détaille chaque étape, et une phase non exécutée ou interrompue se distingue d’une phase de 0 ms.
+- **Part des redirections** : dans la liste « Requêtes » d’une URL, « 2 redirections » ouvre la répartition entre redirections et requête finale.
+- **Nombre maximal de redirections** réglable pour toutes les URL, de 1 à 10 (9 par défaut), avec un message distinct pour la limite, la boucle, l’adresse invalide, la destination refusée et le délai dépassé.
+- **Nouvelles URL** : les mêmes valeurs par défaut partout, redirections suivies à l’origine. Les URL et les valeurs déjà enregistrées ne changent pas.
+- **Messages d’erreur** : les valeurs des cookies, des jetons et des paramètres d’adresse sont remplacées par « [masqué] ».
+- Les phases s’appellent « TCP » et « Téléchargement » dans toute l’application.
+
+### Certificats
+
+- Le certificat de **chaque destination HTTPS** d’un contrôle est relevé, redirections comprises, sans requête de plus. L’échéance la plus proche et son hôte sont affichés.
+- **Une alerte par certificat, par seuil et par domaine**, au lieu d’une par URL.
+
+### Administration
+
+- **Espaces personnels** : l’administration n’en reçoit plus le contenu privé, seulement des nombres. Les domaines rendus publics restent visibles selon le mode du site.
+- **Utilisation de la plateforme** (Paramètres > Exploitation) : domaines, URL, contrôles sur 24 heures, fréquences, quotas et abonnements du site et de chaque espace.
+- **Suspension réversible d’un espace** : ses URL ne sont plus mesurées et ses alertes ne partent plus, sans rien effacer. Les membres sont prévenus.
+- **Abonnés** : pour chaque adresse, la présence d’un compte et les domaines, groupes et URL couverts. L’abonnement à un domaine d’espace, qui n’envoyait rien, n’est plus proposé.
+- **Mode Privé** : « URL surveillées », « Groupes » et plusieurs réglages de l’administration affichent toutes leurs données.
+- Les cases « Panne » et « Lenteur » en tête de la liste des URL ne modifient plus les URL des espaces personnels.
+
+### Documentation
+
+- La documentation française devient un **portail en pages** avec menu, recherche par tâche et référence de l’API. Les anciens liens mènent aux nouvelles pages. Les autres langues gardent l’ancienne page en anglais.
+- **Import d’URL depuis un fichier CSV** : deux scripts à télécharger, en Python et en PowerShell.
+- « Service de collecte » remplace « checker » et « sonde » dans les textes.
+
 ## 2.6.11 (29 décembre 2026)
 
 Mise à jour : le site, l’API et les scripts. Une table est ajoutée à la base au démarrage, rien à faire à la main et `docker-compose.yml` ne change pas. **Les scripts de rapport changent** : téléchargez de nouveau le script et `config.ini` depuis la page Rapport pour en profiter. Les scripts déjà en place continuent de fonctionner. Avec les nouveaux, les fichiers sont rangés par domaine : mettez `layout=flat` si des requêtes Power BI lisent les anciens fichiers communs.
